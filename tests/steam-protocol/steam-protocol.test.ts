@@ -79,12 +79,23 @@ describe("SteamProtocol", () => {
     vi.clearAllMocks();
   });
 
-  it("rejects connect when connection is already active with SteamProtocolError", async () => {
+  const setupProtocol = () => {
     const context = createMockContext();
-    context.connection.hasActiveConnection.mockReturnValue(true);
     vi.mocked(ContextCreator.create).mockReturnValue(context as never);
+    return { context, protocol: new SteamProtocol(options) };
+  };
 
-    const protocol = new SteamProtocol(options);
+  const expectResourcesCleanedUp = (context: ReturnType<typeof createMockContext>) => {
+    expect(context.connection.off).toHaveBeenCalledTimes(1);
+    expect(context.session.cleanUp).toHaveBeenCalledTimes(1);
+    expect(context.messageHandler.cleanUp).toHaveBeenCalledTimes(1);
+    expect(context.protoMessenger.cleanUp).toHaveBeenCalledTimes(1);
+    expect(context.serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
+  };
+
+  it("rejects connect when connection is already active with SteamProtocolError", async () => {
+    const { context, protocol } = setupProtocol();
+    context.connection.hasActiveConnection.mockReturnValue(true);
 
     await expect(protocol.connect()).rejects.toBeInstanceOf(SteamProtocolError);
     await expect(protocol.connect()).rejects.toMatchObject({ subsystem: "protocol" });
@@ -92,11 +103,9 @@ describe("SteamProtocol", () => {
   });
 
   it("loads protos only when not already loaded", async () => {
-    const context = createMockContext();
+    const { context, protocol } = setupProtocol();
     context.protos.isLoaded.mockReturnValue(false);
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
 
-    const protocol = new SteamProtocol(options);
     await protocol.connect();
 
     expect(context.protos.loadProtos).toHaveBeenCalledTimes(1);
@@ -107,10 +116,8 @@ describe("SteamProtocol", () => {
   });
 
   it("sends ClientHello after successful connection", async () => {
-    const context = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
+    const { context, protocol } = setupProtocol();
 
-    const protocol = new SteamProtocol(options);
     await protocol.connect();
 
     expect(context.connection.connect).toHaveBeenCalledTimes(1);
@@ -121,10 +128,7 @@ describe("SteamProtocol", () => {
   });
 
   it("cleanup is idempotent when disconnected callback fires repeatedly", () => {
-    const context = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
-
-    const protocol = new SteamProtocol(options);
+    const { context, protocol } = setupProtocol();
     const disconnectedHandler = context.connection.once.mock.calls[0]?.[1] as
       | ((msg: { error: ConnectionError; source: "socket" | "parser" }) => void)
       | undefined;
@@ -140,11 +144,7 @@ describe("SteamProtocol", () => {
       source: "socket",
     });
 
-    expect(context.connection.off).toHaveBeenCalledTimes(1);
-    expect(context.session.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.messageHandler.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.protoMessenger.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
+    expectResourcesCleanedUp(context);
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(1);
     expect(context.emitter.emit).toHaveBeenCalledTimes(1);
 
@@ -152,10 +152,7 @@ describe("SteamProtocol", () => {
   });
 
   it("throws if internal context creation is attempted twice", () => {
-    const context = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
-
-    const protocol = new SteamProtocol(options);
+    const { protocol } = setupProtocol();
 
     expect(() => (protocol as unknown as { createContext: () => void }).createContext()).toThrow(
       "SteamProtoContext is already defined",
@@ -163,10 +160,7 @@ describe("SteamProtocol", () => {
   });
 
   it("cleanup without a disconnect message does not emit disconnected", () => {
-    const context = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
-
-    const protocol = new SteamProtocol(options);
+    const { context, protocol } = setupProtocol();
 
     (protocol as unknown as { cleanUp: () => void }).cleanUp();
 
@@ -175,11 +169,8 @@ describe("SteamProtocol", () => {
   });
 
   it("throws Not Connected when trying to send while disconnected", () => {
-    const context = createMockContext();
+    const { context, protocol } = setupProtocol();
     context.connection.getState.mockReturnValue({ connected: false });
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
-
-    const protocol = new SteamProtocol(options);
 
     expect(() =>
       protocol.send({
@@ -190,49 +181,34 @@ describe("SteamProtocol", () => {
   });
 
   it("manual disconnect stops heartbeat and runs full cleanup without emitting disconnected", () => {
-    const context = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
+    const { context, protocol } = setupProtocol();
 
-    const protocol = new SteamProtocol(options);
     protocol.disconnect();
 
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(2);
     expect(context.connection.disconnect).toHaveBeenCalledTimes(1);
-    expect(context.connection.off).toHaveBeenCalledTimes(1);
-    expect(context.session.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.messageHandler.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.protoMessenger.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
+    expectResourcesCleanedUp(context);
     expect(context.emitter.emit).not.toHaveBeenCalled();
     expect(() => protocol.getEmitter()).toThrow("SteamProtoContext is undefined");
   });
 
   it("manual disconnect still cleans protocol resources if connection disconnect throws", () => {
-    const context = createMockContext();
+    const { context, protocol } = setupProtocol();
     const disconnectError = new Error("disconnect failed");
     context.connection.disconnect.mockImplementation(() => {
       throw disconnectError;
     });
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
-
-    const protocol = new SteamProtocol(options);
 
     expect(() => protocol.disconnect()).toThrow(disconnectError);
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(2);
-    expect(context.connection.off).toHaveBeenCalledTimes(1);
-    expect(context.session.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.messageHandler.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.protoMessenger.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
+    expectResourcesCleanedUp(context);
     expect(context.emitter.emit).not.toHaveBeenCalled();
     expect(() => protocol.getEmitter()).toThrow("SteamProtoContext is undefined");
   });
 
   it("throws SteamProtoContext is undefined after context cleanup", () => {
-    const context = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
+    const { protocol } = setupProtocol();
 
-    const protocol = new SteamProtocol(options);
     (protocol as unknown as { cleanUp: () => void }).cleanUp();
 
     expect(() => protocol.getEmitter()).toThrow("SteamProtoContext is undefined");

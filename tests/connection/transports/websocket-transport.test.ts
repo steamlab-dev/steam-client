@@ -32,7 +32,6 @@ describe("WebSocketTransport", () => {
   const mockRandomBytes = randomBytes as Mock;
   const mockCreateHash = createHash as Mock;
 
-  const _FAKE_HANDSHAKE_KEY = "dGhlIHNhbXBsZSBub25jZQ==";
   const FAKE_ACCEPT_KEY = "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=";
   const STEAM_CM_SERVER: SteamCMServer = {
     host: "testhost.steam.com",
@@ -233,63 +232,58 @@ describe("WebSocketTransport", () => {
       await assertion;
     };
 
-    it("should fail on invalid HTTP status code", async () => {
-      await testHandshakeFailure(
-        "HTTP/1.1 500 Internal Server Error\r\n\r\n",
-        "failed with status: HTTP/1.1 500",
-      );
-    });
-
-    it("should fail if Sec-WebSocket-Accept header is missing", async () => {
-      await testHandshakeFailure(
-        "HTTP/1.1 101 Switching Protocols\r\n\r\n",
-        "missing Sec-WebSocket-Accept header",
-      );
-    });
-
-    it("should fail if Sec-WebSocket-Accept header is incorrect", async () => {
-      await testHandshakeFailure(
-        "HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: incorrectValue\r\n\r\n",
-        "Invalid Sec-WebSocket-Accept header value",
-      );
-    });
-
-    it("should fail if Upgrade header is invalid", async () => {
-      await testHandshakeFailure(
-        `HTTP/1.1 101 Switching Protocols\r\nUpgrade: not-websocket\r\nSec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}\r\n\r\n`,
-        "Invalid or missing Upgrade header",
-      );
-    });
-
-    it("should fail if Connection header is invalid", async () => {
-      const response = [
-        "HTTP/1.1 101 Switching Protocols",
-        "Upgrade: websocket",
-        "Connection: keep-alive",
-        `Sec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}`,
-        "\r\n",
-      ].join("\r\n");
-      await testHandshakeFailure(response, "Invalid or missing Connection header");
-    });
-
-    it("should fail when HTTP status line is malformed", async () => {
-      await testHandshakeFailure(
-        "NOT_HTTP\r\n\r\n",
-        "Invalid HTTP response during WebSocket handshake",
-      );
-    });
-
-    it("should fail when server advertises unexpected websocket version", async () => {
-      const response = [
-        "HTTP/1.1 101 Switching Protocols",
-        "Upgrade: websocket",
-        "Connection: Upgrade",
-        `Sec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}`,
-        "Sec-WebSocket-Version: 12",
-        "\r\n",
-      ].join("\r\n");
-
-      await testHandshakeFailure(response, "Unexpected Sec-WebSocket-Version header value");
+    it.each([
+      {
+        name: "invalid HTTP status code",
+        response: "HTTP/1.1 500 Internal Server Error\r\n\r\n",
+        expectedCause: "failed with status: HTTP/1.1 500",
+      },
+      {
+        name: "missing Sec-WebSocket-Accept header",
+        response: "HTTP/1.1 101 Switching Protocols\r\n\r\n",
+        expectedCause: "missing Sec-WebSocket-Accept header",
+      },
+      {
+        name: "incorrect Sec-WebSocket-Accept header",
+        response:
+          "HTTP/1.1 101 Switching Protocols\r\nSec-WebSocket-Accept: incorrectValue\r\n\r\n",
+        expectedCause: "Invalid Sec-WebSocket-Accept header value",
+      },
+      {
+        name: "invalid Upgrade header",
+        response: `HTTP/1.1 101 Switching Protocols\r\nUpgrade: not-websocket\r\nSec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}\r\n\r\n`,
+        expectedCause: "Invalid or missing Upgrade header",
+      },
+      {
+        name: "invalid Connection header",
+        response: [
+          "HTTP/1.1 101 Switching Protocols",
+          "Upgrade: websocket",
+          "Connection: keep-alive",
+          `Sec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}`,
+          "\r\n",
+        ].join("\r\n"),
+        expectedCause: "Invalid or missing Connection header",
+      },
+      {
+        name: "malformed HTTP status line",
+        response: "NOT_HTTP\r\n\r\n",
+        expectedCause: "Invalid HTTP response during WebSocket handshake",
+      },
+      {
+        name: "unexpected Sec-WebSocket-Version header",
+        response: [
+          "HTTP/1.1 101 Switching Protocols",
+          "Upgrade: websocket",
+          "Connection: Upgrade",
+          `Sec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}`,
+          "Sec-WebSocket-Version: 12",
+          "\r\n",
+        ].join("\r\n"),
+        expectedCause: "Unexpected Sec-WebSocket-Version header value",
+      },
+    ])("should fail on $name", async ({ response, expectedCause }) => {
+      await testHandshakeFailure(response, expectedCause);
     });
 
     it("should handle partial handshake response chunks before completion", async () => {

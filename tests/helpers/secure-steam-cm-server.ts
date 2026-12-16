@@ -4,6 +4,11 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { createServer, type TLSSocket } from "node:tls";
 import { fileURLToPath } from "node:url";
+import { EMsg } from "@/common/steam-language";
+import SteamProtoConstants from "@/steam-protocol/constants";
+import ProtoManager from "@/steam-protocol/proto-manager";
+
+export const MOCK_CM_PERSONA_NAME = "MockSteamCM";
 
 const WS_MAGIC_STRING = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const CERT_FIXTURES_DIR = fileURLToPath(new URL("../fixtures/certs", import.meta.url));
@@ -135,7 +140,59 @@ export const startSecureSteamCmServer = async (
     }
   };
 
-  const countClientFrames = (buf: Buffer): Buffer => {
+  const protos = new ProtoManager("steam");
+  await protos.loadProtos();
+
+  const buildServerBinaryFrame = (payload: Buffer): Buffer => {
+    const len = payload.length;
+    if (len <= 125) {
+      const frame = Buffer.allocUnsafe(2 + len);
+      frame[0] = 0x82;
+      frame[1] = len;
+      payload.copy(frame, 2);
+      return frame;
+    }
+    const frame = Buffer.allocUnsafe(4 + len);
+    frame[0] = 0x82;
+    frame[1] = 126;
+    frame.writeUInt16BE(len, 2);
+    payload.copy(frame, 4);
+    return frame;
+  };
+
+  const buildSteamProtoPacket = (
+    eMsg: EMsg,
+    header: Record<string, unknown>,
+    body: Buffer,
+  ): Buffer => {
+    const encodedHeader = protos.encode("CMsgProtoBufHeader", header);
+    const packet = Buffer.allocUnsafe(8 + encodedHeader.length + body.length);
+    packet.writeUInt32LE((eMsg | SteamProtoConstants.ProtoMask) >>> 0, 0);
+    packet.writeUInt32LE(encodedHeader.length, 4);
+    encodedHeader.copy(packet, 8);
+    body.copy(packet, 8 + encodedHeader.length);
+    return packet;
+  };
+
+  const handleClientFrame = (socket: TLSSocket, payload: Buffer): void => {
+    if (payload.length < 4) {
+      return;
+    }
+    const rawEMsg = payload.readUInt32LE(0);
+    const eMsg = (rawEMsg & ~SteamProtoConstants.ProtoMask) as EMsg;
+
+    if (eMsg === EMsg.k_EMsgClientHello) {
+      const replyBody = protos.encode("CMsgClientAccountInfo", {
+        persona_name: MOCK_CM_PERSONA_NAME,
+      });
+      const replyPacket = buildSteamProtoPacket(EMsg.k_EMsgClientAccountInfo, {}, replyBody);
+      if (!socket.destroyed && socket.writable) {
+        socket.write(buildServerBinaryFrame(replyPacket));
+      }
+    }
+  };
+
+  const processClientFrames = (socket: TLSSocket, buf: Buffer): Buffer => {
     let remaining = buf;
     while (remaining.length >= 2) {
       const secondByte = remaining[1] ?? 0;
@@ -155,12 +212,25 @@ export const startSecureSteamCmServer = async (
         payloadLen = Number(remaining.readBigUInt64BE(2));
         offset = 10;
       }
-      const totalLen = offset + (isMasked ? 4 : 0) + payloadLen;
+      const maskOffset = offset;
+      const payloadOffset = offset + (isMasked ? 4 : 0);
+      const totalLen = payloadOffset + payloadLen;
       if (remaining.length < totalLen) {
         break;
       }
+
+      const payload = Buffer.allocUnsafe(payloadLen);
+      if (isMasked) {
+        for (let i = 0; i < payloadLen; i++) {
+          payload[i] = (remaining[payloadOffset + i] ?? 0) ^ (remaining[maskOffset + (i & 3)] ?? 0);
+        }
+      } else {
+        remaining.copy(payload, 0, payloadOffset, totalLen);
+      }
+
       stats.receivedFrames += 1;
       notifyFrameWaiters();
+      handleClientFrame(socket, payload);
       remaining = remaining.subarray(totalLen);
     }
     return remaining;
@@ -191,7 +261,8 @@ export const startSecureSteamCmServer = async (
 
       socket.on("data", (chunk: Buffer) => {
         if (handshakeCompleted) {
-          frameBuffer = countClientFrames(
+          frameBuffer = processClientFrames(
+            socket,
             frameBuffer.length === 0 ? chunk : Buffer.concat([frameBuffer, chunk]),
           );
           return;
@@ -217,7 +288,7 @@ export const startSecureSteamCmServer = async (
           stats.successfulHandshakes += 1;
           socket.write(response);
           if (trailing.length > 0) {
-            frameBuffer = countClientFrames(trailing);
+            frameBuffer = processClientFrames(socket, trailing);
           }
         } catch {
           socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");

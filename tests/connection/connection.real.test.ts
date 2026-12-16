@@ -1,13 +1,28 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  EMsg,
+  EResult,
+  fetchSteamCMServers,
+  ProtoManager,
+  SteamClient,
+  SteamClientError,
+  SteamProtocolEResultError,
+} from "@/.";
 import Connection from "@/connection/connection";
-import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
+import type { ConnectionOptions, DisconnectMsg, SteamCMServer } from "@/connection/types";
+import SteamProtoConstants from "@/steam-protocol/constants";
+import MessageParser from "@/steam-protocol/message-handler/parser";
+import ProtoHeaderBuilder from "@/steam-protocol/senders/common/proto-header-builder";
+import SessionManager from "@/steam-protocol/session-manager";
 
-// Test configuration - WebSocket endpoints for Steam CM
-const STEAM_WS_SERVERS = [
+// Fallback WebSocket endpoints for Steam CM if directory discovery fails
+const FALLBACK_STEAM_WS_SERVERS: readonly SteamCMServer[] = [
   { host: "cmp1-ord1.steamserver.net", port: 27019 },
   { host: "cmp1-iad1.steamserver.net", port: 27018 },
   { host: "cmp1-lax1.steamserver.net", port: 27017 },
-] as const;
+];
+
+let resolvedSteamServers: readonly SteamCMServer[] = FALLBACK_STEAM_WS_SERVERS;
 
 const DEFAULT_TIMEOUT = 15000; // 15 seconds for real network operations
 const CONNECTION_TIMEOUT = 12000; // 12 seconds for connection attempts
@@ -17,7 +32,7 @@ const createConnectionOptions = (
   serverIndex: number = 0,
   timeout: number = CONNECTION_TIMEOUT,
 ): ConnectionOptions => {
-  const server = STEAM_WS_SERVERS[serverIndex];
+  const server = resolvedSteamServers[serverIndex % resolvedSteamServers.length];
   if (!server) {
     throw new Error(`Invalid server index: ${serverIndex}`);
   }
@@ -41,13 +56,35 @@ const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)
 describe("WebSocket Connection Integration Tests", () => {
   // Global test cleanup
   let activeConnections: Connection[] = [];
+  let activeClients: SteamClient[] = [];
+
+  beforeAll(async () => {
+    try {
+      const live = await fetchSteamCMServers({ timeout: 10_000 });
+      if (live.length > 0) {
+        resolvedSteamServers = live;
+      }
+    } catch {
+      // Keep static fallback endpoints if directory lookup fails transiently.
+    }
+  }, 15_000);
 
   beforeEach(() => {
     vi.clearAllMocks();
     activeConnections = [];
+    activeClients = [];
   });
 
   afterEach(async () => {
+    for (const client of activeClients) {
+      try {
+        client.disconnect();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    activeClients = [];
+
     // Clean up all active connections
     await Promise.allSettled(
       activeConnections.map(async (conn) => {
@@ -207,12 +244,7 @@ describe("WebSocket Connection Integration Tests", () => {
 
           await waitFor(1000);
 
-          try {
-            const state = connection.getState();
-            expect(state.connected).toBe(false);
-          } catch (error) {
-            expect((error as Error).message).toContain("Connection context is undefined");
-          }
+          expect(connection.getState().connected).toBe(false);
         },
         DEFAULT_TIMEOUT,
       );
@@ -220,13 +252,49 @@ describe("WebSocket Connection Integration Tests", () => {
 
     describe("Connection Events", () => {
       it(
-        "should emit data events when receiving data",
+        "should receive and parse real Steam response data after handshake",
         async () => {
+          const protos = new ProtoManager("steam");
+          await protos.loadProtos();
+          const parser = new MessageParser(protos);
+          const headerBuilder = new ProtoHeaderBuilder(protos, new SessionManager());
           const connection = createTrackedConnection(createConnectionOptions(0));
 
           const dataEvents: Buffer[] = [];
+          let resolveQrResponse!: (qrUrl: string) => void;
+          let rejectQrResponse!: (err: unknown) => void;
+          const qrResponsePromise = new Promise<string>((resolve, reject) => {
+            resolveQrResponse = resolve;
+            rejectQrResponse = reject;
+            connection.once("disconnected", (msg) => {
+              reject(new Error(`Disconnected before Steam response: ${msg.error.message}`));
+            });
+          });
+
           const dataHandler = (data: Buffer) => {
             dataEvents.push(data);
+            void parser
+              .parse(data)
+              .then((parsed) => {
+                for (const msg of parsed) {
+                  if (
+                    msg.isProto &&
+                    msg.eMsg === EMsg.k_EMsgServiceMethodResponse &&
+                    msg.header.jobid_target === 1n
+                  ) {
+                    const body = protos.decode(
+                      "CAuthentication_BeginAuthSessionViaQR_Response",
+                      msg.rawBody,
+                    ) as { challenge_url?: string };
+                    if (body.challenge_url) {
+                      resolveQrResponse(body.challenge_url);
+                    }
+                  }
+                }
+              })
+              .catch((err) => {
+                rejectQrResponse(err);
+              });
           };
 
           connection.on("data", dataHandler);
@@ -234,10 +302,34 @@ describe("WebSocket Connection Integration Tests", () => {
           try {
             await connection.connect();
 
-            await waitFor(2000);
+            const helloPacket = headerBuilder.buildPacket(
+              EMsg.k_EMsgClientHello,
+              protos.encode("CMsgClientHello", {
+                protocol_version: SteamProtoConstants.ProtocolVersion,
+              }),
+            );
+            await connection.send(helloPacket);
 
-            const state = connection.getState();
-            expect(state.connected).toBe(true);
+            const qrReqPacket = headerBuilder.buildPacket(
+              EMsg.k_EMsgServiceMethodCallFromClientNonAuthed,
+              protos.encode("CAuthentication_BeginAuthSessionViaQR_Request", {
+                device_details: {
+                  device_friendly_name: "STEAM-CLIENT-REAL-TEST",
+                  platform_type: 1,
+                  os_type: SteamProtoConstants.Win11,
+                  gaming_device_type: 1,
+                },
+              }),
+              {
+                target_job_name: "Authentication.BeginAuthSessionViaQR#1",
+                jobid_source: 1n,
+              },
+            );
+            await connection.send(qrReqPacket);
+
+            const challengeUrl = await qrResponsePromise;
+            expect(dataEvents.length).toBeGreaterThan(0);
+            expect(challengeUrl).toMatch(/^https:\/\/s\.team\//);
           } finally {
             connection.off("data", dataHandler);
           }
@@ -387,13 +479,7 @@ describe("WebSocket Connection Integration Tests", () => {
         });
 
         await expect(connection.connect()).rejects.toThrow();
-
-        try {
-          const state = connection.getState();
-          expect(state.connected).toBe(false);
-        } catch (error) {
-          expect((error as Error).message).toContain("Connection context is undefined");
-        }
+        expect(connection.getState().connected).toBe(false);
       }, 5000);
 
       it("should handle invalid port gracefully", async () => {
@@ -403,13 +489,7 @@ describe("WebSocket Connection Integration Tests", () => {
         });
 
         await expect(connection.connect()).rejects.toThrow();
-
-        try {
-          const state = connection.getState();
-          expect(state.connected).toBe(false);
-        } catch (error) {
-          expect((error as Error).message).toContain("Connection context is undefined");
-        }
+        expect(connection.getState().connected).toBe(false);
       }, 5000);
     });
 
@@ -479,6 +559,65 @@ describe("WebSocket Connection Integration Tests", () => {
             connection.off("disconnected", disconnectedHandler);
             connection.off("data", dataHandler);
           }
+        },
+        DEFAULT_TIMEOUT,
+      );
+    });
+
+    describe("SteamClient Real Protocol Round-Trips", () => {
+      it(
+        "should connect via CM discovery, correlate concurrent unauthenticated RPCs, and decode Steam replies",
+        async () => {
+          const client = new SteamClient({ timeout: CONNECTION_TIMEOUT });
+          activeClients.push(client);
+
+          const messageErrors: unknown[] = [];
+          client.emitter.on("steam-message-error", (err) => {
+            messageErrors.push(err);
+          });
+
+          await client.connect();
+
+          const [qrRes, rsaRes] = await Promise.all([
+            client.services.authentication.BeginAuthSessionViaQR({
+              device_details: { device_friendly_name: "STEAM-CLIENT-REAL-TEST" },
+            }),
+            client.services.authentication.GetPasswordRSAPublicKey({
+              account_name: "gaben",
+            }),
+          ]);
+
+          expect(qrRes.challenge_url).toMatch(/^https:\/\/s\.team\//);
+          expect(typeof qrRes.client_id).toBe("bigint");
+          expect(rsaRes.publickey_mod).toBeTruthy();
+          expect(rsaRes.publickey_exp).toBeTruthy();
+          expect(typeof rsaRes.timestamp).toBe("bigint");
+          expect(messageErrors).toHaveLength(0);
+        },
+        DEFAULT_TIMEOUT,
+      );
+
+      it(
+        "should surface real Steam EResult errors cleanly without hanging",
+        async () => {
+          const client = new SteamClient({ timeout: CONNECTION_TIMEOUT });
+          activeClients.push(client);
+
+          await client.connect();
+
+          let caught: unknown;
+          try {
+            await client.services.authentication.GetPasswordRSAPublicKey({
+              account_name: "",
+            });
+          } catch (err) {
+            caught = err;
+          }
+
+          expect(caught).toBeInstanceOf(SteamClientError);
+          const protocolErr = (caught as SteamClientError).cause;
+          expect(protocolErr).toBeInstanceOf(SteamProtocolEResultError);
+          expect((protocolErr as SteamProtocolEResultError).eresultCode).not.toBe(EResult.OK);
         },
         DEFAULT_TIMEOUT,
       );

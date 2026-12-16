@@ -23,25 +23,22 @@ describe("socketRace", () => {
     vi.restoreAllMocks();
   });
 
-  it("should resolve with the operation result if it completes first", async () => {
-    const operation = Promise.resolve("success");
-    const racePromise = socketRace({
+  const startRace = <T>(operation: Promise<T>, timeoutMs = 1000) =>
+    socketRace({
       socket: mockSocket as unknown as Socket,
       operation,
-      timeoutMs: 1000,
+      timeoutMs,
     });
+
+  it("should resolve with the operation result if it completes first", async () => {
+    const racePromise = startRace(Promise.resolve("success"));
     await expect(racePromise).resolves.toBe("success");
     expect(mockSocket.off).toHaveBeenCalledTimes(2);
   });
 
   it("should reject with the operation error if it rejects first", async () => {
     const operationError = new Error("Operation failed");
-    const operation = Promise.reject(operationError);
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(Promise.reject(operationError));
 
     await expect(racePromise).rejects.toThrow(operationError);
     expect(mockSocket.off).toHaveBeenCalledTimes(2);
@@ -49,13 +46,7 @@ describe("socketRace", () => {
 
   it("should reject if the socket emits an error", async () => {
     const socketError = new Error("Socket error");
-    // Use a promise that never settles to isolate the socket event.
-    const operation = new Promise(() => {});
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(new Promise(() => {}));
     mockSocket.emit("error", socketError);
 
     await expect(racePromise).rejects.toThrow(socketError);
@@ -63,12 +54,7 @@ describe("socketRace", () => {
   });
 
   it("should reject if the socket closes without an error", async () => {
-    const operation = new Promise(() => {});
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(new Promise(() => {}));
 
     mockSocket.emit("close", false);
 
@@ -77,12 +63,7 @@ describe("socketRace", () => {
   });
 
   it("should reject if the socket closes due to an error", async () => {
-    const operation = new Promise(() => {});
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(new Promise(() => {}));
 
     mockSocket.emit("close", true);
 
@@ -91,12 +72,7 @@ describe("socketRace", () => {
   });
 
   it("should reject on timeout", async () => {
-    const operation = new Promise(() => {});
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 5000,
-    });
+    const racePromise = startRace(new Promise(() => {}), 5000);
 
     vi.advanceTimersByTime(5001);
 
@@ -105,12 +81,7 @@ describe("socketRace", () => {
   });
 
   it("should only settle once if the operation succeeds then other events occur", async () => {
-    const operation = Promise.resolve("first");
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(Promise.resolve("first"));
 
     // The operation resolves, settling the race.
     await expect(racePromise).resolves.toBe("first");
@@ -128,12 +99,7 @@ describe("socketRace", () => {
 
   it("should only settle once, using the first failure event", async () => {
     const firstError = new Error("This should be the error");
-    const operation = new Promise(() => {});
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(new Promise(() => {}));
 
     // Trigger multiple failure events in quick succession.
     mockSocket.emit("error", firstError);
@@ -144,16 +110,10 @@ describe("socketRace", () => {
   });
 
   it("should clean up listeners even if the operation rejects synchronously", async () => {
-    const operation = Promise.reject(new Error("Immediate failure"));
-
     // The rejection is expected, so we catch it to prevent test warnings.
-    await expect(
-      socketRace({
-        socket: mockSocket as unknown as Socket,
-        operation,
-        timeoutMs: 1000,
-      }),
-    ).rejects.toThrow("Immediate failure");
+    await expect(startRace(Promise.reject(new Error("Immediate failure")))).rejects.toThrow(
+      "Immediate failure",
+    );
 
     expect(mockSocket.off).toHaveBeenCalledWith("error", expect.any(Function));
     expect(mockSocket.off).toHaveBeenCalledWith("close", expect.any(Function));
@@ -165,11 +125,7 @@ describe("socketRace", () => {
       resolveOperation = resolve;
     });
 
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation,
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(operation);
 
     const socketError = new Error("socket failed first");
     mockSocket.emit("error", socketError);
@@ -192,11 +148,7 @@ describe("socketRace", () => {
       return null as unknown as NodeJS.Timeout;
     }) as typeof setTimeout);
 
-    const racePromise = socketRace({
-      socket: mockSocket as unknown as Socket,
-      operation: Promise.resolve("ok"),
-      timeoutMs: 1000,
-    });
+    const racePromise = startRace(Promise.resolve("ok"));
 
     await expect(racePromise).resolves.toBe("ok");
     await Promise.resolve();

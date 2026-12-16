@@ -32,10 +32,7 @@ vi.mock("@/steam-client/services/utils", async () => {
     createMachineName: vi.fn(() => "DESKTOP-ABCDE"),
     encryptRsaPassword: vi.fn(() => Promise.resolve("enc-pass")),
     hasConfirmationType: vi.fn(
-      (
-        confirmations: Array<{ confirmation_type?: number }> | undefined,
-        confirmationType: number,
-      ) => {
+      (confirmations: { confirmation_type?: number }[] | undefined, confirmationType: number) => {
         return (confirmations ?? []).some((item) => item.confirmation_type === confirmationType);
       },
     ),
@@ -68,6 +65,57 @@ describe("AuthenticationService", () => {
     return { service, steamProtocol, emitter };
   };
 
+  const rsaKeyResponse = {
+    publickey_mod: "aa",
+    publickey_exp: "bb",
+    timestamp: "123",
+  };
+  const pollRequest = {
+    client_id: 1n,
+    request_id: Buffer.from("r"),
+  };
+  const credentials = { account_name: "alice", password: "password" };
+
+  const mockCredentialFlow = (
+    service: AuthenticationService,
+    options: {
+      confirmations?: { confirmation_type: EAuthSessionGuardType }[];
+      pollResponse?: Record<string, string>;
+      clientId?: bigint;
+      steamId?: bigint;
+    } = {},
+  ) => {
+    vi.spyOn(service, "GetPasswordRSAPublicKey").mockResolvedValue(rsaKeyResponse as never);
+    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
+      allowed_confirmations: options.confirmations ?? [],
+      client_id: options.clientId ?? 11n,
+      request_id: Buffer.from("req"),
+      steamid: options.steamId ?? 22n,
+    } as never);
+    vi.spyOn(service, "UpdateAuthSessionWithSteamGuardCode").mockResolvedValue({} as never);
+    vi.spyOn(service, "PollAuthSessionStatus").mockResolvedValue(
+      (options.pollResponse ?? {
+        refresh_token: "refresh-token",
+        access_token: "access-token",
+      }) as never,
+    );
+  };
+
+  const expectRejectedServiceError = async (action: () => Promise<unknown>, cause: Error) => {
+    let thrown: unknown;
+    try {
+      await action();
+    } catch (err) {
+      thrown = err;
+    }
+
+    expect(thrown).toBeInstanceOf(SteamClientError);
+    expect(thrown).toMatchObject({
+      subsystem: "services",
+      cause,
+    });
+    return thrown as SteamClientError;
+  };
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(delay).mockResolvedValue(undefined);
@@ -111,42 +159,30 @@ describe("AuthenticationService", () => {
     expect(response).toEqual({ eresult: 1 });
   });
 
-  it("loginViaQr throws when challenge URL is missing", async () => {
+  it.each([
+    {
+      name: "challenge URL is missing",
+      qrResponse: { client_id: 10n, request_id: Buffer.from("r") },
+      expectedMessage: "Missing challenge URL from BeginAuthSessionViaQR",
+    },
+    {
+      name: "client_id is missing",
+      qrResponse: { challenge_url: "https://challenge", request_id: Buffer.from("r") },
+      expectedMessage: "Missing client_id or request_id from BeginAuthSessionViaQR",
+    },
+    {
+      name: "request_id is missing",
+      qrResponse: { challenge_url: "https://challenge", client_id: 1n },
+      expectedMessage: "Missing client_id or request_id from BeginAuthSessionViaQR",
+    },
+  ])("loginViaQr throws when $name", async ({ qrResponse, expectedMessage }) => {
     const { service } = createService();
-    vi.spyOn(service, "BeginAuthSessionViaQR").mockResolvedValue({
-      client_id: 10n,
-      request_id: Buffer.from("r"),
-    } as never);
+    vi.spyOn(service, "BeginAuthSessionViaQR").mockResolvedValue(qrResponse as never);
 
     await expect(service.loginViaQr()).rejects.toMatchObject({
-      message: "Missing challenge URL from BeginAuthSessionViaQR",
+      message: expectedMessage,
       subsystem: "validation",
     });
-  });
-
-  it("loginViaQr throws when client_id is missing", async () => {
-    const { service } = createService();
-    vi.spyOn(service, "BeginAuthSessionViaQR").mockResolvedValue({
-      challenge_url: "https://challenge",
-      request_id: Buffer.from("r"),
-    } as never);
-
-    await expect(service.loginViaQr()).rejects.toMatchObject({
-      message: "Missing client_id or request_id from BeginAuthSessionViaQR",
-      subsystem: "validation",
-    });
-  });
-
-  it("loginViaQr throws when request_id is missing", async () => {
-    const { service } = createService();
-    vi.spyOn(service, "BeginAuthSessionViaQR").mockResolvedValue({
-      challenge_url: "https://challenge",
-      client_id: 1n,
-    } as never);
-
-    await expect(service.loginViaQr()).rejects.toThrow(
-      "Missing client_id or request_id from BeginAuthSessionViaQR",
-    );
   });
 
   it("loginViaQr throws when poll response has no access token", async () => {
@@ -168,30 +204,16 @@ describe("AuthenticationService", () => {
 
   it("loginViaCredentials succeeds with Steam Guard device code flow", async () => {
     const { service, steamProtocol, emitter } = createService();
-    vi.spyOn(service, "GetPasswordRSAPublicKey").mockResolvedValue({
-      publickey_mod: "aa",
-      publickey_exp: "bb",
-      timestamp: "123",
-    } as never);
-    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
-      allowed_confirmations: [
+    mockCredentialFlow(service, {
+      confirmations: [
         { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode },
       ],
-      client_id: 55n,
-      steamid: 66n,
-      request_id: Buffer.from("req"),
-    } as never);
-    vi.spyOn(service, "UpdateAuthSessionWithSteamGuardCode").mockResolvedValue({} as never);
-    vi.spyOn(service, "PollAuthSessionStatus").mockResolvedValue({
-      refresh_token: "refresh-token",
-      access_token: "access-token",
-    } as never);
+      clientId: 55n,
+      steamId: 66n,
+    });
     const onSteamGuardRequired = vi.fn(async () => "123456");
 
-    await service.loginViaCredentials(
-      { account_name: "alice", password: "password" },
-      onSteamGuardRequired,
-    );
+    await service.loginViaCredentials(credentials, onSteamGuardRequired);
 
     expect(encryptRsaPassword).toHaveBeenCalledWith("password", expect.any(Object));
     expect(emitter.emit).toHaveBeenCalledWith("authentication-2fa-required", {
@@ -213,126 +235,62 @@ describe("AuthenticationService", () => {
 
   it("loginViaCredentials throws when polling response misses refresh token", async () => {
     const { service } = createService();
-    vi.spyOn(service, "GetPasswordRSAPublicKey").mockResolvedValue({
-      publickey_mod: "aa",
-      publickey_exp: "bb",
-      timestamp: "123",
-    } as never);
-    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
-      allowed_confirmations: [],
-      client_id: 11n,
-      request_id: Buffer.from("req"),
-      steamid: 22n,
-    } as never);
-    vi.spyOn(service, "PollAuthSessionStatus").mockResolvedValue({
-      access_token: "access-only",
-    } as never);
+    mockCredentialFlow(service, {
+      pollResponse: { access_token: "access-only" },
+    });
 
-    await expect(
-      service.loginViaCredentials(
-        { account_name: "alice", password: "password" },
-        async () => "123456",
-      ),
-    ).rejects.toThrow("Polling response missing refresh/access token");
+    await expect(service.loginViaCredentials(credentials, async () => "123456")).rejects.toThrow(
+      "Polling response missing refresh/access token",
+    );
   });
 
   it("loginViaCredentials throws for unsupported machine-token confirmations", async () => {
     const { service } = createService();
-    vi.spyOn(service, "GetPasswordRSAPublicKey").mockResolvedValue({
-      publickey_mod: "aa",
-      publickey_exp: "bb",
-      timestamp: "123",
-    } as never);
-    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
-      allowed_confirmations: [
+    mockCredentialFlow(service, {
+      confirmations: [
         { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_MachineToken },
       ],
-      client_id: 11n,
-      request_id: Buffer.from("req"),
-      steamid: 22n,
-    } as never);
+    });
 
-    await expect(
-      service.loginViaCredentials(
-        { account_name: "alice", password: "password" },
-        async () => "123456",
-      ),
-    ).rejects.toThrow("Machine token authentication is not supported yet.");
+    await expect(service.loginViaCredentials(credentials, async () => "123456")).rejects.toThrow(
+      "Machine token authentication is not supported yet.",
+    );
   });
 
-  it("loginViaCredentials emits device/email confirmation without asking for code", async () => {
-    const { service, emitter } = createService();
-    vi.spyOn(service, "GetPasswordRSAPublicKey").mockResolvedValue({
-      publickey_mod: "aa",
-      publickey_exp: "bb",
-      timestamp: "123",
-    } as never);
-    vi.spyOn(service, "PollAuthSessionStatus").mockResolvedValue({
-      refresh_token: "refresh",
-      access_token: "access",
-    } as never);
-
-    const onSteamGuardRequired = vi.fn(async () => "123456");
-
-    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
-      allowed_confirmations: [
-        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation },
-      ],
-      client_id: 11n,
-      request_id: Buffer.from("req"),
-      steamid: 22n,
-    } as never);
-    await service.loginViaCredentials(
-      { account_name: "alice", password: "password" },
-      onSteamGuardRequired,
-    );
-    expect(emitter.emit).toHaveBeenCalledWith("authentication-2fa-required", {
+  it.each([
+    {
+      confirmationType: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation,
       guardType: "device_confirmation",
-    });
-
-    vi.mocked(emitter.emit).mockClear();
-    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
-      allowed_confirmations: [
-        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_EmailConfirmation },
-      ],
-      client_id: 12n,
-      request_id: Buffer.from("req-2"),
-      steamid: 23n,
-    } as never);
-    await service.loginViaCredentials(
-      { account_name: "alice", password: "password" },
-      onSteamGuardRequired,
-    );
-    expect(emitter.emit).toHaveBeenCalledWith("authentication-2fa-required", {
+    },
+    {
+      confirmationType: EAuthSessionGuardType.k_EAuthSessionGuardType_EmailConfirmation,
       guardType: "email_confirmation",
-    });
-  });
+    },
+  ])(
+    "loginViaCredentials emits $guardType confirmation without asking for code",
+    async ({ confirmationType, guardType }) => {
+      const { service, emitter } = createService();
+      mockCredentialFlow(service, {
+        confirmations: [{ confirmation_type: confirmationType }],
+      });
+      const onSteamGuardRequired = vi.fn(async () => "123456");
+
+      await service.loginViaCredentials(credentials, onSteamGuardRequired);
+
+      expect(emitter.emit).toHaveBeenCalledWith("authentication-2fa-required", { guardType });
+      expect(onSteamGuardRequired).not.toHaveBeenCalled();
+    },
+  );
 
   it("loginViaCredentials uses email code guard type when device code is absent", async () => {
     const { service } = createService();
-    vi.spyOn(service, "GetPasswordRSAPublicKey").mockResolvedValue({
-      publickey_mod: "aa",
-      publickey_exp: "bb",
-      timestamp: "123",
-    } as never);
-    vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
-      allowed_confirmations: [
+    mockCredentialFlow(service, {
+      confirmations: [
         { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode },
       ],
-      client_id: 11n,
-      request_id: Buffer.from("req"),
-      steamid: 22n,
-    } as never);
-    vi.spyOn(service, "UpdateAuthSessionWithSteamGuardCode").mockResolvedValue({} as never);
-    vi.spyOn(service, "PollAuthSessionStatus").mockResolvedValue({
-      refresh_token: "refresh",
-      access_token: "access",
-    } as never);
+    });
 
-    await service.loginViaCredentials(
-      { account_name: "alice", password: "password" },
-      async () => "MAIL-CODE",
-    );
+    await service.loginViaCredentials(credentials, async () => "MAIL-CODE");
 
     expect(service.UpdateAuthSessionWithSteamGuardCode).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -359,10 +317,7 @@ describe("AuthenticationService", () => {
       access_token: "access",
     });
 
-    const result = await service.PollAuthSessionStatus({
-      client_id: 1n,
-      request_id: Buffer.from("r"),
-    } as never);
+    const result = await service.PollAuthSessionStatus(pollRequest as never);
 
     expect(result).toEqual({
       refresh_token: "refresh",
@@ -376,10 +331,7 @@ describe("AuthenticationService", () => {
       .mockResolvedValueOnce({ new_challenge_url: "https://new-challenge" })
       .mockResolvedValueOnce({ refresh_token: "refresh", access_token: "access" });
 
-    const result = await service.PollAuthSessionStatus({
-      client_id: 1n,
-      request_id: Buffer.from("r"),
-    } as never);
+    const result = await service.PollAuthSessionStatus(pollRequest as never);
 
     expect(emitter.emit).toHaveBeenCalledWith("authentication-qr", {
       challengeUrl: "https://new-challenge",
@@ -393,19 +345,10 @@ describe("AuthenticationService", () => {
     const networkError = new Error("network failure");
     steamProtocol.sendServiceCallWithRes.mockRejectedValue(networkError);
 
-    try {
-      await service.PollAuthSessionStatus({
-        client_id: 1n,
-        request_id: Buffer.from("r"),
-      } as never);
-      throw new Error("Expected PollAuthSessionStatus to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "services",
-        cause: networkError,
-      });
-    }
+    await expectRejectedServiceError(
+      () => service.PollAuthSessionStatus(pollRequest as never),
+      networkError,
+    );
   });
 
   it("preserves SteamProtocolEResultError in cause for service failures", async () => {
@@ -418,17 +361,8 @@ describe("AuthenticationService", () => {
 
     vi.spyOn(service, "BeginAuthSessionViaQR").mockRejectedValue(eresultCause);
 
-    try {
-      await service.loginViaQr();
-      throw new Error("Expected loginViaQr to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "services",
-        cause: eresultCause,
-      });
-      expect((err as SteamClientError).cause).toBeInstanceOf(SteamProtocolEResultError);
-    }
+    const err = await expectRejectedServiceError(() => service.loginViaQr(), eresultCause);
+    expect(err.cause).toBeInstanceOf(SteamProtocolEResultError);
   });
 
   it("PollAuthSessionStatus throws timeout when signal aborts inside wait", async () => {
@@ -443,12 +377,9 @@ describe("AuthenticationService", () => {
       });
       steamProtocol.sendServiceCallWithRes.mockResolvedValue({});
 
-      await expect(
-        service.PollAuthSessionStatus({
-          client_id: 1n,
-          request_id: Buffer.from("r"),
-        } as never),
-      ).rejects.toThrow("Polling timed out after 120 seconds.");
+      await expect(service.PollAuthSessionStatus(pollRequest as never)).rejects.toThrow(
+        "Polling timed out after 120 seconds.",
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -463,12 +394,9 @@ describe("AuthenticationService", () => {
       return 0 as unknown as ReturnType<typeof globalThis.setTimeout>;
     }) as typeof globalThis.setTimeout);
 
-    await expect(
-      service.PollAuthSessionStatus({
-        client_id: 1n,
-        request_id: Buffer.from("r"),
-      } as never),
-    ).rejects.toThrow("Polling timed out after 120 seconds.");
+    await expect(service.PollAuthSessionStatus(pollRequest as never)).rejects.toThrow(
+      "Polling timed out after 120 seconds.",
+    );
     expect(steamProtocol.sendServiceCallWithRes).not.toHaveBeenCalled();
 
     setTimeoutSpy.mockRestore();
@@ -563,10 +491,9 @@ describe("AuthenticationService", () => {
       .mockResolvedValueOnce({ new_challenge_url: "https://new", new_client_id: 999n })
       .mockResolvedValueOnce({ refresh_token: "refresh", access_token: "access" });
 
-    const result = await service.PollAuthSessionStatus(
-      { client_id: 1n, request_id: Buffer.from("r") } as never,
-      { intervalMs: 2_000 },
-    );
+    const result = await service.PollAuthSessionStatus(pollRequest as never, {
+      intervalMs: 2_000,
+    });
 
     expect(result).toEqual({ refresh_token: "refresh", access_token: "access" });
     expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(2, {
@@ -577,7 +504,7 @@ describe("AuthenticationService", () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      service.PollAuthSessionStatus({ client_id: 1n, request_id: Buffer.from("r") } as never, {
+      service.PollAuthSessionStatus(pollRequest as never, {
         signal: controller.signal,
       }),
     ).rejects.toMatchObject({

@@ -105,6 +105,9 @@ export default class WebSocketDataParser implements DataParser {
     };
 
     this.socket?.on("data", this.dataHandler);
+    if (typeof this.socket?.resume === "function") {
+      this.socket.resume();
+    }
   }
 
   /**

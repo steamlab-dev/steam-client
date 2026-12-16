@@ -14,24 +14,20 @@ interface MockSocket extends Socket {
 }
 
 // Factory for mock sockets
-const createMockSocket = (writable = true): MockSocket => {
-  const socket = new EventEmitter() as unknown as MockSocket;
-
-  socket.write = vi.fn(() => true);
-  socket.writable = writable;
-
-  // Stub required Socket methods to satisfy TS
-  (socket as unknown as { connect: (...args: unknown[]) => unknown }).connect = vi.fn();
-  (socket as unknown as { setEncoding: (...args: unknown[]) => unknown }).setEncoding = vi.fn();
-  (socket as unknown as { pause: (...args: unknown[]) => unknown }).pause = vi.fn();
-  (socket as unknown as { resume: (...args: unknown[]) => unknown }).resume = vi.fn();
-  (socket as unknown as { destroy: (...args: unknown[]) => unknown }).destroy = vi.fn();
-  (socket as unknown as { destroySoon: (...args: unknown[]) => unknown }).destroySoon = vi.fn();
-  (socket as unknown as { end: (...args: unknown[]) => unknown }).end = vi.fn();
-  (socket as unknown as { ref: (...args: unknown[]) => unknown }).ref = vi.fn();
-  (socket as unknown as { unref: (...args: unknown[]) => unknown }).unref = vi.fn();
-  return socket;
-};
+const createMockSocket = (writable = true): MockSocket =>
+  Object.assign(new EventEmitter(), {
+    write: vi.fn(() => true),
+    writable,
+    connect: vi.fn(),
+    setEncoding: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    destroy: vi.fn(),
+    destroySoon: vi.fn(),
+    end: vi.fn(),
+    ref: vi.fn(),
+    unref: vi.fn(),
+  }) as unknown as MockSocket;
 
 // --- MOCKS ---
 
@@ -264,41 +260,24 @@ describe("WebSocketDataSender", () => {
       expect(writtenFrame.subarray(2, 6)).toEqual(Buffer.from([0x12, 0x34, 0x56, 0x78]));
     });
 
-    it("should handle boundary payload sizes correctly", async () => {
-      // Test payload of exactly 125 bytes (boundary for small frames)
-      const testData125 = Buffer.alloc(125, 0x43);
-      await sender.send(testData125);
+    it.each([
+      { size: 125, fill: 0x43, expectedIndicator: 125, expectedFrameLength: 131 },
+      { size: 126, fill: 0x44, expectedIndicator: 126, expectedFrameLength: 134 },
+      { size: 65535, fill: 0x45, expectedIndicator: 126, expectedFrameLength: 65543 },
+      { size: 65536, fill: 0x46, expectedIndicator: 127, expectedFrameLength: 65550 },
+    ])(
+      "should handle boundary payload size of $size bytes",
+      async ({ size, fill, expectedIndicator, expectedFrameLength }) => {
+        await sender.send(Buffer.alloc(size, fill));
 
-      let writtenFrame = getWrittenFrame();
-      expect(writtenFrame[1]).toBe(0x80 | 125); // Should use small frame format
-      expect(writtenFrame.length).toBe(131); // 2 + 4 + 125
-
-      // Test payload of exactly 126 bytes (boundary for medium frames)
-      mockSocket.write.mockClear();
-      const testData126 = Buffer.alloc(126, 0x44);
-      await sender.send(testData126);
-
-      writtenFrame = getWrittenFrame();
-      expect(writtenFrame[1]).toBe(0x80 | 126); // Should use medium frame format
-      expect(writtenFrame.length).toBe(134); // 2 + 2 + 4 + 126
-
-      // Test payload of exactly 65535 bytes (boundary for large frames)
-      mockSocket.write.mockClear();
-      const testData65535 = Buffer.alloc(65535, 0x45);
-      await sender.send(testData65535);
-
-      writtenFrame = getWrittenFrame();
-      expect(writtenFrame[1]).toBe(0x80 | 126); // Should still use medium frame format
-      expect(writtenFrame.readUInt16BE(2)).toBe(65535);
-
-      // Test payload of exactly 65536 bytes (should use large frames)
-      mockSocket.write.mockClear();
-      const testData65536 = Buffer.alloc(65536, 0x46);
-      await sender.send(testData65536);
-
-      writtenFrame = getWrittenFrame();
-      expect(writtenFrame[1]).toBe(0x80 | 127); // Should use large frame format
-    });
+        const writtenFrame = getWrittenFrame();
+        expect(writtenFrame[1]).toBe(0x80 | expectedIndicator);
+        expect(writtenFrame.length).toBe(expectedFrameLength);
+        if (expectedIndicator === 126) {
+          expect(writtenFrame.readUInt16BE(2)).toBe(size);
+        }
+      },
+    );
 
     it("should apply masking correctly", async () => {
       const testData = Buffer.from([0x00, 0x01, 0x02, 0x03, 0x04]);

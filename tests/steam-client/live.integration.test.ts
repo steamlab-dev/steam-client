@@ -1,86 +1,126 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { beforeEach, describe, it } from "vitest";
-import { SteamClient } from "@/.";
-import type { ConnectionOptions } from "@/connection/types";
-import { loadTokens } from "./load-tokens";
+import { describe, expect, it } from "vitest";
+import { EResult, isValidRefreshToken, SteamClient, type SteamClientOptions } from "@/.";
+import type { SteamProtos } from "@/common/steam-language";
+import type { SteamAuthTokens } from "@/steam-client/services/authentication";
+import { applyToProcessEnv, loadTokens, saveTokens, TOKEN_ENV_PATH } from "./load-tokens";
+import { renderQrTerminal } from "./qr-terminal";
 
-describe("Steam-Client", () => {
-  beforeEach(() => {});
+const LIVE_TEST_TIMEOUT_MS = 180_000;
 
-  it("should authenticate and retrieve owned games", async () => {
-    const options: ConnectionOptions = {
-      steamCM: { host: "cmp1-iad1.steamserver.net", port: 27018 },
-      timeout: 15_000,
-    };
+async function authenticateViaQr(
+  steamClient: SteamClient,
+): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
+  let capturedTokens: SteamAuthTokens | undefined;
 
-    const steamClient = new SteamClient(options);
+  const qrHandler = ({ challengeUrl }: { challengeUrl: string }) => {
+    const qrText = renderQrTerminal(challengeUrl);
+    process.stdout.write(
+      [
+        "",
+        "--- Steam QR Login (scan with the Steam Mobile App) ---",
+        qrText,
+        `URL: ${challengeUrl}`,
+        `Tokens will be saved to ${TOKEN_ENV_PATH} after login.`,
+        "",
+      ].join("\n"),
+    );
+  };
 
-    // steamClient.emitter.on("steam-messages", (messages) => {
-    // 	console.log("Messages received:", messages);
-    // });
+  const tokenHandler = ({ tokens }: { tokens: SteamAuthTokens }) => {
+    capturedTokens = tokens;
+  };
 
-    steamClient.emitter.on("steam-message-error", (error) => {
-      console.error("Message error:", error);
-    });
+  steamClient.emitter.on("authentication-qr", qrHandler);
+  steamClient.emitter.once("steam-auth-tokens", tokenHandler);
 
-    steamClient.emitter.on("disconnected", (msg) => {
-      console.log("Disconnected:", msg);
-    });
+  try {
+    const loginRes = await steamClient.services.authentication.loginViaQr();
 
-    await steamClient.connect();
-    const existing = loadTokens();
-
-    // no refresh token found, kick QR flow
-    if (!existing.refreshToken) {
-      type QrPayload = { challengeUrl: string };
-      const qrHandler = (qr: QrPayload) => {
-        console.log("\n--- Steam QR code emitted (scan with Steam Mobile App) ---\n");
-        console.log(qr.challengeUrl || JSON.stringify(qr));
-        console.log(
-          "\nScan the QR with the Steam Mobile App. Tokens will be persisted to tests/steam-client/.steam-tokens.env\n",
-        );
-      };
-
-      steamClient.emitter.once("authentication-qr", qrHandler);
-
-      steamClient.emitter.once("steam-auth-tokens", ({ tokens }) => {
-        console.log("\n--- Steam authentication tokens received ---\n");
-        console.log("Refresh Token:", tokens.refreshToken);
-        console.log("Access Token:", tokens.accessToken);
-        console.log("\nTokens will be persisted to tests/steam-client/.steam-tokens.env\n");
-
-        // Also persist to .steam-tokens.env
-        const envFile = path.resolve(
-          path.dirname(fileURLToPath(import.meta.url)),
-          ".steam-tokens.env",
-        );
-        let content = `TEST_REFRESH_TOKEN=${tokens.refreshToken}\n`;
-        if (tokens.accessToken) {
-          content += `TEST_ACCESS_TOKEN=${tokens.accessToken}\n`;
-        }
-        fs.writeFileSync(envFile, content);
-        console.log(`Wrote tokens to ${envFile}`);
-      });
-
-      const loginRes = await steamClient.services.authentication.loginViaQr();
-
-      console.log(loginRes);
+    if (loginRes.eresult === EResult.OK && capturedTokens?.refreshToken) {
+      saveTokens(capturedTokens);
+      applyToProcessEnv(capturedTokens);
+      process.stdout.write(`Saved auth tokens to ${TOKEN_ENV_PATH}\n`);
     }
 
-    // if (existing.refreshToken) {
-    // 	console.log("Refresh token present — skipping interactive QR flow.");
+    return loginRes;
+  } finally {
+    steamClient.emitter.off("authentication-qr", qrHandler);
+    steamClient.emitter.off("steam-auth-tokens", tokenHandler);
+  }
+}
 
-    // 	applyToProcessEnv(existing);
+describe("Steam-Client (Live Integration)", () => {
+  it(
+    "should connect, authenticate via QR or cached .env tokens, and retrieve owned games",
+    async () => {
+      const cmHost = process.env.STEAM_CM_HOST;
+      const cmPort = process.env.STEAM_CM_PORT ? Number.parseInt(process.env.STEAM_CM_PORT, 10) : 0;
+      const options: SteamClientOptions = {
+        timeout: 15_000,
+        ...(cmHost && Number.isInteger(cmPort) && cmPort > 0
+          ? { steamCM: { host: cmHost, port: cmPort } }
+          : {}),
+      };
 
-    // 	await steamClient.logonRequest({
-    // 		access_token: existing.refreshToken,
-    // 	});
+      let steamClient = new SteamClient(options);
 
-    // 	const res = await steamClient.services.player.GetOwnedGames();
-    // 	console.log("Owned games:", res);
-    // 	return;
-    // }
-  }, 999999999);
+      const attachLogging = (client: SteamClient) => {
+        client.emitter.on("steam-message-error", (error) => {
+          console.error("Message error:", error);
+        });
+
+        client.emitter.on("disconnected", (msg) => {
+          console.log("Disconnected:", msg);
+        });
+      };
+
+      attachLogging(steamClient);
+
+      try {
+        await steamClient.connect();
+
+        const existing = loadTokens();
+        let loginRes: SteamProtos["CMsgClientLogOnResponse"] | undefined;
+        let attemptedTokenLogon = false;
+
+        if (existing.refreshToken && isValidRefreshToken(existing.refreshToken)) {
+          process.stdout.write(
+            `Found valid refresh token in ${TOKEN_ENV_PATH} — skipping QR login.\n`,
+          );
+          applyToProcessEnv(existing);
+          attemptedTokenLogon = true;
+          try {
+            loginRes = await steamClient.logonRequest({
+              access_token: existing.refreshToken,
+            });
+          } catch (err) {
+            console.warn("Saved refresh token logon failed; falling back to QR login:", err);
+          }
+        }
+
+        if (!loginRes || loginRes.eresult !== EResult.OK) {
+          if (attemptedTokenLogon) {
+            // Re-establish a clean session before falling back to QR authentication.
+            steamClient.disconnect();
+            steamClient = new SteamClient(options);
+            attachLogging(steamClient);
+            await steamClient.connect();
+          }
+          loginRes = await authenticateViaQr(steamClient);
+        }
+
+        expect(loginRes.eresult).toBe(EResult.OK);
+
+        const ownedGames = await steamClient.services.player.GetOwnedGames();
+        expect(ownedGames).toBeDefined();
+        expect(typeof ownedGames).toBe("object");
+        process.stdout.write(
+          `Authenticated! Owned games count: ${ownedGames.game_count ?? ownedGames.games?.length ?? 0}\n`,
+        );
+      } finally {
+        steamClient.disconnect();
+      }
+    },
+    LIVE_TEST_TIMEOUT_MS,
+  );
 });

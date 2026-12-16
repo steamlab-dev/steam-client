@@ -82,6 +82,15 @@ describe("SteamClient", () => {
     vi.mocked(initiateServices).mockReturnValue({ authentication: {}, player: {} } as never);
   });
 
+  const captureError = async (action: () => unknown) => {
+    try {
+      await action();
+    } catch (err) {
+      return err;
+    }
+    throw new Error("Expected action to throw");
+  };
+
   it("uses provided context or defaults for proto manager and emitter", () => {
     const providedProtos = { provided: true };
     const providedEmitter = new TypedEventEmitter<SteamClientEvents>();
@@ -105,70 +114,6 @@ describe("SteamClient", () => {
 
     expect(steamProtocol.connect).toHaveBeenCalledTimes(1);
     expect(steamProtocol.disconnect).toHaveBeenCalledTimes(1);
-  });
-
-  it("wraps connect failures as SteamClientError with client subsystem", async () => {
-    const cause = new SteamProtocolError("protocol connect failed", "protocol");
-    steamProtocol.connect.mockRejectedValueOnce(cause);
-    const client = new SteamClient(options as never);
-
-    try {
-      await client.connect();
-      throw new Error("Expected connect to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "client",
-        cause,
-      });
-    }
-  });
-
-  it("rethrows existing SteamClientError from connect without re-wrapping", async () => {
-    const original = new SteamClientError("already client error", "client");
-    steamProtocol.connect.mockRejectedValueOnce(original);
-    const client = new SteamClient(options as never);
-
-    try {
-      await client.connect();
-      throw new Error("Expected connect to throw");
-    } catch (err) {
-      expect(err).toBe(original);
-    }
-  });
-
-  it("wraps disconnect failures as SteamClientError with client subsystem", () => {
-    const cause = new Error("disconnect failed");
-    steamProtocol.disconnect.mockImplementationOnce(() => {
-      throw cause;
-    });
-    const client = new SteamClient(options as never);
-
-    try {
-      client.disconnect();
-      throw new Error("Expected disconnect to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "client",
-        cause,
-      });
-    }
-  });
-
-  it("rethrows existing SteamClientError from disconnect without re-wrapping", () => {
-    const original = new SteamClientError("already disconnected", "client");
-    steamProtocol.disconnect.mockImplementationOnce(() => {
-      throw original;
-    });
-    const client = new SteamClient(options as never);
-
-    try {
-      client.disconnect();
-      throw new Error("Expected disconnect to throw");
-    } catch (err) {
-      expect(err).toBe(original);
-    }
   });
 
   it("starts playing and kicks existing playing sessions when blocked", async () => {
@@ -214,50 +159,10 @@ describe("SteamClient", () => {
   it("throws SteamClientError if logonRequest is missing access_token", async () => {
     const client = new SteamClient(options as never);
 
-    try {
-      await client.logonRequest({} as never);
-      throw new Error("Expected logonRequest to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        message: "access_token is required",
-        subsystem: "validation",
-      });
-    }
-  });
-
-  it("wraps logon request protocol failures with protocol subsystem", async () => {
-    const cause = new SteamProtocolError("send failed", "protocol");
-    steamProtocol.sendWithResponse.mockRejectedValueOnce(cause);
-    const client = new SteamClient(options as never);
-
-    try {
-      await client.logonRequest({
-        access_token: "token",
-      } as never);
-      throw new Error("Expected logonRequest to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "protocol",
-        cause,
-      });
-    }
-  });
-
-  it("rethrows existing SteamClientError from logonRequest without re-wrapping", async () => {
-    const original = new SteamClientError("already protocol error", "protocol");
-    steamProtocol.sendWithResponse.mockRejectedValueOnce(original);
-    const client = new SteamClient(options as never);
-
-    try {
-      await client.logonRequest({
-        access_token: "token",
-      } as never);
-      throw new Error("Expected logonRequest to throw");
-    } catch (err) {
-      expect(err).toBe(original);
-    }
+    await expect(client.logonRequest({} as never)).rejects.toMatchObject({
+      message: "access_token is required",
+      subsystem: "validation",
+    });
   });
 
   it("sends logon and status messages when access token exists", async () => {
@@ -291,113 +196,89 @@ describe("SteamClient", () => {
     expect(steamProtocol.addMessageHandler).toHaveBeenCalledWith(customHandler);
   });
 
-  it("wraps addMsgHandler failures as SteamClientError with client subsystem", () => {
-    const cause = new Error("add handler failed");
-    steamProtocol.addMessageHandler
-      .mockImplementationOnce(() => {})
-      .mockImplementationOnce(() => {
-        throw cause;
-      });
-    const client = new SteamClient(options as never);
-    const customHandler = { canHandle: vi.fn(), handle: vi.fn() };
+  it.each<{
+    operation: string;
+    subsystem: SteamClientError["subsystem"];
+    mockFailure: (err: unknown) => void;
+    invoke: (client: SteamClient) => unknown;
+  }>([
+    {
+      operation: "connect",
+      subsystem: "client",
+      mockFailure: (err) => {
+        steamProtocol.connect.mockRejectedValueOnce(err);
+      },
+      invoke: (client) => client.connect(),
+    },
+    {
+      operation: "disconnect",
+      subsystem: "client",
+      mockFailure: (err) => {
+        steamProtocol.disconnect.mockImplementationOnce(() => {
+          throw err;
+        });
+      },
+      invoke: (client) => client.disconnect(),
+    },
+    {
+      operation: "logonRequest",
+      subsystem: "protocol",
+      mockFailure: (err) => {
+        steamProtocol.sendWithResponse.mockRejectedValueOnce(err);
+      },
+      invoke: (client) => client.logonRequest({ access_token: "token" } as never),
+    },
+    {
+      operation: "addMsgHandler",
+      subsystem: "client",
+      mockFailure: (err) => {
+        steamProtocol.addMessageHandler
+          .mockImplementationOnce(() => {})
+          .mockImplementationOnce(() => {
+            throw err;
+          });
+      },
+      invoke: (client) => client.addMsgHandler({ canHandle: vi.fn(), handle: vi.fn() } as never),
+    },
+    {
+      operation: "startPlaying",
+      subsystem: "gameplay",
+      mockFailure: (err) => {
+        tracker.track.mockImplementationOnce(() => {
+          throw err;
+        });
+      },
+      invoke: (client) => client.startPlaying(730),
+    },
+    {
+      operation: "stopPlaying",
+      subsystem: "gameplay",
+      mockFailure: (err) => {
+        tracker.untrack.mockImplementationOnce(() => {
+          throw err;
+        });
+      },
+      invoke: (client) => client.stopPlaying(730),
+    },
+  ])(
+    "wraps $operation failures as $subsystem errors and preserves SteamClientError",
+    async ({ subsystem, mockFailure, invoke }) => {
+      const cause = new SteamProtocolError("underlying failure", "protocol");
+      mockFailure(cause);
+      const client = new SteamClient(options as never);
 
-    try {
-      client.addMsgHandler(customHandler as never);
-      throw new Error("Expected addMsgHandler to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "client",
-        cause,
-      });
-    }
-  });
+      const wrapped = await captureError(() => invoke(client));
+      expect(wrapped).toBeInstanceOf(SteamClientError);
+      expect(wrapped).toMatchObject({ subsystem, cause });
 
-  it("rethrows existing SteamClientError from addMsgHandler without re-wrapping", () => {
-    const original = new SteamClientError("already add handler", "client");
-    steamProtocol.addMessageHandler
-      .mockImplementationOnce(() => {})
-      .mockImplementationOnce(() => {
-        throw original;
-      });
-    const client = new SteamClient(options as never);
-    const customHandler = { canHandle: vi.fn(), handle: vi.fn() };
+      const original = new SteamClientError("already wrapped", subsystem);
+      mockFailure(original);
+      const clientForRethrow = new SteamClient(options as never);
 
-    try {
-      client.addMsgHandler(customHandler as never);
-      throw new Error("Expected addMsgHandler to throw");
-    } catch (err) {
-      expect(err).toBe(original);
-    }
-  });
-
-  it("wraps tracker failures in startPlaying as gameplay subsystem", async () => {
-    const cause = new Error("track failed");
-    tracker.track.mockImplementationOnce(() => {
-      throw cause;
-    });
-    const client = new SteamClient(options as never);
-
-    try {
-      await client.startPlaying(730);
-      throw new Error("Expected startPlaying to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "gameplay",
-        cause,
-      });
-    }
-  });
-
-  it("rethrows existing SteamClientError from startPlaying without re-wrapping", async () => {
-    const original = new SteamClientError("already gameplay", "gameplay");
-    tracker.track.mockImplementationOnce(() => {
-      throw original;
-    });
-    const client = new SteamClient(options as never);
-
-    try {
-      await client.startPlaying(730);
-      throw new Error("Expected startPlaying to throw");
-    } catch (err) {
-      expect(err).toBe(original);
-    }
-  });
-
-  it("wraps tracker failures in stopPlaying as gameplay subsystem", () => {
-    const cause = new Error("untrack failed");
-    tracker.untrack.mockImplementationOnce(() => {
-      throw cause;
-    });
-    const client = new SteamClient(options as never);
-
-    try {
-      client.stopPlaying(730);
-      throw new Error("Expected stopPlaying to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "gameplay",
-        cause,
-      });
-    }
-  });
-
-  it("rethrows existing SteamClientError from stopPlaying without re-wrapping", () => {
-    const original = new SteamClientError("already stop", "gameplay");
-    tracker.untrack.mockImplementationOnce(() => {
-      throw original;
-    });
-    const client = new SteamClient(options as never);
-
-    try {
-      client.stopPlaying(730);
-      throw new Error("Expected stopPlaying to throw");
-    } catch (err) {
-      expect(err).toBe(original);
-    }
-  });
+      const rethrown = await captureError(() => invoke(clientForRethrow));
+      expect(rethrown).toBe(original);
+    },
+  );
 
   it("rejects startPlaying when not logged in or when session remains blocked after kick", async () => {
     steamProtocol.isLoggedIn.mockReturnValueOnce(false);

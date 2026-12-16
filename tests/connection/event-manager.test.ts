@@ -153,12 +153,8 @@ describe("EventManager", () => {
       vi.useRealTimers();
     });
 
-    it("emits 'disconnected' when socket emits error", () => {
-      const err = new Error("socket fail");
-      socket.emit("error", err);
-
-      vi.runAllTimers(); // Execute the pending setImmediate callback
-
+    const flushAndGetSocketDisconnectPayload = () => {
+      vi.runAllTimers();
       expect(onDisc).toHaveBeenCalledTimes(1);
       const callArgs = onDisc.mock.calls[0];
       if (!callArgs) {
@@ -169,6 +165,14 @@ describe("EventManager", () => {
         error: expect.any(ConnectionError),
         source: "socket",
       });
+      return payload;
+    };
+
+    it("emits 'disconnected' when socket emits error", () => {
+      const err = new Error("socket fail");
+      socket.emit("error", err);
+
+      const payload = flushAndGetSocketDisconnectPayload();
       expect(payload.error.message).toBe("Socket error: socket fail");
       expect(payload.error.subsystem).toBe("transport");
       expect(payload.error.cause).toBe(err);
@@ -177,18 +181,7 @@ describe("EventManager", () => {
     it("emits 'disconnected' when socket emits close with an error", () => {
       socket.emit("close", true);
 
-      vi.runAllTimers(); // Execute the pending setImmediate callback
-
-      expect(onDisc).toHaveBeenCalledTimes(1);
-      const callArgs = onDisc.mock.calls[0];
-      if (!callArgs) {
-        throw new Error("Expected disconnected callback to be called");
-      }
-      const payload = callArgs[0];
-      expect(payload).toEqual({
-        error: expect.any(ConnectionError),
-        source: "socket",
-      });
+      const payload = flushAndGetSocketDisconnectPayload();
       expect(payload.error?.message).toBe("Socket closed unexpectedly.");
       expect(payload.error).toBeInstanceOf(ConnectionError);
       expect((payload.error as ConnectionError).subsystem).toBe("transport");
@@ -197,18 +190,7 @@ describe("EventManager", () => {
     it("emits 'disconnected' when socket emits timeout", () => {
       socket.emit("timeout");
 
-      vi.runAllTimers(); // Execute the pending setImmediate callback
-
-      expect(onDisc).toHaveBeenCalledTimes(1);
-      const callArgs = onDisc.mock.calls[0];
-      if (!callArgs) {
-        throw new Error("Expected disconnected callback to be called");
-      }
-      const payload = callArgs[0];
-      expect(payload).toEqual({
-        error: expect.any(ConnectionError),
-        source: "socket",
-      });
+      const payload = flushAndGetSocketDisconnectPayload();
       expect(payload.error?.message).toBe("Socket timeout");
       expect(payload.error).toBeInstanceOf(ConnectionError);
       expect((payload.error as ConnectionError).subsystem).toBe("transport");

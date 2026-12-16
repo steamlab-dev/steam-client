@@ -65,6 +65,33 @@ describe("Socks5ProxyConnector", () => {
   const getWrappedErrorPrefix = (opts: ConnectionOptions) =>
     `Failed to connect via SOCKS5 proxy ${opts.proxy?.host}:${opts.proxy?.port} to ${opts.steamCM.host}:${opts.steamCM.port}`;
 
+  type SocketStep = { event: "data"; payload: Buffer } | { event: "close" };
+
+  const emitSocketSteps = async (...steps: SocketStep[]) => {
+    for (const step of steps) {
+      await flushMicrotasks();
+      if (step.event === "data") {
+        mockSocket.emit("data", step.payload);
+      } else {
+        mockSocket.emit("close");
+      }
+    }
+  };
+
+  const dataStep = (payload: Buffer): SocketStep => ({ event: "data", payload });
+  const closeStep: SocketStep = { event: "close" };
+
+  const expectSocks5Failure = async (
+    connectPromise: Promise<unknown>,
+    opts: ConnectionOptions,
+    expectedCauseText: string,
+  ) => {
+    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(opts));
+    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
+      (e.cause as Error).message.includes(expectedCauseText),
+    );
+  };
+
   it("should throw ConnectorError if proxy configuration is missing", async () => {
     const optionsWithoutProxy = { ...options, proxy: undefined };
     await expect(Socks5ProxyConnector.connect(optionsWithoutProxy)).rejects.toThrow(
@@ -74,10 +101,10 @@ describe("Socks5ProxyConnector", () => {
 
   it("should successfully connect without authentication for IPv4 destination", async () => {
     const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE);
+    await emitSocketSteps(
+      dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE),
+      dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE),
+    );
 
     await expect(connectPromise).resolves.toBe(mockSocket);
     expect((mockSocket.write as Mock).mock.calls.length).toBe(2);
@@ -85,12 +112,11 @@ describe("Socks5ProxyConnector", () => {
 
   it("should successfully connect with username/password authentication", async () => {
     const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_AUTH_SUCCESS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE);
+    await emitSocketSteps(
+      dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE),
+      dataStep(SOCKS5_AUTH_SUCCESS_RESPONSE),
+      dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE),
+    );
 
     await expect(connectPromise).resolves.toBe(mockSocket);
     expect((mockSocket.write as Mock).mock.calls.length).toBe(3);
@@ -102,10 +128,10 @@ describe("Socks5ProxyConnector", () => {
       steamCM: { host: "example.com", port: 80 },
     };
     const connectPromise = Socks5ProxyConnector.connect(domainOptions);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE);
+    await emitSocketSteps(
+      dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE),
+      dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE),
+    );
 
     await expect(connectPromise).resolves.toBe(mockSocket);
     const writeCallArgs = (mockSocket.write as Mock).mock.calls[1];
@@ -131,165 +157,106 @@ describe("Socks5ProxyConnector", () => {
     );
   });
 
-  it("should handle invalid SOCKS version in method selection response", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x04, 0x00]));
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Invalid SOCKS version"),
-    );
-  });
-
-  it("should handle no acceptable authentication methods", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_ACCEPTABLE_RESPONSE);
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("unsupported authentication method"),
-    );
-  });
-
-  it("should handle mismatch between provided auth and proxy requirements", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("does not support username/password"),
-    );
-  });
-
-  it("should handle proxy requiring auth but no credentials provided", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("requires authentication"),
-    );
-  });
-
-  it("should handle auth version mismatch", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x02, 0x00]));
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(optionsWithAuth));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Invalid SOCKS5 auth version"),
-    );
-  });
-
-  it("should handle authentication failure", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_AUTH_FAILED_RESPONSE);
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(optionsWithAuth));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("authentication failed"),
-    );
-  });
-
-  it("should handle a generic connection request rejection", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_REJECTED_RESPONSE);
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Connection not allowed by ruleset"),
-    );
-  });
-
-  it("should handle a specific connection rejection reason (Host unreachable)", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    // Status 0x04 = Host unreachable
-    const hostUnreachableResponse = Buffer.from([
-      0x05, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    ]);
-    mockSocket.emit("data", hostUnreachableResponse);
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Host unreachable"),
-    );
-  });
-
-  it("should handle unexpectedly large response during method selection", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.alloc(2048));
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("response unexpectedly large"),
-    );
-  });
-
-  it("should handle an oversized response during authentication", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.alloc(2048)); // Oversized auth response
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(optionsWithAuth));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("response unexpectedly large"),
-    );
-  });
-
-  it("should handle socket closing unexpectedly during method selection", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("close");
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Socket closed"),
-    );
-  });
-
-  it("should handle socket closing unexpectedly during authentication", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("close");
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(optionsWithAuth));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Socket closed"),
-    );
-  });
-
-  it("should handle socket closing unexpectedly during connection request", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("close");
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Socket closed"),
-    );
+  it.each<{
+    name: string;
+    opts: ConnectionOptions;
+    steps: SocketStep[];
+    expectedCause: string;
+  }>([
+    {
+      name: "invalid SOCKS version in method selection response",
+      opts: options,
+      steps: [dataStep(Buffer.from([0x04, 0x00]))],
+      expectedCause: "Invalid SOCKS version",
+    },
+    {
+      name: "no acceptable authentication methods",
+      opts: options,
+      steps: [dataStep(SOCKS5_METHOD_NO_ACCEPTABLE_RESPONSE)],
+      expectedCause: "unsupported authentication method",
+    },
+    {
+      name: "mismatch between provided auth and proxy requirements",
+      opts: optionsWithAuth,
+      steps: [dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE)],
+      expectedCause: "does not support username/password",
+    },
+    {
+      name: "proxy requiring auth with no credentials provided",
+      opts: options,
+      steps: [dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE)],
+      expectedCause: "requires authentication",
+    },
+    {
+      name: "auth version mismatch",
+      opts: optionsWithAuth,
+      steps: [dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE), dataStep(Buffer.from([0x02, 0x00]))],
+      expectedCause: "Invalid SOCKS5 auth version",
+    },
+    {
+      name: "authentication failure",
+      opts: optionsWithAuth,
+      steps: [dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE), dataStep(SOCKS5_AUTH_FAILED_RESPONSE)],
+      expectedCause: "authentication failed",
+    },
+    {
+      name: "generic connection request rejection",
+      opts: options,
+      steps: [dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE), dataStep(SOCKS5_CONNECT_REJECTED_RESPONSE)],
+      expectedCause: "Connection not allowed by ruleset",
+    },
+    {
+      name: "specific connection rejection reason (Host unreachable)",
+      opts: options,
+      steps: [
+        dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE),
+        dataStep(Buffer.from([0x05, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])),
+      ],
+      expectedCause: "Host unreachable",
+    },
+    {
+      name: "unknown SOCKS5 status code",
+      opts: options,
+      steps: [
+        dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE),
+        dataStep(Buffer.from([0x05, 0x09, 0x00, 0x01, 0, 0, 0, 0, 0, 0])),
+      ],
+      expectedCause: "Unknown SOCKS5 error code 0x9",
+    },
+    {
+      name: "unexpectedly large response during method selection",
+      opts: options,
+      steps: [dataStep(Buffer.alloc(2048))],
+      expectedCause: "response unexpectedly large",
+    },
+    {
+      name: "oversized response during authentication",
+      opts: optionsWithAuth,
+      steps: [dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE), dataStep(Buffer.alloc(2048))],
+      expectedCause: "response unexpectedly large",
+    },
+    {
+      name: "socket closing unexpectedly during method selection",
+      opts: options,
+      steps: [closeStep],
+      expectedCause: "Socket closed",
+    },
+    {
+      name: "socket closing unexpectedly during authentication",
+      opts: optionsWithAuth,
+      steps: [dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE), closeStep],
+      expectedCause: "Socket closed",
+    },
+    {
+      name: "socket closing unexpectedly during connection request",
+      opts: options,
+      steps: [dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE), closeStep],
+      expectedCause: "Socket closed",
+    },
+  ])("should reject on $name", async ({ opts, steps, expectedCause }) => {
+    const connectPromise = Socks5ProxyConnector.connect(opts);
+    await emitSocketSteps(...steps);
+    await expectSocks5Failure(connectPromise, opts, expectedCause);
   });
 
   it("should reject on timeout", async () => {
@@ -299,61 +266,46 @@ describe("Socks5ProxyConnector", () => {
     const connectPromise = Socks5ProxyConnector.connect(options);
     vi.advanceTimersByTime(options.timeout + 1);
 
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Socket timed out"),
-    );
+    await expectSocks5Failure(connectPromise, options, "Socket timed out");
   });
 
-  it("supports method-selection response arriving in multiple chunks", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x05]));
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x00]));
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE);
-
+  it.each<{
+    name: string;
+    opts: ConnectionOptions;
+    steps: SocketStep[];
+  }>([
+    {
+      name: "method-selection",
+      opts: options,
+      steps: [
+        dataStep(Buffer.from([0x05])),
+        dataStep(Buffer.from([0x00])),
+        dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE),
+      ],
+    },
+    {
+      name: "auth",
+      opts: optionsWithAuth,
+      steps: [
+        dataStep(SOCKS5_METHOD_USER_PASS_RESPONSE),
+        dataStep(Buffer.from([0x01])),
+        dataStep(Buffer.from([0x00])),
+        dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE),
+      ],
+    },
+    {
+      name: "connection",
+      opts: options,
+      steps: [
+        dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE),
+        dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE.subarray(0, 4)),
+        dataStep(SOCKS5_CONNECT_SUCCESS_RESPONSE.subarray(4)),
+      ],
+    },
+  ])("supports $name response arriving in multiple chunks", async ({ opts, steps }) => {
+    const connectPromise = Socks5ProxyConnector.connect(opts);
+    await emitSocketSteps(...steps);
     await expect(connectPromise).resolves.toBe(mockSocket);
-  });
-
-  it("supports auth response arriving in multiple chunks", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(optionsWithAuth);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_USER_PASS_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x01]));
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x00]));
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE);
-
-    await expect(connectPromise).resolves.toBe(mockSocket);
-  });
-
-  it("supports connection response arriving in multiple chunks", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE.subarray(0, 4));
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_CONNECT_SUCCESS_RESPONSE.subarray(4));
-
-    await expect(connectPromise).resolves.toBe(mockSocket);
-  });
-
-  it("maps unknown SOCKS5 status codes to generic error text", async () => {
-    const connectPromise = Socks5ProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", SOCKS5_METHOD_NO_AUTH_RESPONSE);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from([0x05, 0x09, 0x00, 0x01, 0, 0, 0, 0, 0, 0]));
-
-    await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Unknown SOCKS5 error code 0x9"),
-    );
   });
 
   it("does not destroy socket again when it is already destroyed", async () => {

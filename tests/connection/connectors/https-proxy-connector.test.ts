@@ -54,6 +54,17 @@ describe("HttpsProxyConnector", () => {
     vi.restoreAllMocks();
   });
 
+  const wrappedErrorPrefix =
+    "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017";
+
+  const completeSecureConnectAndEmitData = async (response: string) => {
+    await flushMicrotasks();
+    secureProxySocket.emit("secureConnect");
+    await flushMicrotasks();
+    await flushMicrotasks();
+    secureProxySocket.emit("data", Buffer.from(response));
+  };
+
   it("throws ConnectorError when proxy configuration is missing", async () => {
     const optionsWithoutProxy = {
       ...options,
@@ -68,11 +79,7 @@ describe("HttpsProxyConnector", () => {
   it("connects through HTTPS proxy with authentication", async () => {
     const connectPromise = HttpsProxyConnector.connect(options);
 
-    await flushMicrotasks();
-    secureProxySocket.emit("secureConnect");
-    await flushMicrotasks();
-    await flushMicrotasks();
-    secureProxySocket.emit("data", Buffer.from("HTTP/1.1 200 Connection Established\r\n\r\n"));
+    await completeSecureConnectAndEmitData("HTTP/1.1 200 Connection Established\r\n\r\n");
 
     await expect(connectPromise).resolves.toBe(secureProxySocket);
 
@@ -112,11 +119,7 @@ describe("HttpsProxyConnector", () => {
 
     const connectPromise = HttpsProxyConnector.connect(optionsWithIpProxyHost);
 
-    await flushMicrotasks();
-    secureProxySocket.emit("secureConnect");
-    await flushMicrotasks();
-    await flushMicrotasks();
-    secureProxySocket.emit("data", Buffer.from("HTTP/1.1 200 OK\r\n\r\n"));
+    await completeSecureConnectAndEmitData("HTTP/1.1 200 OK\r\n\r\n");
 
     await expect(connectPromise).resolves.toBe(secureProxySocket);
 
@@ -132,18 +135,9 @@ describe("HttpsProxyConnector", () => {
   it("rejects when HTTPS proxy returns non-2xx response", async () => {
     const connectPromise = HttpsProxyConnector.connect(options);
 
-    await flushMicrotasks();
-    secureProxySocket.emit("secureConnect");
-    await flushMicrotasks();
-    await flushMicrotasks();
-    secureProxySocket.emit(
-      "data",
-      Buffer.from("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n"),
-    );
+    await completeSecureConnectAndEmitData("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n");
 
-    await expect(connectPromise).rejects.toThrow(
-      "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017",
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     await expect(connectPromise).rejects.toSatisfy((error: ConnectorError) =>
       (error.cause as Error).message.includes("HTTPS proxy authentication failed"),
     );
@@ -156,9 +150,7 @@ describe("HttpsProxyConnector", () => {
     await flushMicrotasks();
     secureProxySocket.emit("error", tlsError);
 
-    await expect(connectPromise).rejects.toThrow(
-      "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017",
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     await expect(connectPromise).rejects.toSatisfy(
       (error: ConnectorError) => error.cause === tlsError,
     );
@@ -170,9 +162,7 @@ describe("HttpsProxyConnector", () => {
     const connectPromise = HttpsProxyConnector.connect(options);
     vi.advanceTimersByTime(options.timeout + 1);
 
-    await expect(connectPromise).rejects.toThrow(
-      "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017",
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     await expect(connectPromise).rejects.toSatisfy((error: ConnectorError) =>
       (error.cause as Error).message.includes("Socket timed out"),
     );
@@ -188,9 +178,7 @@ describe("HttpsProxyConnector", () => {
       )
       .mockResolvedValue(undefined);
 
-    await expect(HttpsProxyConnector.connect(options)).rejects.toThrow(
-      "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017",
-    );
+    await expect(HttpsProxyConnector.connect(options)).rejects.toThrow(wrappedErrorPrefix);
 
     tlsUpgradeSpy.mockRestore();
   });
@@ -207,9 +195,7 @@ describe("HttpsProxyConnector", () => {
     secureProxySocket.emit("secureConnect");
     await flushMicrotasks();
 
-    await expect(connectPromise).rejects.toThrow(
-      "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017",
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
   });
 
   it("does not destroy proxy socket again when already destroyed", async () => {
@@ -219,9 +205,7 @@ describe("HttpsProxyConnector", () => {
     await flushMicrotasks();
     secureProxySocket.emit("error", new Error("tls fail"));
 
-    await expect(connectPromise).rejects.toThrow(
-      "Failed to connect via HTTPS proxy proxy.example.com:8443 to steam.example.com:27017",
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     expect(proxySocket.destroy).not.toHaveBeenCalled();
   });
 });

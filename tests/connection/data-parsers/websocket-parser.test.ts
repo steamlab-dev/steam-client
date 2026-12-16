@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
+import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import ParserError from "@/connection/data-parsers/error";
@@ -493,6 +494,29 @@ describe("WebSocketDataParser", () => {
         mockSocket.emit("data", header);
         const error = await errorPromise;
         expect(error.message).toContain("exceeds maximum allowed size");
+      });
+
+      it("resumes an explicitly paused stream with unshifted frame data on attach", async () => {
+        const stream = new PassThrough();
+        const earlyHandler = vi.fn();
+        stream.on("data", earlyHandler);
+        stream.off("data", earlyHandler);
+        stream.pause();
+
+        const payload = Buffer.from("resumed-frame");
+        stream.unshift(createWebSocketFrame(payload));
+
+        const streamEmitter = new TypedEventEmitter<DataParserEvents>();
+        const streamParser = new WebSocketDataParser(streamEmitter);
+        const dataPromise = new Promise<Buffer>((resolve) => {
+          streamEmitter.on("data", resolve);
+        });
+
+        streamParser.attach(stream as unknown as Socket);
+        const received = await dataPromise;
+        expect(received.equals(payload)).toBe(true);
+        streamParser.cleanUp();
+        stream.destroy();
       });
     });
   });

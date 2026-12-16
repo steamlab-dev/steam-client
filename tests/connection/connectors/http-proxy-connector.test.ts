@@ -44,6 +44,18 @@ describe("HttpProxyConnector", () => {
     vi.restoreAllMocks();
   });
 
+  const wrappedErrorPrefix = `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`;
+
+  const expectHttpProxyError = async (
+    connectPromise: Promise<unknown>,
+    expectedCauseMessage: string,
+  ) => {
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
+    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
+      (e.cause as Error).message.includes(expectedCauseMessage),
+    );
+  };
+
   it("should throw ConnectorError if proxy configuration is missing", async () => {
     const optionsWithoutProxy = { ...options, proxy: undefined };
     await expect(HttpProxyConnector.connect(optionsWithoutProxy)).rejects.toThrow(
@@ -113,9 +125,7 @@ describe("HttpProxyConnector", () => {
 
     const connectPromise = HttpProxyConnector.connect(options);
 
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     await expect(connectPromise).rejects.toSatisfy(
       (e: ConnectorError) => e.cause === connectionError,
     );
@@ -134,54 +144,41 @@ describe("HttpProxyConnector", () => {
 
     const connectPromise = HttpProxyConnector.connect(options);
 
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     await expect(connectPromise).rejects.toSatisfy(
       (e: ConnectorError) => (e.cause as ConnectorError).cause === writeError,
     );
     expect(mockSocket.destroy).toHaveBeenCalled();
   });
 
-  it("should reject on non-2xx status code from proxy", async () => {
+  it.each([
+    {
+      name: "non-2xx status code from proxy",
+      payload: Buffer.from("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n"),
+      expectedCause: "HTTP proxy authentication failed",
+      expectDestroyed: true,
+    },
+    {
+      name: "malformed HTTP response",
+      payload: Buffer.from("This is not a valid HTTP response\r\n\r\n"),
+      expectedCause: "Invalid HTTP response from proxy",
+      expectDestroyed: false,
+    },
+    {
+      name: "unexpectedly large proxy response",
+      payload: Buffer.alloc(9000),
+      expectedCause: "Proxy response headers too large",
+      expectDestroyed: false,
+    },
+  ])("should reject on $name", async ({ payload, expectedCause, expectDestroyed }) => {
     const connectPromise = HttpProxyConnector.connect(options);
     await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n"));
+    mockSocket.emit("data", payload);
 
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as ConnectorError).message.includes("HTTP proxy authentication failed"),
-    );
-    expect(mockSocket.destroy).toHaveBeenCalled();
-  });
-
-  it("should reject if the proxy sends a malformed HTTP response", async () => {
-    const connectPromise = HttpProxyConnector.connect(options);
-    await flushMicrotasks();
-    mockSocket.emit("data", Buffer.from("This is not a valid HTTP response\r\n\r\n"));
-
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as ConnectorError).message.includes("Invalid HTTP response from proxy"),
-    );
-  });
-
-  it("should reject if the proxy response is unexpectedly large", async () => {
-    const connectPromise = HttpProxyConnector.connect(options);
-    await flushMicrotasks();
-    // The MAX_HEADER_SIZE is 8192
-    mockSocket.emit("data", Buffer.alloc(9000));
-
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as ConnectorError).message.includes("Proxy response headers too large"),
-    );
+    await expectHttpProxyError(connectPromise, expectedCause);
+    if (expectDestroyed) {
+      expect(mockSocket.destroy).toHaveBeenCalled();
+    }
   });
 
   it("should handle the socket closing unexpectedly during the handshake", async () => {
@@ -189,12 +186,7 @@ describe("HttpProxyConnector", () => {
     await flushMicrotasks();
     mockSocket.emit("close");
 
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Socket closed"),
-    );
+    await expectHttpProxyError(connectPromise, "Socket closed");
   });
 
   it("should reject on timeout", async () => {
@@ -204,12 +196,7 @@ describe("HttpProxyConnector", () => {
     const connectPromise = HttpProxyConnector.connect(options);
     vi.advanceTimersByTime(options.timeout + 1);
 
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
-    await expect(connectPromise).rejects.toSatisfy((e: ConnectorError) =>
-      (e.cause as Error).message.includes("Socket timed out"),
-    );
+    await expectHttpProxyError(connectPromise, "Socket timed out");
     expect(mockSocket.destroy).toHaveBeenCalled();
   });
 
@@ -219,9 +206,7 @@ describe("HttpProxyConnector", () => {
     await flushMicrotasks();
     mockSocket.emit("error", new Error("proxy down"));
 
-    await expect(connectPromise).rejects.toThrow(
-      `Failed to connect via HTTP proxy ${options.proxy?.host}:${options.proxy?.port} to ${options.steamCM.host}:${options.steamCM.port}`,
-    );
+    await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     expect(mockSocket.destroy).not.toHaveBeenCalled();
   });
 });

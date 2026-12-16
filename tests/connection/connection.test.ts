@@ -182,12 +182,7 @@ describe("Connection", () => {
       const pipelineError = new ConnectionError("pipeline failed", "pipeline");
       mockPipeline.execute.mockRejectedValue(pipelineError);
 
-      try {
-        await connection.connect();
-        throw new Error("Expected connect to fail");
-      } catch (error) {
-        expect(error).toBe(pipelineError);
-      }
+      await expect(connection.connect()).rejects.toBe(pipelineError);
     });
 
     it("should still connect when pipeline is undefined", async () => {
@@ -245,7 +240,6 @@ describe("Connection", () => {
 
       // The state manager is persistent, so even if context is undefined,
       // we should still be able to get state through the persistent state manager
-      const _persistentState = (connection as unknown as { state?: unknown }).state;
       (connection as unknown as { context?: unknown }).context = undefined;
 
       const result = connection.getState();
@@ -303,6 +297,15 @@ describe("Connection", () => {
       expect(onceSpy).toHaveBeenCalledTimes(1);
     });
 
+    const emitInternalEvent = (event: string, payload: unknown) => {
+      const internalEmitter = (
+        connection as unknown as {
+          emitter?: { emit: (eventName: string, data: unknown) => void };
+        }
+      ).emitter;
+      internalEmitter?.emit(event, payload);
+    };
+
     it("should handle 'disconnected' event and cleanup", async () => {
       const disconnectedListener = vi.fn();
       connection.on("disconnected", disconnectedListener);
@@ -315,17 +318,11 @@ describe("Connection", () => {
       // Connect to set up the context and listeners
       await connection.connect();
 
-      // Simulate a disconnected event being emitted from the internal emitter
-      const internalEmitter = (
-        connection as unknown as {
-          emitter?: { emit: (...args: unknown[]) => void };
-        }
-      ).emitter;
       const disconnectedMsg: DisconnectMsg = {
         error: new ConnectionError("Socket closed", "transport"),
         source: "socket",
       };
-      internalEmitter?.emit("disconnected", disconnectedMsg);
+      emitInternalEvent("disconnected", disconnectedMsg);
 
       expect(cleanUpSpy).toHaveBeenCalledOnce();
       expect(disconnectedListener).toHaveBeenCalledOnce();
@@ -338,14 +335,8 @@ describe("Connection", () => {
 
       await connection.connect();
 
-      // Simulate data event being emitted from the internal emitter
-      const internalEmitter = (
-        connection as unknown as {
-          emitter?: { emit: (...args: unknown[]) => void };
-        }
-      ).emitter;
       const testPayload = Buffer.from("hello world");
-      internalEmitter?.emit("data", testPayload);
+      emitInternalEvent("data", testPayload);
 
       expect(dataListener).toHaveBeenCalledOnce();
       expect(dataListener).toHaveBeenCalledWith(testPayload);

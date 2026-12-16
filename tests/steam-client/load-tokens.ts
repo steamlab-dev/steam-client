@@ -51,17 +51,21 @@ function parseEnv(content: string): Tokens {
   return out;
 }
 
+export const TOKEN_ENV_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".steam-tokens.env",
+);
+
 /**
  * Load tokens from `tests/steam-client/.steam-tokens.env` (next to this file) or from process.env fallbacks.
  * By default this function does NOT mutate process.env; call `applyToProcessEnv()` explicitly if you want that behavior.
  */
 export function loadTokens(): Tokens {
-  const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".steam-tokens.env");
   let parsed: Tokens = {};
 
   try {
-    if (fs.existsSync(file)) {
-      parsed = parseEnv(fs.readFileSync(file, "utf8"));
+    if (fs.existsSync(TOKEN_ENV_PATH)) {
+      parsed = parseEnv(fs.readFileSync(TOKEN_ENV_PATH, "utf8"));
     }
   } catch (_err) {
     // ignore read errors; we'll use process.env as fallback
@@ -71,6 +75,21 @@ export function loadTokens(): Tokens {
   const accessToken = process.env.TEST_ACCESS_TOKEN ?? parsed.accessToken;
 
   return { refreshToken, accessToken };
+}
+
+/**
+ * Persist tokens to `tests/steam-client/.steam-tokens.env` (mode 0600) for reuse on later runs.
+ */
+export function saveTokens(tokens: Tokens, filePath: string = TOKEN_ENV_PATH): string {
+  const lines: string[] = [];
+  if (tokens.refreshToken) {
+    lines.push(`TEST_REFRESH_TOKEN=${tokens.refreshToken}`);
+  }
+  if (tokens.accessToken) {
+    lines.push(`TEST_ACCESS_TOKEN=${tokens.accessToken}`);
+  }
+  fs.writeFileSync(filePath, `${lines.join("\n")}\n`, { mode: 0o600 });
+  return filePath;
 }
 
 /**

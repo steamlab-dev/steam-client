@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SteamClient } from "@/.";
+import { SteamClient, type SteamMessages } from "@/.";
 import type { ConnectionOptions } from "@/connection/types";
 import { type HttpsProxyHarness, startHttpsProxyHarness } from "../helpers/https-proxy-harness";
 import {
@@ -7,6 +7,7 @@ import {
   restartProxyContainer,
 } from "../helpers/integration-docker";
 import {
+  MOCK_CM_PERSONA_NAME,
   type SecureSteamCmServer,
   startSecureSteamCmServer,
 } from "../helpers/secure-steam-cm-server";
@@ -66,6 +67,31 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     }
   });
 
+  const waitForServerReply = (client: SteamClient, timeoutMs = 5_000): Promise<SteamMessages> => {
+    return new Promise<SteamMessages>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        client.emitter.off("steam-messages", onMessages);
+        client.emitter.off("steam-message-error", onMessageError);
+        reject(new Error("Timed out waiting for Steam server reply"));
+      }, timeoutMs);
+
+      const onMessages = (messages: SteamMessages) => {
+        clearTimeout(timer);
+        client.emitter.off("steam-message-error", onMessageError);
+        resolve(messages);
+      };
+
+      const onMessageError = (err: Error) => {
+        clearTimeout(timer);
+        client.emitter.off("steam-messages", onMessages);
+        reject(err);
+      };
+
+      client.emitter.once("steam-messages", onMessages);
+      client.emitter.once("steam-message-error", onMessageError);
+    });
+  };
+
   const connectAndAssertHandshake = async (options: ConnectionOptions): Promise<SteamClient> => {
     if (!secureCmServer) {
       throw new Error("Secure CM test server is not initialized");
@@ -76,12 +102,15 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     const client = new SteamClient(options);
     activeClients.push(client);
 
+    const replyPromise = waitForServerReply(client);
     await client.connect();
     await secureCmServer.waitForFrames(beforeFrames + 1);
+    const messages = await replyPromise;
 
     const after = secureCmServer.getStats();
     expect(after.successfulHandshakes).toBe(beforeHandshakes + 1);
     expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 1);
+    expect(messages.ClientAccountInfo?.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
     return client;
   };
 
@@ -320,12 +349,17 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     });
     activeClients.push(socksClient, httpClient);
 
+    const socksReplyPromise = waitForServerReply(socksClient);
+    const httpReplyPromise = waitForServerReply(httpClient);
     await Promise.all([socksClient.connect(), httpClient.connect()]);
     await cmServer.waitForFrames(beforeFrames + 2);
+    const [socksMessages, httpMessages] = await Promise.all([socksReplyPromise, httpReplyPromise]);
 
     const after = cmServer.getStats();
     expect(after.successfulHandshakes).toBe(beforeHandshakes + 2);
     expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 2);
+    expect(socksMessages.ClientAccountInfo?.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+    expect(httpMessages.ClientAccountInfo?.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
   });
 
   it("emits disconnected when containerized HTTP proxy restarts mid-session and reconnects cleanly", async () => {
