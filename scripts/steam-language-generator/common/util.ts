@@ -1,7 +1,6 @@
 import * as fsSync from "node:fs";
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
-import * as ts from "typescript";
 
 //================================================================================
 // String Utilities
@@ -128,36 +127,50 @@ export function writeFileSync(filePath: string, content: string): void {
 export function extractInterfaceProperties(filePath: string, interfaceName: string): string[] {
   try {
     const fileContent = fsSync.readFileSync(filePath, "utf8");
-    const sourceFile = ts.createSourceFile(
-      filePath,
-      fileContent,
-      ts.ScriptTarget.Latest,
-      true, // setParentNodes
-    );
-
+    const lines = fileContent.split("\n");
     const properties: string[] = [];
+    const headerPattern = new RegExp(`^(?:export\\s+)?interface\\s+${interfaceName}\\b`);
+
     let interfaceFound = false;
+    let braceDepth = 0;
 
-    const findInterfaceMembers = (node: ts.Node) => {
-      // Find the interface declaration with the matching name.
-      if (ts.isInterfaceDeclaration(node) && node.name.text === interfaceName) {
-        interfaceFound = true;
-        // Iterate over all members of the interface.
-        node.members.forEach((member) => {
-          // Check if the member is a property signature (e.g., `propertyName: type;`)
-          if (ts.isPropertySignature(member) && member.name) {
-            // Get the text of the property name.
-            properties.push(member.name.getText(sourceFile));
-          }
-        });
-      }
-      // Continue searching children if the interface hasn't been found yet.
+    for (const line of lines) {
       if (!interfaceFound) {
-        ts.forEachChild(node, findInterfaceMembers);
+        if (headerPattern.test(line.trim())) {
+          interfaceFound = true;
+          for (const ch of line) {
+            if (ch === "{") {
+              braceDepth++;
+            } else if (ch === "}") {
+              braceDepth--;
+            }
+          }
+          if (braceDepth <= 0 && line.includes("{")) {
+            break;
+          }
+        }
+        continue;
       }
-    };
 
-    findInterfaceMembers(sourceFile);
+      if (braceDepth === 1) {
+        const propMatch = line.match(/^\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\??\s*:/);
+        if (propMatch?.[1]) {
+          properties.push(propMatch[1]);
+        }
+      }
+
+      for (const ch of line) {
+        if (ch === "{") {
+          braceDepth++;
+        } else if (ch === "}") {
+          braceDepth--;
+        }
+      }
+
+      if (braceDepth <= 0) {
+        break;
+      }
+    }
 
     if (!interfaceFound) {
       console.warn(`[util.ts] ⚠️  Could not find interface '${interfaceName}' in ${filePath}.`);
@@ -166,7 +179,6 @@ export function extractInterfaceProperties(filePath: string, interfaceName: stri
     return properties;
   } catch (error) {
     console.error(`[util.ts] ❌ Error reading or parsing file ${filePath}:`, error);
-    // Re-throw to allow the calling script to handle the failure.
     throw error;
   }
 }

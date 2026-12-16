@@ -8,8 +8,8 @@
  */
 
 import fs from "node:fs";
-import ts from "typescript";
-import { writeFileSync } from "./common/util";
+import path from "node:path";
+import { extractInterfaceProperties, writeFileSync } from "./common/util";
 
 const SERVICE_INTERFACE_BUNDLE_PATH = "./src/common/steam-language/steam/serviceInterfaceBundle.ts";
 const SERVICE_MAPPING_OUTPUT_PATH = "./src/common/steam-language/steam/ServiceReqtoResMap.ts";
@@ -22,136 +22,122 @@ type ServiceMappingsResult = {
 };
 
 /**
- * Creates a TypeScript program with proper module resolution
+ * Resolves imported symbol names to their absolute `.ts` file paths from a bundle file.
  */
-function createTypeScriptProgram(filePath: string): ts.Program {
-  const compilerOptions: ts.CompilerOptions = {
-    target: ts.ScriptTarget.Latest,
-    module: ts.ModuleKind.CommonJS,
-    moduleResolution: ts.ModuleResolutionKind.NodeJs,
-    allowJs: true,
-    declaration: true,
-    esModuleInterop: true,
-    skipLibCheck: true,
-    strict: false,
-  };
+function parseImportedSymbols(bundlePath: string, bundleContent: string): Map<string, string> {
+  const bundleDir = path.dirname(path.resolve(bundlePath));
+  const symbolToFile = new Map<string, string>();
+  const importPattern = /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["']([^"']+)["'];/g;
 
-  const program = ts.createProgram([filePath], compilerOptions);
-  return program;
+  for (const match of bundleContent.matchAll(importPattern)) {
+    const rawNames = match[1];
+    const modulePath = match[2];
+    if (!rawNames || !modulePath) {
+      continue;
+    }
+
+    const resolvedFile = path.resolve(
+      bundleDir,
+      modulePath.endsWith(".ts") ? modulePath : `${modulePath}.ts`,
+    );
+
+    for (const part of rawNames.split(",")) {
+      const name = part.trim().replace(/^type\s+/, "");
+      if (name) {
+        symbolToFile.set(name, resolvedFile);
+      }
+    }
+  }
+
+  return symbolToFile;
 }
 
 /**
- * Extracts request-response mappings using TypeScript's type checker
+ * Extracts request-response method mappings from a generated abstract service class.
  */
-function parseServiceMappings(filePath: string, interfaceName: string): ServiceMappingsResult {
-  const program = createTypeScriptProgram(filePath);
-  const checker = program.getTypeChecker();
-  const sourceFile = program.getSourceFile(filePath);
-
-  if (!sourceFile) {
-    throw new Error(`Could not load source file: ${filePath}`);
-  }
-
-  const mappings: Record<string, string> = {};
-  const requestsWithoutResponse: string[] = [];
-
-  const targetInterface = findInterfaceDeclaration(sourceFile, interfaceName);
-
-  if (!targetInterface) {
-    throw new Error(`Interface ${interfaceName} not found`);
-  }
-
-  targetInterface.members.forEach((member) => {
-    if (ts.isPropertySignature(member) && member.name && member.type) {
-      const serviceType = checker.getTypeAtLocation(member.type);
-      const { mappings: methodMappings, requestsWithoutResponse: newRequests } =
-        extractMethodMappingsFromType(serviceType, checker);
-      Object.assign(mappings, methodMappings);
-      requestsWithoutResponse.push(...newRequests);
-    }
-  });
-
-  return { mappings, requestsWithoutResponse };
-}
-
-function findInterfaceDeclaration(
-  sourceFile: ts.SourceFile,
-  interfaceName: string,
-): ts.InterfaceDeclaration | undefined {
-  let targetInterface: ts.InterfaceDeclaration | undefined;
-
-  function visit(node: ts.Node): void {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === interfaceName) {
-      targetInterface = node;
-      return;
-    }
-
-    ts.forEachChild(node, visit);
-  }
-
-  visit(sourceFile);
-  return targetInterface;
-}
-
-/**
- * Extracts method mappings from a service type using the type checker
- */
-function extractMethodMappingsFromType(
-  serviceType: ts.Type,
-  checker: ts.TypeChecker,
+function extractMethodMappingsFromClass(
+  classFileContent: string,
+  serviceName: string,
 ): ServiceMappingsResult {
   const mappings: Record<string, string> = {};
   const requestsWithoutResponse: string[] = [];
 
-  const symbols = checker.getPropertiesOfType(serviceType);
+  const classStartRegex = new RegExp(
+    `export\\s+(?:abstract\\s+)?class\\s+${serviceName}\\b[^{]*\\{`,
+  );
+  const startMatch = classStartRegex.exec(classFileContent);
+  if (!startMatch) {
+    return { mappings, requestsWithoutResponse };
+  }
 
-  symbols.forEach((symbol) => {
-    if (!symbol.valueDeclaration) {
-      return;
+  // Extract the class body by matching braces
+  const bodyStart = startMatch.index + startMatch[0].length;
+  let depth = 1;
+  let bodyEnd = bodyStart;
+  while (bodyEnd < classFileContent.length && depth > 0) {
+    const ch = classFileContent[bodyEnd];
+    if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth--;
     }
-    const methodType = checker.getTypeOfSymbolAtLocation(symbol, symbol.valueDeclaration);
-    const callSignatures = methodType.getCallSignatures();
+    bodyEnd++;
+  }
 
-    callSignatures.forEach((signature) => {
-      const parameters = signature.getParameters();
-      if (parameters.length === 0) {
-        return;
-      }
+  const classBody = classFileContent.slice(bodyStart, bodyEnd - 1);
+  const methodPattern =
+    /abstract\s+[A-Za-z_$][\w$]*\s*\(\s*[A-Za-z_$][\w$]*\??\s*:\s*([^)]+)\)\s*:\s*([^;]+);/g;
 
-      const requestParam = parameters[0];
-      if (!requestParam || !requestParam.valueDeclaration) {
-        return;
-      }
-      const requestType = checker.getTypeOfSymbolAtLocation(
-        requestParam,
-        requestParam.valueDeclaration,
-      );
-      const requestTypeName = checker.typeToString(requestType);
-      const returnType = signature.getReturnType();
+  for (const match of classBody.matchAll(methodPattern)) {
+    const requestTypeName = match[1]?.trim();
+    const returnType = match[2]?.trim();
+    if (!requestTypeName || !returnType) {
+      continue;
+    }
 
-      if (returnType.symbol && returnType.symbol.name === "Promise") {
-        const typeArgs = checker.getTypeArguments(returnType as ts.TypeReference);
-        if (typeArgs && typeArgs.length > 0) {
-          const responseType = typeArgs[0];
-          if (!responseType) {
-            requestsWithoutResponse.push(requestTypeName);
-            return;
-          }
-          const responseTypeName = checker.typeToString(responseType);
+    const promiseMatch = /^Promise<(.+)>$/.exec(returnType);
+    const responseTypeName = promiseMatch?.[1]?.trim();
 
-          if (requestTypeName.includes("_") && responseTypeName.includes("_")) {
-            mappings[requestTypeName] = responseTypeName;
-          } else {
-            requestsWithoutResponse.push(requestTypeName);
-          }
-        } else {
-          requestsWithoutResponse.push(requestTypeName);
-        }
-      } else {
-        requestsWithoutResponse.push(requestTypeName);
-      }
-    });
-  });
+    if (responseTypeName && requestTypeName.includes("_") && responseTypeName.includes("_")) {
+      mappings[requestTypeName] = responseTypeName;
+    } else {
+      requestsWithoutResponse.push(requestTypeName);
+    }
+  }
+
+  return { mappings, requestsWithoutResponse };
+}
+
+/**
+ * Extracts request-response mappings by reading the generated service interface bundle
+ * and inspecting each imported service class definition.
+ */
+function parseServiceMappings(filePath: string, interfaceName: string): ServiceMappingsResult {
+  const bundleContent = fs.readFileSync(filePath, "utf8");
+  const symbolToFile = parseImportedSymbols(filePath, bundleContent);
+  const serviceNames = extractInterfaceProperties(filePath, interfaceName);
+
+  const mappings: Record<string, string> = {};
+  const requestsWithoutResponse: string[] = [];
+  const fileCache = new Map<string, string>();
+
+  for (const serviceName of serviceNames) {
+    const targetFile = symbolToFile.get(serviceName);
+    if (!targetFile || !fs.existsSync(targetFile)) {
+      continue;
+    }
+
+    let content = fileCache.get(targetFile);
+    if (content === undefined) {
+      content = fs.readFileSync(targetFile, "utf8");
+      fileCache.set(targetFile, content);
+    }
+
+    const { mappings: methodMappings, requestsWithoutResponse: newRequests } =
+      extractMethodMappingsFromClass(content, serviceName);
+    Object.assign(mappings, methodMappings);
+    requestsWithoutResponse.push(...newRequests);
+  }
 
   return { mappings, requestsWithoutResponse };
 }

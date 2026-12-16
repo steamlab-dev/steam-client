@@ -5,9 +5,8 @@
  * corresponding TypeScript interfaces, const objects (for enums), and abstract service classes.
  */
 
-import fs from "node:fs/promises"; // fs is still needed for readFileLines
+import fs from "node:fs/promises";
 import path from "node:path";
-import ts from "typescript";
 import { findFilesRecursive, writeFileAsync } from "./common/util";
 
 const config = {
@@ -500,65 +499,116 @@ function consolidateImports(importStatements: string[]): string[] {
   return consolidatedImports;
 }
 
-function findUnresolvedTypesFromLines(lines: string[]): string[] {
-  const content = lines.join("\n");
-  const knownTypes = new Set(["Promise", "Record"]);
-  const unresolved = new Set<string>();
+const BUILTIN_TYPE_NAMES = new Set([
+  "string",
+  "number",
+  "boolean",
+  "bigint",
+  "void",
+  "never",
+  "unknown",
+  "any",
+  "null",
+  "undefined",
+  "object",
+  "symbol",
+  "true",
+  "false",
+  "const",
+  "typeof",
+  "keyof",
+  "readonly",
+  "Promise",
+  "Record",
+  "Array",
+  "Partial",
+  "Required",
+  "Readonly",
+  "Pick",
+  "Omit",
+]);
 
-  // Direct check for commonly used types that need imports
-  if (/:\s*Buffer[;[\]?]/.test(content)) {
-    unresolved.add("Buffer");
+function extractTypeIdentifiers(typeExpr: string, out: Set<string>): void {
+  // Strip inline comments, string literals, and inline object literal property keys (e.g. `{ v4: number }`)
+  const cleaned = typeExpr
+    .replace(/\/\/.*$/g, "")
+    .replace(/"[^"]*"|'[^']*'/g, " ")
+    .replace(/\b[A-Za-z_$][\w$]*\??\s*:/g, ":");
+  // Match root identifiers (for dotted names like `Foo.Bar`, capture only `Foo`)
+  for (const match of cleaned.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)/g)) {
+    const id = match[1];
+    if (id && !BUILTIN_TYPE_NAMES.has(id)) {
+      out.add(id);
+    }
+  }
+}
+
+function findUnresolvedTypesFromLines(lines: string[]): string[] {
+  const localDeclarations = new Set<string>();
+  const referenced = new Set<string>();
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")) {
+      continue;
+    }
+
+    const declMatch = line.match(
+      /^(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:interface|type|const|enum|class|namespace)\s+([A-Za-z_$][\w$]*)/,
+    );
+    if (declMatch?.[1]) {
+      localDeclarations.add(declMatch[1]);
+    }
   }
 
-  const sourceFile = ts.createSourceFile("temp.ts", content, ts.ScriptTarget.ESNext, true);
-
-  const compilerHost: ts.CompilerHost = {
-    getSourceFile: (fileName) => (fileName === "temp.ts" ? sourceFile : undefined),
-    getDefaultLibFileName: () => "lib.d.ts",
-    writeFile: () => {},
-    getCurrentDirectory: () => "",
-    getCanonicalFileName: (fileName) => fileName,
-    useCaseSensitiveFileNames: () => true,
-    getNewLine: () => "\n",
-    fileExists: (fileName) => fileName === "temp.ts",
-    readFile: () => undefined,
-  };
-
-  const options: ts.CompilerOptions = {
-    noResolve: true,
-    skipLibCheck: true,
-    suppressImplicitAnyIndexErrors: true,
-  };
-
-  const program = ts.createProgram(["temp.ts"], options, compilerHost);
-  const allDiagnostics = [
-    ...program.getSyntacticDiagnostics(sourceFile),
-    ...program.getSemanticDiagnostics(sourceFile),
-  ];
-
-  allDiagnostics.forEach((diagnostic) => {
-    const messageText =
-      typeof diagnostic.messageText === "string"
-        ? diagnostic.messageText
-        : diagnostic.messageText.messageText;
-
-    const patterns = [
-      /Cannot find name '([^']+)'/,
-      /Cannot find namespace '([^']+)'/,
-      /'([^']+)' refers to a type, but is being used as a value/,
-    ];
-
-    for (const pattern of patterns) {
-      const match = messageText.match(pattern);
-      const missingType = match?.[1];
-      if (missingType && !knownTypes.has(missingType)) {
-        unresolved.add(missingType);
-        break;
-      }
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (
+      !line ||
+      line.startsWith("//") ||
+      line.startsWith("*") ||
+      line.startsWith("/*") ||
+      line.startsWith("import ")
+    ) {
+      continue;
     }
-  });
 
-  return Array.from(unresolved).sort();
+    // Abstract service method signature: abstract Foo(request: Req): Promise<Res>;
+    const methodMatch = line.match(
+      /^abstract\s+[A-Za-z_$][\w$]*\s*\(\s*[A-Za-z_$][\w$]*\??\s*:\s*([^)]+)\)\s*:\s*([^;{]+)/,
+    );
+    if (methodMatch) {
+      if (methodMatch[1]) {
+        extractTypeIdentifiers(methodMatch[1], referenced);
+      }
+      if (methodMatch[2]) {
+        extractTypeIdentifiers(methodMatch[2], referenced);
+      }
+      continue;
+    }
+
+    // Interface / object property signature: foo?: Bar | Baz[];
+    const propMatch = line.match(/^(?:readonly\s+)?[A-Za-z_$][\w$]*\??\s*:\s*([^;]+);/);
+    if (propMatch?.[1]) {
+      extractTypeIdentifiers(propMatch[1], referenced);
+      continue;
+    }
+
+    // Type alias RHS: export type Foo = Bar;
+    const typeAliasMatch = line.match(/^(?:export\s+)?type\s+[A-Za-z_$][\w$]*\s*=\s*([^;]+);/);
+    if (typeAliasMatch?.[1]) {
+      extractTypeIdentifiers(typeAliasMatch[1], referenced);
+    }
+  }
+
+  const unresolved: string[] = [];
+  for (const name of referenced) {
+    if (!localDeclarations.has(name)) {
+      unresolved.push(name);
+    }
+  }
+
+  return unresolved.sort();
 }
 
 async function isProtoTypeInFile(filePath: string, typeName: string): Promise<ProtoTypeResult> {

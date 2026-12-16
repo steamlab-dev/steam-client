@@ -10,8 +10,8 @@
  * generated language surface used by the rest of the project.
  */
 
+import fs from "node:fs/promises";
 import path from "node:path";
-import ts from "typescript";
 import { findFilesRecursive, toPascalCase, writeFileAsync } from "./common/util";
 
 /**
@@ -96,85 +96,57 @@ const shouldExcludeFile = (filePath: string): boolean => {
   );
 };
 
-/**
- * Helper function to check if a variable declaration is a const object with 'as const'
- */
-const isConstEnumObject = (node: ts.VariableDeclaration): boolean => {
-  if (!node.initializer) {
-    return false;
-  }
-
-  // Check for 'as const' assertion
-  if (
-    ts.isAsExpression(node.initializer) &&
-    ts.isTypeReferenceNode(node.initializer.type) &&
-    ts.isIdentifier(node.initializer.type.typeName) &&
-    node.initializer.type.typeName.text === "const"
-  ) {
-    // Check if the expression is an object literal
-    if (ts.isObjectLiteralExpression(node.initializer.expression)) {
-      return true;
-    }
-  }
-
-  return false;
-};
-
 const parseFileExports = async (filePath: string): Promise<ExportInfo[]> => {
   try {
-    const content = await ts.sys.readFile(filePath, "utf8");
-    if (content === undefined) {
-      throw new Error(`Could not read file: ${filePath}`);
-    }
-    const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
+    const content = await fs.readFile(filePath, "utf8");
     const exports: ExportInfo[] = [];
 
     const namespace = getNamespace(filePath);
     const outputFileDir = namespace ? path.join(config.outputDir, namespace) : config.outputDir;
     const relativeImport = createRelativeImportPath(outputFileDir, filePath);
 
-    const typeMap = {
-      [ts.SyntaxKind.InterfaceDeclaration]: "interface" as const,
-      [ts.SyntaxKind.EnumDeclaration]: "enum" as const,
-      [ts.SyntaxKind.ClassDeclaration]: "class" as const,
-      [ts.SyntaxKind.TypeAliasDeclaration]: "type" as const,
-    };
+    const lines = content.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
 
-    sourceFile.forEachChild((node) => {
-      // Handle regular declarations (interface, enum, class, type)
-      const nodeType = typeMap[node.kind as keyof typeof typeMap];
-      if (nodeType) {
-        const isExported =
-          (ts.getCombinedModifierFlags(node as ts.Declaration) & ts.ModifierFlags.Export) !== 0;
-        if (isExported) {
-          const name = (node as ts.DeclarationStatement).name?.text;
-          if (name) {
-            exports.push({ name, type: nodeType, filePath, relativeImport });
-          }
+      const declMatch = line.match(
+        /^export\s+(interface|enum|type|(?:abstract\s+)?class)\s+([A-Za-z_$][\w$]*)\b/,
+      );
+      if (declMatch) {
+        const rawKind = declMatch[1];
+        const name = declMatch[2];
+        if (rawKind && name) {
+          const type: ExportInfo["type"] = rawKind.endsWith("class")
+            ? "class"
+            : (rawKind as "interface" | "enum" | "type");
+          exports.push({ name, type, filePath, relativeImport });
         }
-        return;
+        continue;
       }
 
-      // Handle variable declarations (for const enums)
-      if (ts.isVariableStatement(node)) {
-        // --- FIX: Check the modifiers array directly for the ExportKeyword ---
-        const isExported =
-          node.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword) ?? false;
-
-        if (isExported && node.declarationList) {
-          for (const declaration of node.declarationList.declarations) {
-            if (ts.isIdentifier(declaration.name) && isConstEnumObject(declaration)) {
-              exports.push({
-                name: declaration.name.text,
-                type: "enum",
-                filePath,
-                relativeImport,
-              });
+      // Match top-level `export const Name = { ... } as const;` enum objects
+      const constMatch = line.match(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*\{/);
+      if (constMatch?.[1]) {
+        const name = constMatch[1];
+        // Verify closing `} as const` exists for this declaration
+        let isAsConst = /\}\s*as\s+const\b/.test(line);
+        if (!isAsConst) {
+          for (let j = i + 1; j < lines.length; j++) {
+            const candidate = lines[j] ?? "";
+            if (/^\}\s*as\s+const\b/.test(candidate)) {
+              isAsConst = true;
+              break;
+            }
+            if (/^export\s+/.test(candidate)) {
+              break;
             }
           }
         }
+        if (isAsConst) {
+          exports.push({ name, type: "enum", filePath, relativeImport });
+        }
       }
-    });
+    }
 
     return exports;
   } catch (error) {

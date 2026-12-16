@@ -7,6 +7,7 @@
  * contents, and saves them.
  */
 
+import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fetchContent, fetchJson, writeFileAsync } from "./common/util";
@@ -19,6 +20,10 @@ interface GitHubContentEntry {
 }
 
 const PROTOS_ROOT_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../protos");
+const PROTOBUFJS_GOOGLE_PROTOS_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../node_modules/protobufjs/google/protobuf",
+);
 const GITHUB_CONTENTS_API_URL = "https://api.github.com/repos/SteamDatabase/Protobufs/contents";
 const REQUIRED_NAMESPACE = "google";
 
@@ -77,16 +82,46 @@ function processProtoContent(filePath: string, content: string): string {
   return content;
 }
 
+const DOWNLOAD_CONCURRENCY = 16;
+const DOWNLOAD_MAX_RETRIES = 3;
+
+async function runWithConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  let index = 0;
+  const runWorker = async () => {
+    while (index < items.length) {
+      const current = items[index++];
+      if (current !== undefined) {
+        await worker(current);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => runWorker()));
+}
+
 async function fetchAndWriteProto(downloadUrl: string, repoPath: string): Promise<void> {
-  try {
-    const content = await fetchContent(downloadUrl);
-    const processed = processProtoContent(repoPath, content);
-    await writeFileAsync(path.join(PROTOS_ROOT_PATH, repoPath), processed);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`❌ Failed to fetch ${downloadUrl}: ${message}`);
-    throw error;
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= DOWNLOAD_MAX_RETRIES; attempt++) {
+    try {
+      const content = await fetchContent(downloadUrl);
+      const processed = processProtoContent(repoPath, content);
+      await writeFileAsync(path.join(PROTOS_ROOT_PATH, repoPath), processed);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt < DOWNLOAD_MAX_RETRIES) {
+        await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+      }
+    }
   }
+
+  const message = lastError instanceof Error ? lastError.message : String(lastError);
+  console.error(`❌ Failed to fetch ${downloadUrl}: ${message}`);
+  throw lastError;
 }
 
 function getChildDirectories(entries: GitHubContentEntry[]): GitHubContentEntry[] {
@@ -116,8 +151,30 @@ function getConfiguredRootNamespaces(availableDirectories: string[]): string[] {
 
 function getNamespacesToFetch(availableDirectories: string[]): string[] {
   const configuredNamespaces = getConfiguredRootNamespaces(availableDirectories);
+  if (availableDirectories.includes(REQUIRED_NAMESPACE)) {
+    return [...new Set([...configuredNamespaces, REQUIRED_NAMESPACE])];
+  }
+  return [...new Set(configuredNamespaces)];
+}
 
-  return [...new Set([...configuredNamespaces, REQUIRED_NAMESPACE])];
+/**
+ * Ensures `protos/google/protobuf/*.proto` exists even when upstream SteamDatabase/Protobufs
+ * no longer exposes a top-level `google/` directory.
+ */
+async function ensureGoogleProtos(): Promise<void> {
+  const targetDir = path.join(PROTOS_ROOT_PATH, "google", "protobuf");
+  await fs.mkdir(targetDir, { recursive: true });
+  const entries = await fs.readdir(PROTOBUFJS_GOOGLE_PROTOS_PATH, { withFileTypes: true });
+  await Promise.all(
+    entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".proto"))
+      .map((entry) =>
+        fs.copyFile(
+          path.join(PROTOBUFJS_GOOGLE_PROTOS_PATH, entry.name),
+          path.join(targetDir, entry.name),
+        ),
+      ),
+  );
 }
 
 /**
@@ -128,13 +185,15 @@ function getNamespacesToFetch(availableDirectories: string[]): string[] {
 async function fetchProtoDirectory(subPath: string): Promise<void> {
   console.log(`  - Fetching ${subPath} protos...`);
   const contents = await fetchDirectoryContents(subPath);
-  const dirs = getChildDirectories(contents);
+  const dirs = getChildDirectories(contents).filter((entry) => entry.name !== "google");
   const files = getDownloadableProtoFiles(contents);
 
-  await Promise.all([
-    ...files.map((entry) => fetchAndWriteProto(entry.download_url, entry.path)),
-    ...dirs.map((entry) => fetchProtoDirectory(entry.path)),
-  ]);
+  await runWithConcurrency(files, DOWNLOAD_CONCURRENCY, (entry) =>
+    fetchAndWriteProto(entry.download_url, entry.path),
+  );
+  for (const entry of dirs) {
+    await fetchProtoDirectory(entry.path);
+  }
 }
 
 /**
@@ -144,9 +203,13 @@ async function fetchProtoDirectory(subPath: string): Promise<void> {
 export default async function fetchProtos(): Promise<void> {
   console.log(" Fetching Steam protobuf files");
   try {
-    const dirsToFetch = getNamespacesToFetch(await getAvailableDirectories());
+    const availableDirectories = await getAvailableDirectories();
+    const dirsToFetch = getNamespacesToFetch(availableDirectories);
 
     await Promise.all(dirsToFetch.map((dir) => fetchProtoDirectory(dir)));
+    if (!availableDirectories.includes(REQUIRED_NAMESPACE)) {
+      await ensureGoogleProtos();
+    }
     console.log("✅ All protobuf files fetched successfully.\n");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
