@@ -8,14 +8,6 @@ import type {
   SteamProtos,
 } from "@/common/steam-language";
 
-export interface Messenger {
-  sendWithResponse(req: unknown): Promise<unknown>;
-  send(req: unknown): void;
-  resolveRequest(key: unknown, body: unknown): boolean;
-  rejectRequest(key: unknown, error: Error): boolean;
-  cleanUp(): void;
-}
-
 type ProtoMessagePayload<K extends EMsg = EMsg> = K extends
   | typeof EMsg.k_EMsgClientGamesPlayedWithDataBlob
   | typeof EMsg.k_EMsgClientGamesPlayedNoDataBlob

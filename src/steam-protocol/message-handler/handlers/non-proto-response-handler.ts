@@ -1,9 +1,4 @@
 import { EMsg } from "@/common/steam-language";
-import {
-  ensureBytesAvailable,
-  readInt32LE,
-  readUInt32LE,
-} from "@/steam-protocol/common/buffer-read";
 import { SteamProtocolError } from "@/steam-protocol/error";
 import type {
   ClientUpdateGuestPassesListBody,
@@ -14,8 +9,6 @@ import type {
   ParsedMessage,
 } from "../types";
 import { isNonProtoMessage } from "./common/util";
-
-const createHandlerError = (message: string) => new SteamProtocolError(message, "handler");
 
 export default class NonProtoResponseHandler implements MsgHandler {
   canHandle(message: ParsedMessage): boolean {
@@ -56,32 +49,29 @@ export default class NonProtoResponseHandler implements MsgHandler {
   }
 
   private decodeClientVacBanStatus(rawBody: Buffer): ClientVacBanStatusBody {
+    if (rawBody.length < 4) {
+      throw new SteamProtocolError(
+        `Malformed message: expected 4 bytes for VAC ban status body but only ${rawBody.length} available`,
+        "handler",
+      );
+    }
     return {
-      numBans: readUInt32LE(rawBody, 0, "VAC ban status body", createHandlerError).value,
+      numBans: rawBody.readUInt32LE(0),
     };
   }
 
   private decodeClientUpdateGuestPassesList(rawBody: Buffer): ClientUpdateGuestPassesListBody {
-    ensureBytesAvailable(rawBody, 0, 12, "guest passes body", createHandlerError);
-
-    const eResult = readInt32LE(rawBody, 0, "guest passes body", createHandlerError);
-    const countToGive = readInt32LE(
-      rawBody,
-      eResult.offset,
-      "guest passes body",
-      createHandlerError,
-    );
-    const countToRedeem = readInt32LE(
-      rawBody,
-      countToGive.offset,
-      "guest passes body",
-      createHandlerError,
-    );
+    if (rawBody.length < 12) {
+      throw new SteamProtocolError(
+        `Malformed message: expected 12 bytes for guest passes body but only ${rawBody.length} available`,
+        "handler",
+      );
+    }
 
     return {
-      EResult: eResult.value,
-      countGuestPassesToGive: countToGive.value,
-      countGuestPassesToRedeem: countToRedeem.value,
+      EResult: rawBody.readInt32LE(0),
+      countGuestPassesToGive: rawBody.readInt32LE(4),
+      countGuestPassesToRedeem: rawBody.readInt32LE(8),
     };
   }
 }

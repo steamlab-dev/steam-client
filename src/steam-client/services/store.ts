@@ -51,13 +51,12 @@ import type {
 } from "@/common/steam-language/protos-definitions/steam/steammessages_store.steamclient";
 import SteamClientError from "@/steam-client/error";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
-import type { RequireSome } from "./types";
 
 export default class StoreService implements IStoreService {
   constructor(private readonly steamProtocol: SteamProtocol) {}
 
   async RegisterCDKey(
-    _request: RequireSome<CStore_RegisterCDKey_Request, "activation_code">,
+    _request: CStore_RegisterCDKey_Request & { activation_code: string },
   ): Promise<CStore_RegisterCDKey_Response> {
     if (!_request.activation_code?.trim()) {
       throw new SteamClientError("activation_code is required", "validation");

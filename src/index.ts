@@ -16,16 +16,40 @@ import {
 } from "./steam-protocol/error";
 import ProtoManager from "./steam-protocol/proto-manager";
 
-// Barrel surfaces (consumer-facing)
+// Consumer-facing type exports
 export * from "./common/steam-language";
 export { steamEnums as SteamEnums } from "./common/steam-language";
-export * from "./connection/types";
-export * from "./steam-client/types";
-export * from "./steam-protocol/types";
+export type {
+  ConnectionEvents,
+  ConnectionOptions,
+  DisconnectMsg,
+  ProxyConfiguration,
+  SteamCMServer,
+} from "./connection/types";
+export type {
+  CMDirectoryResponse,
+  CMDirectoryServer,
+  CMDiscoveryOptions,
+  CMFetcher,
+} from "./steam-client/cm-discovery";
+export type {
+  AuthenticationEvents,
+  LoginViaCredentialsReq,
+  SteamAuthTokens,
+  SteamClientEvents,
+  SteamClientOptions,
+} from "./steam-client/types";
+export type {
+  MsgHandler,
+  SteamJWT,
+  SteamMessage,
+  SteamMessageName,
+  SteamMessages,
+  SteamProtocolEvents,
+} from "./steam-protocol/types";
 export type { ConnectionSubsystem, SteamClientSubsystem, SteamProtocolSubsystem };
-// Main client API
-// Errors
-// Advanced and utility exports
+
+// Runtime exports
 export {
   CMServerCache,
   CMServerDiscovery,

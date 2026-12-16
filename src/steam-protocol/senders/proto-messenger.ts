@@ -5,7 +5,7 @@ import type SteamProtoManager from "@/steam-protocol/proto-manager";
 import { SteamProtocolError } from "../error";
 import PendingRequestMap from "./common/pending-request-map";
 import type ProtoHeaderBuilder from "./common/proto-header-builder";
-import type { Messenger, ProtoRequestMessage, ProtoResponseMessage } from "./types";
+import type { ProtoRequestMessage, ProtoResponseMessage } from "./types";
 
 export class ProtoMessengerError extends SteamProtocolError {
   constructor(messageOrCause: unknown, cause?: unknown) {
@@ -16,7 +16,7 @@ export class ProtoMessengerError extends SteamProtocolError {
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoMessenger";
 
-export default class ProtoMessenger implements Messenger {
+export default class ProtoMessenger {
   private lastJobId = 0n;
   private readonly pendingByJobId = new PendingRequestMap<bigint, Record<string, unknown>>(
     PENDING_REQUEST_TIMEOUT_MS,

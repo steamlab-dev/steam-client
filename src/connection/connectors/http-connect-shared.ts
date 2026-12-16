@@ -1,24 +1,20 @@
 import type { Socket } from "node:net";
 import { formatHostPort } from "../common/socket-operations";
+import type { ProxyConfiguration } from "../types";
 import ConnectorError from "./error";
 
 const HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Explicitly rejects ASCII control chars for CRLF/header injection defense
 const INVALID_HOST_CHARS = /[\x00-\x20\x7f]/;
 
-export interface ProxyConnectAuth {
-  username?: string;
-  password?: string;
-}
-
-export interface ProxyResponseReadOptions {
-  maxHeaderSize: number;
-}
-
 /**
  * Constructs an HTTP CONNECT request with optional Basic proxy auth.
  */
-export function buildConnectRequest(host: string, port: number, proxy: ProxyConnectAuth): string {
+export function buildConnectRequest(
+  host: string,
+  port: number,
+  proxy: Pick<ProxyConfiguration, "username" | "password">,
+): string {
   if (!host || INVALID_HOST_CHARS.test(host)) {
     throw new ConnectorError("Invalid target host for HTTP CONNECT request");
   }
@@ -44,7 +40,7 @@ export function buildConnectRequest(host: string, port: number, proxy: ProxyConn
  */
 export function readHttpHeadersUntilTerminator(
   socket: Socket,
-  options: ProxyResponseReadOptions,
+  maxHeaderSize: number,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -58,7 +54,7 @@ export function readHttpHeadersUntilTerminator(
       chunks.push(chunk);
       totalLength += chunk.length;
 
-      if (totalLength > options.maxHeaderSize) {
+      if (totalLength > maxHeaderSize) {
         cleanup();
         reject(new ConnectorError("Proxy response headers too large or malformed."));
         return;
@@ -90,12 +86,12 @@ export async function performHttpConnect(
   socket: Socket,
   targetHost: string,
   targetPort: number,
-  proxy: ProxyConnectAuth,
+  proxy: Pick<ProxyConfiguration, "username" | "password">,
   protocolName: "HTTP" | "HTTPS",
   maxHeaderSize: number,
 ): Promise<void> {
   const connectRequest = buildConnectRequest(targetHost, targetPort, proxy);
-  const responsePromise = readHttpHeadersUntilTerminator(socket, { maxHeaderSize });
+  const responsePromise = readHttpHeadersUntilTerminator(socket, maxHeaderSize);
 
   try {
     await new Promise<void>((resolve, reject) => {

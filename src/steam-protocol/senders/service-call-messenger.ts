@@ -7,7 +7,6 @@ import type SessionManager from "../session-manager";
 import PendingRequestMap from "./common/pending-request-map";
 import type ProtoHeaderBuilder from "./common/proto-header-builder";
 import type {
-  Messenger,
   ServiceCallNamesWithResponse,
   ServiceCallRequest,
   ServiceCallRequestWithResponse,
@@ -36,7 +35,7 @@ const SERVICE_RPC_NAME_OVERRIDES: Readonly<Record<string, string>> = {
 
 const TARGET_JOB_NAME_CACHE = new Map<string, string>();
 
-export default class ServiceCallMessenger implements Messenger {
+export default class ServiceCallMessenger {
   private lastGeneratedId = 0n;
 
   constructor(

@@ -32,7 +32,7 @@ describe("http-connect-shared", () => {
   it("reads response headers that arrive in multiple chunks", async () => {
     const socket = createEventEmitterSocket() as unknown as Socket & EventEmitterSocket;
 
-    const responsePromise = readHttpHeadersUntilTerminator(socket, { maxHeaderSize: 8192 });
+    const responsePromise = readHttpHeadersUntilTerminator(socket, 8192);
     socket.emit("data", Buffer.from("HTTP/1.1 200"));
     socket.emit("data", Buffer.from(" OK\r\n\r\n"));
 
@@ -43,7 +43,7 @@ describe("http-connect-shared", () => {
   it("rejects when proxy response headers exceed max size", async () => {
     const socket = createEventEmitterSocket() as unknown as Socket;
 
-    const responsePromise = readHttpHeadersUntilTerminator(socket, { maxHeaderSize: 16 });
+    const responsePromise = readHttpHeadersUntilTerminator(socket, 16);
     socket.emit("data", Buffer.from("HTTP/1.1 200 OK\r\nHeader: very-large-value\r\n\r\n"));
 
     await expect(responsePromise).rejects.toThrow(ConnectorError);

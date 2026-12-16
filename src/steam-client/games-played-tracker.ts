@@ -1,6 +1,5 @@
 import type { SteamProtos } from "@/common/steam-language";
 
-type GameId = string;
 type GameIdInput = bigint | number | string;
 type GamesPlayedEntry = NonNullable<SteamProtos["CMsgClientGamesPlayed"]["games_played"]>[number];
 type ProcessInfo = NonNullable<GamesPlayedEntry["process_id_list"]>[number];
@@ -10,7 +9,7 @@ const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
 const STEAM_ID_BASE = 76561197960265728n;
 
 class GamesPlayedTracker {
-  private gamesPlayedTracker = new Map<GameId, GamesPlayedEntry>();
+  private gamesPlayedTracker = new Map<string, GamesPlayedEntry>();
   private processIdCounter: number;
   private readonly steamProcessId: number;
 

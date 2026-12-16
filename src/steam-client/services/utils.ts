@@ -2,25 +2,24 @@ import { constants, createPublicKey, publicEncrypt, randomBytes, randomInt } fro
 import type { SteamProtos } from "@/common/steam-language";
 import { EAuthSessionGuardType } from "@/common/steam-language/protos-definitions/steam/steammessages_auth.steamclient";
 
-export type SteamGuardType = string;
+const STEAM_GUARD_TYPE_MAP = {
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_Unknown]: "unknown",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_None]: "none",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode]: "email_code",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode]: "device_code",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation]: "device_confirmation",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_EmailConfirmation]: "email_confirmation",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_MachineToken]: "machine_token",
+  [EAuthSessionGuardType.k_EAuthSessionGuardType_LegacyMachineAuth]: "legacy_machine_auth",
+} as const satisfies Record<EAuthSessionGuardType, string>;
+
+export type SteamGuardType = (typeof STEAM_GUARD_TYPE_MAP)[EAuthSessionGuardType];
 
 const HEX_REGEX = /^[0-9a-fA-F]+$/;
 const MIN_RSA_MODULUS_BYTES = 128; // 1024-bit minimum (Steam uses 1024/2048-bit RSA keys)
 
-const STEAM_GUARD_TYPE_MAP = new Map<number, SteamGuardType>(
-  Object.entries(EAuthSessionGuardType)
-    .filter(([, value]) => typeof value === "number")
-    .map(([key, value]) => [
-      value as number,
-      key
-        .replace(/^k_EAuthSessionGuardType_/, "")
-        .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-        .toLowerCase(),
-    ]),
-);
-
 const mapSteamGuardToString = (value: number): SteamGuardType =>
-  STEAM_GUARD_TYPE_MAP.get(value) ?? "unknown";
+  STEAM_GUARD_TYPE_MAP[value as EAuthSessionGuardType] ?? "unknown";
 
 const createMachineName = (): string => {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

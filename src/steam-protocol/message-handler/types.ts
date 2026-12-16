@@ -2,7 +2,6 @@ import type {
   EMsg,
   EMsgMapToPayload,
   EMsgMapToProtoName,
-  EMsg as EMsgValue,
   SteamProtos,
 } from "@/common/steam-language";
 import type { MessageHandlerError } from "./message-handler";
@@ -22,12 +21,12 @@ type ProtoMessagesByName = {
 };
 type NonProtoMessagesByName = {
   ClientVacBanStatus: NonProtoMessage & {
-    eMsg: typeof EMsgValue.k_EMsgClientVACBanStatus;
+    eMsg: typeof EMsg.k_EMsgClientVACBanStatus;
     msgName: "ClientVacBanStatus";
     body: ClientVacBanStatusBody;
   };
   ClientUpdateGuestPassesList: NonProtoMessage & {
-    eMsg: typeof EMsgValue.k_EMsgClientUpdateGuestPassesList;
+    eMsg: typeof EMsg.k_EMsgClientUpdateGuestPassesList;
     msgName: "ClientUpdateGuestPassesList";
     body: ClientUpdateGuestPassesListBody;
   };
@@ -46,7 +45,7 @@ export interface ClientUpdateGuestPassesListBody {
 type SteamMessagesByName = ProtoMessagesByName & NonProtoMessagesByName;
 export type SteamMessageName = keyof SteamMessagesByName;
 export type PublicSteamMessage = SteamMessagesByName[SteamMessageName];
-export type SteamMessages = Partial<{ [K in SteamMessageName]: SteamMessagesByName[K] }>;
+export type SteamMessages = Partial<SteamMessagesByName>;
 
 export interface MessageHandlerEvents {
   "steam-messages": (steamMessages: SteamMessages) => void;
@@ -94,7 +93,7 @@ export type DecodedProtoMessage<K extends ProtoMappedEMsg = ProtoMappedEMsg> =
 export type DecodedNonProtoMessage = NonProtoMessagesByName[keyof NonProtoMessagesByName];
 
 export type DecodedServiceMethodMessage = ProtoMessage & {
-  eMsg: typeof EMsgValue.k_EMsgServiceMethod | typeof EMsgValue.k_EMsgServiceMethodResponse;
+  eMsg: typeof EMsg.k_EMsgServiceMethod | typeof EMsg.k_EMsgServiceMethodResponse;
   msgName: string;
   body: Record<string, unknown>;
 };

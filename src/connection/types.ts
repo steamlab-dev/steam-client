@@ -66,8 +66,3 @@ export interface ConnectionContext {
 }
 
 export type ConnectionContextImps = Partial<Omit<ConnectionContext, "options" | "emitter">>;
-
-/**
- * Describes the public interface for a Connection, defining it as an emitter of ConnectionEvents.
- */
-export interface IConnection extends TypedEventEmitter<ConnectionEvents> {}

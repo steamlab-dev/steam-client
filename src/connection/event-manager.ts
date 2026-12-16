@@ -18,19 +18,11 @@ export interface DisconnectMsg {
 }
 
 /**
- * Describes the public interface for an EventManager.
- */
-export interface IEventManager {
-  attachEvents(context: ConnectionContext): void;
-  cleanUp(): void;
-}
-
-/**
  * Manages and unifies events from a network socket and a data parser.
  * It abstracts lower-level events like 'close', 'error', and 'timeout'
  * into a simplified interface emitting 'data' and 'disconnected' events.
  */
-export default class EventManager implements IEventManager {
+export default class EventManager {
   private disconnectedFired = false;
   private disconnectImmediate?: NodeJS.Immediate;
   private isAttached = false;

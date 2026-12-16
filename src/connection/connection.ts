@@ -11,7 +11,6 @@ import type {
   ConnectionContextImps,
   ConnectionEvents,
   ConnectionOptions,
-  IConnection,
 } from "./types";
 
 export { default as ConnectionError } from "./error";
@@ -22,10 +21,7 @@ type ConnEventsForConsumer = Omit<ConnectionEvents, "dataParseError">;
 /**
  * High-level transport lifecycle manager used by the Steam protocol layer.
  */
-export default class Connection
-  extends TypedEventEmitter<ConnEventsForConsumer>
-  implements IConnection
-{
+export default class Connection extends TypedEventEmitter<ConnEventsForConsumer> {
   private pipeline?: ConnectionPipeline;
   private context?: ConnectionContext;
   private cleaningUp = false;
