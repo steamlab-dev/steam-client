@@ -88,6 +88,7 @@ export interface CCheckout_ValidateCart_Response_CartItem_Errors {
   missing_must_own_appids?: number[];
   adult_content_restricted?: boolean;
   commercial_license_restricted?: boolean;
+  gift_not_valid_for_recipient_region?: boolean;
 }
 
 export interface CCheckout_ValidateCart_Response_CartItem_Warnings {
@@ -96,6 +97,7 @@ export interface CCheckout_ValidateCart_Response_CartItem_Warnings {
   appids_in_mastersub?: CCheckout_ValidateCart_Response_CartItem_Warnings_AppInMasterSub[];
   price_has_changed?: boolean;
   non_refundable?: boolean;
+  gift_recipient_higher_price?: boolean;
 }
 
 export interface CCheckout_ValidateCart_Response_CartItem_Warnings_AppInMasterSub {

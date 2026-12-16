@@ -2,6 +2,7 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 import type { EProtoAppType } from "./enums";
+import type { EContentDescriptorID } from "./enums_productinfo";
 
 export const EDisplayStatus = {
   k_EDisplayStatusInvalid: 0,
@@ -158,6 +159,9 @@ export interface CAppOverview {
   display_name_elanguage?: number;
   has_custom_sort_as?: boolean;
   bitfield_supported_languages?: bigint;
+  remote_per_client_data?: CAppOverview_PerClientData[];
+  content_descriptors?: EContentDescriptorID[];
+  custom_images_found?: number;
 }
 
 export interface CAppOverview_Change {

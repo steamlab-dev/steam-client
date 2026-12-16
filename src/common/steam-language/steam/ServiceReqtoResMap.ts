@@ -3,6 +3,8 @@
  */
 
 export const ServiceCallToResMap = {
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request:
+    "CAccountHardwarePromotions_RedeemFramePromoPackage_Response",
   CAccountHardware_RegisterSteamController_Request:
     "CAccountHardware_RegisterSteamController_Response",
   CAccountHardware_CompleteSteamControllerRegistration_Request:
@@ -29,8 +31,40 @@ export const ServiceCallToResMap = {
   CAccountHardware_SaveHardware_Request: "CAccountHardware_SaveHardware_Response",
   CAccountHardware_ManageSavedHardware_Request: "CAccountHardware_ManageSavedHardware_Response",
   CAccountHardware_GetSavedHardwareList_Request: "CAccountHardware_GetSavedHardwareList_Response",
+  CAccountHardware_RegisterSteamMachine_Request: "CAccountHardware_RegisterSteamMachine_Response",
   CAchievements_GetInfo_Request: "CAchievements_GetInfo_Response",
+  CAchievements_GetUserAchievements_Request: "CAchievements_GetUserAchievements_Response",
+  CAchievements_GetGameAchievements_Request: "CAchievements_GetGameAchievements_Response",
+  CApp_GetCachedDetails_Request: "CApp_GetCachedDetails_Response",
+  CApp_SetCachedDetails_Request: "CApp_SetCachedDetails_Response",
+  CAudio_GetSupportedFeatures_Request: "CAudio_GetSupportedFeatures_Response",
+  CAudio_GetMonoDownmixEnabled_Request: "CAudio_GetMonoDownmixEnabled_Response",
+  CAudio_SetMonoDownmixEnabled_Request: "CAudio_SetMonoDownmixEnabled_Response",
+  CAudio_GetUseBluetoothForMic_Request: "CAudio_GetUseBluetoothForMic_Response",
+  CAudio_SetUseBluetoothForMic_Request: "CAudio_SetUseBluetoothForMic_Response",
+  CAudio_GetBluetoothAudioPreference_Request: "CAudio_GetBluetoothAudioPreference_Response",
+  CAudio_SetBluetoothAudioPreference_Request: "CAudio_SetBluetoothAudioPreference_Response",
+  CAudio_SupportsHdmiCec_Request: "CAudio_SupportsHdmiCec_Response",
+  CAudio_GetHdmiCecEnabled_Request: "CAudio_GetHdmiCecEnabled_Response",
+  CAudio_GetHdmiCecActive_Request: "CAudio_GetHdmiCecActive_Response",
+  CAudio_SetHdmiCecEnabled_Request: "CAudio_SetHdmiCecEnabled_Response",
+  CAudio_SendHdmiCecVolume_Request: "CAudio_SendHdmiCecVolume_Response",
+  CAudio_ToggleHdmiCecMute_Request: "CAudio_ToggleHdmiCecMute_Response",
+  CAudio_GetSpatializeEnabled_Request: "CAudio_GetSpatializeEnabled_Response",
+  CAudio_SetSpatializeEnabled_Request: "CAudio_SetSpatializeEnabled_Response",
+  CAudio_GetSpatializeSurroundEnabled_Request: "CAudio_GetSpatializeSurroundEnabled_Response",
+  CAudio_SetSpatializeSurroundEnabled_Request: "CAudio_SetSpatializeSurroundEnabled_Response",
+  CAudio_ResetConfig_Request: "CAudio_ResetConfig_Response",
   CAudio_PlaySpeakerTestOnChannel_Request: "CAudio_PlaySpeakerTestOnChannel_Response",
+  CAudio_SetSpeakerConfiguration_Request: "CAudio_SetSpeakerConfiguration_Response",
+  CAudio_GetEchoCancellationEnabledForDevice_Request:
+    "CAudio_GetEchoCancellationEnabledForDevice_Response",
+  CAudio_SetEchoCancellationEnabledForDevice_Request:
+    "CAudio_SetEchoCancellationEnabledForDevice_Response",
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request:
+    "CAudio_GetNoiseSuppressionEnabledForDevice_Response",
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request:
+    "CAudio_SetNoiseSuppressionEnabledForDevice_Response",
   CAuthentication_GetPasswordRSAPublicKey_Request:
     "CAuthentication_GetPasswordRSAPublicKey_Response",
   CAuthentication_BeginAuthSessionViaQR_Request: "CAuthentication_BeginAuthSessionViaQR_Response",
@@ -156,7 +190,6 @@ export const ServiceCallToResMap = {
   CChat_RequestFriendPersonaStates_Request: "CChat_RequestFriendPersonaStates_Response",
   CClanChatRooms_GetClanChatRoomInfo_Request: "CClanChatRooms_GetClanChatRoomInfo_Response",
   CClanChatRooms_SetClanChatRoomPrivate_Request: "CClanChatRooms_SetClanChatRoomPrivate_Response",
-  CCloudGaming_CreateNonce_Request: "CCloudGaming_CreateNonce_Response",
   CCloudGaming_GetTimeRemaining_Request: "CCloudGaming_GetTimeRemaining_Response",
   CCloud_BeginHTTPUpload_Request: "CCloud_BeginHTTPUpload_Response",
   CCloud_CommitHTTPUpload_Request: "CCloud_CommitHTTPUpload_Response",
@@ -179,6 +212,8 @@ export const ServiceCallToResMap = {
   CCloud_AppSessionResume_Request: "CCloud_AppSessionResume_Response",
   CCloud_AppLaunchIntent_Request: "CCloud_AppLaunchIntent_Response",
   CCloud_ClientGetAppQuotaUsage_Request: "CCloud_ClientGetAppQuotaUsage_Response",
+  CCommentModeration_UpdateCommentReportState_Request:
+    "CCommentModeration_UpdateCommentReportState_Response",
   CCommunity_GetLinkFilterHashPrefixes_Request: "CCommunity_GetLinkFilterHashPrefixes_Response",
   CCommunity_GetLinkFilterHashes_Request: "CCommunity_GetLinkFilterHashes_Response",
   CCommunity_GetLinkFilterListVersion_Request: "CCommunity_GetLinkFilterListVersion_Response",
@@ -186,6 +221,8 @@ export const ServiceCallToResMap = {
   CCommunity_GetAppRichPresenceLocalization_Request:
     "CCommunity_GetAppRichPresenceLocalization_Response",
   CCommunity_GetCommentThread_Request: "CCommunity_GetCommentThread_Response",
+  CCommunity_GetComment_Request: "CCommunity_GetComment_Response",
+  CCommunity_SanctionComment_Request: "CCommunity_SanctionComment_Response",
   CCommunity_PostCommentToThread_Request: "CCommunity_PostCommentToThread_Response",
   CCommunity_DeleteCommentFromThread_Request: "CCommunity_DeleteCommentFromThread_Response",
   CCommunity_RateCommentThread_Request: "CCommunity_RateCommentThread_Response",
@@ -216,6 +253,8 @@ export const ServiceCallToResMap = {
     "CCommunity_ClearSinglePartnerEventsAppPriority_Response",
   CCommunity_SetRecommendationBotReviewStatus_Request:
     "CCommunity_SetRecommendationBotReviewStatus_Response",
+  CCompatManager_GetCompatTools_Request: "CCompatManager_GetCompatTools_Response",
+  CCompatManager_SpecifyCompatTool_Request: "CCompatManager_SpecifyCompatTool_Response",
   CContentBuilder_InitDepotBuild_Request: "CContentBuilder_InitDepotBuild_Response",
   CContentBuilder_StartDepotUpload_Request: "CContentBuilder_StartDepotUpload_Response",
   CContentBuilder_GetMissingDepotChunks_Request: "CContentBuilder_GetMissingDepotChunks_Response",
@@ -294,6 +333,8 @@ export const ServiceCallToResMap = {
     "CFriendsMessages_GetActiveMessageSessions_Response",
   CFriendMessages_SendMessage_Request: "CFriendMessages_SendMessage_Response",
   CFriendMessages_IsInFriendsUIBeta_Request: "CFriendMessages_IsInFriendsUIBeta_Response",
+  CFriendMessages_GetPartnerSharedChatGroup_Request:
+    "CFriendMessages_GetPartnerSharedChatGroup_Response",
   CFriendMessages_UpdateMessageReaction_Request: "CFriendMessages_UpdateMessageReaction_Response",
   CFriendMessages_ReportMessage_Request: "CFriendMessages_ReportMessage_Response",
   CFriendMessages_ResolveReport_Request: "CFriendMessages_ResolveReport_Response",
@@ -345,6 +386,7 @@ export const ServiceCallToResMap = {
   CGameRecording_GetTotalDiskSpaceUsage_Request: "CGameRecording_GetTotalDiskSpaceUsage_Response",
   CGameRecording_SwitchBackgroundRecordingGame_Request:
     "CGameRecording_SwitchBackgroundRecordingGame_Response",
+  CGameRecording_GetState_Request: "CGameRecording_GetState_Response",
   CGamescope_GetState_Request: "CGamescope_GetState_Response",
   CGamescope_SetBlurParams_Request: "CGamescope_SetBlurParams_Response",
   CGamescope_ReArmMuraCalibration_Request: "CGamescope_ReArmMuraCalibration_Response",
@@ -353,7 +395,13 @@ export const ServiceCallToResMap = {
   CGameServers_GetServerSteamIDsByIP_Request: "CGameServers_IPsWithSteamIDs_Response",
   CGameServers_GetServerIPsBySteamID_Request: "CGameServers_IPsWithSteamIDs_Response",
   CGameServers_QueryByFakeIP_Request: "CGameServers_GameServerQuery_Response",
+  CGameServers_FriendsQuery_Request: "CGameServers_FriendsQuery_Response",
+  CGameServers_QueryListedServer_Request: "CGameServers_GameServerQuery_Response",
+  CGameServers_MasterServerQuery_Request: "CGameServers_MasterServerQuery_Response",
+  CGameServers_RestrictPlayersToSteamClan_Request:
+    "CGameServers_RestrictPlayersToSteamClan_Response",
   CHardwareUpdate_GetState_Request: "CHardwareUpdate_GetState_Response",
+  CHardwareUpdate_EnumerateDevices_Request: "CHardwareUpdate_EnumerateDevices_Response",
   CHardwareUpdate_CheckForUpdates_Request: "CHardwareUpdate_CheckForUpdates_Response",
   CHardwareUpdate_PrepForUpdate_Request: "CHardwareUpdate_PrepForUpdate_Response",
   CHardwareUpdate_Update_Request: "CHardwareUpdate_Update_Response",
@@ -378,6 +426,8 @@ export const ServiceCallToResMap = {
   CLEDManager_SetEffect_Request: "CLEDManager_SetEffect_Response",
   CLEDManager_SetSpeed_Request: "CLEDManager_SetSpeed_Response",
   CLEDManager_SetBrightness_Request: "CLEDManager_SetBrightness_Response",
+  CLEDManager_SetStartupBrightness_Request: "CLEDManager_SetStartupBrightness_Response",
+  CLEDManager_SetManagerMode_Request: "CLEDManager_SetManagerMode_Response",
   LobbyMatchmakingLegacy_GetLobbyStatus_Request: "LobbyMatchmakingLegacy_GetLobbyStatus_Response",
   CMarketingMessages_GetActiveMarketingMessages_Request:
     "CMarketingMessages_GetActiveMarketingMessages_Response",
@@ -471,6 +521,9 @@ export const ServiceCallToResMap = {
   CPlayer_GetTopAchievementsForGames_Request: "CPlayer_GetTopAchievementsForGames_Response",
   CPlayer_GetAchievementsProgress_Request: "CPlayer_GetAchievementsProgress_Response",
   CPlayer_GetGameAchievements_Request: "CPlayer_GetGameAchievements_Response",
+  CPlayer_GetUserAchievements_Request: "CPlayer_GetUserAchievements_Response",
+  CPlayer_GetGlobalAchievementPercentages_Request:
+    "CPlayer_GetGlobalAchievementPercentages_Response",
   CPlayer_GetUserStats_Request: "CPlayer_GetUserStats_Response",
   CPlayer_GetFavoriteBadge_Request: "CPlayer_GetFavoriteBadge_Response",
   CPlayer_SetFavoriteBadge_Request: "CPlayer_SetFavoriteBadge_Response",
@@ -503,6 +556,7 @@ export const ServiceCallToResMap = {
   CPlayer_GetPrivacySettings_Request: "CPlayer_GetPrivacySettings_Response",
   CPlayer_GetDurationControl_Request: "CPlayer_GetDurationControl_Response",
   CPlayer_RecordDisconnectedPlaytime_Request: "CPlayer_RecordDisconnectedPlaytime_Response",
+  CPlayer_GetMiniprofileData_Request: "CPlayer_GetMiniprofileData_Response",
   CPublishedFile_Vote_Request: "CPublishedFile_Vote_Response",
   CPublishedFile_Subscribe_Request: "CPublishedFile_Subscribe_Response",
   CPublishedFile_Unsubscribe_Request: "CPublishedFile_Unsubscribe_Response",
@@ -541,6 +595,9 @@ export const ServiceCallToResMap = {
   CPublishedFile_GetContentDescriptors_Request: "CPublishedFile_GetContentDescriptors_Response",
   CPublishedFile_UpdateContentDescriptors_Request:
     "CPublishedFile_UpdateContentDescriptors_Response",
+  CPublishedFile_SanctionPublishedFile_Request: "CPublishedFile_SanctionPublishedFile_Response",
+  CPublishedFile_AcquitPublishedFile_Request: "CPublishedFile_AcquitPublishedFile_Response",
+  CQueryCache_GetDocument_Request: "CQueryCache_GetDocument_Response",
   CQueuedMatchmakingGameHost_SearchForPlayers_Request:
     "CQueuedMatchmakingGameHost_SearchForPlayers_Response",
   CQueuedMatchmakingGameHost_SubmitPlayerResult_Request:
@@ -558,6 +615,8 @@ export const ServiceCallToResMap = {
   CRemoteClient_DeleteRemotePlayTogetherInvitation_Request:
     "CRemoteClient_DeleteRemotePlayTogetherInvitation_Response",
   CScreensaver_GetActiveState_Request: "CScreensaver_GetActiveState_Response",
+  CScreensaver_GetLocalScreensavers_Request: "CScreensaver_GetLocalScreensavers_Response",
+  CScreensaver_ForceScreensaver_Request: "CScreensaver_ForceScreensaver_Response",
   CKeyEscrow_Request: "CKeyEscrow_Response",
   CShader_GetShaderReportingCadence_Request: "CShader_GetShaderReportingCadence_Response",
   CShader_RegisterShader_Request: "CShader_RegisterShader_Response",
@@ -565,6 +624,7 @@ export const ServiceCallToResMap = {
   CShader_GetBucketManifest_Request: "CShader_GetBucketManifest_Response",
   CShader_GetStaleBucket_Request: "CShader_GetStaleBucket_Response",
   CShader_ReportExternalBuild_Request: "CShader_ReportExternalBuild_Response",
+  CShader_ReportBucketProcessingComplete_Request: "CShader_ReportBucketProcessingComplete_Response",
   CSharedJSContext_GetDesiredSteamUIWindows_Request:
     "CSharedJSContext_GetDesiredSteamUIWindows_Response",
   CSiteLicense_InitiateAssociation_Request: "CSiteLicense_InitiateAssociation_Response",
@@ -587,8 +647,6 @@ export const ServiceCallToResMap = {
     "CSteamInputService_GyroSoftwareCalibration_Response",
   CSteamInputService_PairDongleTritonConnected_Request:
     "CSteamInputService_PairDongleTritonConnected_Response",
-  CSteamInputService_PairDongleTritonDocked_Request:
-    "CSteamInputService_PairDongleTritonDocked_Response",
   CSteamInputService_GetDongles_Request: "CSteamInputService_GetDongles_Response",
   CSteamInputService_ShouldTritonPairInOobe_Request:
     "CSteamInputService_ShouldTritonPairInOobe_Response",
@@ -618,6 +676,11 @@ export const ServiceCallToResMap = {
   CSteamOSManager_SwitchToDesktop_Request: "CSteamOSManager_SwitchToDesktop_Response",
   CSteamOSManager_SetDefaultDesktopSession_Request:
     "CSteamOSManager_SetDefaultDesktopSession_Response",
+  CSteamOSManager_CECWakeAndSetActive_Request: "CSteamOSManager_CECWakeAndSetActive_Response",
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request:
+    "CSteamOSManager_SetDesktopAsDefaultLoginMode_Response",
+  CSteamOSManager_GetSteamVRPaths_Request: "CSteamOSManager_GetSteamVRPaths_Response",
+  CSteamOSManager_SetSteamVRPath_Request: "CSteamOSManager_SetSteamVRPath_Response",
   CSteamOSSLS_GetState_Request: "CSteamOSSLS_GetState_Response",
   CSteamOSSLS_SetEnabled_Request: "CSteamOSSLS_SetEnabled_Response",
   CSteamOSSLS_SetPluginEnabled_Request: "CSteamOSSLS_SetPluginEnabled_Response",
@@ -698,6 +761,9 @@ export const ServiceCallToResMap = {
   CSteamDeckCompatibility_ShouldPrompt_Request: "CSteamDeckCompatibility_ShouldPrompt_Response",
   CSystemManager_Hibernate_Request: "CSystemManager_Hibernate_Response",
   CSystemManager_WriteFile_Request: "CSystemManager_WriteFile_Response",
+  CSystemReport_Generate_Request: "CSystemReport_Generate_Response",
+  CSystemReport_Submit_Request: "CSystemReport_Submit_Response",
+  CSystemReport_SaveToDesktop_Request: "CSystemReport_SaveToDesktop_Response",
   CMsgTest_NoBody_Request: "CMsgTest_CallClient_Response",
   CMsgTest_MessageToServer_Request: "CMsgTest_MessageToServer_Response",
   CMsgTest_TestClientCall_Request: "CMsgTest_TestClientCall_Response",
@@ -732,6 +798,8 @@ export const ServiceCallToResMap = {
     "CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Response",
   CUserAccount_GetAvailableValveDiscountPromotions_Request:
     "CUserAccount_GetAvailableValveDiscountPromotions_Response",
+  CUserAccount_GetOptOutEmailOptions_Request: "CUserAccount_GetOptOutEmailOptions_Response",
+  CUserAccount_SetOptOutEmailOptions_Request: "CUserAccount_SetOptOutEmailOptions_Response",
   CUserAccount_GetClientWalletDetails_Request: "CUserAccount_GetWalletDetails_Response",
   CUserAccount_GetAccountLinkStatus_Request: "CUserAccount_GetAccountLinkStatus_Response",
   CUserAccount_CancelLicenseForApp_Request: "CUserAccount_CancelLicenseForApp_Response",
@@ -744,6 +812,7 @@ export const ServiceCallToResMap = {
   CUserAccount_RegisterCompatTool_Request: "CUserAccount_RegisterCompatTool_Response",
   CUser_SaveHardwareInfo_Request: "CUser_SaveHardwareInfo_Response",
   CUser_GetSavedHardwareInfo_Request: "CUser_GetSavedHardwareInfo_Response",
+  CUser_GetCachedFriendData_Request: "CUser_GetCachedFriendData_Response",
   CValveHWSurvey_GetSurveySchedule_Request: "CValveHWSurvey_GetSurveySchedule_Response",
   CVideo_BeginGameRecordingSegmentsUpload_Request:
     "CVideo_BeginGameRecordingSegmentsUpload_Response",
@@ -790,8 +859,10 @@ export type ServiceCallsWithOutRes =
   | "ChatRoomClient_NotifyChatRoomDisconnect_Notification"
   | "CChatRoomClient_MemberListViewUpdated_Notification"
   | "CChatRoom_MessageReaction_Notification"
+  | "CChatRoom_ChatRoomNotice_Notification"
   | "CChatRoom_SetAppChatRoomGroupStopForceActive_Notification"
   | "CChatRoom_AckChatMessage_Notification"
+  | "CChatRoom_DismissChatRoomNotice_Notification"
   | "CChatRoom_UpdateMemberListView_Notification"
   | "CChatUsability_RequestClientUsabilityMetrics_Notification"
   | "CChatUsability_ClientUsabilityMetrics_Notification"
@@ -821,6 +892,7 @@ export type ServiceCallsWithOutRes =
   | "CCloud_CompleteAppUploadBatch_Notification"
   | "CCloud_ClientConflictResolution_Notification"
   | "CCloud_AppExitSyncDone_Notification"
+  | "CCompatManager_StateChanged_Notification"
   | "CDataPublisher_ClientContentCorruptionReport_Notification"
   | "CDataPublisher_ClientUpdateAppJob_Notification"
   | "CFamilyGroupsClient_NotifyRunningApps_Notification"
@@ -848,6 +920,7 @@ export type ServiceCallsWithOutRes =
   | "CGameRecording_OpenOverlayToGamePhase_Notification"
   | "CGameRecording_OpenOverlayToTimelineEvent_Notification"
   | "CGameRecording_PhaseListChanged_Notification"
+  | "CGameRecording_StateChanged_Notification"
   | "CGamescope_StateChanged_Notification"
   | "CGameServers_ReportServerPingReply_Notification"
   | "CHardwareUpdate_StateChanged_Notification"
@@ -872,6 +945,7 @@ export type ServiceCallsWithOutRes =
   | "CPublishedFile_FileSubscribed_Notification"
   | "CPublishedFile_FileUnsubscribed_Notification"
   | "CPublishedFile_FileDeleted_Client_Notification"
+  | "CQueryCache_SetDocument_Notification"
   | "CRemoteClient_Online_Notification"
   | "CRemoteClient_ReplyPacket_Notification"
   | "CRemoteClient_SteamBroadcast_Notification"
@@ -889,7 +963,6 @@ export type ServiceCallsWithOutRes =
   | "CRemoteClient_TaskList_Notification"
   | "CScreensaver_ActiveStateChanged_Notification"
   | "CSiteLicense_ClientSeatCheckout_Notification"
-  | "CSiteManagerClient_TrackedPayments_Notification"
   | "CSleepManager_StateChanged_Notification"
   | "CSleepManager_RequestSuspend_Notification"
   | "CSleepManager_ResumeFromSuspend_Notification"
@@ -907,10 +980,11 @@ export type ServiceCallsWithOutRes =
   | "CSteamInputService_UnpairedTritonPluggedIn_Notification"
   | "CSteamInputService_UnpairedTritonDocked_Notification"
   | "CSteamInputService_TritonUndocked_Notification"
-  | "CSteamInputService_TritonDonglesChanged_Notification"
+  | "CSteamInputService_SteamDonglesChanged_Notification"
   | "CSteamInputService_ControllerDisconnected_Notification"
   | "CSteamInputService_ControllerPairingChanged_Notification"
   | "CSteamInputService_ControllerListChanged_Notification"
+  | "CSteamInputService_ControllerBatteryState_Notification"
   | "CSteamInputService_FirstSteamControllerConnection_Notification"
   | "CSteamInputService_TritonQos_Notification"
   | "CSteamNotification_NotificationsReceived_Notification"

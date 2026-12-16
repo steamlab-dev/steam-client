@@ -1,7 +1,7 @@
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { TransportType } from "../types";
 import DataParserError from "./error";
-import type { DataParser } from "./types";
+import type { DataParser, DataParserEvents } from "./types";
 import WebSocketDataParser from "./websocket-parser";
 
 /**
@@ -15,7 +15,10 @@ export default class DataParserFactory {
    * Creates and returns a data parser instance for the specified transport type.
    * @throws {DataParserError} If the requested transport type is unsupported.
    */
-  public static create(type: TransportType, emitter: TypedEventEmitter<unknown>): DataParser {
+  public static create(
+    type: TransportType,
+    emitter: TypedEventEmitter<DataParserEvents>,
+  ): DataParser {
     switch (type) {
       case "ws":
         return new WebSocketDataParser(emitter);

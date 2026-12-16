@@ -1,4 +1,10 @@
 import { Socket } from "node:net";
+import {
+  connectSocket,
+  destroySocketSafely,
+  isIPv4,
+  parseIPv6Bytes,
+} from "../common/socket-operations";
 import socketRace from "../common/socket-race";
 import type { ConnectionOptions } from "../types";
 import ConnectorError from "./error";
@@ -11,6 +17,7 @@ const SOCKS5_CONSTANTS = {
   RSV: 0x00,
   ATYP_IPV4: 0x01,
   ATYP_DOMAIN: 0x03,
+  ATYP_IPV6: 0x04,
   AUTH_METHODS: {
     NO_AUTH: 0x00,
     USER_PASS: 0x02,
@@ -30,14 +37,22 @@ const SOCKS5_CONSTANTS = {
   MAX_BUFFER_SIZE: 1024,
 } as const;
 
+const SOCKS5_ERROR_MESSAGES: Readonly<Record<number, string>> = {
+  [SOCKS5_CONSTANTS.STATUS_CODES.GENERAL_FAILURE]: "General SOCKS server failure",
+  [SOCKS5_CONSTANTS.STATUS_CODES.NOT_ALLOWED]: "Connection not allowed by ruleset",
+  [SOCKS5_CONSTANTS.STATUS_CODES.NET_UNREACHABLE]: "Network unreachable",
+  [SOCKS5_CONSTANTS.STATUS_CODES.HOST_UNREACHABLE]: "Host unreachable",
+  [SOCKS5_CONSTANTS.STATUS_CODES.CONN_REFUSED]: "Connection refused",
+  [SOCKS5_CONSTANTS.STATUS_CODES.TTL_EXPIRED]: "TTL expired",
+  [SOCKS5_CONSTANTS.STATUS_CODES.CMD_NOT_SUPPORTED]: "Command not supported",
+  [SOCKS5_CONSTANTS.STATUS_CODES.ADDR_TYPE_NOT_SUPPORTED]: "Address type not supported",
+};
+
 /**
  * Handles the full SOCKS5 proxy connection and handshake process,
  * including authentication and establishing the final tunneled connection.
  */
 const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
-  /**
-   * Private constructor to prevent instantiation of this static utility class.
-   */
   private constructor() {}
 
   /**
@@ -55,7 +70,7 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
     const proxy = options.proxy;
 
     const startOperation = async () => {
-      await Socks5ProxyConnector.connectToProxy(socket, proxy);
+      await connectSocket(socket, proxy.host, proxy.port);
       await Socks5ProxyConnector.performMethodSelection(socket, proxy);
 
       if (proxy.username && proxy.password) {
@@ -72,9 +87,7 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
         timeoutMs: options.timeout,
       });
     } catch (error) {
-      if (!socket.destroyed) {
-        socket.destroy();
-      }
+      destroySocketSafely(socket);
       throw new ConnectorError(
         `Failed to connect via SOCKS5 proxy ${options.proxy.host}:${options.proxy.port} to ${options.steamCM.host}:${options.steamCM.port}`,
         error,
@@ -85,14 +98,54 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
   }
 
   /**
-   * Initiates a raw TCP connection to the SOCKS5 proxy server.
+   * Reads response bytes from the socket until `getExpectedLength` indicates a complete reply,
+   * unshifting any trailing bytes back onto the socket.
    */
-  private static connectToProxy(
+  private static readSocks5Response(
     socket: Socket,
-    proxy: { host: string; port: number },
-  ): Promise<void> {
-    return new Promise((resolve) => {
-      socket.connect(proxy.port, proxy.host, resolve);
+    request: Buffer,
+    getExpectedLength: (buffer: Buffer) => number | null,
+  ): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      let totalLength = 0;
+
+      const cleanup = () => {
+        socket.off("data", onData);
+      };
+
+      const onData = (chunk: Buffer) => {
+        chunks.push(chunk);
+        totalLength += chunk.length;
+
+        if (totalLength > SOCKS5_CONSTANTS.MAX_BUFFER_SIZE) {
+          cleanup();
+          reject(new ConnectorError("SOCKS5 response unexpectedly large."));
+          return;
+        }
+
+        const receivedBuffer =
+          chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
+
+        try {
+          const expectedLength = getExpectedLength(receivedBuffer);
+          if (expectedLength === null || receivedBuffer.length < expectedLength) {
+            return;
+          }
+
+          cleanup();
+          if (receivedBuffer.length > expectedLength && typeof socket.unshift === "function") {
+            socket.unshift(receivedBuffer.subarray(expectedLength));
+          }
+          resolve(receivedBuffer.subarray(0, expectedLength));
+        } catch (error) {
+          cleanup();
+          reject(error);
+        }
+      };
+
+      socket.on("data", onData);
+      socket.write(request);
     });
   }
 
@@ -100,138 +153,102 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
    * Negotiates the authentication method with the SOCKS5 proxy.
    * @throws {ConnectorError} If the server's response is invalid or no acceptable method is found.
    */
-  private static performMethodSelection(
+  private static async performMethodSelection(
     socket: Socket,
     proxy: { username?: string; password?: string },
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      let receivedBuffer = Buffer.alloc(0);
-      const needsAuth = !!(proxy.username && proxy.password);
+    const needsAuth = Boolean(proxy.username && proxy.password);
+    const methodRequest = Socks5ProxyConnector.createMethodSelectionRequest(needsAuth);
+    const response = await Socks5ProxyConnector.readSocks5Response(socket, methodRequest, (buf) =>
+      buf.length >= 2 ? 2 : null,
+    );
 
-      const cleanup = () => {
-        socket.removeListener("data", onData);
-      };
-
-      const onData = (chunk: Buffer) => {
-        receivedBuffer = Buffer.concat([receivedBuffer, chunk]);
-
-        if (receivedBuffer.length > SOCKS5_CONSTANTS.MAX_BUFFER_SIZE) {
-          cleanup();
-          return reject(new ConnectorError("SOCKS5 response unexpectedly large."));
-        }
-
-        if (receivedBuffer.length >= 2) {
-          cleanup();
-          try {
-            const [version, chosenMethod] = receivedBuffer;
-            if (version === undefined || chosenMethod === undefined) {
-              throw new ConnectorError("SOCKS5 method selection response incomplete.");
-            }
-            Socks5ProxyConnector.validateMethodSelectionResponse(version, chosenMethod, needsAuth);
-            resolve();
-          } catch (error) {
-            reject(error);
-          }
-        }
-      };
-
-      socket.on("data", onData);
-
-      const methodRequest = Socks5ProxyConnector.createMethodSelectionRequest(needsAuth);
-      socket.write(methodRequest);
-    });
+    const [version, chosenMethod] = response;
+    if (version === undefined || chosenMethod === undefined) {
+      throw new ConnectorError("SOCKS5 method selection response incomplete.");
+    }
+    Socks5ProxyConnector.validateMethodSelectionResponse(version, chosenMethod, needsAuth);
   }
 
   /**
    * Performs username and password authentication if required by the proxy.
    * @throws {ConnectorError} If the server's authentication response is invalid or indicates failure.
    */
-  private static performAuthentication(
+  private static async performAuthentication(
     socket: Socket,
     username: string,
     password: string,
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      let receivedBuffer = Buffer.alloc(0);
+    const authRequest = Socks5ProxyConnector.createAuthenticationRequest(username, password);
+    const response = await Socks5ProxyConnector.readSocks5Response(socket, authRequest, (buf) =>
+      buf.length >= 2 ? 2 : null,
+    );
 
-      const cleanup = () => {
-        socket.off("data", onData);
-      };
-
-      const onData = (chunk: Buffer) => {
-        receivedBuffer = Buffer.concat([receivedBuffer, chunk]);
-
-        if (receivedBuffer.length > SOCKS5_CONSTANTS.MAX_BUFFER_SIZE) {
-          cleanup();
-          return reject(new ConnectorError("SOCKS5 response unexpectedly large."));
-        }
-
-        if (receivedBuffer.length >= 2) {
-          cleanup();
-          try {
-            const [authVersion, authStatus] = receivedBuffer;
-            if (authVersion === undefined || authStatus === undefined) {
-              throw new ConnectorError("SOCKS5 authentication response incomplete.");
-            }
-            Socks5ProxyConnector.validateAuthenticationResponse(authVersion, authStatus);
-            resolve();
-          } catch (error) {
-            reject(error);
-          }
-        }
-      };
-
-      socket.on("data", onData);
-
-      const authRequest = Socks5ProxyConnector.createAuthenticationRequest(username, password);
-      socket.write(authRequest);
-    });
+    const [authVersion, authStatus] = response;
+    if (authVersion === undefined || authStatus === undefined) {
+      throw new ConnectorError("SOCKS5 authentication response incomplete.");
+    }
+    Socks5ProxyConnector.validateAuthenticationResponse(authVersion, authStatus);
   }
 
   /**
    * Sends the final connection request to the proxy to establish the tunnel.
+   * Parses the full RFC 1928 §6 reply so no bound-address bytes remain in the stream.
    * @throws {ConnectorError} If the proxy fails to establish the connection to the target.
    */
-  private static performConnectionRequest(
+  private static async performConnectionRequest(
     socket: Socket,
     targetHost: string,
     targetPort: number,
   ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      let receivedBuffer = Buffer.alloc(0);
+    const connRequest = Socks5ProxyConnector.createConnectionRequest(targetHost, targetPort);
+    const response = await Socks5ProxyConnector.readSocks5Response(socket, connRequest, (buf) => {
+      if (buf.length < 4) {
+        return null;
+      }
+      const version = buf[0];
+      const statusCode = buf[1];
+      const rsv = buf[2];
+      const atyp = buf[3];
 
-      const cleanup = () => {
-        socket.removeListener("data", onData);
-      };
+      if (version !== SOCKS5_CONSTANTS.VERSION) {
+        throw new ConnectorError(
+          `Invalid SOCKS version in connect reply: Expected 0x05, got 0x${(version ?? 0).toString(16)}.`,
+        );
+      }
+      if (statusCode !== undefined && statusCode !== SOCKS5_CONSTANTS.STATUS_CODES.SUCCEEDED) {
+        Socks5ProxyConnector.validateConnectionStatus(statusCode);
+      }
+      if (rsv !== SOCKS5_CONSTANTS.RSV) {
+        throw new ConnectorError(
+          `Invalid SOCKS5 reserved byte: Expected 0x00, got 0x${(rsv ?? 0).toString(16)}.`,
+        );
+      }
 
-      const onData = (chunk: Buffer) => {
-        receivedBuffer = Buffer.concat([receivedBuffer, chunk]);
-
-        if (receivedBuffer.length > SOCKS5_CONSTANTS.MAX_BUFFER_SIZE) {
-          cleanup();
-          return reject(new ConnectorError("SOCKS5 response unexpectedly large."));
-        }
-
-        if (receivedBuffer.length >= 5) {
-          cleanup();
-          try {
-            const statusCode = receivedBuffer[1];
-            if (statusCode === undefined) {
-              throw new ConnectorError("SOCKS5 connection response missing status code.");
-            }
-            Socks5ProxyConnector.validateConnectionStatus(statusCode);
-            resolve();
-          } catch (error) {
-            reject(error);
+      switch (atyp) {
+        case SOCKS5_CONSTANTS.ATYP_IPV4:
+          return 10; // 4 header + 4 IPv4 + 2 port
+        case SOCKS5_CONSTANTS.ATYP_IPV6:
+          return 22; // 4 header + 16 IPv6 + 2 port
+        case SOCKS5_CONSTANTS.ATYP_DOMAIN: {
+          if (buf.length < 5) {
+            return null;
           }
+          const domainLen = buf[4] ?? 0;
+          return 4 + 1 + domainLen + 2;
         }
-      };
-
-      socket.on("data", onData);
-
-      const connRequest = Socks5ProxyConnector.createConnectionRequest(targetHost, targetPort);
-      socket.write(connRequest);
+        default:
+          throw new ConnectorError(
+            `Unsupported SOCKS5 reply address type: 0x${(atyp ?? 0).toString(16)}.`,
+          );
+      }
     });
+
+    const statusCode = response[1];
+    if (statusCode === undefined) {
+      throw new ConnectorError("SOCKS5 connection response missing status code.");
+    }
+    Socks5ProxyConnector.validateConnectionStatus(statusCode);
   }
 
   /**
@@ -252,6 +269,13 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
     const userBuf = Buffer.from(user, "utf8");
     const passBuf = Buffer.from(pass, "utf8");
 
+    if (userBuf.length < 1 || userBuf.length > 255) {
+      throw new ConnectorError("SOCKS5 username must be between 1 and 255 UTF-8 bytes.");
+    }
+    if (passBuf.length < 1 || passBuf.length > 255) {
+      throw new ConnectorError("SOCKS5 password must be between 1 and 255 UTF-8 bytes.");
+    }
+
     return Buffer.concat([
       Buffer.from([SOCKS5_CONSTANTS.AUTH_VERSION, userBuf.length]),
       userBuf,
@@ -264,15 +288,21 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
    * Creates the final SOCKS5 connection request packet for the target destination.
    */
   private static createConnectionRequest(destHost: string, destPort: number): Buffer {
-    const portBuf = Buffer.alloc(2);
+    const portBuf = Buffer.allocUnsafe(2);
     portBuf.writeUInt16BE(destPort, 0);
 
     let addrBuf: Buffer;
-    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(destHost)) {
-      const ipBytes = destHost.split(".").map((octet) => parseInt(octet, 10));
+    const ipv6Bytes = parseIPv6Bytes(destHost);
+    if (isIPv4(destHost)) {
+      const ipBytes = destHost.split(".").map((octet) => Number.parseInt(octet, 10));
       addrBuf = Buffer.from([SOCKS5_CONSTANTS.ATYP_IPV4, ...ipBytes]);
+    } else if (ipv6Bytes) {
+      addrBuf = Buffer.concat([Buffer.from([SOCKS5_CONSTANTS.ATYP_IPV6]), ipv6Bytes]);
     } else {
       const domainBuf = Buffer.from(destHost, "ascii");
+      if (domainBuf.length < 1 || domainBuf.length > 255) {
+        throw new ConnectorError("SOCKS5 target domain must be between 1 and 255 bytes.");
+      }
       addrBuf = Buffer.concat([
         Buffer.from([SOCKS5_CONSTANTS.ATYP_DOMAIN, domainBuf.length]),
         domainBuf,
@@ -339,19 +369,8 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
       return;
     }
 
-    const errorMap: Record<number, string> = {
-      [SOCKS5_CONSTANTS.STATUS_CODES.GENERAL_FAILURE]: "General SOCKS server failure",
-      [SOCKS5_CONSTANTS.STATUS_CODES.NOT_ALLOWED]: "Connection not allowed by ruleset",
-      [SOCKS5_CONSTANTS.STATUS_CODES.NET_UNREACHABLE]: "Network unreachable",
-      [SOCKS5_CONSTANTS.STATUS_CODES.HOST_UNREACHABLE]: "Host unreachable",
-      [SOCKS5_CONSTANTS.STATUS_CODES.CONN_REFUSED]: "Connection refused",
-      [SOCKS5_CONSTANTS.STATUS_CODES.TTL_EXPIRED]: "TTL expired",
-      [SOCKS5_CONSTANTS.STATUS_CODES.CMD_NOT_SUPPORTED]: "Command not supported",
-      [SOCKS5_CONSTANTS.STATUS_CODES.ADDR_TYPE_NOT_SUPPORTED]: "Address type not supported",
-    };
-
     const errorMessage =
-      errorMap[statusCode] || `Unknown SOCKS5 error code 0x${statusCode.toString(16)}`;
+      SOCKS5_ERROR_MESSAGES[statusCode] ?? `Unknown SOCKS5 error code 0x${statusCode.toString(16)}`;
     throw new ConnectorError(`SOCKS5 connection failed: ${errorMessage}.`);
   }
 };

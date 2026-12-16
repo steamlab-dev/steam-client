@@ -19,13 +19,24 @@ const PROTO_64_BIT_INTEGER_TYPES = new Set<Proto64BitIntegerType>([
 ]);
 
 export class SteamProtoError extends SteamProtocolError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
+  constructor(messageOrCause: unknown, cause?: unknown) {
     super(messageOrCause, "context", cause);
   }
 }
 
 const GOOGLE_PROTO_DIR = "google/protobuf";
 const PROTO_EXTENSION = "proto";
+const MAX_ERROR_HEX_BYTES = 128;
+
+const formatBufferPreview = (buffer: Uint8Array): string => {
+  const view = Buffer.isBuffer(buffer)
+    ? buffer
+    : Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+  if (view.length <= MAX_ERROR_HEX_BYTES) {
+    return view.toString("hex");
+  }
+  return `${view.subarray(0, MAX_ERROR_HEX_BYTES).toString("hex")}... (${view.length} bytes)`;
+};
 
 /**
  * Manages the dynamic loading, caching, encoding, and decoding of .proto files
@@ -33,7 +44,9 @@ const PROTO_EXTENSION = "proto";
  */
 export default class ProtoManager {
   private protoCache: Map<string, protobuf.Type> = new Map();
-  private loaded: boolean = false;
+  private shortNameCache: Map<string, protobuf.Type> = new Map();
+  private loaded = false;
+  private loadingPromise?: Promise<ProtoManager>;
   private readonly namespace?: Namespaces;
 
   /**
@@ -62,37 +75,56 @@ export default class ProtoManager {
       throw new SteamProtoError("Protos were already loaded");
     }
 
-    const resolvedPath = await this.resolveProtoPath();
-
-    const dir = path.join(resolvedPath, this.namespace ?? "");
-    const protoFiles = await findFilesRecursive(dir, PROTO_EXTENSION, [
-      path.resolve(resolvedPath, GOOGLE_PROTO_DIR),
-    ]);
-
-    if (protoFiles.length === 0) {
-      throw new SteamProtoError("No .proto files found in the specified path/namespace.");
+    if (this.loadingPromise) {
+      return this.loadingPromise;
     }
 
-    const filesByNs = this.groupProtosByNamespace(protoFiles, resolvedPath);
-
-    for (const ns in filesByNs) {
-      const nsFiles = filesByNs[ns];
-      if (!nsFiles) {
-        continue;
-      }
-      const files = await this.getTopLevelProtoFiles(nsFiles);
-      const root = new protobuf.Root();
-      root.resolvePath = this.createPathResolver(resolvedPath);
-      try {
-        await root.load(files, { keepCase: true });
-      } catch (error) {
-        throw new SteamProtoError(`Failed loading proto namespace '${ns}'`, error);
-      }
-      this.cacheProtoNamespace(root);
+    this.loadingPromise = this.performLoadProtos();
+    try {
+      return await this.loadingPromise;
+    } finally {
+      this.loadingPromise = undefined;
     }
+  }
 
-    this.loaded = true;
-    return this;
+  private async performLoadProtos(): Promise<ProtoManager> {
+    try {
+      const resolvedPath = await this.resolveProtoPath();
+
+      const dir = path.join(resolvedPath, this.namespace ?? "");
+      const protoFiles = await findFilesRecursive(dir, PROTO_EXTENSION, [
+        path.resolve(resolvedPath, GOOGLE_PROTO_DIR),
+      ]);
+
+      if (protoFiles.length === 0) {
+        throw new SteamProtoError("No .proto files found in the specified path/namespace.");
+      }
+
+      const filesByNs = this.groupProtosByNamespace(protoFiles, resolvedPath);
+
+      for (const [ns, nsFiles] of Object.entries(filesByNs)) {
+        if (!nsFiles) {
+          continue;
+        }
+        const files = await this.getTopLevelProtoFiles(nsFiles);
+        const root = new protobuf.Root();
+        root.resolvePath = this.createPathResolver(resolvedPath);
+        try {
+          await root.load(files, { keepCase: true });
+        } catch (error) {
+          throw new SteamProtoError(`Failed loading proto namespace '${ns}'`, error);
+        }
+        root.resolveAll();
+        this.cacheProtoNamespace(root);
+      }
+
+      this.loaded = true;
+      return this;
+    } catch (error) {
+      this.protoCache.clear();
+      this.shortNameCache.clear();
+      throw error;
+    }
   }
 
   /**
@@ -102,33 +134,51 @@ export default class ProtoManager {
     // Start from the current module's directory
     let dir = dirname(fileURLToPath(import.meta.url));
 
-    // Walk up until we find package.json
-    while (dir !== "/" && dir !== "") {
+    // Walk up until we find package.json or reach filesystem root
+    while (dir !== "") {
       const packageJsonPath = path.resolve(dir, "package.json");
       if (await pathExists(packageJsonPath)) {
         return path.resolve(dir, "protos");
       }
-      dir = dirname(dir);
+      const parent = dirname(dir);
+      if (parent === dir) {
+        break;
+      }
+      dir = parent;
     }
 
     throw new SteamProtoError("Could not find package root. Make sure protos directory exists.");
   }
 
   private createPathResolver(resolvedPath: string): protobuf.Root["resolvePath"] {
+    const normalizedRoot = path.resolve(resolvedPath);
+    const rootPrefix = normalizedRoot.endsWith(path.sep)
+      ? normalizedRoot
+      : `${normalizedRoot}${path.sep}`;
+
+    const isWithinRoot = (candidate: string): boolean => {
+      const resolved = path.resolve(candidate);
+      return resolved === normalizedRoot || resolved.startsWith(rootPrefix);
+    };
+
     return (origin: string, target: string) => {
       if (path.isAbsolute(target)) {
-        return target;
+        const resolvedTarget = path.resolve(target);
+        if (isWithinRoot(resolvedTarget) && fs.existsSync(resolvedTarget)) {
+          return resolvedTarget;
+        }
+        throw new SteamProtoError(`Could not resolve ${target} from ${origin}`);
       }
 
       const originDir = path.dirname(origin);
       let targetPath = path.resolve(originDir, target);
-      if (fs.existsSync(targetPath)) {
+      if (isWithinRoot(targetPath) && fs.existsSync(targetPath)) {
         return targetPath;
       }
 
       if (target.startsWith(GOOGLE_PROTO_DIR)) {
-        targetPath = path.join(resolvedPath, target);
-        if (fs.existsSync(targetPath)) {
+        targetPath = path.resolve(normalizedRoot, target);
+        if (isWithinRoot(targetPath) && fs.existsSync(targetPath)) {
           return targetPath;
         }
       }
@@ -155,7 +205,7 @@ export default class ProtoManager {
       return Buffer.from(proto.encode(message).finish());
     } catch (error) {
       throw new SteamProtoError(
-        `Encoding failed for ${protoName}, data: ${JSON.stringify(body, null, 2)}`,
+        `Encoding failed for ${protoName}, data: ${this.formatValueForError(body)}`,
         error,
       );
     }
@@ -169,7 +219,10 @@ export default class ProtoManager {
    */
   public encode(protoName: string, body: Record<string, unknown>): Buffer {
     const proto = this.getProtoType(protoName);
-    const normalizedBody = this.normalizeForEncode(proto, body) as Record<string, unknown>;
+    const normalizedBody = this.normalizeForEncode(proto, body, new Set<object>()) as Record<
+      string,
+      unknown
+    >;
     try {
       const message = proto.create(normalizedBody);
       return Buffer.from(proto.encode(message).finish());
@@ -194,7 +247,7 @@ export default class ProtoManager {
       return proto.toObject(message);
     } catch (error) {
       throw new SteamProtoError(
-        `Decoding failed for ${protoName}, data [${buffer.toString("hex")}]`,
+        `Decoding failed for ${protoName}, data [${formatBufferPreview(buffer)}]`,
         error,
       );
     }
@@ -213,7 +266,7 @@ export default class ProtoManager {
       return this.normalizeForDecode(proto, proto.toObject(message)) as Record<string, unknown>;
     } catch (error) {
       throw new SteamProtoError(
-        `Decoding failed for ${protoName}, data [${buffer.toString("hex")}]`,
+        `Decoding failed for ${protoName}, data [${formatBufferPreview(buffer)}]`,
         error,
       );
     }
@@ -243,14 +296,16 @@ export default class ProtoManager {
       throw new SteamProtoError("Proto type cannot be undefined.");
     }
 
-    let proto = this.protoCache.get(protoName);
-    // Fallback: try finding by short name (e.g., "CMsgProtoBufHeader" -> "steam.CMsgProtoBufHeader")
+    let proto = this.protoCache.get(protoName) ?? this.shortNameCache.get(protoName);
+    // Fallback for direct cache entries without populated shortNameCache
     if (!proto) {
-      const entry = Array.from(this.protoCache.entries()).find(
-        ([key]) => key === protoName || key.endsWith(`.${protoName}`),
-      );
-      if (entry) {
-        proto = entry[1];
+      const suffix = `.${protoName}`;
+      for (const [key, value] of this.protoCache) {
+        if (key === protoName || key.endsWith(suffix)) {
+          proto = value;
+          this.shortNameCache.set(protoName, value);
+          break;
+        }
       }
     }
 
@@ -262,6 +317,7 @@ export default class ProtoManager {
     }
 
     if (
+      !proto.resolved &&
       typeof (proto as protobuf.Type & { resolveAll?: () => unknown }).resolveAll === "function"
     ) {
       proto.resolveAll();
@@ -290,6 +346,9 @@ export default class ProtoManager {
           if (!this.protoCache.has(fullName)) {
             this.protoCache.set(fullName, nested);
           }
+          if (!this.shortNameCache.has(name)) {
+            this.shortNameCache.set(name, nested);
+          }
         }
 
         if (nested && typeof nested === "object" && "nested" in nested) {
@@ -306,15 +365,19 @@ export default class ProtoManager {
   private groupProtosByNamespace(
     protoFiles: string[],
     protoPath: string,
-  ): { [key: string]: string[] } {
-    const result: { [key: string]: string[] } = {};
+  ): Record<string, string[]> {
+    const result: Record<string, string[]> = Object.create(null);
     for (const file of protoFiles) {
       const firstSubfolder = path.relative(protoPath, file).split(path.sep)[0];
       if (!firstSubfolder) {
         continue;
       }
-      result[firstSubfolder] = result[firstSubfolder] || [];
-      result[firstSubfolder].push(file);
+      const existing = result[firstSubfolder];
+      if (existing) {
+        existing.push(file);
+      } else {
+        result[firstSubfolder] = [file];
+      }
     }
     return result;
   }
@@ -327,7 +390,7 @@ export default class ProtoManager {
     const importPromises = protoPaths.map(async (file) => {
       const dir = dirname(file);
       const src = await readFile(file, "utf8");
-      return [...src.matchAll(/^\s*import\s+"([^"]+)";/gm)]
+      return [...src.matchAll(/^\s*import\s+(?:(?:public|weak)\s+)?"([^"]+)";/gm)]
         .map((match) => match[1])
         .filter((imp): imp is string => Boolean(imp))
         .map((imp) => normalize(join(dir, imp)));
@@ -339,48 +402,59 @@ export default class ProtoManager {
     return protoPaths.map(normalize).filter((file) => !imported.has(file));
   }
 
-  private normalizeForEncode(type: protobuf.Type, input: unknown): unknown {
+  private normalizeForEncode(type: protobuf.Type, input: unknown, active: Set<object>): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;
     }
 
-    const out = { ...(input as Record<string, unknown>) };
-
-    for (const [key, value] of Object.entries(out)) {
-      if (value == null) {
-        continue;
-      }
-
-      const field = type.fields[key];
-      if (field) {
-        out[key] = this.encodeField(field, value);
-      }
+    if (active.has(input)) {
+      throw new SteamProtoError("Circular reference detected during protobuf encoding");
     }
 
-    return out;
+    active.add(input);
+    try {
+      const out = { ...(input as Record<string, unknown>) };
+
+      for (const [key, value] of Object.entries(out)) {
+        if (value == null) {
+          continue;
+        }
+
+        if (Object.hasOwn(type.fields, key)) {
+          const field = type.fields[key];
+          if (field) {
+            out[key] = this.encodeField(field, value, active);
+          }
+        }
+      }
+
+      return out;
+    } finally {
+      active.delete(input);
+    }
   }
 
-  private encodeField(field: protobuf.Field, value: unknown): unknown {
+  private encodeField(field: protobuf.Field, value: unknown, active: Set<object>): unknown {
     if (field.repeated && Array.isArray(value)) {
-      return value.map((item) => this.encodeSingle(field, item));
+      return value.map((item) => this.encodeSingle(field, item, active));
     }
 
     if (field.map && this.isPlainObject(value)) {
       return Object.fromEntries(
-        Object.entries(value).map(([key, entry]) => [key, this.encodeSingle(field, entry)]),
+        Object.entries(value).map(([key, entry]) => [key, this.encodeSingle(field, entry, active)]),
       );
     }
 
-    return this.encodeSingle(field, value);
+    return this.encodeSingle(field, value, active);
   }
 
-  private encodeSingle(field: protobuf.Field, value: unknown): unknown {
+  private encodeSingle(field: protobuf.Field, value: unknown, active: Set<object>): unknown {
     if (value == null) {
       return value;
     }
 
     if (field.resolvedType instanceof protobuf.Type) {
-      return this.normalizeForEncode(field.resolvedType, value);
+      return this.normalizeForEncode(field.resolvedType, value, active);
     }
 
     if (this.is64BitIntegerField(field) && typeof value === "bigint") {
@@ -402,9 +476,11 @@ export default class ProtoManager {
         continue;
       }
 
-      const field = type.fields[key];
-      if (field) {
-        out[key] = this.decodeField(field, value);
+      if (Object.hasOwn(type.fields, key)) {
+        const field = type.fields[key];
+        if (field) {
+          out[key] = this.decodeField(field, value);
+        }
       }
     }
 
@@ -471,7 +547,12 @@ export default class ProtoManager {
   }
 
   private hasStringRepresentation(value: unknown): value is { toString(): string } {
-    return typeof value === "object" && value !== null && typeof value.toString === "function";
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      typeof value.toString === "function" &&
+      value.toString !== Object.prototype.toString
+    );
   }
 
   private formatValueForError(value: unknown): string {
@@ -486,11 +567,11 @@ export default class ProtoManager {
           }
 
           if (Buffer.isBuffer(currentValue)) {
-            return `Buffer<${currentValue.toString("hex")}>`;
+            return `Buffer<${formatBufferPreview(currentValue)}>`;
           }
 
           if (currentValue instanceof Uint8Array) {
-            return `Uint8Array<${Buffer.from(currentValue).toString("hex")}>`;
+            return `Uint8Array<${formatBufferPreview(currentValue)}>`;
           }
 
           if (typeof currentValue === "object" && currentValue !== null) {

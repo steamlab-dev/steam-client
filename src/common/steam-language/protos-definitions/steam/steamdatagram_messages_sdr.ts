@@ -182,39 +182,19 @@ export interface CMsgSteamDatagramClientPingSampleReply {
   relay_override_active?: boolean;
   tos?: CMsgTOSTreatment;
   pops?: CMsgSteamDatagramClientPingSampleReply.POP[];
-  legacy_data_centers?: CMsgSteamDatagramClientPingSampleReply.LegacyDataCenter[];
 }
 
 export namespace CMsgSteamDatagramClientPingSampleReply {
   export interface POP {
     pop_id?: number;
-    default_front_ping_ms?: number;
+    front_ping_ms?: number;
     cluster_penalty?: number;
-    default_e2e_ping_ms?: number;
-    default_e2e_score?: number;
-    p2p_via_peer_relay_pop_id?: number;
-    best_dc_ping_ms?: number;
-    best_dc_score?: number;
-    best_dc_via_relay_pop_id?: number;
-    default_dc_ping_ms?: number;
-    default_dc_score?: number;
-    default_dc_via_relay_pop_id?: number;
-    test_dc_ping_ms?: number;
-    test_dc_score?: number;
-    test_dc_via_relay_pop_id?: number;
-  }
-
-  export namespace POP {
-    export interface AltAddress {
-      id?: string;
-      front_ping_ms?: number;
-      penalty?: number;
-    }
-  }
-  export interface LegacyDataCenter {
-    data_center_id?: number;
-    best_dc_via_relay_pop_id?: number;
-    best_dc_ping_ms?: number;
+    e2e_ping_ms?: number;
+    e2e_score?: number;
+    e2e_p2p_peer_relay_pop_id?: number;
+    dc_ping_ms?: number;
+    dc_score?: number;
+    dc_via_relay_pop_id?: number;
   }
 }
 
@@ -231,6 +211,7 @@ export interface CMsgSteamDatagramClientSwitchedPrimary {
   to_quality_now?: CMsgSteamDatagramClientSwitchedPrimary.RouterQuality;
   from_quality_then?: CMsgSteamDatagramClientSwitchedPrimary.RouterQuality;
   to_quality_then?: CMsgSteamDatagramClientSwitchedPrimary.RouterQuality;
+  from_migrate_request?: CMsgSteamDatagramClientSwitchedPrimary.EMigrateRequest;
 }
 
 export namespace CMsgSteamDatagramClientSwitchedPrimary {
@@ -240,6 +221,15 @@ export namespace CMsgSteamDatagramClientSwitchedPrimary {
     back_ping?: number;
     seconds_until_down?: number;
   }
+
+  export const EMigrateRequest = {
+    k_EMigrateRequest_Unknown: 0,
+    k_EMigrateRequest_None: 1,
+    k_EMigrateRequest_ObeyedTarget: 2,
+    k_EMigrateRequest_ChoseDifferent: 3,
+  } as const;
+
+  export type EMigrateRequest = (typeof EMigrateRequest)[keyof typeof EMigrateRequest];
 }
 
 export interface CMsgSteamDatagramConnectRequest {

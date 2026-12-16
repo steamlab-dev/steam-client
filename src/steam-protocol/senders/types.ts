@@ -16,7 +16,11 @@ export interface Messenger {
   cleanUp(): void;
 }
 
-type ProtoMessagePayload<K extends EMsg = EMsg> = EMsgMapRequestPayloadByEMsg<K>;
+type ProtoMessagePayload<K extends EMsg = EMsg> = K extends
+  | typeof EMsg.k_EMsgClientGamesPlayedWithDataBlob
+  | typeof EMsg.k_EMsgClientGamesPlayedNoDataBlob
+  ? SteamProtos["CMsgClientGamesPlayed"]
+  : EMsgMapRequestPayloadByEMsg<K>;
 
 // Request message structure
 export type ProtoRequestMessage<K extends EMsg = EMsg, T extends EMsg | undefined = undefined> = {

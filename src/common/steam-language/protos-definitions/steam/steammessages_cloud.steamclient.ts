@@ -58,6 +58,8 @@ export interface CCloud_BeginUGCUpload_Request {
   filename?: string;
   file_sha?: string;
   content_type?: string;
+  is_public?: boolean;
+  timestamp?: bigint;
 }
 
 export interface CCloud_BeginUGCUpload_Response {
@@ -324,6 +326,7 @@ export interface CCloud_AppFileInfo {
   platforms_to_sync?: number;
   path_prefix_index?: number;
   machine_name_index?: number;
+  reupload_requested?: boolean;
 }
 
 export interface CCloud_GetAppFileChangelist_Response {

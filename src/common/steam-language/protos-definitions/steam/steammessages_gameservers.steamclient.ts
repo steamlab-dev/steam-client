@@ -2,6 +2,10 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 import type { CMsgIPAddress } from "./steammessages_base";
+import type {
+  CMsgClientGMSServerQuery,
+  CMsgGMSClientServerQueryResponse,
+} from "./steammessages_clientserver_gameservers";
 
 export interface CGameServers_GetServerSteamIDsByIP_Request {
   server_ips?: string[];
@@ -93,11 +97,66 @@ export interface CGameServers_GameServerQuery_Response {
   rules_data?: CMsgGameServerRulesQueryData;
 }
 
+export interface CGameServers_FriendsQuery_Request {
+  servers?: CGameServers_FriendsQuery_Request.Server[];
+  friends?: bigint[];
+  appid?: number;
+}
+
+export namespace CGameServers_FriendsQuery_Request {
+  export interface Server {
+    server_ip?: number;
+    server_port?: number;
+    steamid?: bigint;
+  }
+}
+
+export interface CGameServers_FriendsQuery_Response {
+  servers?: CGameServers_FriendsQuery_Response.Server[];
+}
+
+export namespace CGameServers_FriendsQuery_Response {
+  export interface Server {
+    steamid_server?: bigint;
+    app_id?: number;
+  }
+
+  export namespace Server {
+    export interface Friend {
+      steamid?: bigint;
+      time_played?: number;
+      time_current?: number;
+    }
+  }
+}
+
+export interface CGameServers_QueryListedServer_Request {
+  appid?: number;
+  steamid_gs?: bigint;
+  query_type?: CGameServers_QueryByFakeIP_Request.EQueryType;
+}
+
 export interface CGameServers_ReportServerPingReply_Notification {
   server_data?: CMsgGameServerPingQueryData;
   ping_ms?: number;
   client_sdr_location_string?: string;
 }
+
+export interface CGameServers_MasterServerQuery_Request {
+  appid?: number;
+  query_data?: CMsgClientGMSServerQuery;
+}
+
+export interface CGameServers_MasterServerQuery_Response {
+  query_response?: CMsgGMSClientServerQueryResponse;
+}
+
+export interface CGameServers_RestrictPlayersToSteamClan_Request {
+  steamid?: bigint;
+  steamidclan?: bigint;
+}
+
+export type CGameServers_RestrictPlayersToSteamClan_Response = Record<string, never>;
 
 export type GameServerClient_QueryServerData_Request = Record<string, never>;
 
@@ -117,9 +176,21 @@ export abstract class GameServersService {
   abstract QueryByFakeIP(
     request: CGameServers_QueryByFakeIP_Request,
   ): Promise<CGameServers_GameServerQuery_Response>;
+  abstract FriendsQuery(
+    request: CGameServers_FriendsQuery_Request,
+  ): Promise<CGameServers_FriendsQuery_Response>;
+  abstract QueryListedServer(
+    request: CGameServers_QueryListedServer_Request,
+  ): Promise<CGameServers_GameServerQuery_Response>;
   abstract ReportServerPingReply(
     request: CGameServers_ReportServerPingReply_Notification,
   ): Promise<void>;
+  abstract MasterServerQuery(
+    request: CGameServers_MasterServerQuery_Request,
+  ): Promise<CGameServers_MasterServerQuery_Response>;
+  abstract RestrictPlayersToSteamClan(
+    request: CGameServers_RestrictPlayersToSteamClan_Request,
+  ): Promise<CGameServers_RestrictPlayersToSteamClan_Response>;
 }
 
 export abstract class GameServerClientService {

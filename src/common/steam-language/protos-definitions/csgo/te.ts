@@ -188,6 +188,7 @@ export interface CMsgTEExplosion {
   affect_ragdolls?: boolean;
   sound_name?: string;
   explosion_type?: number;
+  explosion_type_name?: number;
   create_debris?: boolean;
   debris_origin?: CMsgVector;
   debris_surfaceprop?: number;

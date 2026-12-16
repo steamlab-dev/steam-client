@@ -40,6 +40,7 @@ export interface CTwoFactor_AddAuthenticator_Response {
   status?: number;
   phone_number_hint?: string;
   confirm_type?: number;
+  next_step?: number;
 }
 
 export interface CTwoFactor_FinalizeAddAuthenticator_Request {
@@ -55,6 +56,7 @@ export interface CTwoFactor_FinalizeAddAuthenticator_Response {
   success?: boolean;
   server_time?: bigint;
   status?: number;
+  next_step?: number;
 }
 
 export interface CTwoFactor_RemoveAuthenticator_Request {
@@ -74,6 +76,8 @@ export interface CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request {
   sms_code?: string;
   generate_new_token?: boolean;
   version?: number;
+  caller_version?: number;
+  device_identifier?: string;
 }
 
 export interface CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Response {

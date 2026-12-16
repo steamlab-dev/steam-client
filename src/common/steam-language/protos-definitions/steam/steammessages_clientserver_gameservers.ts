@@ -90,6 +90,7 @@ export interface CMsgClientGMSServerQuery {
   filter_text?: string;
   max_servers?: number;
   sdr_ping_location?: string;
+  accepts_zero_ip?: boolean;
 }
 
 export interface CMsgGMSClientServerQueryResponse {
@@ -130,6 +131,11 @@ export namespace CMsgGMSClientServerQueryResponse {
     gametype_strindex?: number;
     spectator_name_str?: string;
     spectator_name_strindex?: number;
+    friends?: bigint[];
+    friends_count?: number;
+    friends_count_connected?: number;
+    ping_estimate?: number;
+    steam_clan_id?: bigint;
   }
 
   export const EFlags = {

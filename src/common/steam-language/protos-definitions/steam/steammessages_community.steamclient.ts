@@ -1,7 +1,13 @@
 /**
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
-import type { ECommentDeleteReason, ECommentThreadType, EContentReportReason } from "./enums";
+import type {
+  ECommentDeleteReason,
+  ECommentThreadType,
+  EContentModerationSanction,
+  EContentModeratorLevel,
+  EContentReportReason,
+} from "./enums";
 import type {
   CCDDBAppDetailCommon,
   CClanMatchEventByRange,
@@ -49,6 +55,17 @@ export const EPartnerEventDisplayLocation = {
 
 export type EPartnerEventDisplayLocation =
   (typeof EPartnerEventDisplayLocation)[keyof typeof EPartnerEventDisplayLocation];
+
+export const ECommentReportAction = {
+  k_ECommentReportAction_Invalid: 0,
+  k_ECommentReportAction_NoAction: 1,
+  k_ECommentReportAction_Deleted: 2,
+  k_ECommentReportAction_Hidden: 3,
+  k_ECommentReportAction_ExternalDelete: 4,
+  k_ECommentReportAction_ThreadDeleted: 5,
+} as const;
+
+export type ECommentReportAction = (typeof ECommentReportAction)[keyof typeof ECommentReportAction];
 
 export interface CCommunity_GetApps_Request {
   appids?: number[];
@@ -140,6 +157,42 @@ export interface CCommunity_GetCommentThread_Response {
   gidfeature?: bigint;
   gidfeature2?: bigint;
 }
+
+export interface CCommunity_GetComment_Request {
+  steamid?: bigint;
+  comment_thread_type?: ECommentThreadType;
+  gidfeature?: bigint;
+  gidfeature2?: bigint;
+  gidcomment?: bigint;
+  comment_thread_id?: bigint;
+}
+
+export interface CCommunity_GetComment_Response {
+  comment?: CCommunity_Comment;
+  comment_thread_type?: ECommentThreadType;
+  gidfeature?: bigint;
+  gidfeature2?: bigint;
+}
+
+export interface CCommunity_SanctionComment_Request {
+  steamid?: bigint;
+  comment_thread_id?: bigint;
+  gidcomment?: bigint;
+  reason?: EContentReportReason;
+  note?: string;
+  sanctions?: CCommunity_SanctionComment_Request.Sanction[];
+  skip_lock?: boolean;
+}
+
+export namespace CCommunity_SanctionComment_Request {
+  export interface Sanction {
+    sanction?: EContentModerationSanction;
+    days?: number;
+    escalate_to?: EContentModeratorLevel;
+  }
+}
+
+export type CCommunity_SanctionComment_Response = Record<string, never>;
 
 export interface CCommunity_PostCommentToThread_Request {
   steamid?: bigint;
@@ -446,6 +499,42 @@ export namespace CCommunity_SetRecommendationBotReviewStatus_Request {
 
 export type CCommunity_SetRecommendationBotReviewStatus_Response = Record<string, never>;
 
+export interface CommentClassification {
+  explicit?: boolean;
+  adult?: boolean;
+  toxic?: boolean;
+  spam?: boolean;
+  malicious?: boolean;
+  commercial?: boolean;
+}
+
+export interface CCommentModeration_UpdateCommentReportState_Request {
+  resolve?: boolean;
+  reportid?: bigint;
+  report_action?: ECommentReportAction;
+  gidcomment?: bigint;
+  commentthreadtype?: string;
+  steamid?: bigint;
+  gidfeature?: bigint;
+  gidfeature2?: bigint;
+  classification?: CommentClassification;
+  reason?: number;
+  comment_thread_id?: bigint;
+  sanctions?: CCommentModeration_UpdateCommentReportState_Request.Sanction[];
+  note?: string;
+  skip_lock?: boolean;
+}
+
+export namespace CCommentModeration_UpdateCommentReportState_Request {
+  export interface Sanction {
+    sanction?: EContentModerationSanction;
+    days?: number;
+    escalate_to?: EContentModeratorLevel;
+  }
+}
+
+export type CCommentModeration_UpdateCommentReportState_Response = Record<string, never>;
+
 export abstract class CommunityService {
   abstract GetApps(request: CCommunity_GetApps_Request): Promise<CCommunity_GetApps_Response>;
   abstract GetAppRichPresenceLocalization(
@@ -454,6 +543,12 @@ export abstract class CommunityService {
   abstract GetCommentThread(
     request: CCommunity_GetCommentThread_Request,
   ): Promise<CCommunity_GetCommentThread_Response>;
+  abstract GetComment(
+    request: CCommunity_GetComment_Request,
+  ): Promise<CCommunity_GetComment_Response>;
+  abstract SanctionComment(
+    request: CCommunity_SanctionComment_Request,
+  ): Promise<CCommunity_SanctionComment_Response>;
   abstract PostCommentToThread(
     request: CCommunity_PostCommentToThread_Request,
   ): Promise<CCommunity_PostCommentToThread_Response>;
@@ -526,4 +621,10 @@ export abstract class CommunityService {
   abstract SetRecommendationBotReviewStatus(
     request: CCommunity_SetRecommendationBotReviewStatus_Request,
   ): Promise<CCommunity_SetRecommendationBotReviewStatus_Response>;
+}
+
+export abstract class CommentModerationService {
+  abstract UpdateCommentReportState(
+    request: CCommentModeration_UpdateCommentReportState_Request,
+  ): Promise<CCommentModeration_UpdateCommentReportState_Response>;
 }

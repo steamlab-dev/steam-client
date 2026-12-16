@@ -26,6 +26,69 @@ export namespace CUserAccount_GetAvailableValveDiscountPromotions_Response {
   }
 }
 
+export interface CUserAccount_GetOptOutEmailOptions_Request {
+  opt_out_token?: string;
+}
+
+export interface CPerAppEmailOptions {
+  appid?: number;
+  opt_out_in_library_events?: boolean;
+}
+
+export interface CPerClanEmailOptions {
+  clanid?: number;
+  opt_out_in_library_events?: boolean;
+}
+
+export interface CUserAccount_GetOptOutEmailOptions_Response {
+  email?: string;
+  opt_out_all?: boolean;
+  opt_out_wishlist_sales?: boolean;
+  opt_out_seasonal_promo?: boolean;
+  opt_out_wishlist_releases?: boolean;
+  opt_out_greenlight_releases?: boolean;
+  opt_out_curator_connect?: boolean;
+  opt_out_creator_home_releases?: boolean;
+  opt_out_in_library_events?: boolean;
+  per_app_opt_outs?: CPerAppEmailOptions[];
+  per_clan_opt_outs?: CPerClanEmailOptions[];
+  opt_out_loyalty_awards_received?: boolean;
+  opt_out_partner_messages?: boolean;
+  opt_out_year_in_review?: boolean;
+  opt_out_wishlist_demo_releases?: boolean;
+  opt_out_creator_home_demo_releases?: boolean;
+  opt_out_next_fest_starts?: boolean;
+  opt_out_theme_sale_starts?: boolean;
+  opt_out_season_pass_ship?: boolean;
+  opt_out_roadmap_ship?: boolean;
+  is_self?: boolean;
+}
+
+export interface CUserAccount_SetOptOutEmailOptions_Request {
+  opt_out_token?: string;
+  opt_out_all?: boolean;
+  opt_out_wishlist_sales?: boolean;
+  opt_out_seasonal_promo?: boolean;
+  opt_out_wishlist_releases?: boolean;
+  opt_out_greenlight_releases?: boolean;
+  opt_out_curator_connect?: boolean;
+  opt_out_creator_home_releases?: boolean;
+  opt_out_in_library_events?: boolean;
+  per_app_opt_outs?: CPerAppEmailOptions[];
+  per_clan_opt_outs?: CPerClanEmailOptions[];
+  opt_out_loyalty_awards_received?: boolean;
+  opt_out_partner_messages?: boolean;
+  opt_out_year_in_review?: boolean;
+  opt_out_wishlist_demo_releases?: boolean;
+  opt_out_creator_home_demo_releases?: boolean;
+  opt_out_next_fest_starts?: boolean;
+  opt_out_theme_sale_starts?: boolean;
+  opt_out_season_pass_ship?: boolean;
+  opt_out_roadmap_ship?: boolean;
+}
+
+export type CUserAccount_SetOptOutEmailOptions_Response = Record<string, never>;
+
 export interface CUserAccount_GetClientWalletDetails_Request {
   include_balance_in_usd?: boolean;
   wallet_region?: number;
@@ -148,6 +211,12 @@ export abstract class UserAccountService {
   abstract GetAvailableValveDiscountPromotions(
     request: CUserAccount_GetAvailableValveDiscountPromotions_Request,
   ): Promise<CUserAccount_GetAvailableValveDiscountPromotions_Response>;
+  abstract GetOptOutEmailOptions(
+    request: CUserAccount_GetOptOutEmailOptions_Request,
+  ): Promise<CUserAccount_GetOptOutEmailOptions_Response>;
+  abstract SetOptOutEmailOptions(
+    request: CUserAccount_SetOptOutEmailOptions_Request,
+  ): Promise<CUserAccount_SetOptOutEmailOptions_Response>;
   abstract GetClientWalletDetails(
     request: CUserAccount_GetClientWalletDetails_Request,
   ): Promise<CUserAccount_GetWalletDetails_Response>;

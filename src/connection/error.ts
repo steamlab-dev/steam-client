@@ -1,12 +1,7 @@
 import GenericError from "@/common/generic-error";
 
 export type ConnectionSubsystem =
-  | "validator"
-  | "connector"
-  | "transport"
-  | "parser"
-  | "sender"
-  | "pipeline";
+  "validator" | "connector" | "transport" | "parser" | "sender" | "pipeline";
 
 export default class ConnectionError extends GenericError {
   constructor(

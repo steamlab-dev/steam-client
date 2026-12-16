@@ -19,6 +19,19 @@ export const ETwoFactorUsageType = {
 
 export type ETwoFactorUsageType = (typeof ETwoFactorUsageType)[keyof typeof ETwoFactorUsageType];
 
+export const ETwoFactorNextStep = {
+  k_ETwoFactorNextStep_Invalid: 0,
+  k_ETwoFactorNextStep_None: 1,
+  k_ETwoFactorNextStep_EnterSMSCode: 2,
+  k_ETwoFactorNextStep_EnterEmailCode: 3,
+  k_ETwoFactorNextStep_ConfirmPhoneEmail: 4,
+  k_ETwoFactorNextStep_Retry: 5,
+  k_ETwoFactorNextStep_StartOver: 6,
+  k_ETwoFactorNextStep_Blocked: 7,
+} as const;
+
+export type ETwoFactorNextStep = (typeof ETwoFactorNextStep)[keyof typeof ETwoFactorNextStep];
+
 export interface CTwoFactor_Time_Request {
   sender_time?: bigint;
 }
@@ -89,6 +102,7 @@ export interface CTwoFactor_AddAuthenticator_Response {
   status?: number;
   phone_number_hint?: string;
   confirm_type?: number;
+  next_step?: ETwoFactorNextStep;
 }
 
 export interface CTwoFactor_FinalizeAddAuthenticator_Request {
@@ -104,6 +118,7 @@ export interface CTwoFactor_FinalizeAddAuthenticator_Response {
   success?: boolean;
   server_time?: bigint;
   status?: number;
+  next_step?: ETwoFactorNextStep;
 }
 
 export interface CTwoFactor_UpdateTokenVersion_Request {
@@ -137,6 +152,7 @@ export interface CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request {
   sms_code?: string;
   generate_new_token?: boolean;
   version?: number;
+  caller_version?: number;
 }
 
 export interface CRemoveAuthenticatorViaChallengeContinue_Replacement_Token {

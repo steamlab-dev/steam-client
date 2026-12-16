@@ -3,6 +3,7 @@
  */
 import type { AccountCartService } from "../protos-definitions/webui/service_accountcart";
 import type { AccountHardwareService } from "../protos-definitions/webui/service_accounthardware";
+import type { AccountHardwarePromotionsService } from "../protos-definitions/webui/service_accounthardwarepromotions";
 import type { AccountLinkingService } from "../protos-definitions/webui/service_accountlinking";
 import type { AccountPrivacyService } from "../protos-definitions/webui/service_accountprivacy";
 import type {
@@ -10,6 +11,8 @@ import type {
   AccountPrivateAppsService,
 } from "../protos-definitions/webui/service_accountprivateapps";
 import type { AchievementsService } from "../protos-definitions/webui/service_achievements";
+import type { AppService } from "../protos-definitions/webui/service_app";
+import type { AppContentDescriptorService } from "../protos-definitions/webui/service_appcontentdescriptor";
 import type { AssetSetPublishingService } from "../protos-definitions/webui/service_assetsetpublishing";
 import type { AuctionService } from "../protos-definitions/webui/service_auction";
 import type { AudioService } from "../protos-definitions/webui/service_audio";
@@ -43,13 +46,17 @@ import type {
   CloudConfigStoreService,
 } from "../protos-definitions/webui/service_cloudconfigstore";
 import type { CloudGamingService } from "../protos-definitions/webui/service_cloudgaming";
+import type { CommentModerationService } from "../protos-definitions/webui/service_commentmoderation";
 import type { CommunityService } from "../protos-definitions/webui/service_community";
+import type { CompatManagerService } from "../protos-definitions/webui/service_compatmanager";
 import type { ContentModerationService } from "../protos-definitions/webui/service_contentmoderation";
 import type { ContentServerConfigService } from "../protos-definitions/webui/service_contentserverconfig";
 import type { ContentServerDirectoryService } from "../protos-definitions/webui/service_contentserverdirectory";
+import type { CrashReportService } from "../protos-definitions/webui/service_crashreport";
 import type { DailyDealService } from "../protos-definitions/webui/service_dailydeal";
 import type { DepotContentDetectionService } from "../protos-definitions/webui/service_depotcontentdetection";
 import type { EconService } from "../protos-definitions/webui/service_econ";
+import type { EconMarketService } from "../protos-definitions/webui/service_econmarket";
 import type { EmbeddedClientService } from "../protos-definitions/webui/service_embedded";
 import type { ExperimentServiceService } from "../protos-definitions/webui/service_experimentservice";
 import type {
@@ -72,9 +79,11 @@ import type { GameRecordingService } from "../protos-definitions/webui/service_g
 import type { GameRecordingClipService } from "../protos-definitions/webui/service_gamerecordingclip";
 import type { GameRecordingDebugService } from "../protos-definitions/webui/service_gamerecordingdebug";
 import type { GamescopeService } from "../protos-definitions/webui/service_gamescope";
+import type { HardwareTeamService } from "../protos-definitions/webui/service_hardwareteam";
 import type { HardwareUpdateService } from "../protos-definitions/webui/service_hardwareupdate";
 import type { HelpRequestLogsService } from "../protos-definitions/webui/service_helprequestlogs";
 import type { LEDManagerService } from "../protos-definitions/webui/service_ledmanager";
+import type { LocalLLMDebugService } from "../protos-definitions/webui/service_localllmdebug";
 import type { LoyaltyRewardsService } from "../protos-definitions/webui/service_loyaltyrewards";
 import type { MarketingMessagesService } from "../protos-definitions/webui/service_marketingmessages";
 import type { MDSAdminService } from "../protos-definitions/webui/service_mdsadmin";
@@ -100,6 +109,7 @@ import type {
   PlayerService,
 } from "../protos-definitions/webui/service_player";
 import type { PlaytestService } from "../protos-definitions/webui/service_playtest";
+import type { ProductInfoService } from "../protos-definitions/webui/service_productinfo";
 import type { PromotionEventInvitesService } from "../protos-definitions/webui/service_promotioneventinvites";
 import type { PromotionPlanningService } from "../protos-definitions/webui/service_promotionplanning";
 import type { PromotionStatsService } from "../protos-definitions/webui/service_promotionstats";
@@ -107,7 +117,9 @@ import type {
   PublishedFileClientService,
   PublishedFileService,
 } from "../protos-definitions/webui/service_publishedfile";
+import type { PublishedFileCommerceService } from "../protos-definitions/webui/service_publishedfilecommerce";
 import type { PublishingService } from "../protos-definitions/webui/service_publishing";
+import type { QueryCacheService } from "../protos-definitions/webui/service_querycache";
 import type { QuestService } from "../protos-definitions/webui/service_quest";
 import type { RemoteClientService } from "../protos-definitions/webui/service_remote";
 import type { RemoteClientSteamClientService } from "../protos-definitions/webui/service_remoteclientsteam";
@@ -122,6 +134,8 @@ import type { SteamChartsService } from "../protos-definitions/webui/service_ste
 import type { SteamEngineService } from "../protos-definitions/webui/service_steamengine";
 import type { SteamInputManagerService } from "../protos-definitions/webui/service_steaminputmanager";
 import type { SteamLearnService } from "../protos-definitions/webui/service_steamlearn";
+import type { SteamMLService } from "../protos-definitions/webui/service_steamml";
+import type { SteamMLAdminService } from "../protos-definitions/webui/service_steammladmin";
 import type {
   SteamNotificationClientService,
   SteamNotificationService,
@@ -136,16 +150,22 @@ import type { StoreBrowseService } from "../protos-definitions/webui/service_sto
 import type { StoreCatalogService } from "../protos-definitions/webui/service_storecatalog";
 import type { StoreCurationService } from "../protos-definitions/webui/service_storecuration";
 import type { StoreMarketingService } from "../protos-definitions/webui/service_storemarketing";
+import type { StorePreferencesService } from "../protos-definitions/webui/service_storepreferences";
 import type { StoreQueryService } from "../protos-definitions/webui/service_storequery";
+import type { StoreRecommendationsService } from "../protos-definitions/webui/service_storerecommendations";
 import type { StoreSalesService } from "../protos-definitions/webui/service_storesales";
 import type { StoreTopSellersService } from "../protos-definitions/webui/service_storetopsellers";
+import type { SupportAgentsService } from "../protos-definitions/webui/service_supportagents";
 import type { SystemManagerService } from "../protos-definitions/webui/service_systemmanager";
+import type { SystemReportService } from "../protos-definitions/webui/service_systemreport";
+import type { TempCloudService } from "../protos-definitions/webui/service_tempcloud";
 import type { Test_TransportErrorService } from "../protos-definitions/webui/service_test_transporterror";
 import type { TransportAuthService } from "../protos-definitions/webui/service_transportauth";
 import type {
   TransportValidationClientService,
   TransportValidationService,
 } from "../protos-definitions/webui/service_transportvalidation";
+import type { TrustService } from "../protos-definitions/webui/service_trust";
 import type { TwoFactorService } from "../protos-definitions/webui/service_twofactor";
 import type { UserService } from "../protos-definitions/webui/service_user";
 import type { UserAccountService } from "../protos-definitions/webui/service_useraccount";
@@ -168,12 +188,15 @@ import type { WishlistService } from "../protos-definitions/webui/service_wishli
 
 export interface WebuiServices {
   AccountCartService: AccountCartService;
+  AccountHardwarePromotionsService: AccountHardwarePromotionsService;
   AccountHardwareService: AccountHardwareService;
   AccountLinkingService: AccountLinkingService;
   AccountPrivacyService: AccountPrivacyService;
   AccountPrivateAppsClientService: AccountPrivateAppsClientService;
   AccountPrivateAppsService: AccountPrivateAppsService;
   AchievementsService: AchievementsService;
+  AppContentDescriptorService: AppContentDescriptorService;
+  AppService: AppService;
   AssetSetPublishingService: AssetSetPublishingService;
   AuctionService: AuctionService;
   AudioService: AudioService;
@@ -200,12 +223,16 @@ export interface WebuiServices {
   CloudConfigStoreService: CloudConfigStoreService;
   CloudGamingService: CloudGamingService;
   CloudService: CloudService;
+  CommentModerationService: CommentModerationService;
   CommunityService: CommunityService;
+  CompatManagerService: CompatManagerService;
   ContentModerationService: ContentModerationService;
   ContentServerConfigService: ContentServerConfigService;
   ContentServerDirectoryService: ContentServerDirectoryService;
+  CrashReportService: CrashReportService;
   DailyDealService: DailyDealService;
   DepotContentDetectionService: DepotContentDetectionService;
+  EconMarketService: EconMarketService;
   EconService: EconService;
   EmbeddedClientService: EmbeddedClientService;
   ExperimentServiceService: ExperimentServiceService;
@@ -223,9 +250,11 @@ export interface WebuiServices {
   GameRecordingDebugService: GameRecordingDebugService;
   GameRecordingService: GameRecordingService;
   GamescopeService: GamescopeService;
+  HardwareTeamService: HardwareTeamService;
   HardwareUpdateService: HardwareUpdateService;
   HelpRequestLogsService: HelpRequestLogsService;
   LEDManagerService: LEDManagerService;
+  LocalLLMDebugService: LocalLLMDebugService;
   LoyaltyRewardsService: LoyaltyRewardsService;
   MarketingMessagesService: MarketingMessagesService;
   MDSAdminService: MDSAdminService;
@@ -247,12 +276,15 @@ export interface WebuiServices {
   PlayerClientService: PlayerClientService;
   PlayerService: PlayerService;
   PlaytestService: PlaytestService;
+  ProductInfoService: ProductInfoService;
   PromotionEventInvitesService: PromotionEventInvitesService;
   PromotionPlanningService: PromotionPlanningService;
   PromotionStatsService: PromotionStatsService;
   PublishedFileClientService: PublishedFileClientService;
+  PublishedFileCommerceService: PublishedFileCommerceService;
   PublishedFileService: PublishedFileService;
   PublishingService: PublishingService;
+  QueryCacheService: QueryCacheService;
   QuestService: QuestService;
   RemoteClientService: RemoteClientService;
   RemoteClientSteamClientService: RemoteClientSteamClientService;
@@ -267,6 +299,8 @@ export interface WebuiServices {
   SteamEngineService: SteamEngineService;
   SteamInputManagerService: SteamInputManagerService;
   SteamLearnService: SteamLearnService;
+  SteamMLAdminService: SteamMLAdminService;
+  SteamMLService: SteamMLService;
   SteamNotificationClientService: SteamNotificationClientService;
   SteamNotificationService: SteamNotificationService;
   SteamOSManagerService: SteamOSManagerService;
@@ -279,15 +313,21 @@ export interface WebuiServices {
   StoreClientService: StoreClientService;
   StoreCurationService: StoreCurationService;
   StoreMarketingService: StoreMarketingService;
+  StorePreferencesService: StorePreferencesService;
   StoreQueryService: StoreQueryService;
+  StoreRecommendationsService: StoreRecommendationsService;
   StoreSalesService: StoreSalesService;
   StoreService: StoreService;
   StoreTopSellersService: StoreTopSellersService;
+  SupportAgentsService: SupportAgentsService;
   SystemManagerService: SystemManagerService;
+  SystemReportService: SystemReportService;
+  TempCloudService: TempCloudService;
   Test_TransportErrorService: Test_TransportErrorService;
   TransportAuthService: TransportAuthService;
   TransportValidationClientService: TransportValidationClientService;
   TransportValidationService: TransportValidationService;
+  TrustService: TrustService;
   TwoFactorService: TwoFactorService;
   UserAccountService: UserAccountService;
   UserGameActivityService: UserGameActivityService;

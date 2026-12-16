@@ -7,13 +7,13 @@ import type ProtoHeaderBuilder from "./common/proto-header-builder";
 import type { Messenger, ProtoRequestMessage, ProtoResponseMessage } from "./types";
 
 export class ProtoMessengerError extends SteamProtocolError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
+  constructor(messageOrCause: unknown, cause?: unknown) {
     super(messageOrCause, "proto-messenger", cause);
   }
 }
 
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
-const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoSender";
+const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoMessenger";
 
 export default class ProtoMessenger implements Messenger {
   constructor(
@@ -30,15 +30,31 @@ export default class ProtoMessenger implements Messenger {
     req: ProtoRequestMessage<K, T>,
   ): Promise<ProtoResponseMessage<K, T>> {
     const eMsgRes = this.resolveResponseEMsg(req);
-
+    const packet = this.encodeProtoPacket(req.eMsg, req.payload);
     const promise = this.pendingRequest.add(eMsgRes);
 
-    this.sendProto(req.eMsg, req.payload);
+    try {
+      Promise.resolve(this.connection.send(packet)).catch((err) => {
+        this.pendingRequest.reject(
+          eMsgRes,
+          err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err),
+        );
+      });
+    } catch (err) {
+      this.pendingRequest.reject(
+        eMsgRes,
+        err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err),
+      );
+    }
+
     return promise as Promise<ProtoResponseMessage<K, T>>;
   }
 
-  public send(req: Omit<ProtoRequestMessage, "eMsgRes">): void {
-    this.sendProto(req.eMsg, req.payload);
+  public send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
+    const packet = this.encodeProtoPacket(req.eMsg, req.payload);
+    Promise.resolve(this.connection.send(packet)).catch(() => {
+      // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
+    });
   }
 
   public resolveRequest(eMsg: EMsg, payload: Record<string, unknown>): boolean {
@@ -53,14 +69,11 @@ export default class ProtoMessenger implements Messenger {
     this.pendingRequest.cleanUp(new ProtoMessengerError(CLEANUP_ERROR_MESSAGE));
   }
 
-  private sendProto(eMsg: EMsg, payload: unknown): void {
+  private encodeProtoPacket(eMsg: EMsg, payload: unknown): Buffer {
     const header = this.headerBuilder.build(eMsg, {});
     const protoName = this.getProtoName(eMsg);
-    if (!protoName) {
-      throw new ProtoMessengerError(`Missing proto mapping for eMsg: ${eMsg}`);
-    }
     const body = this.protos.encode(protoName, payload as Record<string, unknown>);
-    this.connection.send(Buffer.concat([header, body]));
+    return Buffer.concat([header, body]);
   }
 
   private resolveResponseEMsg<K extends EMsg, T extends EMsg | undefined>(
@@ -75,7 +88,10 @@ export default class ProtoMessenger implements Messenger {
 
   // Resolve proto message name while applying special rules for certain eMsg types.
   private getProtoName(eMsg: EMsg): string {
-    if (eMsg === EMsg.k_EMsgClientGamesPlayedWithDataBlob) {
+    if (
+      eMsg === EMsg.k_EMsgClientGamesPlayedWithDataBlob ||
+      eMsg === EMsg.k_EMsgClientGamesPlayedNoDataBlob
+    ) {
       eMsg = EMsg.k_EMsgClientGamesPlayed;
     }
 

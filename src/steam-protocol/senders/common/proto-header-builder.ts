@@ -13,16 +13,16 @@ export default class ProtoHeaderBuilder {
     const session = this.session.getSession();
 
     const message: SteamProtos["CMsgProtoBufHeader"] = {
-      ...header,
       steamid: session.steamId,
       client_sessionid: session.clientId,
+      ...header,
     };
 
     const encodedHeader = this.protos.encode("CMsgProtoBufHeader", message);
     const buffer = Buffer.allocUnsafe(4 + 4 + encodedHeader.length);
 
-    buffer.writeInt32LE(eMsg | SteamProtoConstants.ProtoMask, 0);
-    buffer.writeInt32LE(encodedHeader.length, 4);
+    buffer.writeUInt32LE((eMsg | SteamProtoConstants.ProtoMask) >>> 0, 0);
+    buffer.writeUInt32LE(encodedHeader.length, 4);
     encodedHeader.copy(buffer, 8);
 
     return buffer;

@@ -1,6 +1,6 @@
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
-import Authentication from "./authentication";
+import Authentication, { type AuthenticationEvents } from "./authentication";
 import PlayerService from "./player";
 
 export interface Services {
@@ -10,7 +10,7 @@ export interface Services {
 
 const initiateServices = (
   steamProtocol: SteamProtocol,
-  emitter: TypedEventEmitter<unknown>,
+  emitter: TypedEventEmitter<AuthenticationEvents>,
 ): Services => {
   return {
     authentication: new Authentication(steamProtocol, emitter),

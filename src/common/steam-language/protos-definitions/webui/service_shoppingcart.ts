@@ -1,6 +1,7 @@
 /**
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
+import type { CartGiftInfo } from "./common";
 
 export interface CShoppingCart_AddBundle_Request {
   gidshoppingcart?: bigint;
@@ -9,6 +10,7 @@ export interface CShoppingCart_AddBundle_Request {
   store_country?: string;
   quantity?: number;
   beta_mode?: boolean;
+  gift_info?: CartGiftInfo;
 }
 
 export interface CShoppingCart_AddBundle_Response {
@@ -44,6 +46,8 @@ export interface CShoppingCart_AvailableCoupon {
 export interface CShoppingCart_BundleItem {
   bundleid?: number;
   quantity?: number;
+  is_gift?: boolean;
+  gift_info?: CartGiftInfo;
 }
 
 export interface CShoppingCart_Contents {
@@ -100,12 +104,23 @@ export interface CShoppingCart_MicroTxnAsset {
   microtxnassetclassid?: bigint;
 }
 
+export interface CShoppingCart_ModifyLineItem_Request {
+  gidshoppingcart?: bigint;
+  gidlineitem?: bigint;
+  gift_info?: CartGiftInfo;
+}
+
+export interface CShoppingCart_ModifyLineItem_Response {
+  contents?: CShoppingCart_Contents;
+}
+
 export interface CShoppingCart_PackageItem {
   packageid?: number;
   costwhenadded?: CShoppingCart_Amount;
   is_gift?: boolean;
   gidbundle?: bigint;
   quantity?: number;
+  gift_info?: CartGiftInfo;
 }
 
 export interface CShoppingCart_Potentials {
@@ -157,6 +172,9 @@ export abstract class ShoppingCartService {
   abstract GetShoppingCartContents(
     request: CShoppingCart_GetContents_Request,
   ): Promise<CShoppingCart_GetContents_Response>;
+  abstract ModifyLineItem(
+    request: CShoppingCart_ModifyLineItem_Request,
+  ): Promise<CShoppingCart_ModifyLineItem_Response>;
   abstract RemoveLineItems(
     request: CShoppingCart_RemoveLineItems_Request,
   ): Promise<CShoppingCart_RemoveLineItems_Response>;

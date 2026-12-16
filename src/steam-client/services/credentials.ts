@@ -40,7 +40,7 @@ export default class Credentials implements CredentialsService {
     return this.notImplemented();
   }
 
-  private notImplemented(): never {
-    throw new SteamClientError("Method not implemented.", "services");
+  private notImplemented(): Promise<never> {
+    return Promise.reject(new SteamClientError("Method not implemented.", "services"));
   }
 }

@@ -6,24 +6,19 @@ import type {
   CMsgAcknowledgeRentalExpiration,
   CMsgAdjustEquipSlot,
   CMsgAdjustEquipSlots,
-  CMsgApplyEggEssence,
-  CMsgApplyPennantUpgrade,
   CMsgApplyStatTrakSwap,
   CMsgApplySticker,
-  CMsgApplyStrangePart,
   CMsgConsumableExhausted,
-  CMsgConVarValue,
+  CMsgCraftItemsRequest,
+  CMsgDeleteItem,
   CMsgDevNewItemRequest,
   CMsgGameServerInfo,
   CMsgGCBannedWord,
   CMsgGCBannedWordListRequest,
   CMsgGCBannedWordListResponse,
-  CMsgGCClientDisplayNotification,
   CMsgGCClientVersionUpdated,
-  CMsgGCCollectItem,
   CMsgGCError,
   CMsgGCIncrementKillCountResponse,
-  CMsgGCItemPreviewItemBoughtNotification,
   CMsgGCNameItemNotification,
   CMsgGCReportAbuse,
   CMsgGCReportAbuseResponse,
@@ -55,10 +50,10 @@ import type {
   CMsgLANServerAvailable,
   CMsgLeaveParty,
   CMsgModifyItemAttribute,
+  CMsgModifyItemStringAttr,
   CMsgOpenCrate,
   CMsgPartyInviteResponse,
   CMsgReplayUploadedToYouTube,
-  CMsgReplicateConVars,
   CMsgRequestInventoryRefresh,
   CMsgSDONoMemcached,
   CMsgServerAvailable,
@@ -69,6 +64,7 @@ import type {
   CMsgSystemBroadcast,
   CMsgUpdateItemSchema,
   CMsgUseItem,
+  CMsgVolatileContainerPricesheet,
   CSOEconClaimCode,
   CSOEconEquipSlot,
   CSOEconGameAccountClient,
@@ -98,7 +94,6 @@ import type {
   CClientMsg_CustomGameEvent,
   CClientMsg_CustomGameEventBounce,
   CClientMsg_DevPaletteVisibilityChangedEvent,
-  CClientMsg_ListenForResponseFound,
   CClientMsg_RotateAnchor,
   CClientMsg_WorldUIControllerHasPanelChangedEvent,
 } from "../protos-definitions/csgo/clientmessages";
@@ -114,8 +109,8 @@ import type {
   CMsgTERadioIcon,
 } from "../protos-definitions/csgo/cs_gameevents";
 import type {
-  CCSPredictionEvent_AddAimPunch,
   CCSPredictionEvent_DamageTag,
+  CCSPredictionEvent_PlayerTeleport,
 } from "../protos-definitions/csgo/cs_prediction_events";
 import type {
   CSGOInputHistoryEntryPB,
@@ -166,7 +161,6 @@ import type {
   CMsgGCCStrike15_v2_ClientReportPlayer,
   CMsgGCCStrike15_v2_ClientReportResponse,
   CMsgGCCStrike15_v2_ClientReportServer,
-  CMsgGCCStrike15_v2_ClientReportValidation,
   CMsgGCCStrike15_v2_ClientRequestJoinFriendData,
   CMsgGCCStrike15_v2_ClientRequestJoinServerData,
   CMsgGCCStrike15_v2_ClientRequestOffers,
@@ -179,11 +173,7 @@ import type {
   CMsgGCCStrike15_v2_ClientToGCRequestTicket,
   CMsgGCCStrike15_v2_ClientVarValueNotificationInfo,
   CMsgGCCStrike15_v2_Fantasy,
-  CMsgGCCStrike15_v2_GC2ClientInitSystem,
-  CMsgGCCStrike15_v2_GC2ClientInitSystem_Response,
   CMsgGCCStrike15_v2_GC2ClientNotifyXPShop,
-  CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode,
-  CMsgGCCStrike15_v2_GC2ClientRequestValidation,
   CMsgGCCStrike15_v2_GC2ClientTextMsg,
   CMsgGCCStrike15_v2_GC2ClientTournamentInfo,
   CMsgGCCStrike15_v2_GC2ServerReservationUpdate,
@@ -229,8 +219,10 @@ import type {
   CMsgGCCStrike15_v2_Server2GCClientValidate,
   CMsgGCCStrike15_v2_ServerNotificationForUserPenalty,
   CMsgGCCStrike15_v2_ServerVarValueNotificationInfo,
+  CMsgGCCStrike15_v2_SetClanId,
   CMsgGCCStrike15_v2_SetEventFavorite,
   CMsgGCCStrike15_v2_SetPlayerLeaderboardSafeName,
+  CMsgGCCStrike15_v2_VolatileShopSubscribe,
   CMsgGCCStrike15_v2_WatchInfoUsers,
   CMsgGCCstrike15_v2_ClientRedeemFreeReward,
   CMsgGCCstrike15_v2_ClientRedeemMissionReward,
@@ -293,6 +285,7 @@ import type {
   CCSUsrMsg_CounterStrafe,
   CCSUsrMsg_CurrentRoundOdds,
   CCSUsrMsg_CurrentTimescale,
+  CCSUsrMsg_CustomHudClicked,
   CCSUsrMsg_Damage,
   CCSUsrMsg_DamagePrediction,
   CCSUsrMsg_DeepStats,
@@ -350,11 +343,15 @@ import type {
   CCSUsrMsg_VotePass,
   CCSUsrMsg_VoteSetup,
   CCSUsrMsg_VoteStart,
+  CCSUsrMsg_WeaponMagDrop,
   CCSUsrMsg_WeaponSound,
   CCSUsrMsg_XpUpdate,
   CCSUsrMsg_XRankGet,
   CCSUsrMsg_XRankUpd,
   CCSUsrMsgPreMatchSayText,
+  CVacNet_GetReviewerInfo_Request,
+  CVacNet_GetReviewerInfo_Response,
+  CVacnetReviewerInfo,
 } from "../protos-definitions/csgo/cstrike15_usermessages";
 import type {
   CDemoAnimationData,
@@ -400,6 +397,8 @@ import type {
   CMsgClearDecalsForEntityEvent,
   CMsgClearEntityDecalsEvent,
   CMsgClearWorldDecalsEvent,
+  CMsgClothEffectAnimEvent,
+  CMsgClothStiffenAnimEvent,
   CMsgPlaceDecalEvent,
   CMsgSosSetLibraryStackFields,
   CMsgSosSetSoundEventParams,
@@ -492,6 +491,7 @@ import type {
   CSVCMsg_CmdKeyValues,
   CSVCMsg_CreateStringTable,
   CSVCMsg_CrosshairAngle,
+  CSVCMsg_EncryptedData,
   CSVCMsg_FixAngle,
   CSVCMsg_FlattenedSerializer,
   CSVCMsg_FullFrameSplit,
@@ -522,6 +522,7 @@ import type {
   CSVCMsg_UserMessage,
   CSVCMsg_VoiceData,
   CSVCMsg_VoiceInit,
+  ProtoCoordSizeParams_t,
   ProtoFlattenedSerializer_t,
   ProtoFlattenedSerializerField_t,
 } from "../protos-definitions/csgo/netmessages";
@@ -549,12 +550,14 @@ import type {
   CSVCMsg_GameEvent,
   CSVCMsg_GameSessionConfiguration,
   CSVCMsgList_GameEvents,
+  QuantizedFloatEncoderAlias_t,
 } from "../protos-definitions/csgo/networkbasetypes";
 import type {
   NetMessageConnectionClosed,
   NetMessageConnectionCrashed,
   NetMessageSplitscreenUserChanged,
 } from "../protos-definitions/csgo/networksystem_protomessages";
+import type { CMsgAckPetEvent } from "../protos-definitions/csgo/pet_gcmessages";
 import type {
   CPredictionEvent_Diagnostic,
   CPredictionEvent_StringCommand,
@@ -571,6 +574,7 @@ import type {
   CSource2Metrics_FetchMapData_Response,
   CSource2Metrics_MatchPerfSummary_Notification,
   CSource2Metrics_RecordPlayStats_Notification,
+  CUserMessage_UserSentBugBug,
 } from "../protos-definitions/csgo/source2_steam_stats";
 import type {
   CMsgSteamDatagramCachedCredentialsForApp,
@@ -753,7 +757,6 @@ import type {
   CEntityMessageFixAngle,
   CEntityMessagePlayJingle,
   CEntityMessagePropagateForce,
-  CEntityMessageRemoveAllDecals,
   CEntityMessageScreenOverlay,
   CUserMessage_Diagnostic_Response,
   CUserMessage_DllStatus,
@@ -761,14 +764,14 @@ import type {
   CUserMessage_Inventory_Response,
   CUserMessage_NotifyResponseFound,
   CUserMessage_PlayResponseConditional,
+  CUserMessage_RemoteServerCommand,
+  CUserMessage_UsageReport,
   CUserMessage_UtilMsg_Response,
   CUserMessageAchievementEvent,
   CUserMessageAmmoDenied,
   CUserMessageAnimStateGraphState,
   CUserMessageAudioParameter,
   CUserMessageCameraTransition,
-  CUserMessageCloseCaption,
-  CUserMessageCloseCaptionDirect,
   CUserMessageCloseCaptionPlaceholder,
   CUserMessageColoredText,
   CUserMessageCreditsMsg,
@@ -781,6 +784,7 @@ import type {
   CUserMessageHudText,
   CUserMessageItemPickup,
   CUserMessageLagCompensationError,
+  CUserMessageRemoteServerResponse,
   CUserMessageRequestDiagnostic,
   CUserMessageRequestDllStatus,
   CUserMessageRequestInventory,
@@ -838,7 +842,6 @@ export interface CsgoProtos {
   CClientMsg_CustomGameEvent: CClientMsg_CustomGameEvent;
   CClientMsg_CustomGameEventBounce: CClientMsg_CustomGameEventBounce;
   CClientMsg_DevPaletteVisibilityChangedEvent: CClientMsg_DevPaletteVisibilityChangedEvent;
-  CClientMsg_ListenForResponseFound: CClientMsg_ListenForResponseFound;
   CClientMsg_RotateAnchor: CClientMsg_RotateAnchor;
   CClientMsg_WorldUIControllerHasPanelChangedEvent: CClientMsg_WorldUIControllerHasPanelChangedEvent;
   CCloud_Delete_Request: CCloud_Delete_Request;
@@ -856,8 +859,8 @@ export interface CsgoProtos {
   CCommunity_GetGamePersonalDataEntries_Response: CCommunity_GetGamePersonalDataEntries_Response;
   CCommunity_TerminateGamePersonalDataEntries_Request: CCommunity_TerminateGamePersonalDataEntries_Request;
   CCommunity_TerminateGamePersonalDataEntries_Response: CCommunity_TerminateGamePersonalDataEntries_Response;
-  CCSPredictionEvent_AddAimPunch: CCSPredictionEvent_AddAimPunch;
   CCSPredictionEvent_DamageTag: CCSPredictionEvent_DamageTag;
+  CCSPredictionEvent_PlayerTeleport: CCSPredictionEvent_PlayerTeleport;
   CCSUsrMsg_AchievementEvent: CCSUsrMsg_AchievementEvent;
   CCSUsrMsg_AdjustMoney: CCSUsrMsg_AdjustMoney;
   CCSUsrMsg_AmmoDenied: CCSUsrMsg_AmmoDenied;
@@ -869,6 +872,7 @@ export interface CsgoProtos {
   CCSUsrMsg_CounterStrafe: CCSUsrMsg_CounterStrafe;
   CCSUsrMsg_CurrentRoundOdds: CCSUsrMsg_CurrentRoundOdds;
   CCSUsrMsg_CurrentTimescale: CCSUsrMsg_CurrentTimescale;
+  CCSUsrMsg_CustomHudClicked: CCSUsrMsg_CustomHudClicked;
   CCSUsrMsg_Damage: CCSUsrMsg_Damage;
   CCSUsrMsg_DamagePrediction: CCSUsrMsg_DamagePrediction;
   CCSUsrMsg_DeepStats: CCSUsrMsg_DeepStats;
@@ -926,6 +930,7 @@ export interface CsgoProtos {
   CCSUsrMsg_VotePass: CCSUsrMsg_VotePass;
   CCSUsrMsg_VoteSetup: CCSUsrMsg_VoteSetup;
   CCSUsrMsg_VoteStart: CCSUsrMsg_VoteStart;
+  CCSUsrMsg_WeaponMagDrop: CCSUsrMsg_WeaponMagDrop;
   CCSUsrMsg_WeaponSound: CCSUsrMsg_WeaponSound;
   CCSUsrMsg_XpUpdate: CCSUsrMsg_XpUpdate;
   CCSUsrMsg_XRankGet: CCSUsrMsg_XRankGet;
@@ -960,7 +965,6 @@ export interface CsgoProtos {
   CEntityMessageFixAngle: CEntityMessageFixAngle;
   CEntityMessagePlayJingle: CEntityMessagePlayJingle;
   CEntityMessagePropagateForce: CEntityMessagePropagateForce;
-  CEntityMessageRemoveAllDecals: CEntityMessageRemoveAllDecals;
   CEntityMessageScreenOverlay: CEntityMessageScreenOverlay;
   CEntityMsg: CEntityMsg;
   CGameInfo: CGameInfo;
@@ -981,24 +985,25 @@ export interface CsgoProtos {
   CMsg_CVars: CMsg_CVars;
   CMsgAccountDetails: CMsgAccountDetails;
   CMsgAcknowledgeRentalExpiration: CMsgAcknowledgeRentalExpiration;
+  CMsgAckPetEvent: CMsgAckPetEvent;
   CMsgAdjustEquipSlot: CMsgAdjustEquipSlot;
   CMsgAdjustEquipSlots: CMsgAdjustEquipSlots;
-  CMsgApplyEggEssence: CMsgApplyEggEssence;
-  CMsgApplyPennantUpgrade: CMsgApplyPennantUpgrade;
   CMsgApplyStatTrakSwap: CMsgApplyStatTrakSwap;
   CMsgApplySticker: CMsgApplySticker;
-  CMsgApplyStrangePart: CMsgApplyStrangePart;
   CMsgCasketItem: CMsgCasketItem;
   CMsgClearDecalsForEntityEvent: CMsgClearDecalsForEntityEvent;
   CMsgClearEntityDecalsEvent: CMsgClearEntityDecalsEvent;
   CMsgClearWorldDecalsEvent: CMsgClearWorldDecalsEvent;
   CMsgClientHello: CMsgClientHello;
   CMsgClientWelcome: CMsgClientWelcome;
+  CMsgClothEffectAnimEvent: CMsgClothEffectAnimEvent;
+  CMsgClothStiffenAnimEvent: CMsgClothStiffenAnimEvent;
   CMsgConnectionStatus: CMsgConnectionStatus;
   CMsgConsumableExhausted: CMsgConsumableExhausted;
-  CMsgConVarValue: CMsgConVarValue;
+  CMsgCraftItemsRequest: CMsgCraftItemsRequest;
   CMsgCsgoSteamUserStatChange: CMsgCsgoSteamUserStatChange;
   CMsgCStrike15Welcome: CMsgCStrike15Welcome;
+  CMsgDeleteItem: CMsgDeleteItem;
   CMsgDevNewItemRequest: CMsgDevNewItemRequest;
   CMsgEffectData: CMsgEffectData;
   CMsgGameServerInfo: CMsgGameServerInfo;
@@ -1009,9 +1014,7 @@ export interface CsgoProtos {
   CMsgGCBannedWord: CMsgGCBannedWord;
   CMsgGCBannedWordListRequest: CMsgGCBannedWordListRequest;
   CMsgGCBannedWordListResponse: CMsgGCBannedWordListResponse;
-  CMsgGCClientDisplayNotification: CMsgGCClientDisplayNotification;
   CMsgGCClientVersionUpdated: CMsgGCClientVersionUpdated;
-  CMsgGCCollectItem: CMsgGCCollectItem;
   CMsgGCCStrike15_ClientDeepStats: CMsgGCCStrike15_ClientDeepStats;
   CMsgGCCStrike15_GotvSyncPacket: CMsgGCCStrike15_GotvSyncPacket;
   CMsgGCCStrike15_v2_Account_RequestCoPlays: CMsgGCCStrike15_v2_Account_RequestCoPlays;
@@ -1040,7 +1043,6 @@ export interface CsgoProtos {
   CMsgGCCStrike15_v2_ClientReportPlayer: CMsgGCCStrike15_v2_ClientReportPlayer;
   CMsgGCCStrike15_v2_ClientReportResponse: CMsgGCCStrike15_v2_ClientReportResponse;
   CMsgGCCStrike15_v2_ClientReportServer: CMsgGCCStrike15_v2_ClientReportServer;
-  CMsgGCCStrike15_v2_ClientReportValidation: CMsgGCCStrike15_v2_ClientReportValidation;
   CMsgGCCStrike15_v2_ClientRequestJoinFriendData: CMsgGCCStrike15_v2_ClientRequestJoinFriendData;
   CMsgGCCStrike15_v2_ClientRequestJoinServerData: CMsgGCCStrike15_v2_ClientRequestJoinServerData;
   CMsgGCCStrike15_v2_ClientRequestOffers: CMsgGCCStrike15_v2_ClientRequestOffers;
@@ -1053,11 +1055,7 @@ export interface CsgoProtos {
   CMsgGCCStrike15_v2_ClientToGCRequestTicket: CMsgGCCStrike15_v2_ClientToGCRequestTicket;
   CMsgGCCStrike15_v2_ClientVarValueNotificationInfo: CMsgGCCStrike15_v2_ClientVarValueNotificationInfo;
   CMsgGCCStrike15_v2_Fantasy: CMsgGCCStrike15_v2_Fantasy;
-  CMsgGCCStrike15_v2_GC2ClientInitSystem: CMsgGCCStrike15_v2_GC2ClientInitSystem;
-  CMsgGCCStrike15_v2_GC2ClientInitSystem_Response: CMsgGCCStrike15_v2_GC2ClientInitSystem_Response;
   CMsgGCCStrike15_v2_GC2ClientNotifyXPShop: CMsgGCCStrike15_v2_GC2ClientNotifyXPShop;
-  CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode: CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode;
-  CMsgGCCStrike15_v2_GC2ClientRequestValidation: CMsgGCCStrike15_v2_GC2ClientRequestValidation;
   CMsgGCCStrike15_v2_GC2ClientTextMsg: CMsgGCCStrike15_v2_GC2ClientTextMsg;
   CMsgGCCStrike15_v2_GC2ClientTournamentInfo: CMsgGCCStrike15_v2_GC2ClientTournamentInfo;
   CMsgGCCstrike15_v2_GC2ServerNotifyXPRewarded: CMsgGCCstrike15_v2_GC2ServerNotifyXPRewarded;
@@ -1104,8 +1102,10 @@ export interface CsgoProtos {
   CMsgGCCStrike15_v2_Server2GCClientValidate: CMsgGCCStrike15_v2_Server2GCClientValidate;
   CMsgGCCStrike15_v2_ServerNotificationForUserPenalty: CMsgGCCStrike15_v2_ServerNotificationForUserPenalty;
   CMsgGCCStrike15_v2_ServerVarValueNotificationInfo: CMsgGCCStrike15_v2_ServerVarValueNotificationInfo;
+  CMsgGCCStrike15_v2_SetClanId: CMsgGCCStrike15_v2_SetClanId;
   CMsgGCCStrike15_v2_SetEventFavorite: CMsgGCCStrike15_v2_SetEventFavorite;
   CMsgGCCStrike15_v2_SetPlayerLeaderboardSafeName: CMsgGCCStrike15_v2_SetPlayerLeaderboardSafeName;
+  CMsgGCCStrike15_v2_VolatileShopSubscribe: CMsgGCCStrike15_v2_VolatileShopSubscribe;
   CMsgGCCStrike15_v2_WatchInfoUsers: CMsgGCCStrike15_v2_WatchInfoUsers;
   CMsgGCDev_SchemaReservationRequest: CMsgGCDev_SchemaReservationRequest;
   CMsgGCError: CMsgGCError;
@@ -1116,7 +1116,6 @@ export interface CsgoProtos {
   CMsgGCHVacVerificationChange: CMsgGCHVacVerificationChange;
   CMsgGCIncrementKillCountResponse: CMsgGCIncrementKillCountResponse;
   CMsgGCItemCustomizationNotification: CMsgGCItemCustomizationNotification;
-  CMsgGCItemPreviewItemBoughtNotification: CMsgGCItemPreviewItemBoughtNotification;
   CMsgGCMultiplexMessage: CMsgGCMultiplexMessage;
   CMsgGCMultiplexMessage_Response: CMsgGCMultiplexMessage_Response;
   CMsgGCNameItemNotification: CMsgGCNameItemNotification;
@@ -1160,6 +1159,7 @@ export interface CsgoProtos {
   CMsgLeaveParty: CMsgLeaveParty;
   CMsgLegacySource1ClientWelcome: CMsgLegacySource1ClientWelcome;
   CMsgModifyItemAttribute: CMsgModifyItemAttribute;
+  CMsgModifyItemStringAttr: CMsgModifyItemStringAttr;
   CMsgOpenCrate: CMsgOpenCrate;
   CMsgPartyInviteResponse: CMsgPartyInviteResponse;
   CMsgPlaceDecalEvent: CMsgPlaceDecalEvent;
@@ -1170,7 +1170,6 @@ export interface CsgoProtos {
   CMsgQuaternion: CMsgQuaternion;
   CMsgRecurringMissionSchema: CMsgRecurringMissionSchema;
   CMsgReplayUploadedToYouTube: CMsgReplayUploadedToYouTube;
-  CMsgReplicateConVars: CMsgReplicateConVars;
   CMsgRequestInventoryRefresh: CMsgRequestInventoryRefresh;
   CMsgRequestRecurringMissionSchedule: CMsgRequestRecurringMissionSchedule;
   CMsgRGBA: CMsgRGBA;
@@ -1301,6 +1300,7 @@ export interface CsgoProtos {
   CMsgVector: CMsgVector;
   CMsgVector2D: CMsgVector2D;
   CMsgVoiceAudio: CMsgVoiceAudio;
+  CMsgVolatileContainerPricesheet: CMsgVolatileContainerPricesheet;
   CNETMsg_DebugOverlay: CNETMsg_DebugOverlay;
   CNETMsg_SetConVar: CNETMsg_SetConVar;
   CNETMsg_SignonState: CNETMsg_SignonState;
@@ -1404,6 +1404,7 @@ export interface CsgoProtos {
   CSVCMsg_CmdKeyValues: CSVCMsg_CmdKeyValues;
   CSVCMsg_CreateStringTable: CSVCMsg_CreateStringTable;
   CSVCMsg_CrosshairAngle: CSVCMsg_CrosshairAngle;
+  CSVCMsg_EncryptedData: CSVCMsg_EncryptedData;
   CSVCMsg_FixAngle: CSVCMsg_FixAngle;
   CSVCMsg_FlattenedSerializer: CSVCMsg_FlattenedSerializer;
   CSVCMsg_FullFrameSplit: CSVCMsg_FullFrameSplit;
@@ -1446,14 +1447,15 @@ export interface CsgoProtos {
   CUserMessage_Inventory_Response: CUserMessage_Inventory_Response;
   CUserMessage_NotifyResponseFound: CUserMessage_NotifyResponseFound;
   CUserMessage_PlayResponseConditional: CUserMessage_PlayResponseConditional;
+  CUserMessage_RemoteServerCommand: CUserMessage_RemoteServerCommand;
+  CUserMessage_UsageReport: CUserMessage_UsageReport;
+  CUserMessage_UserSentBugBug: CUserMessage_UserSentBugBug;
   CUserMessage_UtilMsg_Response: CUserMessage_UtilMsg_Response;
   CUserMessageAchievementEvent: CUserMessageAchievementEvent;
   CUserMessageAmmoDenied: CUserMessageAmmoDenied;
   CUserMessageAnimStateGraphState: CUserMessageAnimStateGraphState;
   CUserMessageAudioParameter: CUserMessageAudioParameter;
   CUserMessageCameraTransition: CUserMessageCameraTransition;
-  CUserMessageCloseCaption: CUserMessageCloseCaption;
-  CUserMessageCloseCaptionDirect: CUserMessageCloseCaptionDirect;
   CUserMessageCloseCaptionPlaceholder: CUserMessageCloseCaptionPlaceholder;
   CUserMessageColoredText: CUserMessageColoredText;
   CUserMessageCreditsMsg: CUserMessageCreditsMsg;
@@ -1466,6 +1468,7 @@ export interface CsgoProtos {
   CUserMessageHudText: CUserMessageHudText;
   CUserMessageItemPickup: CUserMessageItemPickup;
   CUserMessageLagCompensationError: CUserMessageLagCompensationError;
+  CUserMessageRemoteServerResponse: CUserMessageRemoteServerResponse;
   CUserMessageRequestDiagnostic: CUserMessageRequestDiagnostic;
   CUserMessageRequestDllStatus: CUserMessageRequestDllStatus;
   CUserMessageRequestInventory: CUserMessageRequestInventory;
@@ -1487,6 +1490,9 @@ export interface CsgoProtos {
   CUserMsg_CustomGameEvent: CUserMsg_CustomGameEvent;
   CUserMsg_HudError: CUserMsg_HudError;
   CUserMsg_ParticleManager: CUserMsg_ParticleManager;
+  CVacNet_GetReviewerInfo_Request: CVacNet_GetReviewerInfo_Request;
+  CVacNet_GetReviewerInfo_Response: CVacNet_GetReviewerInfo_Response;
+  CVacnetReviewerInfo: CVacnetReviewerInfo;
   CVDiagnostic: CVDiagnostic;
   CWorkshop_AddSpecialPayment_Request: CWorkshop_AddSpecialPayment_Request;
   CWorkshop_GetContributors_Request: CWorkshop_GetContributors_Request;
@@ -1523,9 +1529,11 @@ export interface CsgoProtos {
   PlayerMedalsInfo: PlayerMedalsInfo;
   PlayerQuestData: PlayerQuestData;
   PlayerRankingInfo: PlayerRankingInfo;
+  ProtoCoordSizeParams_t: ProtoCoordSizeParams_t;
   ProtoFlattenedSerializer_t: ProtoFlattenedSerializer_t;
   ProtoFlattenedSerializerField_t: ProtoFlattenedSerializerField_t;
   PublishedFileDetails: PublishedFileDetails;
+  QuantizedFloatEncoderAlias_t: QuantizedFloatEncoderAlias_t;
   ScoreLeaderboardData: ScoreLeaderboardData;
   ServerHltvInfo: ServerHltvInfo;
   TournamentEvent: TournamentEvent;

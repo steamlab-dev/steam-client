@@ -203,6 +203,20 @@ export interface CAccountHardware_GetSavedHardwareList_Response {
   saved_hardware?: CAccountHardware_SavedHardware_Details[];
 }
 
+export interface CAccountHardware_RegisterSteamMachine_Request {
+  serial_number?: string;
+  machine_code?: string;
+}
+
+export type CAccountHardware_RegisterSteamMachine_Response = Record<string, never>;
+
+export interface CAccountHardwarePromotions_RedeemFramePromoPackage_Request {
+  serial?: string;
+  component_serial?: string;
+}
+
+export type CAccountHardwarePromotions_RedeemFramePromoPackage_Response = Record<string, never>;
+
 export abstract class AccountHardwareService {
   abstract RegisterSteamController(
     request: CAccountHardware_RegisterSteamController_Request,
@@ -249,4 +263,13 @@ export abstract class AccountHardwareService {
   abstract GetSavedHardwareList(
     request: CAccountHardware_GetSavedHardwareList_Request,
   ): Promise<CAccountHardware_GetSavedHardwareList_Response>;
+  abstract RegisterSteamMachine(
+    request: CAccountHardware_RegisterSteamMachine_Request,
+  ): Promise<CAccountHardware_RegisterSteamMachine_Response>;
+}
+
+export abstract class AccountHardwarePromotionsService {
+  abstract RedeemFramePromoPackage(
+    request: CAccountHardwarePromotions_RedeemFramePromoPackage_Request,
+  ): Promise<CAccountHardwarePromotions_RedeemFramePromoPackage_Response>;
 }

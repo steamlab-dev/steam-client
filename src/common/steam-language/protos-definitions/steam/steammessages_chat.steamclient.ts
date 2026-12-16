@@ -69,6 +69,13 @@ export const EChatRoomMessageReactionType = {
 export type EChatRoomMessageReactionType =
   (typeof EChatRoomMessageReactionType)[keyof typeof EChatRoomMessageReactionType];
 
+export const EChatRoomNotice = {
+  k_EChatRoomNotice_Invalid: 0,
+  k_EChatRoomNotice_Suspicious: 1,
+} as const;
+
+export type EChatRoomNotice = (typeof EChatRoomNotice)[keyof typeof EChatRoomNotice];
+
 export const EChatRoomMemberStateChange = {
   k_EChatRoomMemberStateChange_Invalid: 0,
   k_EChatRoomMemberStateChange_Joined: 1,
@@ -664,9 +671,20 @@ export interface CChatRoom_SetSessionActiveChatRoomGroups_Request {
   virtualize_members_threshold?: number;
 }
 
+export interface CChatRoomMemberNotice {
+  accountid?: number;
+  notice_type?: EChatRoomNotice;
+}
+
+export interface CChatRoomGroupMemberNotices {
+  chat_group_id?: bigint;
+  member_notices?: CChatRoomMemberNotice[];
+}
+
 export interface CChatRoom_SetSessionActiveChatRoomGroups_Response {
   chat_states?: CChatRoomGroupState[];
   virtualize_members_chat_group_ids?: bigint[];
+  chat_group_notices?: CChatRoomGroupMemberNotices[];
 }
 
 export interface CChatRoom_SetUserChatGroupPreferences_Request {
@@ -707,6 +725,12 @@ export namespace CChatRoom_DeleteChatMessages_Request {
 }
 
 export type CChatRoom_DeleteChatMessages_Response = Record<string, never>;
+
+export interface CChatRoom_DismissChatRoomNotice_Notification {
+  chat_group_id?: bigint;
+  steamid_sender?: bigint;
+  notice_type?: EChatRoomNotice;
+}
 
 export interface CChatRoom_UpdateMemberListView_Notification {
   chat_group_id?: bigint;
@@ -789,6 +813,7 @@ export interface CChatRoom_ResolveReport_Request {
   chat_group_id?: bigint;
   kick_expiration_time?: number;
   skip_lock?: boolean;
+  reported_content_id?: bigint;
 }
 
 export type CChatRoom_ResolveReport_Response = Record<string, never>;
@@ -918,6 +943,13 @@ export interface CChatRoom_MessageReaction_Notification {
   reaction_type?: EChatRoomMessageReactionType;
   reaction?: string;
   is_add?: boolean;
+}
+
+export interface CChatRoom_ChatRoomNotice_Notification {
+  chat_group_id?: bigint;
+  steamid_sender?: bigint;
+  notice_type?: EChatRoomNotice;
+  active?: boolean;
 }
 
 export interface CChatUsability_ClientUsabilityMetrics_Notification {
@@ -1166,6 +1198,9 @@ export abstract class ChatRoomService {
   abstract DeleteChatMessages(
     request: CChatRoom_DeleteChatMessages_Request,
   ): Promise<CChatRoom_DeleteChatMessages_Response>;
+  abstract DismissChatRoomNotice(
+    request: CChatRoom_DismissChatRoomNotice_Notification,
+  ): Promise<void>;
   abstract UpdateMemberListView(
     request: CChatRoom_UpdateMemberListView_Notification,
   ): Promise<void>;
@@ -1225,6 +1260,7 @@ export abstract class ChatRoomClientService {
     request: CChatRoomClient_MemberListViewUpdated_Notification,
   ): Promise<void>;
   abstract NotifyMessageReaction(request: CChatRoom_MessageReaction_Notification): Promise<void>;
+  abstract NotifyChatRoomNotice(request: CChatRoom_ChatRoomNotice_Notification): Promise<void>;
 }
 
 export abstract class ChatUsabilityService {

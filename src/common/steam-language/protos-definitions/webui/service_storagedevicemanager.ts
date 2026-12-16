@@ -61,6 +61,7 @@ export interface CStorageDeviceManagerBlockDevice {
   mount_paths?: string[];
   is_unmounting?: boolean;
   has_steam_library?: boolean;
+  posix_device_number?: bigint;
 }
 
 export interface CStorageDeviceManagerDrive {

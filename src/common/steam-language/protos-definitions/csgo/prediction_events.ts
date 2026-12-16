@@ -16,6 +16,7 @@ export interface CPredictionEvent_Teleport {
   origin?: CMsgVector;
   angles?: CMsgQAngle;
   drop_to_ground_range?: number;
+  velocity?: CMsgVector;
 }
 
 export interface CPredictionEvent_StringCommand {

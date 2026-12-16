@@ -73,6 +73,13 @@ export interface CAccountHardware_RegisterSteamController_Request {
 
 export type CAccountHardware_RegisterSteamController_Response = Record<string, never>;
 
+export interface CAccountHardware_RegisterSteamMachine_Request {
+  serial_number?: string;
+  machine_code?: string;
+}
+
+export type CAccountHardware_RegisterSteamMachine_Response = Record<string, never>;
+
 export interface CAccountHardware_RegisterValveIndexComponent_Request {
   serial_number?: string;
   manufacturer_serial_number?: string;
@@ -212,6 +219,9 @@ export abstract class AccountHardwareService {
   abstract RegisterSteamController(
     request: CAccountHardware_RegisterSteamController_Request,
   ): Promise<CAccountHardware_RegisterSteamController_Response>;
+  abstract RegisterSteamMachine(
+    request: CAccountHardware_RegisterSteamMachine_Request,
+  ): Promise<CAccountHardware_RegisterSteamMachine_Response>;
   abstract RegisterValveIndexComponent(
     request: CAccountHardware_RegisterValveIndexComponent_Request,
   ): Promise<CAccountHardware_RegisterValveIndexComponent_Response>;

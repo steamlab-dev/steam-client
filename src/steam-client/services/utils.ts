@@ -1,22 +1,30 @@
-import { RSA_PKCS1_PADDING } from "node:constants";
-import { createPublicKey, publicEncrypt, randomBytes } from "node:crypto";
+import { constants, createPublicKey, publicEncrypt, randomBytes, randomInt } from "node:crypto";
 import type { SteamProtos } from "@/common/steam-language";
 import { EAuthSessionGuardType } from "@/common/steam-language/protos-definitions/steam/steammessages_auth.steamclient";
 
 export type SteamGuardType = string;
 
+const HEX_REGEX = /^[0-9a-fA-F]+$/;
+const MIN_RSA_MODULUS_BYTES = 128; // 1024-bit minimum (Steam uses 1024/2048-bit RSA keys)
+
+const STEAM_GUARD_TYPE_MAP = new Map<number, SteamGuardType>(
+  Object.entries(EAuthSessionGuardType)
+    .filter(([, value]) => typeof value === "number")
+    .map(([key, value]) => [
+      value as number,
+      key
+        .replace(/^k_EAuthSessionGuardType_/, "")
+        .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+        .toLowerCase(),
+    ]),
+);
+
 const mapSteamGuardToString = (value: number): SteamGuardType =>
-  Object.keys(EAuthSessionGuardType)
-    .find((k) => EAuthSessionGuardType[k as keyof typeof EAuthSessionGuardType] === value)
-    ?.replace(/^k_EAuthSessionGuardType_/, "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-    .toLowerCase() ?? "unknown";
+  STEAM_GUARD_TYPE_MAP.get(value) ?? "unknown";
 
 const createMachineName = (): string => {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  const name = Array.from({ length: 5 }, () =>
-    chars.charAt(Math.floor(Math.random() * chars.length)),
-  ).join("");
+  const name = Array.from({ length: 5 }, () => chars.charAt(randomInt(chars.length))).join("");
   return `DESKTOP-${name}`;
 };
 
@@ -39,9 +47,26 @@ const encryptRsaPassword = async (
     throw new Error("Missing RSA key components from Steam response");
   }
 
+  const passwordBuffer = Buffer.from(text, "utf8");
   try {
+    if (
+      response.publickey_mod.length % 2 !== 0 ||
+      !HEX_REGEX.test(response.publickey_mod) ||
+      !HEX_REGEX.test(response.publickey_exp)
+    ) {
+      throw new Error("Invalid hex encoding in RSA key components");
+    }
+
+    const normalizedExp =
+      response.publickey_exp.length % 2 === 1
+        ? `0${response.publickey_exp}`
+        : response.publickey_exp;
     const modulus = Buffer.from(response.publickey_mod, "hex");
-    const exponent = Buffer.from(response.publickey_exp, "hex");
+    const exponent = Buffer.from(normalizedExp, "hex");
+
+    if (modulus.length < MIN_RSA_MODULUS_BYTES) {
+      throw new Error(`RSA modulus too short (${modulus.length * 8} bits)`);
+    }
 
     const publicKey = createPublicKey({
       key: {
@@ -55,14 +80,16 @@ const encryptRsaPassword = async (
     const encrypted = publicEncrypt(
       {
         key: publicKey,
-        padding: RSA_PKCS1_PADDING,
+        padding: constants.RSA_PKCS1_PADDING,
       },
-      Buffer.from(text, "utf8"),
+      passwordBuffer,
     );
 
     return encrypted.toString("base64");
   } catch (error) {
     throw new Error("Failed to encrypt data for Steam.", { cause: error });
+  } finally {
+    passwordBuffer.fill(0);
   }
 };
 

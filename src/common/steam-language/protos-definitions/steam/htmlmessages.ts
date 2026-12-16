@@ -120,11 +120,19 @@ export interface CMsgSetLocalFileRequestMapping {
 }
 
 export namespace CMsgSetLocalFileRequestMapping {
+  export interface ClientAssetRoute {
+    type?: number;
+    remote_base_url?: string;
+    fallback_local_path?: string;
+    mark_used_when_read?: boolean;
+  }
+
   export interface AdditionalRoute {
     relative_url?: string;
     local_path?: string;
     allowed_extensions?: string;
     url_rewrite?: boolean;
+    client_asset?: CMsgSetLocalFileRequestMapping.ClientAssetRoute;
   }
 }
 
@@ -427,11 +435,6 @@ export interface CMsgPopupHTMLWindow {
   creation_flags?: number;
 }
 
-export interface CMsgPopupHTMLWindowResponse {
-  browser_handle?: number;
-  bAllow?: boolean;
-}
-
 export interface CMsgSetHTMLTitle {
   browser_handle?: number;
   title?: string;
@@ -539,6 +542,8 @@ export interface CMsgSetSharedPaintBuffers {
   source_pid?: bigint;
   source_handle?: bigint;
   handle?: bigint;
+  texture_handles?: bigint[];
+  adapter_luid?: bigint;
 }
 
 export interface CMsgAckSharedPaintBuffers {
@@ -565,17 +570,6 @@ export interface CMsgComboNeedsPaint {
   shared_memory_size?: bigint;
 }
 
-export interface CMsgNeedsSharedTexturePaint {
-  browser_handle?: number;
-  share_handle?: number;
-  width?: number;
-  height?: number;
-  scrollx?: number;
-  scrolly?: number;
-  pagescale?: number;
-  pageserial?: number;
-}
-
 export interface CMsgGetZoom {
   browser_handle?: number;
 }
@@ -600,33 +594,11 @@ export interface CMsgLinkAtPositionResponse {
   binput?: boolean;
 }
 
-export interface CMsgZoomToElementAtPosition {
-  browser_handle?: number;
-  x?: number;
-  y?: number;
-}
-
-export interface CMsgZoomToElementAtPositionResponse {
-  browser_handle?: number;
-  scale?: number;
-  duration?: number;
-}
-
 export interface CMsgScalePageToValue {
   browser_handle?: number;
   scale?: number;
   x?: number;
   y?: number;
-}
-
-export interface CMsgForcePopupsToDirectHWND {
-  browser_handle?: number;
-  force_direct_hwnd_popups?: boolean;
-}
-
-export interface CMsgScalePageToValueResponse {
-  browser_handle?: number;
-  zoom?: number;
 }
 
 export interface CMsgSavePageToJPEG {
@@ -747,19 +719,6 @@ export interface CMsgNodeHasFocus {
   bIsMainFrame?: boolean;
 }
 
-export interface CMsgZoomToFocusedElement {
-  browser_handle?: number;
-}
-
-export interface CMsgFocusedNodeText {
-  browser_handle?: number;
-}
-
-export interface CMsgFocusedNodeTextResponse {
-  browser_handle?: number;
-  value?: string;
-}
-
 export interface CMsgBuildID {
   build_id?: bigint;
 }
@@ -790,6 +749,10 @@ export interface CMsgClearAllCookies {
 export interface CMsgScreenDPI {
   browser_handle?: number;
   dpi_scaling?: number;
+}
+
+export interface CMsgSplashWindow {
+  window?: bigint;
 }
 
 export interface CMsgAckScreenDPI {
@@ -869,18 +832,16 @@ export interface CMsgJSRaiseException {
   exception?: string;
 }
 
-export interface CMsgLoadLocalization {
-  browser_handle?: number;
-  localization_path?: string;
-  language?: string;
-}
-
 export interface CMsgNotifyUserActivation {
   browser_handle?: number;
 }
 
 export interface CMsgSetNetFakeLocalSystemState {
   state?: number;
+}
+
+export interface CMsgSetSimulatedLatency {
+  latency_ms?: number;
 }
 
 export interface CMsgDraggableRegionsChanged {
@@ -984,6 +945,15 @@ export interface CMsgSetTouchGesturesToCancel {
   gestures?: number[];
 }
 
+export interface CMsgSetBlockInput {
+  browser_handle?: number;
+  enabled?: boolean;
+}
+
+export interface CMsgInputBlocked {
+  browser_handle?: number;
+}
+
 export interface CMsgImeSetComposition {
   browser_handle?: number;
   text?: string;
@@ -1018,6 +988,12 @@ export interface CMsgDisableF5 {
 export interface CMsgStartDownload {
   browser_handle?: number;
   url?: string;
+}
+
+export interface CMsgStartTracing {
+  categories?: string;
+  file?: string;
+  duration_ms?: number;
 }
 
 export interface CMsgSetWindowStackingOrder {
@@ -1076,8 +1052,6 @@ export interface CMsgSetVRKeyboardVisibility {
   browser_handle?: number;
   visible?: boolean;
 }
-
-export type CMsgRestartJSContext = Record<string, never>;
 
 export interface CMsgSetAccessibilitySettings {
   reduced_motion_enabled?: boolean;

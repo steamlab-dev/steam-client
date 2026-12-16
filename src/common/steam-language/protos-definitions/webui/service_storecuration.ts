@@ -1,11 +1,7 @@
 /**
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
-
-export interface CLocalizationToken {
-  language?: number;
-  localized_string?: string;
-}
+import type { CLocalizationToken } from "./common";
 
 export interface CStoreCuration_GetListDetails_Request {
   steamid?: bigint;

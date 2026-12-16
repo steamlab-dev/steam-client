@@ -79,6 +79,14 @@ export interface CShader_ReportExternalBuild_Request {
 
 export type CShader_ReportExternalBuild_Response = Record<string, never>;
 
+export interface CShader_ReportBucketProcessingComplete_Request {
+  appid?: number;
+  gpu_desc?: string;
+  driver_desc?: string;
+}
+
+export type CShader_ReportBucketProcessingComplete_Response = Record<string, never>;
+
 export abstract class ShaderService {
   abstract GetShaderReportingCadence(
     request: CShader_GetShaderReportingCadence_Request,
@@ -96,4 +104,7 @@ export abstract class ShaderService {
   abstract ReportExternalBuild(
     request: CShader_ReportExternalBuild_Request,
   ): Promise<CShader_ReportExternalBuild_Response>;
+  abstract ReportBucketProcessingComplete(
+    request: CShader_ReportBucketProcessingComplete_Request,
+  ): Promise<CShader_ReportBucketProcessingComplete_Response>;
 }

@@ -12,3 +12,13 @@ export const EContentDescriptorID = {
 } as const;
 
 export type EContentDescriptorID = (typeof EContentDescriptorID)[keyof typeof EContentDescriptorID];
+
+export const EInteractiveElement = {
+  k_EInteractiveElement_Invalid: 0,
+  k_EInteractiveElement_InGamePurchases: 1,
+  k_EInteractiveElement_InGamePurchasesOfRandomizedItems: 2,
+  k_EInteractiveElement_InGameChat: 3,
+  k_EInteractiveElement_OnlineInteractivity: 4,
+} as const;
+
+export type EInteractiveElement = (typeof EInteractiveElement)[keyof typeof EInteractiveElement];

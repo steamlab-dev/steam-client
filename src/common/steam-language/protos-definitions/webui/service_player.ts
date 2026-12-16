@@ -68,6 +68,11 @@ export interface CPlayer_GetAchievementsProgress_Response_AchievementProgress {
   all_unlocked?: boolean;
   cache_time?: number;
   vetted?: boolean;
+  groups_completed_base?: number;
+  groups_total_base?: number;
+  groups_completed_dlc?: number;
+  groups_total_dlc?: number;
+  base_game_total?: number;
 }
 
 export interface CPlayer_GetAnimatedAvatar_Request {
@@ -155,6 +160,7 @@ export interface CPlayer_GetFavoriteBadge_Response {
 
 export interface CPlayer_GetFriendsGameplayInfo_Request {
   appid?: number;
+  include_family_licenses?: boolean;
 }
 
 export interface CPlayer_GetFriendsGameplayInfo_Response {
@@ -183,10 +189,14 @@ export interface CPlayer_GetFriendsGameplayInfo_Response_OwnGameplayInfo {
 export interface CPlayer_GetGameAchievements_Request {
   appid?: number;
   language?: string;
+  hash_only?: boolean;
 }
 
 export interface CPlayer_GetGameAchievements_Response {
   achievements?: CPlayer_GetGameAchievements_Response_Achievement[];
+  schema_version?: number;
+  groups?: CPlayer_GetGameAchievements_Response_Group[];
+  schema_hash?: number;
 }
 
 export interface CPlayer_GetGameAchievements_Response_Achievement {
@@ -197,6 +207,26 @@ export interface CPlayer_GetGameAchievements_Response_Achievement {
   icon_gray?: string;
   hidden?: boolean;
   player_percent_unlocked?: string;
+  internal_key?: number;
+  min_progress_int?: number;
+  max_progress_int?: number;
+  groupid?: number;
+  archived?: boolean;
+  progress_type?: number;
+  min_progress_float?: number;
+  max_progress_float?: number;
+}
+
+export interface CPlayer_GetGameAchievements_Response_Group {
+  groupid?: number;
+  localized_name?: string;
+  dlcappid?: number;
+  archived?: boolean;
+  developeronly?: boolean;
+  order?: number;
+  ispublic?: boolean;
+  total_achievements?: number;
+  completion_achievements?: number;
 }
 
 export interface CPlayer_GetGameBadgeLevels_Request {
@@ -212,6 +242,49 @@ export interface CPlayer_GetGameBadgeLevels_Response_Badge {
   level?: number;
   series?: number;
   border_color?: number;
+}
+
+export interface CPlayer_GetGamesWithAchievementProgress_Request {
+  steamid?: bigint;
+  skip_unvetted_apps?: boolean;
+  language?: string;
+  include_groups_without_progress?: boolean;
+  appids?: number[];
+}
+
+export interface CPlayer_GetGamesWithAchievementProgress_Response {
+  groups?: CPlayer_GetGamesWithAchievementProgress_Response_GroupProgress[];
+}
+
+export interface CPlayer_GetGamesWithAchievementProgress_Response_GroupProgress {
+  appid?: number;
+  groupid?: number;
+  dlcappid?: number;
+  localized_name?: string;
+  completion_achievements?: number;
+  completed_achievements?: number;
+  is_achievable?: boolean;
+  is_completed?: boolean;
+  time_completed?: number;
+}
+
+export interface CPlayer_GetGlobalAchievementPercentages_Request {
+  appid?: number;
+}
+
+export interface CPlayer_GetGlobalAchievementPercentages_Response {
+  achievements?: CPlayer_GetGlobalAchievementPercentages_Response_Achievement[];
+  groups?: CPlayer_GetGlobalAchievementPercentages_Response_Group[];
+}
+
+export interface CPlayer_GetGlobalAchievementPercentages_Response_Achievement {
+  internal_key?: number;
+  player_percent_unlocked?: number;
+}
+
+export interface CPlayer_GetGlobalAchievementPercentages_Response_Group {
+  groupid?: number;
+  player_percent_completed?: number;
 }
 
 export interface CPlayer_GetLastPlayedTimes_Request {
@@ -252,6 +325,58 @@ export interface CPlayer_GetMiniProfileBackground_Response {
   profile_background?: ProfileItem;
 }
 
+export interface CPlayer_GetMiniprofileData_Request {
+  steamid?: bigint;
+  appid?: number;
+  language?: string;
+}
+
+export interface CPlayer_GetMiniprofileData_Response {
+  level?: number;
+  persona_name?: string;
+  avatar_hash?: string;
+  nickname?: string;
+  favorite_badge?: CPlayer_GetMiniprofileData_Response_FavoriteBadge;
+  playtime?: CPlayer_GetMiniprofileData_Response_Playtime;
+  in_game?: CPlayer_GetMiniprofileData_Response_InGame;
+  mini_profile_background?: ProfileItem;
+  avatar_frame?: ProfileItem;
+  animated_avatar?: ProfileItem;
+  golden_profile_appid?: number;
+}
+
+export interface CPlayer_GetMiniprofileData_Response_FavoriteBadge {
+  badgeid?: number;
+  appid?: number;
+  border_color?: number;
+  level?: number;
+  xp?: number;
+  name?: string;
+  icon?: string;
+  game_name?: string;
+  completion_time?: number;
+}
+
+export interface CPlayer_GetMiniprofileData_Response_InGame {
+  is_non_steam?: boolean;
+  name?: string;
+  appid?: number;
+  rich_presence?: CPlayer_GetMiniprofileData_Response_RichPresenceKey[];
+  os_type?: number;
+  gaming_device_type?: number;
+  device_name?: string;
+}
+
+export interface CPlayer_GetMiniprofileData_Response_Playtime {
+  playtime_2weeks?: number;
+  playtime_forever?: number;
+}
+
+export interface CPlayer_GetMiniprofileData_Response_RichPresenceKey {
+  key?: string;
+  value?: string;
+}
+
 export type CPlayer_GetMutualFriendsForIncomingInvites_Request = Record<string, never>;
 
 export interface CPlayer_GetMutualFriendsForIncomingInvites_Response {
@@ -290,6 +415,8 @@ export interface CPlayer_GetOwnedGames_Request {
   skip_unvetted_apps?: boolean;
   language?: string;
   include_extended_appinfo?: boolean;
+  include_family_licenses?: boolean;
+  include_all_free_games?: boolean;
 }
 
 export interface CPlayer_GetOwnedGames_Response {
@@ -317,6 +444,7 @@ export interface CPlayer_GetOwnedGames_Response_Game {
   content_descriptorids?: number[];
   playtime_disconnected?: number;
   playtime_deck_forever?: number;
+  family_shared?: boolean;
 }
 
 export type CPlayer_GetPerFriendPreferences_Request = Record<string, never>;
@@ -568,11 +696,41 @@ export interface CPlayer_GetTopAchievementsForGames_Response_Game {
   achievements?: CPlayer_GetTopAchievementsForGames_Response_Achievement[];
 }
 
+export interface CPlayer_GetUserAchievements_Request {
+  steamid?: bigint;
+  appid?: number;
+}
+
+export interface CPlayer_GetUserAchievements_Response {
+  achievements?: CPlayer_GetUserAchievements_Response_Achievement[];
+  schema_version?: number;
+  schema_hash?: number;
+  groups?: CPlayer_GetUserAchievements_Response_Group[];
+}
+
+export interface CPlayer_GetUserAchievements_Response_Achievement {
+  internal_key?: number;
+  unlocked?: boolean;
+  unlock_time?: number;
+  progress_int?: number;
+  progress_float?: number;
+}
+
+export interface CPlayer_GetUserAchievements_Response_Group {
+  groupid?: number;
+  is_achievable?: boolean;
+  completed_achievements?: number;
+  is_completed?: boolean;
+  time_completed?: number;
+}
+
 export interface CPlayer_GetUserStats_Request {
   steamid?: bigint;
   appid?: number;
   sha_schema?: Buffer;
   crc_stats?: number;
+  crc_schema?: number;
+  app_running?: boolean;
 }
 
 export interface CPlayer_GetUserStats_Response {
@@ -580,6 +738,7 @@ export interface CPlayer_GetUserStats_Response {
   crc_stats?: number;
   schema?: Buffer;
   stats?: CPlayer_GetUserStats_Response_Stats[];
+  crc_schema?: number;
 }
 
 export interface CPlayer_GetUserStats_Response_Stats {
@@ -865,9 +1024,18 @@ export abstract class PlayerService {
   abstract GetGameBadgeLevels(
     request: CPlayer_GetGameBadgeLevels_Request,
   ): Promise<CPlayer_GetGameBadgeLevels_Response>;
+  abstract GetGamesWithAchievementProgress(
+    request: CPlayer_GetGamesWithAchievementProgress_Request,
+  ): Promise<CPlayer_GetGamesWithAchievementProgress_Response>;
+  abstract GetGlobalAchievementPercentages(
+    request: CPlayer_GetGlobalAchievementPercentages_Request,
+  ): Promise<CPlayer_GetGlobalAchievementPercentages_Response>;
   abstract GetMiniProfileBackground(
     request: CPlayer_GetMiniProfileBackground_Request,
   ): Promise<CPlayer_GetMiniProfileBackground_Response>;
+  abstract GetMiniprofileData(
+    request: CPlayer_GetMiniprofileData_Request,
+  ): Promise<CPlayer_GetMiniprofileData_Response>;
   abstract GetMutualFriendsForIncomingInvites(
     request: CPlayer_GetMutualFriendsForIncomingInvites_Request,
   ): Promise<CPlayer_GetMutualFriendsForIncomingInvites_Response>;
@@ -929,6 +1097,9 @@ export abstract class PlayerService {
   abstract GetTopAchievementsForGames(
     request: CPlayer_GetTopAchievementsForGames_Request,
   ): Promise<CPlayer_GetTopAchievementsForGames_Response>;
+  abstract GetUserAchievements(
+    request: CPlayer_GetUserAchievements_Request,
+  ): Promise<CPlayer_GetUserAchievements_Response>;
   abstract GetUserStats(
     request: CPlayer_GetUserStats_Request,
   ): Promise<CPlayer_GetUserStats_Response>;

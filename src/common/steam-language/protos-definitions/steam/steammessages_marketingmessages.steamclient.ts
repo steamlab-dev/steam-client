@@ -26,6 +26,7 @@ export const EMarketingMessageType = {
   k_EMarketingMessageFreeWeekend: 14,
   k_EMarketingMessageSalePages: 15,
   k_EMarketingMessagePlaytestAvailable: 16,
+  k_EMarketingMessageNewGame: 17,
 } as const;
 
 export type EMarketingMessageType =
@@ -61,7 +62,8 @@ export const EMarketingMessageTemplateType = {
   k_EMarketingMessageTemplate_Replay: 5,
   k_EMarketingMessageTemplate_Event: 6,
   k_EMarketingMessageTemplate_AutoRender: 7,
-  k_EMarketingMessageTemplate_MAX: 8,
+  k_EMarketingMessageTemplate_SaleItems: 8,
+  k_EMarketingMessageTemplate_MAX: 9,
 } as const;
 
 export type EMarketingMessageTemplateType =
@@ -86,6 +88,7 @@ export const EMarketingMessageLookupType = {
   k_EMarketingMessageLookupActive: 2,
   k_EMarketingMessageLookupByTitleWithType: 3,
   k_EMarketingMessageLookupByGIDList: 4,
+  k_EMarketingMessageLookupByAssociatedID: 5,
 } as const;
 
 export type EMarketingMessageLookupType =
@@ -157,6 +160,9 @@ export interface CDisplayMarketingMessage {
   associated_name?: string;
   template_type?: string;
   template_vars_json?: string;
+  recommended_items?: StoreItemID[];
+  sale_item_count?: number;
+  recommended_items_include_dlc?: boolean;
 }
 
 export interface CMarketingMessages_GetMarketingMessagesForUser_Response {
@@ -242,6 +248,7 @@ export interface CMarketingMessages_FindMarketingMessages_Request {
   message_type?: EMarketingMessageType;
   gidlist?: bigint[];
   title?: string;
+  associated_id?: number;
 }
 
 export interface CMarketingMessages_FindMarketingMessages_Response {

@@ -3,6 +3,17 @@
  */
 import type { WebUINoResponse } from "./webuimessages_base";
 
+export const ELEDManagerMode = {
+  k_ELEDManagerModeInvalid: 0,
+  k_ELEDManagerModeLogon: 1,
+  k_ELEDManagerModeIdle: 2,
+  k_ELEDManagerModeDownload: 3,
+  k_ELEDManagerModeCustomize: 4,
+  k_ELEDManagerModeCustomizeStartup: 5,
+} as const;
+
+export type ELEDManagerMode = (typeof ELEDManagerMode)[keyof typeof ELEDManagerMode];
+
 export interface CMsgLEDColor {
   r?: number;
   g?: number;
@@ -21,6 +32,8 @@ export interface CMsgLEDManagerDevice {
   speed?: number;
   supports_brightness?: boolean;
   brightness?: number;
+  supports_startup_brightness?: boolean;
+  startup_brightness?: number;
 }
 
 export interface CMsgLEDManagerState {
@@ -72,6 +85,19 @@ export interface CLEDManager_SetBrightness_Request {
 
 export type CLEDManager_SetBrightness_Response = Record<string, never>;
 
+export interface CLEDManager_SetStartupBrightness_Request {
+  device_id?: number;
+  brightness?: number;
+}
+
+export type CLEDManager_SetStartupBrightness_Response = Record<string, never>;
+
+export interface CLEDManager_SetManagerMode_Request {
+  mode?: ELEDManagerMode;
+}
+
+export type CLEDManager_SetManagerMode_Response = Record<string, never>;
+
 export abstract class LEDManagerService {
   abstract GetState(request: CLEDManager_GetState_Request): Promise<CLEDManager_GetState_Response>;
   abstract NotifyStateChanged(
@@ -88,4 +114,10 @@ export abstract class LEDManagerService {
   abstract SetBrightness(
     request: CLEDManager_SetBrightness_Request,
   ): Promise<CLEDManager_SetBrightness_Response>;
+  abstract SetStartupBrightness(
+    request: CLEDManager_SetStartupBrightness_Request,
+  ): Promise<CLEDManager_SetStartupBrightness_Response>;
+  abstract SetManagerMode(
+    request: CLEDManager_SetManagerMode_Request,
+  ): Promise<CLEDManager_SetManagerMode_Response>;
 }

@@ -16,26 +16,6 @@ export interface CSiteLicense_ClientSeatCheckout_Notification {
   eresult?: number;
 }
 
-export interface CSiteManagerClient_TrackedPayments_Notification {
-  site_id?: bigint;
-  payments?: CSiteManagerClient_TrackedPayments_Notification.Payment[];
-}
-
-export namespace CSiteManagerClient_TrackedPayments_Notification {
-  export interface Payment {
-    transid?: bigint;
-    steamid?: bigint;
-    amount?: bigint;
-    ecurrency?: number;
-    time_created?: number;
-    purchase_status?: number;
-    machine_name?: string;
-    persona_name?: string;
-    profile_url?: string;
-    avatar_url?: string;
-  }
-}
-
 export interface CSiteLicense_InitiateAssociation_Request {
   site_steamid?: bigint;
   site_instanceid?: bigint;
@@ -44,6 +24,8 @@ export interface CSiteLicense_InitiateAssociation_Request {
 
 export interface CSiteLicense_InitiateAssociation_Response {
   connection_key?: Buffer;
+  site_name?: string;
+  has_parental_restrictions?: boolean;
 }
 
 export interface CSiteLicense_LCSAuthenticate_Request {
@@ -90,9 +72,6 @@ export abstract class SiteManagerClientService {
   ): Promise<CSiteManagerClient_IncomingClient_Response>;
   abstract ClientSeatCheckoutNotification(
     request: CSiteLicense_ClientSeatCheckout_Notification,
-  ): Promise<void>;
-  abstract TrackedPaymentsNotification(
-    request: CSiteManagerClient_TrackedPayments_Notification,
   ): Promise<void>;
 }
 

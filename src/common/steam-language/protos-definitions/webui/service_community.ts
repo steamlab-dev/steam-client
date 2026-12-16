@@ -214,6 +214,22 @@ export interface CCommunity_GetClanMetadata_Response {
   appid?: number;
 }
 
+export interface CCommunity_GetComment_Request {
+  steamid?: bigint;
+  comment_thread_type?: number;
+  gidfeature?: bigint;
+  gidfeature2?: bigint;
+  gidcomment?: bigint;
+  comment_thread_id?: bigint;
+}
+
+export interface CCommunity_GetComment_Response {
+  comment?: CCommunity_Comment;
+  comment_thread_type?: number;
+  gidfeature?: bigint;
+  gidfeature2?: bigint;
+}
+
 export interface CCommunity_GetCommentThread_Request {
   steamid?: bigint;
   comment_thread_type?: number;
@@ -405,6 +421,24 @@ export interface CCommunity_RateCommentThread_Response {
   has_upvoted?: boolean;
 }
 
+export interface CCommunity_SanctionComment_Request {
+  steamid?: bigint;
+  comment_thread_id?: bigint;
+  gidcomment?: bigint;
+  reason?: number;
+  note?: string;
+  sanctions?: CCommunity_SanctionComment_Request_Sanction[];
+  skip_lock?: boolean;
+}
+
+export interface CCommunity_SanctionComment_Request_Sanction {
+  sanction?: number;
+  days?: number;
+  escalate_to?: number;
+}
+
+export type CCommunity_SanctionComment_Response = Record<string, never>;
+
 export interface CCommunity_SetRecommendationBotReviewStatus_Request {
   review_labels?: CCommunity_SetRecommendationBotReviewStatus_Request_ReviewLabel[];
 }
@@ -424,6 +458,7 @@ export interface CCommunity_VerifyClanMembership_Request {
 
 export interface CCommunity_VerifyClanMembership_Response {
   steamids_nonmembers?: bigint[];
+  steamids_officers?: bigint[];
 }
 
 export abstract class CommunityService {
@@ -464,6 +499,9 @@ export abstract class CommunityService {
   abstract GetClanMetadata(
     request: CCommunity_GetClanMetadata_Request,
   ): Promise<CCommunity_GetClanMetadata_Response>;
+  abstract GetComment(
+    request: CCommunity_GetComment_Request,
+  ): Promise<CCommunity_GetComment_Response>;
   abstract GetCommentThread(
     request: CCommunity_GetCommentThread_Request,
   ): Promise<CCommunity_GetCommentThread_Response>;
@@ -500,6 +538,9 @@ export abstract class CommunityService {
   abstract RateCommentThread(
     request: CCommunity_RateCommentThread_Request,
   ): Promise<CCommunity_RateCommentThread_Response>;
+  abstract SanctionComment(
+    request: CCommunity_SanctionComment_Request,
+  ): Promise<CCommunity_SanctionComment_Response>;
   abstract SetRecommendationBotReviewStatus(
     request: CCommunity_SetRecommendationBotReviewStatus_Request,
   ): Promise<CCommunity_SetRecommendationBotReviewStatus_Response>;

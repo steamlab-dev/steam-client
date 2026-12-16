@@ -57,6 +57,12 @@ export interface CSteamInputService_ControllerAxesStateChange_Notification {
   trigger_right?: number;
 }
 
+export interface CSteamInputService_ControllerBatteryState_Notification {
+  controller_index?: number;
+  battery_level?: number;
+  charging?: boolean;
+}
+
 export interface CSteamInputService_ControllerButtonStateChanged_Notification {
   controller_index?: number;
   dpad_up?: boolean;
@@ -243,13 +249,6 @@ export interface CSteamInputService_PairDongleTritonConnected_Request {
 
 export type CSteamInputService_PairDongleTritonConnected_Response = Record<string, never>;
 
-export interface CSteamInputService_PairDongleTritonDocked_Request {
-  docked_puck_index?: number;
-  target_dongle_index?: number;
-}
-
-export type CSteamInputService_PairDongleTritonDocked_Response = Record<string, never>;
-
 export interface CSteamInputService_RawControllerDetailItem {
   controller_index?: number;
   initialized?: boolean;
@@ -298,6 +297,10 @@ export interface CSteamInputService_RawControllerDetailItem {
   aux_capsense_threshold?: number;
   aux_capsense_hysterisis?: number;
   rumble_setting?: number;
+  triton_gyro_hw_cal?: number;
+  use_gyro_sw_biases?: boolean;
+  rumble_intensity?: number;
+  led_charged_level?: number;
 }
 
 export type CSteamInputService_ShouldTritonPairInOobe_Request = Record<string, never>;
@@ -308,7 +311,7 @@ export interface CSteamInputService_ShouldTritonPairInOobe_Response {
   dongle_index?: number;
 }
 
-export type CSteamInputService_TritonDonglesChanged_Notification = Record<string, never>;
+export type CSteamInputService_SteamDonglesChanged_Notification = Record<string, never>;
 
 export interface CSteamInputService_TritonQos_Notification {
   controller_index?: number;
@@ -385,6 +388,9 @@ export abstract class SteamInputManagerService {
   abstract NotifyButtonStateChanged(
     request: CSteamInputService_ControllerButtonStateChanged_Notification,
   ): Promise<void>;
+  abstract NotifyControllerBatteryState(
+    request: CSteamInputService_ControllerBatteryState_Notification,
+  ): Promise<void>;
   abstract NotifyControllerDisconnected(
     request: CSteamInputService_ControllerDisconnected_Notification,
   ): Promise<void>;
@@ -412,8 +418,8 @@ export abstract class SteamInputManagerService {
   abstract NotifyGyroSpeedStateChanged(
     request: CSteamInputService_GyroSpeedChanged_Notification,
   ): Promise<void>;
-  abstract NotifyTritonDonglesChanged(
-    request: CSteamInputService_TritonDonglesChanged_Notification,
+  abstract NotifySteamDonglesChanged(
+    request: CSteamInputService_SteamDonglesChanged_Notification,
   ): Promise<void>;
   abstract NotifyTritonQos(request: CSteamInputService_TritonQos_Notification): Promise<void>;
   abstract NotifyTritonUndocked(
@@ -428,9 +434,6 @@ export abstract class SteamInputManagerService {
   abstract PairDongleTritonConnected(
     request: CSteamInputService_PairDongleTritonConnected_Request,
   ): Promise<CSteamInputService_PairDongleTritonConnected_Response>;
-  abstract PairDongleTritonDocked(
-    request: CSteamInputService_PairDongleTritonDocked_Request,
-  ): Promise<CSteamInputService_PairDongleTritonDocked_Response>;
   abstract ShouldTritonPairInOobe(
     request: CSteamInputService_ShouldTritonPairInOobe_Request,
   ): Promise<CSteamInputService_ShouldTritonPairInOobe_Response>;

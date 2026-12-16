@@ -11,119 +11,65 @@ export interface AdditionalSubjectData_DataEntry {
   value?: string;
 }
 
-export interface CContentModeration_CancelContentReport_Request {
-  report_id?: bigint;
-}
-
-export type CContentModeration_CancelContentReport_Response = Record<string, never>;
-
-export interface CContentModeration_ClaimBatchForModeration_Request {
-  accepted_subject_types?: number[];
-  support_company?: number;
-  accepted_languages?: number[];
+export interface CContentModeration_ClaimBatch_Request {
+  subject_type?: number;
   moderator_level?: number;
-  disputed?: boolean;
+  filters?: ReportedContentCoordinates[];
 }
 
-export interface CContentModeration_ClaimBatchForModeration_Response {
-  selected_subject_type?: number;
-  subject?: ContentReportSubject[];
+export interface CContentModeration_ClaimBatch_Response {
+  subjects?: ContentReportSubject[];
 }
 
-export interface CContentModeration_ClaimSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-}
-
-export type CContentModeration_ClaimSubject_Response = Record<string, never>;
-
-export interface CContentModeration_CreateContentReport_Request {
-  report_reason?: number;
-  report_text?: string;
-  owner_steamid?: bigint;
-  language?: number;
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-  additional_subject_data?: AdditionalSubjectData;
-  detected_by_automation?: boolean;
-}
-
-export interface CContentModeration_CreateContentReport_Response {
-  report_id?: bigint;
-}
-
-export interface CContentModeration_DisputeModerationForReport_Request {
-  report_id?: bigint;
-  details?: string;
-}
-
-export type CContentModeration_DisputeModerationForReport_Response = Record<string, never>;
-
-export interface CContentModeration_DisputeModerationForSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-  details?: string;
-  steamid?: bigint;
-}
-
-export type CContentModeration_DisputeModerationForSubject_Response = Record<string, never>;
-
-export interface CContentModeration_EscalateSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-  required_level?: number;
+export interface CContentModeration_EscalateSubjectByID_Request {
+  reported_content_id?: bigint;
+  new_level?: number;
   reason?: number;
+  note?: string;
 }
 
-export type CContentModeration_EscalateSubject_Response = Record<string, never>;
+export type CContentModeration_EscalateSubjectByID_Response = Record<string, never>;
 
-export interface CContentModeration_GetAuditLog_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
+export interface CContentModeration_GetAuditLogByID_Request {
+  reported_content_id?: bigint;
 }
 
-export interface CContentModeration_GetAuditLog_Response {
-  entries?: CContentModeration_GetAuditLog_Response_AuditLogEntry[];
+export interface CContentModeration_GetAuditLogByID_Response {
+  entries?: CContentModeration_GetAuditLogByID_Response_AuditLogEntry[];
 }
 
-export interface CContentModeration_GetAuditLog_Response_AuditLogEntry {
+export interface CContentModeration_GetAuditLogByID_Response_AuditLogEntry {
   timestamp?: number;
   actor_steamid?: bigint;
   automated_action?: boolean;
   action?: number;
   additional_json_data?: string;
+  actor_is_support?: boolean;
+  actor_account_status?: ContentModerationAccountStatus;
 }
 
-export interface CContentModeration_GetClaimed_Request {
+export interface CContentModeration_GetClaimedSubjects_Request {
   steamid?: bigint;
 }
 
-export interface CContentModeration_GetClaimed_Response {
-  subject?: ContentReportSubject[];
-}
-
-export interface CContentModeration_GetContentReportSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-}
-
-export interface CContentModeration_GetContentReportSubject_Response {
-  subject?: ContentReportSubject;
-}
-
-export interface CContentModeration_GetContentReportSubjectGroup_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-}
-
-export interface CContentModeration_GetContentReportSubjectGroup_Response {
+export interface CContentModeration_GetClaimedSubjects_Response {
   subjects?: ContentReportSubject[];
+}
+
+export interface CContentModeration_GetDailyModerationStatistics_Request {
+  rtime_start_date?: number;
+  rtime_end_date?: number;
+  subject_type?: number;
+}
+
+export interface CContentModeration_GetDailyModerationStatistics_Response {
+  stats?: CContentModeration_GetDailyModerationStatistics_Response_DayStatistics[];
+}
+
+export interface CContentModeration_GetDailyModerationStatistics_Response_DayStatistics {
+  rtime_date?: number;
+  times_unresolved?: number;
+  times_resolved?: number;
 }
 
 export interface CContentModeration_GetModeratorActivity_Request {
@@ -142,6 +88,7 @@ export interface CContentModeration_GetModeratorActivity_Response_ModerationActi
   timestamp?: number;
   action?: number;
   json_data?: string;
+  reported_content_id?: bigint;
 }
 
 export interface CContentModeration_GetModeratorPreferences_Request {
@@ -153,15 +100,49 @@ export interface CContentModeration_GetModeratorPreferences_Response {
   enabled_subject_types?: number[];
 }
 
+export interface CContentModeration_GetOldestUnresolvedSubjects_Request {
+  subject_type?: number;
+  count?: number;
+}
+
+export interface CContentModeration_GetOldestUnresolvedSubjects_Response {
+  subjects?: CContentModeration_GetOldestUnresolvedSubjects_Response_Subject[];
+}
+
+export interface CContentModeration_GetOldestUnresolvedSubjects_Response_Subject {
+  subject_type?: number;
+  subject_group_id?: bigint;
+  subject_id?: bigint;
+  reported_content_id?: bigint;
+}
+
 export interface CContentModeration_GetOneReportSubmittedByUser_Request {
   steamid?: bigint;
   subject_type?: number;
   subject_group_id?: bigint;
   subject_id?: bigint;
+  reported_content_id?: bigint;
 }
 
 export interface CContentModeration_GetOneReportSubmittedByUser_Response {
   content_report?: ContentReport;
+}
+
+export interface CContentModeration_GetReportedContent_Request {
+  coordinates?: ReportedContentCoordinates;
+}
+
+export interface CContentModeration_GetReportedContent_Response {
+  subjects?: ContentReportSubject[];
+}
+
+export interface CContentModeration_GetReportedContentByID_Request {
+  reported_content_id?: bigint;
+  include_reporter_account_status?: boolean;
+}
+
+export interface CContentModeration_GetReportedContentByID_Response {
+  subject?: ContentReportSubject;
 }
 
 export interface CContentModeration_GetReportedSubjectsByOwner_Request {
@@ -170,6 +151,25 @@ export interface CContentModeration_GetReportedSubjectsByOwner_Request {
 
 export interface CContentModeration_GetReportedSubjectsByOwner_Response {
   subject?: ContentReportSubject[];
+}
+
+export interface CContentModeration_GetReporterCooldown_Request {
+  steamid?: bigint;
+}
+
+export interface CContentModeration_GetReporterCooldown_Response {
+  rtime_cooldown_ends?: number;
+}
+
+export interface CContentModeration_GetReporterStats_Request {
+  steamid?: bigint;
+}
+
+export interface CContentModeration_GetReporterStats_Response {
+  total_reports?: number;
+  total_acquitted_reports?: number;
+  reports_in_last_week?: number;
+  acquitted_reports_in_last_week?: number;
 }
 
 export interface CContentModeration_GetReportsSubmittedByUser_Request {
@@ -206,58 +206,44 @@ export interface CContentModeration_GetSubjectOverview_Response_Bucket {
   oldest_unresolved_for_any_moderator?: number;
   oldest_unresolved_for_supervisor?: number;
   oldest_unresolved_for_valve?: number;
+  coordinates?: ReportedContentCoordinates;
+  claimable_for_any_moderator?: number;
+  claimable_for_supervisor?: number;
+  claimable_for_valve?: number;
 }
 
-export interface CContentModeration_ReleaseClaimed_Request {
-  steamid?: bigint;
+export interface CContentModeration_OwnerDisputeModeration_Request {
+  reported_content_id?: bigint;
+  details?: string;
 }
 
-export type CContentModeration_ReleaseClaimed_Response = Record<string, never>;
+export type CContentModeration_OwnerDisputeModeration_Response = Record<string, never>;
 
-export interface CContentModeration_ReleaseSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
+export interface CContentModeration_ReleaseSubjects_Request {
+  subjects_to_release?: ContentReportSubjectKey[];
 }
 
-export type CContentModeration_ReleaseSubject_Response = Record<string, never>;
+export type CContentModeration_ReleaseSubjects_Response = Record<string, never>;
 
-export interface CContentModeration_ResolveDisputedSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-  updated_resolution?: number;
-  updated_reason?: number;
-  updated_sanctions?: ContentReportSubjectSanction[];
+export interface CContentModeration_ReporterDisputeModeration_Request {
+  reported_content_id?: bigint;
+  report_id?: bigint;
+  dispute_details?: string;
 }
 
-export type CContentModeration_ResolveDisputedSubject_Response = Record<string, never>;
+export type CContentModeration_ReporterDisputeModeration_Response = Record<string, never>;
 
-export interface CContentModeration_ResolveSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
-  resolution?: number;
+export interface CContentModeration_ResolveByID_Request {
+  reported_content_id?: bigint;
   reason?: number;
   note?: string;
+  resolution?: number;
   resolved_by_automation?: number;
+  sanctions_applied?: ContentReportSubjectSanction[];
   skip_lock?: boolean;
-  sanctions_applied?: ContentReportSubjectSanction[];
 }
 
-export type CContentModeration_ResolveSubject_Response = Record<string, never>;
-
-export interface CContentModeration_ResolveSubjectGroup_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  resolution?: number;
-  reason?: number;
-  note?: string;
-  resolved_by_automation?: number;
-  sanctions_applied?: ContentReportSubjectSanction[];
-}
-
-export type CContentModeration_ResolveSubjectGroup_Response = Record<string, never>;
+export type CContentModeration_ResolveByID_Response = Record<string, never>;
 
 export interface CContentModeration_SetModeratorPreferences_Request {
   preferred_level?: number;
@@ -270,29 +256,46 @@ export interface CContentModeration_SetModeratorPreferences_Request_SubjectTypeL
 
 export type CContentModeration_SetModeratorPreferences_Response = Record<string, never>;
 
-export interface CContentModeration_UpdateSubject_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
+export interface CContentModeration_SustainModerationByID_Request {
+  reported_content_id?: bigint;
+}
+
+export type CContentModeration_SustainModerationByID_Response = Record<string, never>;
+
+export interface CContentModeration_UpdateReporterCooldown_Request {
+  steamid?: bigint;
+  rtime_cooldown_ends?: number;
+  acquit_unresolved_reports?: boolean;
+}
+
+export type CContentModeration_UpdateReporterCooldown_Response = Record<string, never>;
+
+export interface CContentModeration_UpdateSubjectByID_Request {
+  reported_content_id?: bigint;
   csam_status?: number;
   terrorism_status?: number;
   credible_threat_of_violence_status?: number;
   additional_subject_data?: AdditionalSubjectData;
+  owner_dispute_details?: string;
 }
 
-export type CContentModeration_UpdateSubject_Response = Record<string, never>;
+export type CContentModeration_UpdateSubjectByID_Response = Record<string, never>;
 
-export interface CContentModeration_WriteToAuditLog_Request {
-  subject_type?: number;
-  subject_group_id?: bigint;
-  subject_id?: bigint;
+export interface CContentModeration_WriteToAuditLogByID_Request {
+  reported_content_id?: bigint;
   action?: number;
   automated_action?: boolean;
   additional_json_data?: string;
   actor_steamid?: bigint;
 }
 
-export type CContentModeration_WriteToAuditLog_Response = Record<string, never>;
+export type CContentModeration_WriteToAuditLogByID_Response = Record<string, never>;
+
+export interface ContentModerationAccountStatus {
+  is_support?: boolean;
+  is_developer?: boolean;
+  trust_bucket?: number;
+}
 
 export interface ContentReport {
   report_id?: bigint;
@@ -319,6 +322,10 @@ export interface ContentReport {
   dispute_resolved_reason?: number;
   sanctions_applied?: ContentReportSubjectSanction[];
   sanctions_applied_on_dispute?: ContentReportSubjectSanction[];
+  reported_content_id?: bigint;
+  coordinates?: ReportedContentCoordinates;
+  reporter_is_support?: boolean;
+  reporter_account_status?: ContentModerationAccountStatus;
 }
 
 export interface ContentReportSubject {
@@ -341,10 +348,6 @@ export interface ContentReportSubject {
   content_moderated_reason?: number;
   unresolved_dispute_count?: number;
   oldest_unresolved_dispute_time?: number;
-  dispute_resolved_time?: number;
-  dispute_resolver_steamid?: bigint;
-  dispute_resolved?: number;
-  dispute_resolved_reason?: number;
   owner_dispute_time?: number;
   owner_dispute_resolved_time?: number;
   owner_dispute_details?: string;
@@ -354,87 +357,116 @@ export interface ContentReportSubject {
   credible_threat_of_violence_status?: number;
   sanctions_applied?: ContentReportSubjectSanction[];
   sanctions_applied_after_dispute?: ContentReportSubjectSanction[];
+  decision_reversed?: boolean;
+  reported_content_id?: bigint;
+  coordinates?: ReportedContentCoordinates;
+}
+
+export interface ContentReportSubjectKey {
+  subject_type?: number;
+  subject_group_id?: bigint;
+  subject_id?: bigint;
+  reported_content_id?: bigint;
 }
 
 export interface ContentReportSubjectSanction {
   sanction?: number;
   days?: number;
+  escalate_to?: number;
+}
+
+export interface ReportedContentCoordinates {
+  subject_type?: number;
+  steamid?: bigint;
+  forum?: bigint;
+  topic?: bigint;
+  comment?: bigint;
+  comment_thread_id?: bigint;
+  sender_account_id?: number;
+  chat_message_rtime?: number;
+  chat_message_ordinal?: number;
+  chat_group_id?: bigint;
+  chat_room_id?: bigint;
+  receiver_account_id?: number;
+  published_file_id?: bigint;
+  ugc_content_type?: number;
+  appid?: number;
 }
 
 export abstract class ContentModerationService {
-  abstract CancelContentReport(
-    request: CContentModeration_CancelContentReport_Request,
-  ): Promise<CContentModeration_CancelContentReport_Response>;
-  abstract ClaimBatchForModeration(
-    request: CContentModeration_ClaimBatchForModeration_Request,
-  ): Promise<CContentModeration_ClaimBatchForModeration_Response>;
-  abstract ClaimSubject(
-    request: CContentModeration_ClaimSubject_Request,
-  ): Promise<CContentModeration_ClaimSubject_Response>;
-  abstract CreateContentReport(
-    request: CContentModeration_CreateContentReport_Request,
-  ): Promise<CContentModeration_CreateContentReport_Response>;
-  abstract DisputeModerationForReport(
-    request: CContentModeration_DisputeModerationForReport_Request,
-  ): Promise<CContentModeration_DisputeModerationForReport_Response>;
-  abstract DisputeModerationForSubject(
-    request: CContentModeration_DisputeModerationForSubject_Request,
-  ): Promise<CContentModeration_DisputeModerationForSubject_Response>;
-  abstract EscalateSubject(
-    request: CContentModeration_EscalateSubject_Request,
-  ): Promise<CContentModeration_EscalateSubject_Response>;
-  abstract GetAuditLog(
-    request: CContentModeration_GetAuditLog_Request,
-  ): Promise<CContentModeration_GetAuditLog_Response>;
-  abstract GetClaimed(
-    request: CContentModeration_GetClaimed_Request,
-  ): Promise<CContentModeration_GetClaimed_Response>;
-  abstract GetContentReportSubject(
-    request: CContentModeration_GetContentReportSubject_Request,
-  ): Promise<CContentModeration_GetContentReportSubject_Response>;
-  abstract GetContentReportSubjectGroup(
-    request: CContentModeration_GetContentReportSubjectGroup_Request,
-  ): Promise<CContentModeration_GetContentReportSubjectGroup_Response>;
+  abstract ClaimBatch(
+    request: CContentModeration_ClaimBatch_Request,
+  ): Promise<CContentModeration_ClaimBatch_Response>;
+  abstract EscalateSubjectByID(
+    request: CContentModeration_EscalateSubjectByID_Request,
+  ): Promise<CContentModeration_EscalateSubjectByID_Response>;
+  abstract GetAuditLogByID(
+    request: CContentModeration_GetAuditLogByID_Request,
+  ): Promise<CContentModeration_GetAuditLogByID_Response>;
+  abstract GetClaimedSubjects(
+    request: CContentModeration_GetClaimedSubjects_Request,
+  ): Promise<CContentModeration_GetClaimedSubjects_Response>;
+  abstract GetDailyModerationStatistics(
+    request: CContentModeration_GetDailyModerationStatistics_Request,
+  ): Promise<CContentModeration_GetDailyModerationStatistics_Response>;
   abstract GetModeratorActivity(
     request: CContentModeration_GetModeratorActivity_Request,
   ): Promise<CContentModeration_GetModeratorActivity_Response>;
   abstract GetModeratorPreferences(
     request: CContentModeration_GetModeratorPreferences_Request,
   ): Promise<CContentModeration_GetModeratorPreferences_Response>;
+  abstract GetOldestUnresolvedSubjects(
+    request: CContentModeration_GetOldestUnresolvedSubjects_Request,
+  ): Promise<CContentModeration_GetOldestUnresolvedSubjects_Response>;
   abstract GetOneReportSubmittedByUser(
     request: CContentModeration_GetOneReportSubmittedByUser_Request,
   ): Promise<CContentModeration_GetOneReportSubmittedByUser_Response>;
+  abstract GetReportedContent(
+    request: CContentModeration_GetReportedContent_Request,
+  ): Promise<CContentModeration_GetReportedContent_Response>;
+  abstract GetReportedContentByID(
+    request: CContentModeration_GetReportedContentByID_Request,
+  ): Promise<CContentModeration_GetReportedContentByID_Response>;
   abstract GetReportedSubjectsByOwner(
     request: CContentModeration_GetReportedSubjectsByOwner_Request,
   ): Promise<CContentModeration_GetReportedSubjectsByOwner_Response>;
+  abstract GetReporterCooldown(
+    request: CContentModeration_GetReporterCooldown_Request,
+  ): Promise<CContentModeration_GetReporterCooldown_Response>;
+  abstract GetReporterStats(
+    request: CContentModeration_GetReporterStats_Request,
+  ): Promise<CContentModeration_GetReporterStats_Response>;
   abstract GetReportsSubmittedByUser(
     request: CContentModeration_GetReportsSubmittedByUser_Request,
   ): Promise<CContentModeration_GetReportsSubmittedByUser_Response>;
   abstract GetSubjectOverview(
     request: CContentModeration_GetSubjectOverview_Request,
   ): Promise<CContentModeration_GetSubjectOverview_Response>;
-  abstract ReleaseClaimed(
-    request: CContentModeration_ReleaseClaimed_Request,
-  ): Promise<CContentModeration_ReleaseClaimed_Response>;
-  abstract ReleaseSubject(
-    request: CContentModeration_ReleaseSubject_Request,
-  ): Promise<CContentModeration_ReleaseSubject_Response>;
-  abstract ResolveDisputedSubject(
-    request: CContentModeration_ResolveDisputedSubject_Request,
-  ): Promise<CContentModeration_ResolveDisputedSubject_Response>;
-  abstract ResolveSubject(
-    request: CContentModeration_ResolveSubject_Request,
-  ): Promise<CContentModeration_ResolveSubject_Response>;
-  abstract ResolveSubjectGroup(
-    request: CContentModeration_ResolveSubjectGroup_Request,
-  ): Promise<CContentModeration_ResolveSubjectGroup_Response>;
+  abstract OwnerDisputeModeration(
+    request: CContentModeration_OwnerDisputeModeration_Request,
+  ): Promise<CContentModeration_OwnerDisputeModeration_Response>;
+  abstract ReleaseSubjects(
+    request: CContentModeration_ReleaseSubjects_Request,
+  ): Promise<CContentModeration_ReleaseSubjects_Response>;
+  abstract ReporterDisputeModeration(
+    request: CContentModeration_ReporterDisputeModeration_Request,
+  ): Promise<CContentModeration_ReporterDisputeModeration_Response>;
+  abstract ResolveByID(
+    request: CContentModeration_ResolveByID_Request,
+  ): Promise<CContentModeration_ResolveByID_Response>;
   abstract SetModeratorPreferences(
     request: CContentModeration_SetModeratorPreferences_Request,
   ): Promise<CContentModeration_SetModeratorPreferences_Response>;
-  abstract UpdateSubject(
-    request: CContentModeration_UpdateSubject_Request,
-  ): Promise<CContentModeration_UpdateSubject_Response>;
-  abstract WriteToAuditLog(
-    request: CContentModeration_WriteToAuditLog_Request,
-  ): Promise<CContentModeration_WriteToAuditLog_Response>;
+  abstract SustainModerationByID(
+    request: CContentModeration_SustainModerationByID_Request,
+  ): Promise<CContentModeration_SustainModerationByID_Response>;
+  abstract UpdateReporterCooldown(
+    request: CContentModeration_UpdateReporterCooldown_Request,
+  ): Promise<CContentModeration_UpdateReporterCooldown_Response>;
+  abstract UpdateSubjectByID(
+    request: CContentModeration_UpdateSubjectByID_Request,
+  ): Promise<CContentModeration_UpdateSubjectByID_Response>;
+  abstract WriteToAuditLogByID(
+    request: CContentModeration_WriteToAuditLogByID_Request,
+  ): Promise<CContentModeration_WriteToAuditLogByID_Response>;
 }

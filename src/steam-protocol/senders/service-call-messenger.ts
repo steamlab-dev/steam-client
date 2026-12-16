@@ -14,13 +14,13 @@ import type {
 } from "./types";
 
 export class ServiceCallMessengerError extends SteamProtocolError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
+  constructor(messageOrCause: unknown, cause?: unknown) {
     super(messageOrCause, "service-call-messenger", cause);
   }
 }
 
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
-const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallSender";
+const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallMessenger";
 
 export default class ServiceCallMessenger implements Messenger {
   private lastGeneratedId = 0n;
@@ -43,16 +43,33 @@ export default class ServiceCallMessenger implements Messenger {
     const jobIdSource = this.genUniqueJobIdSource();
     const eMsg = this.resolveCallEMsg();
 
-    const promise = this.pendingRequest.add(jobIdSource.toString()) as Promise<
-      ServiceCallResponsePayload<K>
-    >;
-
     const header = this.headerBuilder.build(eMsg, {
       target_job_name: targetJobName,
       jobid_source: jobIdSource,
     });
     const buffer = this.protos.encode(req.message, req.payload as Record<string, unknown>);
-    this.connection.send(Buffer.concat([header, buffer]));
+    const packet = Buffer.concat([header, buffer]);
+
+    const key = jobIdSource.toString();
+    const promise = this.pendingRequest.add(key) as Promise<ServiceCallResponsePayload<K>>;
+
+    try {
+      Promise.resolve(this.connection.send(packet)).catch((err) => {
+        this.pendingRequest.reject(
+          key,
+          err instanceof Error
+            ? err
+            : new ServiceCallMessengerError("Failed to send service call", err),
+        );
+      });
+    } catch (err) {
+      this.pendingRequest.reject(
+        key,
+        err instanceof Error
+          ? err
+          : new ServiceCallMessengerError("Failed to send service call", err),
+      );
+    }
 
     return promise;
   }
@@ -90,11 +107,9 @@ export default class ServiceCallMessenger implements Messenger {
   }
 
   private splitServiceAndMethod(input: string): { service: string; method: string } {
-    const match = /^C([A-Za-z0-9]+)_([A-Za-z0-9]+)_Request$/.exec(input);
-    if (!match) {
-      throw new ServiceCallMessengerError(`Invalid proto message format: '${input}'`);
-    }
-    const [, service, method] = match;
+    const match = /^C([A-Za-z0-9]+)_([A-Za-z0-9_]+)_Request$/.exec(input);
+    const service = match?.[1];
+    const method = match?.[2];
     if (!service || !method) {
       throw new ServiceCallMessengerError(`Invalid proto message format: '${input}'`);
     }

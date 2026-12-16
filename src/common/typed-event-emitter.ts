@@ -8,12 +8,12 @@ export class TypedEventEmitter<T> {
   }
 
   on<K extends keyof T>(event: K, listener: T[K]): this {
-    this.emitter.on(event as string, listener as (...args: unknown[]) => void);
+    this.emitter.on(event as string | symbol, listener as (...args: unknown[]) => void);
     return this;
   }
 
   once<K extends keyof T>(event: K, listener: T[K]): this {
-    this.emitter.once(event as string, listener as (...args: unknown[]) => void);
+    this.emitter.once(event as string | symbol, listener as (...args: unknown[]) => void);
     return this;
   }
 
@@ -21,7 +21,7 @@ export class TypedEventEmitter<T> {
     if (!listener) {
       return this;
     }
-    this.emitter.off(event as string, listener as (...args: unknown[]) => void);
+    this.emitter.off(event as string | symbol, listener as (...args: unknown[]) => void);
     return this;
   }
 
@@ -29,7 +29,7 @@ export class TypedEventEmitter<T> {
     event: K,
     ...args: T[K] extends (...args: infer P) => unknown ? P : never
   ): boolean {
-    return this.emitter.emit(event as string, ...args);
+    return this.emitter.emit(event as string | symbol, ...args);
   }
 
   removeAllListeners<K extends keyof T>(event?: K): this {
@@ -38,7 +38,7 @@ export class TypedEventEmitter<T> {
       return this;
     }
 
-    this.emitter.removeAllListeners(event as string);
+    this.emitter.removeAllListeners(event as string | symbol);
     return this;
   }
 }

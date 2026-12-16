@@ -3,13 +3,23 @@ import { resolveEResultName } from "@/steam-protocol/error";
 import type { ParsedMessage } from "../../types";
 
 const isServiceCallMessage = (message: ParsedMessage) =>
-  (message.isProto && message.eMsg === EMsg.k_EMsgServiceMethod) ||
-  message.eMsg === EMsg.k_EMsgServiceMethodResponse;
+  message.isProto &&
+  (message.eMsg === EMsg.k_EMsgServiceMethod || message.eMsg === EMsg.k_EMsgServiceMethodResponse);
 const isRegularProtoMessage = (message: ParsedMessage) =>
   message.isProto && !isServiceCallMessage(message);
 const isNonProtoMessage = (message: ParsedMessage) => !message.isProto;
 
-const isKeyOf = <T extends object>(obj: T, key: PropertyKey): key is keyof T => key in obj;
+const isKeyOf = <T extends object>(obj: T, key: PropertyKey): key is keyof T =>
+  Object.hasOwn(obj, key);
+
+const formatMessageSummary = (message: ParsedMessage): string => {
+  return JSON.stringify({
+    eMsg: message.eMsg,
+    msgName: message.msgName,
+    isProto: message.isProto,
+    rawBodyLength: message.rawBody.length,
+  });
+};
 
 const extractEResult = (
   decodedBody: Record<string, unknown>,
@@ -20,6 +30,7 @@ const extractEResult = (
 
 export {
   extractEResult,
+  formatMessageSummary,
   isKeyOf,
   isNonProtoMessage,
   isRegularProtoMessage,

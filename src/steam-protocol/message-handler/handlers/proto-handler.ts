@@ -3,7 +3,12 @@ import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/
 import type ProtoManager from "@/steam-protocol/proto-manager";
 import type ProtoMessenger from "@/steam-protocol/senders/proto-messenger";
 import type { DecodedProtoMessage, MsgHandler, ParsedMessage, ProtoMessage } from "../types";
-import { extractEResult, isKeyOf, isRegularProtoMessage } from "./common/util";
+import {
+  extractEResult,
+  formatMessageSummary,
+  isKeyOf,
+  isRegularProtoMessage,
+} from "./common/util";
 
 export default class ProtoResponseHandler implements MsgHandler {
   constructor(
@@ -18,7 +23,7 @@ export default class ProtoResponseHandler implements MsgHandler {
   handle(message: ProtoMessage): DecodedProtoMessage {
     if (!isKeyOf(EMsgMapToProtoName, message.eMsg)) {
       throw new SteamProtocolError(
-        `EMsg to Proto name not found: ${JSON.stringify(message, null, 2)}`,
+        `EMsg to Proto name not found: ${formatMessageSummary(message)}`,
         "handler",
       );
     }

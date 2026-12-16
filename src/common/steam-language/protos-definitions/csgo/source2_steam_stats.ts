@@ -19,6 +19,8 @@ export const ESource2PlayStatsFieldType = {
   Source2PlayStats_LowCardinalityString: 13,
   Source2PlayStats_UTCDateTime: 14,
   Source2PlayStats_SteamIDTrustBucket: 15,
+  Source2PlayStats_SteamIDTrustBucketMin: 16,
+  Source2PlayStats_SteamID: 17,
 } as const;
 
 export type ESource2PlayStatsFieldType =
@@ -29,6 +31,9 @@ export interface CMsgSource2SystemSpecs {
   cpu_brand?: string;
   cpu_model?: number;
   cpu_num_physical?: number;
+  cpu_num_logical?: number;
+  cpu_num_performance?: number;
+  cpu_num_efficiency?: number;
   ram_physical_total_mb?: number;
   gpu_rendersystem_dll_name?: string;
   gpu_vendor_id?: number;
@@ -39,6 +44,7 @@ export interface CMsgSource2SystemSpecs {
   gpu_texture_memory_size_mb?: number;
   backbuffer_width?: number;
   backbuffer_height?: number;
+  thread_pool_workers?: number;
 }
 
 export interface CMsgSource2VProfLiteReportItem {
@@ -84,6 +90,14 @@ export interface CMsgSource2NetworkFlowQuality {
   netframes_size_exceeds_mtu?: number;
   netframes_size_p95?: number;
   netframes_size_p99?: number;
+  netframes_size_uncompressed_p50?: number;
+  netframes_size_uncompressed_p95?: number;
+  netframes_size_uncompressed_p99?: number;
+  netframes_size_uncompressed_max?: number;
+  netframes_msgs_p50?: number;
+  netframes_msgs_p95?: number;
+  netframes_msgs_p99?: number;
+  netframes_msgs_max?: number;
   ticks_total?: number;
   ticks_good?: number;
   ticks_good_almost_late?: number;
@@ -113,6 +127,18 @@ export interface CMsgSource2NetworkFlowQuality {
   net_ping_p5?: number;
   net_ping_p50?: number;
   net_ping_p95?: number;
+  msgproc_usec_p50?: number;
+  msgproc_usec_p95?: number;
+  msgproc_usec_p99?: number;
+  msgproc_usec_max?: number;
+  msgproc_usec_avg_p50?: number;
+  msgproc_usec_avg_p95?: number;
+  msgproc_usec_avg_p99?: number;
+  msgproc_usec_avg_max?: number;
+  queuedmsgs_p50?: number;
+  queuedmsgs_p95?: number;
+  queuedmsgs_p99?: number;
+  queuedmsgs_max?: number;
 }
 
 export interface CMsgSource2PerfIntervalSample {
@@ -172,12 +198,18 @@ export interface CMsgSource2PlayStatsPackedRecordList {
   low_cardinality_string_vals?: string[];
   utcdatetime_vals?: number[];
   steamidtrustbucket_vals?: bigint[];
+  trustbucket_vals?: CMsgSource2PlayStatsPackedRecordList.SteamIDList[];
+  steamid_vals?: bigint[];
 }
 
 export namespace CMsgSource2PlayStatsPackedRecordList {
   export interface FieldDef {
     field_name?: string;
     field_type?: ESource2PlayStatsFieldType;
+  }
+
+  export interface SteamIDList {
+    steamid?: bigint[];
   }
 }
 
@@ -205,4 +237,14 @@ export namespace CSource2Metrics_FetchMapData_Response {
     type?: string;
     data?: string;
   }
+}
+
+export interface CUserMessage_UserSentBugBug {
+  command_line?: string;
+  autoexec_cfg?: string;
+  system_specs?: CMsgSource2SystemSpecs;
+  build_id?: number;
+  osversion?: number;
+  command_logs?: string;
+  bugbug_no?: number;
 }

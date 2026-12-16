@@ -63,6 +63,12 @@ export const EClientNotificationType = {
   k_EClientNotificationType_PlaytestInvite: 59,
   k_EClientNotificationType_TradeReversal: 60,
   k_EClientNotificationType_HardwareUpdateAvailable: 61,
+  k_EClientNotificationType_ControllerLowBattery: 62,
+  k_EClientNotificationType_ControllerConnected: 63,
+  k_EClientNotificationType_ControllerDisconnected: 64,
+  k_EClientNotificationType_LoggedInAsUser: 65,
+  k_EClientNotificationType_RestartNeeded: 66,
+  k_EClientNotificationType_RedeemFramePromo: 67,
 } as const;
 
 export type EClientNotificationType =
@@ -102,6 +108,7 @@ export interface CClientNotificationScreenshot {
 export interface CClientNotificationDownloadCompleted {
   appid?: number;
   dlc_appid?: number;
+  remote_client_name?: string;
 }
 
 export interface CClientNotificationFriendInvite {
@@ -290,3 +297,23 @@ export interface CClientNotificationGameRecordingInstantClip {
 export interface CClientNotificationHardwareUpdateAvailable {
   etype?: number[];
 }
+
+export interface CClientNotificationControllerLowBattery {
+  controller_type?: number;
+  pct_remaining?: number;
+}
+
+export interface CClientNotificationControllerConnected {
+  controller_index?: number;
+}
+
+export interface CClientNotificationControllerDisconnected {
+  controller_type?: number;
+  controller_name?: string;
+}
+
+export type CClientNotificationLoggedInAsUser = Record<string, never>;
+
+export type CClientNotificationRestartNeeded = Record<string, never>;
+
+export type CClientNotificationRedeemFramePromo = Record<string, never>;

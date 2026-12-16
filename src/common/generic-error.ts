@@ -1,5 +1,5 @@
 export default class GenericError extends Error {
-  public override cause?: Error;
+  public override readonly cause?: Error;
 
   /**
    * Creates a new GenericError.
@@ -7,7 +7,7 @@ export default class GenericError extends Error {
    * - new GenericError(message: string, cause?: unknown)
    * - new GenericError(cause: unknown)
    */
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
+  constructor(messageOrCause: unknown, cause?: unknown) {
     // 1. Determine the primary message and the initial cause from arguments.
     const isMessageProvided = typeof messageOrCause === "string";
     const primaryMessage = isMessageProvided ? messageOrCause : undefined;
@@ -31,9 +31,11 @@ export default class GenericError extends Error {
     }
 
     // 4. Call the super constructor with the final message and cause.
-    super(finalMessage, { cause: normalizedCause });
+    super(finalMessage, normalizedCause ? { cause: normalizedCause } : undefined);
     this.name = new.target.name;
-    this.cause = normalizedCause;
+    if (normalizedCause !== undefined) {
+      this.cause = normalizedCause;
+    }
 
     // 5. Preserve the original stack trace behavior.
     if (Error.captureStackTrace) {
@@ -54,7 +56,7 @@ export default class GenericError extends Error {
           return potentialCause;
         }
         try {
-          return JSON.stringify(potentialCause);
+          return JSON.stringify(potentialCause) ?? String(potentialCause);
         } catch {
           return String(potentialCause);
         }
@@ -68,8 +70,10 @@ export default class GenericError extends Error {
    * Helper to check if a target message is already present in the cause chain.
    */
   private static _isMessageInCauseChain(err: Error, target: string): boolean {
+    const visited = new Set<Error>();
     let current: Error | undefined = err;
-    while (current) {
+    while (current && !visited.has(current)) {
+      visited.add(current);
       if (current.message === target) {
         return true;
       }

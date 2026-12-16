@@ -15,7 +15,7 @@ import type {
 
 export class MessageHandlerError extends SteamProtocolError {
   constructor(
-    messageOrCause: string | unknown,
+    messageOrCause: unknown,
     public readonly rawMessage: ParsedMessage | undefined,
     cause?: unknown,
   ) {
@@ -25,6 +25,8 @@ export class MessageHandlerError extends SteamProtocolError {
 
 export default class MessageHandler {
   private readonly handlers: MsgHandler[] = [];
+  private cleanedUp = false;
+  private processingQueue: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly connection: Connection,
@@ -40,15 +42,30 @@ export default class MessageHandler {
   }
 
   public cleanUp() {
+    this.cleanedUp = true;
     this.connection.off("data", this.handleIncomingData);
   }
 
-  private async handleIncomingData(data: Buffer): Promise<void> {
+  private handleIncomingData(data: Buffer): Promise<void> {
+    const task = this.processingQueue.then(() => this.processIncomingData(data));
+    // Keep the queue alive even if a task rejects unexpectedly.
+    this.processingQueue = task.catch(() => {});
+    return task;
+  }
+
+  private async processIncomingData(data: Buffer): Promise<void> {
+    if (this.cleanedUp) {
+      return;
+    }
+
     let parsedMessages: ParsedMessage[];
 
     try {
       parsedMessages = await this.parser.parse(data);
     } catch (error) {
+      if (this.cleanedUp) {
+        return;
+      }
       this.emitter.emit(
         "steam-message-error",
         new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
@@ -56,9 +73,13 @@ export default class MessageHandler {
       return;
     }
 
+    if (this.cleanedUp) {
+      return;
+    }
+
     const steamMessages = this.collectPublicMessages(parsedMessages);
 
-    if (this.hasMessages(steamMessages)) {
+    if (!this.cleanedUp && this.hasMessages(steamMessages)) {
       this.emitter.emit("steam-messages", steamMessages);
     }
   }

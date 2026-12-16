@@ -1,6 +1,12 @@
 /**
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
+import type {
+  EContentModerationSanction,
+  EContentModeratorLevel,
+  EContentReportReason,
+  EResolutionAutomation,
+} from "./enums";
 import type { EContentDescriptorID } from "./enums_productinfo";
 import type { EBanContentCheckResult } from "./steammessages_base";
 
@@ -28,6 +34,29 @@ export const EPublishedFileForSaleStatus = {
 
 export type EPublishedFileForSaleStatus =
   (typeof EPublishedFileForSaleStatus)[keyof typeof EPublishedFileForSaleStatus];
+
+export const EQueryFilesSpecialFilter = {
+  k_EQueryFilesSpecialFilter_None: 0,
+  k_EQueryFilesSpecialFilter_AcceptedForUse: 1,
+  k_EQueryFilesSpecialFilter_FavoritedByFriends: 2,
+  k_EQueryFilesSpecialFilter_CreateByFriends: 3,
+  k_EQueryFilesSpecialFilter_CreatedByFollowed: 4,
+  k_EQueryFilesSpecialFilter_Reported: 5,
+  k_EQueryFilesSpecialFilter_ParentItems: 6,
+  k_EQueryFilesSpecialFilter_ParentCollections: 7,
+} as const;
+
+export type EQueryFilesSpecialFilter =
+  (typeof EQueryFilesSpecialFilter)[keyof typeof EQueryFilesSpecialFilter];
+
+export const EQueryFilesSearchTextTarget = {
+  k_EQueryFilesSearchTextTarget_AllText: 0,
+  k_EQueryFilesSearchTextTarget_Title: 1,
+  k_EQueryFilesSearchTextTarget_Description: 2,
+} as const;
+
+export type EQueryFilesSearchTextTarget =
+  (typeof EQueryFilesSearchTextTarget)[keyof typeof EQueryFilesSearchTextTarget];
 
 export interface CPublishedFile_Vote_Request {
   publishedfileid?: bigint;
@@ -98,6 +127,7 @@ export interface CPublishedFile_Publish_Request {
   collection_type?: string;
   game_type?: string;
   url?: string;
+  language?: number;
 }
 
 export interface CPublishedFile_Publish_Response {
@@ -274,6 +304,7 @@ export interface CPublishedFile_GetItemInfo_Request {
   last_time_updated?: number;
   workshop_items?: CPublishedFile_GetItemInfo_Request.WorkshopItem[];
   desired_revision?: EPublishedFileRevision;
+  full_reconcile?: boolean;
 }
 
 export namespace CPublishedFile_GetItemInfo_Request {
@@ -288,6 +319,7 @@ export interface CPublishedFile_GetItemInfo_Response {
   update_time?: number;
   workshop_items?: CPublishedFile_GetItemInfo_Response.WorkshopItemInfo[];
   private_items?: bigint[];
+  banned_items?: bigint[];
 }
 
 export namespace CPublishedFile_GetItemInfo_Response {
@@ -319,8 +351,11 @@ export interface CPublishedFile_GetUserFiles_Request {
   cache_max_age_seconds?: number;
   language?: number;
   taggroups?: CPublishedFile_GetUserFiles_Request.TagGroup[];
+  date_range_created?: CPublishedFile_GetUserFiles_Request.DateRange;
+  date_range_updated?: CPublishedFile_GetUserFiles_Request.DateRange;
   excluded_content_descriptors?: EContentDescriptorID[];
   admin_query?: boolean;
+  excluded_apps_with_content_descriptors?: EContentDescriptorID[];
   totalonly?: boolean;
   ids_only?: boolean;
   return_vote_data?: boolean;
@@ -347,6 +382,11 @@ export namespace CPublishedFile_GetUserFiles_Request {
 
   export interface TagGroup {
     tags?: string[];
+  }
+
+  export interface DateRange {
+    timestamp_start?: number;
+    timestamp_end?: number;
   }
 }
 
@@ -395,9 +435,11 @@ export interface CPublishedFile_Update_Request {
   filename?: string;
   preview_filename?: string;
   spoiler_tag?: boolean;
+  collectiontype?: string;
   image_width?: number;
   image_height?: number;
   language?: number;
+  update_tags?: boolean;
 }
 
 export type CPublishedFile_Update_Response = Record<string, never>;
@@ -488,6 +530,10 @@ export interface CPublishedFile_QueryFiles_Request {
   date_range_updated?: CPublishedFile_QueryFiles_Request.DateRange;
   excluded_content_descriptors?: EContentDescriptorID[];
   admin_query?: boolean;
+  special_filter?: EQueryFilesSpecialFilter;
+  appids_required_for_use?: number[];
+  excluded_appids_required_for_use?: number[];
+  search_text_target?: EQueryFilesSearchTextTarget;
   totalonly?: boolean;
   ids_only?: boolean;
   return_vote_data?: boolean;
@@ -659,6 +705,7 @@ export namespace CPublishedFile_GetUserVoteSummary_Response {
     vote_for?: boolean;
     vote_against?: boolean;
     reported?: boolean;
+    vote_later?: boolean;
   }
 }
 
@@ -667,11 +714,13 @@ export interface CPublishedFile_GetItemChanges_Request {
   last_time_updated?: number;
   num_items_max?: number;
   desired_revision?: EPublishedFileRevision;
+  include_legacy_items?: boolean;
 }
 
 export interface CPublishedFile_GetItemChanges_Response {
   update_time?: number;
   workshop_items?: CPublishedFile_GetItemChanges_Response.WorkshopItemInfo[];
+  banned_items?: bigint[];
 }
 
 export namespace CPublishedFile_GetItemChanges_Response {
@@ -680,6 +729,7 @@ export namespace CPublishedFile_GetItemChanges_Response {
     time_updated?: number;
     manifest_id?: bigint;
     author_snapshots?: PublishedFileAuthorSnapshot[];
+    flags?: number;
   }
 }
 
@@ -709,6 +759,33 @@ export interface CPublishedFile_UpdateContentDescriptors_Request {
 export interface CPublishedFile_UpdateContentDescriptors_Response {
   timestamp_updated?: number;
 }
+
+export interface CPublishedFile_SanctionPublishedFile_Request {
+  publishedfileid?: bigint;
+  reason?: EContentReportReason;
+  note?: string;
+  resolved_by_automation?: EResolutionAutomation;
+  sanctions?: CPublishedFile_SanctionPublishedFile_Request.Sanction[];
+}
+
+export namespace CPublishedFile_SanctionPublishedFile_Request {
+  export interface Sanction {
+    sanction?: EContentModerationSanction;
+    days?: number;
+    escalate_to?: EContentModeratorLevel;
+  }
+}
+
+export interface CPublishedFile_SanctionPublishedFile_Response {
+  force_unbanned?: boolean;
+}
+
+export interface CPublishedFile_AcquitPublishedFile_Request {
+  publishedfileid?: bigint;
+  resolved_by_automation?: EResolutionAutomation;
+}
+
+export type CPublishedFile_AcquitPublishedFile_Response = Record<string, never>;
 
 export interface CPublishedFile_FileSubscribed_Notification {
   published_file_id?: bigint;
@@ -836,6 +913,12 @@ export abstract class PublishedFileService {
   abstract UpdateContentDescriptors(
     request: CPublishedFile_UpdateContentDescriptors_Request,
   ): Promise<CPublishedFile_UpdateContentDescriptors_Response>;
+  abstract SanctionPublishedFile(
+    request: CPublishedFile_SanctionPublishedFile_Request,
+  ): Promise<CPublishedFile_SanctionPublishedFile_Response>;
+  abstract AcquitPublishedFile(
+    request: CPublishedFile_AcquitPublishedFile_Request,
+  ): Promise<CPublishedFile_AcquitPublishedFile_Response>;
 }
 
 export abstract class PublishedFileClientService {

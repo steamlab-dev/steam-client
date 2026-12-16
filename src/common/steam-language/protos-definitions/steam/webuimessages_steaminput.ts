@@ -4,13 +4,9 @@
 import type { WebUINoResponse } from "./webuimessages_base";
 
 export const ETritonPairType = {
-  k_ETritonPairType_Unknown: 0,
-  k_ETritonPairType_None: 1,
-  k_ETritonPairType_RePairToSteamMachineWired: 2,
-  k_ETritonPairType_RePairToSteamMachineDocked: 3,
-  k_ETritonPairType_RePairToSteamMachineWireless: 4,
-  k_ETritonPairType_PairToPuckWired: 5,
-  k_ETritonPairType_PairToPuckDocked: 6,
+  k_ETritonPairType_None: 0,
+  k_ETritonPairType_Wired: 1,
+  k_ETritonPairType_Wireless: 2,
 } as const;
 
 export type ETritonPairType = (typeof ETritonPairType)[keyof typeof ETritonPairType];
@@ -159,7 +155,7 @@ export interface CSteamInputService_PairDongleTritonConnected_Request {
 
 export type CSteamInputService_PairDongleTritonConnected_Response = Record<string, never>;
 
-export type CSteamInputService_TritonDonglesChanged_Notification = Record<string, never>;
+export type CSteamInputService_SteamDonglesChanged_Notification = Record<string, never>;
 
 export interface CSteamInputService_UnpairedTritonPluggedIn_Notification {
   controller_index?: number;
@@ -176,13 +172,6 @@ export interface CSteamInputService_TritonUndocked_Notification {
 export interface CSteamInputService_ControllerPairingChanged_Notification {
   controller_index?: number;
 }
-
-export interface CSteamInputService_PairDongleTritonDocked_Request {
-  docked_puck_index?: number;
-  target_dongle_index?: number;
-}
-
-export type CSteamInputService_PairDongleTritonDocked_Response = Record<string, never>;
 
 export interface CSteamInputService_GetDongles_Request {
   include_bonds?: boolean;
@@ -338,6 +327,10 @@ export interface CSteamInputService_RawControllerDetailItem {
   aux_capsense_threshold?: number;
   aux_capsense_hysterisis?: number;
   rumble_setting?: number;
+  triton_gyro_hw_cal?: number;
+  use_gyro_sw_biases?: boolean;
+  rumble_intensity?: number;
+  led_charged_level?: number;
 }
 
 export type CSteamInputService_ControllerListChanged_Notification = Record<string, never>;
@@ -377,6 +370,12 @@ export interface CSteamInputService_EnableQosStatus_Request {
 
 export type CSteamInputService_EnableQosStatus_Response = Record<string, never>;
 
+export interface CSteamInputService_ControllerBatteryState_Notification {
+  controller_index?: number;
+  battery_level?: number;
+  charging?: boolean;
+}
+
 export abstract class SteamInputManagerService {
   abstract NotifyButtonStateChanged(
     request: CSteamInputService_ControllerButtonStateChanged_Notification,
@@ -408,8 +407,8 @@ export abstract class SteamInputManagerService {
   abstract NotifyTritonUndocked(
     request: CSteamInputService_TritonUndocked_Notification,
   ): Promise<WebUINoResponse>;
-  abstract NotifyTritonDonglesChanged(
-    request: CSteamInputService_TritonDonglesChanged_Notification,
+  abstract NotifySteamDonglesChanged(
+    request: CSteamInputService_SteamDonglesChanged_Notification,
   ): Promise<WebUINoResponse>;
   abstract NotifyControllerDisconnected(
     request: CSteamInputService_ControllerDisconnected_Notification,
@@ -419,6 +418,9 @@ export abstract class SteamInputManagerService {
   ): Promise<WebUINoResponse>;
   abstract NotifyControllerListChanged(
     request: CSteamInputService_ControllerListChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  abstract NotifyControllerBatteryState(
+    request: CSteamInputService_ControllerBatteryState_Notification,
   ): Promise<WebUINoResponse>;
   abstract NotifyFirstSteamControllerConnection(
     request: CSteamInputService_FirstSteamControllerConnection_Notification,
@@ -444,9 +446,6 @@ export abstract class SteamInputManagerService {
   abstract PairDongleTritonConnected(
     request: CSteamInputService_PairDongleTritonConnected_Request,
   ): Promise<CSteamInputService_PairDongleTritonConnected_Response>;
-  abstract PairDongleTritonDocked(
-    request: CSteamInputService_PairDongleTritonDocked_Request,
-  ): Promise<CSteamInputService_PairDongleTritonDocked_Response>;
   abstract GetDongles(
     request: CSteamInputService_GetDongles_Request,
   ): Promise<CSteamInputService_GetDongles_Response>;

@@ -42,6 +42,7 @@ export interface CContentServerDirectory_ServerInfo {
   allowed_app_ids?: number[];
   priority_class?: number;
   bypass_proxies_of_type?: string[];
+  group?: string;
 }
 
 export interface CContentServerDirectory_GetServersForSteamPipe_Response {

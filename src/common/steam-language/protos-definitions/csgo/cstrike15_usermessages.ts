@@ -22,9 +22,9 @@ export const ECstrike15UserMessages = {
   CS_UM_Geiger: 302,
   CS_UM_Train: 303,
   CS_UM_HudText: 304,
-  CS_UM_SayText: 305,
-  CS_UM_SayText2: 306,
-  CS_UM_TextMsg: 307,
+  CS_UM_SayText_CSGOLegacy: 305,
+  CS_UM_SayText2_CSGOLegacy: 306,
+  CS_UM_TextMsg_CSGOLegacy: 307,
   CS_UM_HudMsg: 308,
   CS_UM_ResetHud: 309,
   CS_UM_GameTitle: 310,
@@ -44,7 +44,7 @@ export const ECstrike15UserMessages = {
   CS_UM_ProcessSpottedEntityUpdate: 325,
   CS_UM_ReloadEffect: 326,
   CS_UM_AdjustMoney: 327,
-  CS_UM_UpdateTeamMoney: 328,
+  CS_UM_UpdateTeamMoney_CSGOLegacy: 328,
   CS_UM_StopSpectatorMode: 329,
   CS_UM_KillCam: 330,
   CS_UM_DesiredTimescale: 331,
@@ -95,6 +95,8 @@ export const ECstrike15UserMessages = {
   CS_UM_DamagePrediction: 386,
   CS_UM_RecurringMissionSchema: 387,
   CS_UM_SendPlayerLoadout: 388,
+  CS_UM_WeaponMagDrop: 389,
+  CS_UM_CustomHudClicked: 390,
 } as const;
 
 export type ECstrike15UserMessages =
@@ -267,6 +269,12 @@ export interface CCSUsrMsg_WeaponSound {
   sound?: string;
   game_timestamp?: number;
   source_soundscapeid?: number;
+}
+
+export interface CCSUsrMsg_WeaponMagDrop {
+  entidx?: number;
+  secondary_data?: number;
+  server_event?: boolean;
 }
 
 export interface CCSUsrMsg_UpdateScreenHealthBar {
@@ -656,4 +664,21 @@ export namespace CCSUsrMsg_SendPlayerLoadout {
     team?: number;
     slot?: number;
   }
+}
+
+export interface CCSUsrMsg_CustomHudClicked {
+  custom_hud_layout?: number;
+  button_id?: string;
+}
+
+export interface CVacNet_GetReviewerInfo_Request {
+  appid?: number;
+}
+
+export interface CVacnetReviewerInfo {
+  permissions?: string[];
+}
+
+export interface CVacNet_GetReviewerInfo_Response {
+  reviewer_info?: CVacnetReviewerInfo;
 }

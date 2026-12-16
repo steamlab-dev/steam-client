@@ -12,9 +12,15 @@ export function ensureBytesAvailable(
   fieldName: string,
   createError: BufferReadErrorFactory,
 ): void {
-  if (offset + size > buffer.length) {
+  if (
+    !Number.isInteger(offset) ||
+    !Number.isInteger(size) ||
+    offset < 0 ||
+    size < 0 ||
+    offset + size > buffer.length
+  ) {
     throw createError(
-      `Malformed message: expected ${size} bytes for ${fieldName} but only ${buffer.length - offset} available`,
+      `Malformed message: expected ${size} bytes for ${fieldName} but only ${Math.max(0, buffer.length - offset)} available`,
     );
   }
 }

@@ -1,7 +1,10 @@
 /**
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
-import type { AccountHardwareService } from "../protos-definitions/steam/steammessages_accounthardware.steamclient";
+import type {
+  AccountHardwarePromotionsService,
+  AccountHardwareService,
+} from "../protos-definitions/steam/steammessages_accounthardware.steamclient";
 import type {
   AuthenticationService,
   AuthenticationSupportService,
@@ -24,7 +27,10 @@ import type {
   CloudClientService,
   CloudService,
 } from "../protos-definitions/steam/steammessages_cloud.steamclient";
-import type { CommunityService } from "../protos-definitions/steam/steammessages_community.steamclient";
+import type {
+  CommentModerationService,
+  CommunityService,
+} from "../protos-definitions/steam/steammessages_community.steamclient";
 import type {
   ContentServerDirectoryService,
   DepotContentDetectionService,
@@ -120,13 +126,16 @@ import type {
 } from "../protos-definitions/steam/steammessages_video.steamclient";
 import type { WorkshopService } from "../protos-definitions/steam/steammessages_workshop.steamclient";
 import type { AchievementsService } from "../protos-definitions/steam/webuimessages_achievements";
+import type { AppService } from "../protos-definitions/steam/webuimessages_app";
 import type { AudioService } from "../protos-definitions/steam/webuimessages_audio";
 import type { BluetoothManagerService } from "../protos-definitions/steam/webuimessages_bluetooth";
+import type { CompatManagerService } from "../protos-definitions/steam/webuimessages_compatmanager";
 import type { GameNotesService } from "../protos-definitions/steam/webuimessages_gamenotes";
 import type { GameRecordingService } from "../protos-definitions/steam/webuimessages_gamerecording";
 import type { GamescopeService } from "../protos-definitions/steam/webuimessages_gamescope";
 import type { HardwareUpdateService } from "../protos-definitions/steam/webuimessages_hardwareupdate";
 import type { LEDManagerService } from "../protos-definitions/steam/webuimessages_leds";
+import type { QueryCacheService } from "../protos-definitions/steam/webuimessages_querycache";
 import type { ScreensaverService } from "../protos-definitions/steam/webuimessages_screensaver";
 import type { SharedJSContextService } from "../protos-definitions/steam/webuimessages_sharedjscontext";
 import type { SleepManagerService } from "../protos-definitions/steam/webuimessages_sleep";
@@ -138,6 +147,7 @@ import type {
 } from "../protos-definitions/steam/webuimessages_steamos";
 import type { StorageDeviceManagerService } from "../protos-definitions/steam/webuimessages_storagedevicemanager";
 import type { SystemManagerService } from "../protos-definitions/steam/webuimessages_systemmanager";
+import type { SystemReportService } from "../protos-definitions/steam/webuimessages_systemreport";
 import type { TransportAuthService } from "../protos-definitions/steam/webuimessages_transport";
 import type {
   TransportValidationClientService,
@@ -146,8 +156,10 @@ import type {
 import type { UserService } from "../protos-definitions/steam/webuimessages_user";
 
 export interface SteamServices {
+  AccountHardwarePromotionsService: AccountHardwarePromotionsService;
   AccountHardwareService: AccountHardwareService;
   AchievementsService: AchievementsService;
+  AppService: AppService;
   AudioService: AudioService;
   AuthenticationService: AuthenticationService;
   AuthenticationSupportService: AuthenticationSupportService;
@@ -164,8 +176,10 @@ export interface SteamServices {
   CloudClientService: CloudClientService;
   CloudGamingService: CloudGamingService;
   CloudService: CloudService;
+  CommentModerationService: CommentModerationService;
   CommunityLinkFilterService: CommunityLinkFilterService;
   CommunityService: CommunityService;
+  CompatManagerService: CompatManagerService;
   ContentBuilderService: ContentBuilderService;
   ContentServerDirectoryService: ContentServerDirectoryService;
   CredentialsService: CredentialsService;
@@ -204,6 +218,7 @@ export interface SteamServices {
   PlayerService: PlayerService;
   PublishedFileClientService: PublishedFileClientService;
   PublishedFileService: PublishedFileService;
+  QueryCacheService: QueryCacheService;
   QueuedMatchmakingGameHostService: QueuedMatchmakingGameHostService;
   QueuedMatchmakingService: QueuedMatchmakingService;
   RemoteClientService: RemoteClientService;
@@ -226,6 +241,7 @@ export interface SteamServices {
   StoreClientService: StoreClientService;
   StoreService: StoreService;
   SystemManagerService: SystemManagerService;
+  SystemReportService: SystemReportService;
   TestExternalPrivilegeService: TestExternalPrivilegeService;
   TestServerFromClientService: TestServerFromClientService;
   TestSteamClientService: TestSteamClientService;

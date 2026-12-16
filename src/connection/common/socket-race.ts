@@ -12,7 +12,7 @@ import type { Socket } from "node:net";
  * fails, the operation is rejected, or the timeout is exceeded.
  * @throws {Error} If the socket closes, an error occurs on the socket, or the operation times out.
  */
-export default async function socketRace<T>({
+export default function socketRace<T>({
   socket,
   operation,
   timeoutMs,
@@ -69,6 +69,7 @@ export default async function socketRace<T>({
         reject(new Error(`Socket timed out after ${timeoutMs} ms`));
       }
     }, timeoutMs);
+    timeoutId?.unref?.();
 
     operation
       .then((result) => {

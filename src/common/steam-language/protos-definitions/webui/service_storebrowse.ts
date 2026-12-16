@@ -26,6 +26,17 @@ export interface CHardwarePackageDetails {
   allow_purchase_in_country?: boolean;
   estimated_delivery_soonest_business_days?: number;
   estimated_delivery_latest_business_days?: number;
+  not_allowed_to_reserved_because_already_owned?: boolean;
+  appid_ownership_not_allowed_to_reserve?: number;
+  account_first_date_purchase_requirement?: number;
+  position_is_waitlist?: boolean;
+  user_waitlist_token?: string;
+  queue_in_waitlist?: boolean;
+  queue_waitlist_token?: string;
+  collection_time_active?: number;
+  reservation_not_allowed?: boolean;
+  requires_signature?: boolean;
+  new_reservations_disabled?: boolean;
 }
 
 export interface CStoreBrowse_GetContentHubConfig_Request {

@@ -19,7 +19,7 @@ import type { NonProtoHeader, ParsedMessage } from "./types";
 const gunzipAsync = promisify(gunzip);
 
 export class MessageParserError extends SteamProtocolError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
+  constructor(messageOrCause: unknown, cause?: unknown) {
     super(messageOrCause, "parser", cause);
   }
 }
@@ -30,10 +30,12 @@ interface RawMessageEnvelope {
 }
 
 type PacketParseResult =
-  | { multiPayload: Buffer; message?: never }
-  | { multiPayload?: never; message: ParsedMessage };
+  { multiPayload: Buffer; message?: never } | { multiPayload?: never; message: ParsedMessage };
 
 const NON_PROTO_HEADER_LENGTH = 32;
+const MAX_UNZIPPED_SIZE = 64 * 1024 * 1024; // 64 MiB zip-bomb protection
+const MAX_MULTI_DEPTH = 5;
+const MAX_MULTI_MESSAGES = 10_000;
 const createParserError = (message: string) => new MessageParserError(message);
 
 /**
@@ -49,7 +51,7 @@ export default class MessageParser {
     const packetResult = this.parsePacket(data);
 
     if (packetResult.multiPayload) {
-      return this.parseMulti(packetResult.multiPayload);
+      return this.parseMulti(packetResult.multiPayload, 0, { count: 0 });
     }
 
     return [packetResult.message];
@@ -62,26 +64,35 @@ export default class MessageParser {
     offset = envelopeResult.offset;
 
     if (envelope.eMsg === EMsg.k_EMsgMulti) {
+      if (envelope.isProto) {
+        const headerResult = this.parseProtoHeader(data, offset);
+        offset = headerResult.offset;
+      }
       return { multiPayload: data.subarray(offset) };
     }
 
-    const message = {
-      eMsg: envelope.eMsg,
-      msgName: this.getMsgName(envelope.eMsg),
-      isProto: envelope.isProto,
-    } as ParsedMessage;
+    const msgName = this.getMsgName(envelope.eMsg);
 
     if (envelope.isProto) {
       const headerResult = this.parseProtoHeader(data, offset);
-      message.header = headerResult.value;
-      offset = headerResult.offset;
-    } else {
-      const headerResult = this.parseNonProtoHeader(data, offset);
-      message.header = headerResult.value;
-      offset = headerResult.offset;
+      const message: ParsedMessage = {
+        eMsg: envelope.eMsg,
+        msgName,
+        isProto: true,
+        header: headerResult.value,
+        rawBody: data.subarray(headerResult.offset),
+      };
+      return { message };
     }
 
-    message.rawBody = data.subarray(offset);
+    const headerResult = this.parseNonProtoHeader(data, offset);
+    const message: ParsedMessage = {
+      eMsg: envelope.eMsg,
+      msgName,
+      isProto: false,
+      header: headerResult.value,
+      rawBody: data.subarray(headerResult.offset),
+    };
     return { message };
   }
 
@@ -228,18 +239,46 @@ export default class MessageParser {
       throw new MessageParserError("Multi message missing body");
     }
 
-    if (multiMessage.size_unzipped) {
-      return gunzipAsync(multiMessage.message_body);
+    const bodyBytes: Uint8Array = multiMessage.message_body;
+    const rawBody = Buffer.isBuffer(bodyBytes)
+      ? bodyBytes
+      : Buffer.from(bodyBytes.buffer, bodyBytes.byteOffset, bodyBytes.byteLength);
+
+    const sizeUnzipped = multiMessage.size_unzipped;
+    if (sizeUnzipped) {
+      if (!Number.isInteger(sizeUnzipped) || sizeUnzipped < 0 || sizeUnzipped > MAX_UNZIPPED_SIZE) {
+        throw new MessageParserError(
+          `Multi message unzipped size ${sizeUnzipped} exceeds maximum allowed size of ${MAX_UNZIPPED_SIZE} bytes`,
+        );
+      }
+
+      const unzipped = await gunzipAsync(rawBody, { maxOutputLength: MAX_UNZIPPED_SIZE });
+      if (unzipped.length !== sizeUnzipped) {
+        throw new MessageParserError(
+          `Multi message unzipped length mismatch: expected ${sizeUnzipped} bytes, got ${unzipped.length}`,
+        );
+      }
+      return unzipped;
     }
 
-    return multiMessage.message_body;
+    return rawBody;
   }
 
   /**
    * @private Parses the payload of a CMsgMulti message.
    * @throws {MessageParserError} If the multi-message chunk is malformed.
    */
-  private async parseMulti(payload: Buffer): Promise<ParsedMessage[]> {
+  private async parseMulti(
+    payload: Buffer,
+    depth: number,
+    counter: { count: number },
+  ): Promise<ParsedMessage[]> {
+    if (depth > MAX_MULTI_DEPTH) {
+      throw new MessageParserError(
+        `Multi message nesting exceeded maximum depth of ${MAX_MULTI_DEPTH}`,
+      );
+    }
+
     const body = await this.decodeMultiMessageBody(payload);
     const messages: ParsedMessage[] = [];
     let offset = 0;
@@ -271,9 +310,17 @@ export default class MessageParser {
       const packetResult = this.parsePacket(subPacket);
 
       if (packetResult.multiPayload) {
-        const subMessages = await this.parseMulti(packetResult.multiPayload);
-        messages.push(...subMessages);
+        const subMessages = await this.parseMulti(packetResult.multiPayload, depth + 1, counter);
+        for (const subMessage of subMessages) {
+          messages.push(subMessage);
+        }
       } else {
+        counter.count += 1;
+        if (counter.count > MAX_MULTI_MESSAGES) {
+          throw new MessageParserError(
+            `Multi message exceeded maximum sub-message count of ${MAX_MULTI_MESSAGES}`,
+          );
+        }
         messages.push(packetResult.message);
       }
     }

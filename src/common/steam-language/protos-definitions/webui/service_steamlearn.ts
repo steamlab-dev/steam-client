@@ -123,7 +123,6 @@ export interface CMsgSteamLearn_GetFetchStatus_Response {
   result?: number;
   fetch_id?: number;
   status?: number;
-  workers?: CMsgSteamLearn_GetFetchStatus_Response_Worker[];
   total_rows_written?: number;
   total_rows?: number;
   start_time?: number;
@@ -139,13 +138,6 @@ export interface CMsgSteamLearn_GetFetchStatus_Response_Metadata {
   metadata_phase?: number;
   metadata_phase_name?: string;
   metadata_phase_value?: number;
-}
-
-export interface CMsgSteamLearn_GetFetchStatus_Response_Worker {
-  rows_written?: number;
-  complete?: boolean;
-  rows_processed?: number;
-  rows_total?: number;
 }
 
 export interface CMsgSteamLearn_GetFetchStatusVersions_Request {
@@ -390,7 +382,6 @@ export interface CMsgSteamLearn_InferenceMetadata_Response {
   kmeans?: CMsgSteamLearn_InferenceMetadata_Response_KMeans[];
   snapshot_histogram?: CMsgSteamLearn_InferenceMetadata_Response_SnapshotHistogram;
   app_info?: CMsgSteamLearn_InferenceMetadata_Response_AppInfoEntry[];
-  sequence_tables?: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable[];
   optimal_f1_score?: number;
 }
 
@@ -414,16 +405,23 @@ export interface CMsgSteamLearn_InferenceMetadata_Response_CompactTable {
   map_values?: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapValuesEntry[];
   map_mappings?: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapMappingsEntry[];
   total_count?: bigint;
+  map_string_values?: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapStringValuesEntry[];
 }
 
 export interface CMsgSteamLearn_InferenceMetadata_Response_CompactTable_Entry {
   value?: number;
   mapping?: number;
   count?: bigint;
+  value_string?: string;
 }
 
 export interface CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapMappingsEntry {
   key?: number;
+  value?: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_Entry;
+}
+
+export interface CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapStringValuesEntry {
+  key?: string;
   value?: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_Entry;
 }
 
@@ -455,29 +453,6 @@ export interface CMsgSteamLearn_InferenceMetadata_Response_Range {
 export interface CMsgSteamLearn_InferenceMetadata_Response_RowRange {
   min_row?: bigint;
   max_row?: bigint;
-}
-
-export interface CMsgSteamLearn_InferenceMetadata_Response_SequenceTable {
-  name?: string;
-  map_values?: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapValuesEntry[];
-  map_mappings?: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapMappingsEntry[];
-  total_count?: bigint;
-}
-
-export interface CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_Entry {
-  values?: number[];
-  crc?: number;
-  count?: number;
-}
-
-export interface CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapMappingsEntry {
-  key?: string;
-  value?: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_Entry;
-}
-
-export interface CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapValuesEntry {
-  key?: number;
-  value?: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_Entry;
 }
 
 export interface CMsgSteamLearn_InferenceMetadata_Response_SnapshotHistogram {
@@ -825,15 +800,13 @@ export interface CMsgSteamLearnDataSourceElementUsage {
   std_dev?: number;
   compact_table?: string;
   compact_table_count?: number;
-  sequence_table?: string;
-  sequence_table_count?: number;
-  sort_sequence?: boolean;
-  sequence_min_length?: number;
   table_full_sample?: boolean;
-  sequence_prefix_frequency?: number;
   other_project_id?: number;
   other_fetch_id?: number;
   dropout_pct?: number;
+  quantize_size?: number;
+  quantize_min?: number;
+  quantize_max?: number;
 }
 
 export interface CMsgSteamLearnFetchInfo {
@@ -842,7 +815,10 @@ export interface CMsgSteamLearnFetchInfo {
 
 export type CMsgSteamLearnModelNodeBatchNormalization = Record<string, never>;
 
-export type CMsgSteamLearnModelNodeBert = Record<string, never>;
+export interface CMsgSteamLearnModelNodeBert {
+  bert_model?: number;
+  sequence_length?: number;
+}
 
 export interface CMsgSteamLearnModelNodeBertFinetune {
   bert_model?: number;
@@ -858,28 +834,6 @@ export type CMsgSteamLearnModelNodeCombine = Record<string, never>;
 
 export interface CMsgSteamLearnModelNodeConcatenate {
   axis?: number;
-}
-
-export interface CMsgSteamLearnModelNodeConditionalExtract {
-  extract_filter_type?: number;
-  extract_weight_type?: number;
-  filter_info?: CMsgSteamLearnModelNodeConditionalExtract_FilterInfo;
-  weight_info?: CMsgSteamLearnModelNodeConditionalExtract_WeightInfo;
-  compact_table?: string;
-  extracted_compact_table?: string;
-}
-
-export interface CMsgSteamLearnModelNodeConditionalExtract_FilterInfo {
-  appid_release_recency_months?: number;
-  appid_publisher_id?: number;
-  appid_featured_tag_id?: number;
-  appid_theme_tag_id?: number;
-}
-
-export interface CMsgSteamLearnModelNodeConditionalExtract_WeightInfo {
-  appid_release_recency_bias?: number;
-  input_number?: number;
-  input_strength?: number;
 }
 
 export type CMsgSteamLearnModelNodeConditionalSwap = Record<string, never>;
@@ -954,6 +908,11 @@ export interface CMsgSteamLearnModelNodeExtract {
   extracted_compact_table?: string;
   recency_months?: number;
   fest_name?: string;
+  use_input_min?: boolean;
+  input_min_input_number?: number;
+  input_min_value?: number;
+  use_renormalize?: boolean;
+  renormalize_input_number?: number;
 }
 
 export type CMsgSteamLearnModelNodeFlatten = Record<string, never>;
@@ -979,11 +938,6 @@ export interface CMsgSteamLearnModelNodeLogic {
 
 export type CMsgSteamLearnModelNodeMaskedHead = Record<string, never>;
 
-export interface CMsgSteamLearnModelNodeMaxPooling1D {
-  pool_size?: number;
-  strides?: number;
-}
-
 export interface CMsgSteamLearnModelNodeNamedInference {
   name?: string;
   only_inference?: boolean;
@@ -1005,12 +959,11 @@ export interface CMsgSteamLearnModelNodeRowExtract {
   row?: number;
 }
 
-export interface CMsgSteamLearnModelNodeSequenceSplit {
-  head_split_chance?: number;
-  mid_split_chance?: number;
-  tail_split_chance?: number;
-  sequence_table_name?: string;
-  compact_table_name?: string;
+export interface CMsgSteamLearnModelNodeScaledCosineSimilarity {
+  initial_scale?: number;
+  initial_bias?: number;
+  freeze_scale?: boolean;
+  freeze_bias?: boolean;
 }
 
 export interface CMsgSteamLearnModelNodeShuffle {
@@ -1073,19 +1026,6 @@ export interface CMsgSteamLearnModelNodeTrain {
   label_smoothing?: number;
 }
 
-export interface CMsgSteamLearnModelNodeTransformer {
-  num_heads?: number;
-  feedforward_size?: number;
-  dropout_pct?: number;
-  num_internal_blocks?: number;
-  regularization?: number;
-}
-
-export interface CMsgSteamLearnModelNodeWeightedAverage {
-  axis?: number;
-  use_weights?: boolean;
-}
-
 export interface CMsgSteamLearnProject {
   project_id?: number;
   project_name?: string;
@@ -1135,7 +1075,6 @@ export interface CMsgSteamLearnProjectNode {
   dropout?: CMsgSteamLearnModelNodeDropout;
   embedding?: CMsgSteamLearnModelNodeEmbedding;
   train?: CMsgSteamLearnModelNodeTrain;
-  conditional_extract?: CMsgSteamLearnModelNodeConditionalExtract;
   concatenate?: CMsgSteamLearnModelNodeConcatenate;
   shuffle?: CMsgSteamLearnModelNodeShuffle;
   synced_shuffle?: CMsgSteamLearnModelNodeSyncedShuffle;
@@ -1151,14 +1090,10 @@ export interface CMsgSteamLearnProjectNode {
   dot?: CMsgSteamLearnModelNodeDot;
   extract?: CMsgSteamLearnModelNodeExtract;
   conv_1d?: CMsgSteamLearnModelNodeConv1D;
-  max_pooling_1d?: CMsgSteamLearnModelNodeMaxPooling1D;
   flatten?: CMsgSteamLearnModelNodeFlatten;
   global_max_pooling?: CMsgSteamLearnModelNodeGlobalMaxPooling1D;
-  transformer?: CMsgSteamLearnModelNodeTransformer;
   external_embedding?: CMsgSteamLearnModelNodeExternalEmbedding;
   time_distributed_dense?: CMsgSteamLearnModelNodeTimeDistributedDense;
-  sequence_split?: CMsgSteamLearnModelNodeSequenceSplit;
-  weighted_average?: CMsgSteamLearnModelNodeWeightedAverage;
   global_avg_pooling_1d?: CMsgSteamLearnModelNodeGlobalAvgPooling1D;
   token_mask?: CMsgSteamLearnModelNodeTokenMask;
   masked_head?: CMsgSteamLearnModelNodeMaskedHead;
@@ -1171,6 +1106,7 @@ export interface CMsgSteamLearnProjectNode {
   bert_finetune?: CMsgSteamLearnModelNodeBertFinetune;
   threshold?: CMsgSteamLearnModelNodeThreshold;
   logic?: CMsgSteamLearnModelNodeLogic;
+  scaled_cosine_similarity?: CMsgSteamLearnModelNodeScaledCosineSimilarity;
 }
 
 export interface CMsgSteamLearnProjectNodeConnector {

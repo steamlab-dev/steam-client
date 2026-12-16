@@ -86,8 +86,6 @@ export interface CMsgSettingVariant {
 
 export interface CMsgClientSettings {
   no_save_personal_info?: boolean;
-  in_client_beta?: boolean;
-  is_steam_sideloaded?: boolean;
   preferred_monitor?: string;
   steam_cef_gpu_blocklist_disabled?: boolean;
   bigpicture_windowed?: boolean;
@@ -138,6 +136,12 @@ export interface CMsgClientSettings {
   overlay_fps_counter_allow_km_driver?: boolean;
   achievement_notification_toast?: boolean;
   achievement_notification_sound?: boolean;
+  controllerconnect_notification_toast?: boolean;
+  controllerconnect_notification_sound?: boolean;
+  controller_low_battery_notification_toast?: boolean;
+  controller_low_battery_notification_sound?: boolean;
+  logged_in_as_user_notification_toast?: boolean;
+  logged_in_as_user_notification_sound?: boolean;
   smooth_scroll_webviews?: boolean;
   enable_gpu_accelerated_webviews?: boolean;
   enable_hardware_video_decoding?: boolean;
@@ -150,7 +154,8 @@ export interface CMsgClientSettings {
   enable_gamescope_composer?: boolean;
   enable_gamescope_composer_vr?: boolean;
   show_switch_to_desktop_at_login?: boolean;
-  enable_steamrt64_client?: boolean;
+  enable_steamrtarm64_client?: boolean;
+  account_has_logged_in?: boolean;
   disable_all_toasts?: boolean;
   disable_toasts_in_game?: boolean;
   play_sound_on_toast?: boolean;
@@ -164,6 +169,7 @@ export interface CMsgClientSettings {
   library_display_icon_in_game_list?: boolean;
   ready_to_play_includes_streaming?: boolean;
   show_steam_deck_info?: boolean;
+  library_home_big_art?: boolean;
   enable_shader_precache?: boolean;
   enable_shader_background_processing?: boolean;
   shader_precached_size?: bigint;
@@ -210,6 +216,7 @@ export interface CMsgClientSettings {
   controller_enable_chord?: boolean;
   controller_poll_rate?: boolean;
   controller_siapi_config_author_mode?: boolean;
+  controller_show_ibex_tour?: boolean;
   controller_chat_radial_menu_option_0?: string;
   controller_chat_radial_menu_option_1?: string;
   controller_chat_radial_menu_option_2?: string;
@@ -222,6 +229,9 @@ export interface CMsgClientSettings {
   startup_movie_local_path?: string;
   startup_movie_shuffle?: boolean;
   startup_movie_used_for_resume?: boolean;
+  screensaver_current_id?: string;
+  screensaver_settings?: string;
+  screensaver_while_ingame?: boolean;
   game_notes_enable_spellcheck?: boolean;
   screenshot_items_per_row?: number;
   gamerecording_background_path?: string;
@@ -290,6 +300,13 @@ export interface CMsgClientSettings {
   steamos_vrs_enabled?: boolean;
   steamos_separate_led_colors?: boolean;
   steamos_wifi_reload_wifi_driver_on_sleep?: boolean;
+  steamos_wifi_power_management_enabled?: boolean;
+  steamos_cec_control?: boolean;
+  steamos_cec_suspend_tv?: boolean;
+  steamos_cec_suspend_device?: boolean;
+  steamos_cec_wake_tv?: boolean;
+  steamos_cec_wake_device?: boolean;
+  steamos_ec_logging_enabled?: boolean;
   setting_validation_bool?: boolean;
   setting_validation_enum?: EHDRVisualization;
   setting_validation_int32?: number;
@@ -307,6 +324,7 @@ export interface CMsgClientSettings {
   system_idle_screensaver_battery_sec?: number;
   system_idle_screensaver_ac_sec?: number;
   vr_show_perf_graph_in_hmd?: boolean;
+  vr_launch_programs_hidden?: string;
   accessibility_debug_visualizer?: boolean;
   accessibility_screen_reader_enabled?: boolean;
   accessibility_screen_reader_rate?: number;
@@ -330,10 +348,14 @@ export interface CMsgClientSettings {
   remote_play_wifi_ap_show_advanced?: boolean;
   remote_play_wifi_ap_paired_ssid?: string;
   skip_steamframe_pairing_dialog?: boolean;
+  skip_steamframe_troubleshooting_dialog?: boolean;
+  skip_steamframe_airplane_dialog?: boolean;
+  remote_play_wifi_ap_plan_channel_override?: string;
   oobe_completed?: boolean;
   oobe_test_mode_enabled?: boolean;
   force_oobe?: boolean;
   oobe_stage_2_completed?: boolean;
   oobe_stage_2_test_mode_enabled?: boolean;
   force_stage_2_oobe?: boolean;
+  compat_show_all_tools?: boolean;
 }

@@ -95,6 +95,8 @@ export interface CEconItem_Description {
   market_bucket_group_name?: string;
   market_bucket_group_id?: string;
   sealed_type?: number;
+  market_name_inside_group?: string;
+  market_bucket_id?: string;
 }
 
 export interface CEconItem_Tag {

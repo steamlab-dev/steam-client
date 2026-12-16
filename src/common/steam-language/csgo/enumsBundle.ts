@@ -14,7 +14,6 @@ import {
   EClientReportingVersion,
   ECsgoGCMsg,
   ECsgoSteamUserStat,
-  EInitSystemResult,
   QuestType,
 } from "../protos-definitions/csgo/cstrike15_gcmessages";
 import {
@@ -26,7 +25,6 @@ import {
   EGCItemCustomizationNotification,
   EGCItemMsg,
   EGCMsgResponse,
-  EUnlockStyle,
 } from "../protos-definitions/csgo/econ_gcmessages";
 import {
   EClientPersonaStateFlag,
@@ -50,7 +48,6 @@ import {
 } from "../protos-definitions/csgo/gcsystemmsgs";
 import {
   Bidirectional_Messages,
-  Bidirectional_Messages_LowFrequency,
   CLC_Messages,
   DIALOG_TYPE,
   EQueryCvarValueStatus,
@@ -68,6 +65,7 @@ import {
   SignonState_t,
   SpawnGroupFlags_t,
 } from "../protos-definitions/csgo/networkbasetypes";
+import { EGCPetMsg } from "../protos-definitions/csgo/pet_gcmessages";
 import { EBasePredictionEvents } from "../protos-definitions/csgo/prediction_events";
 import { ESource2PlayStatsFieldType } from "../protos-definitions/csgo/source2_steam_stats";
 import { ESteamDatagramMsgID } from "../protos-definitions/csgo/steamdatagram_messages_sdr";
@@ -88,7 +86,6 @@ import { EProtoDebugVisiblity } from "../protos-definitions/csgo/valveextensions
 
 export const csgoEnums = {
   Bidirectional_Messages: Bidirectional_Messages,
-  Bidirectional_Messages_LowFrequency: Bidirectional_Messages_LowFrequency,
   CLC_Messages: CLC_Messages,
   DIALOG_TYPE: DIALOG_TYPE,
   EBaseClientMessages: EBaseClientMessages,
@@ -114,11 +111,11 @@ export const csgoEnums = {
   EGCItemCustomizationNotification: EGCItemCustomizationNotification,
   EGCItemMsg: EGCItemMsg,
   EGCMsgResponse: EGCMsgResponse,
+  EGCPetMsg: EGCPetMsg,
   EGCSystemMsg: EGCSystemMsg,
   EGCToGCMsg: EGCToGCMsg,
   EHapticPulseType: EHapticPulseType,
   EHitGroup: EHitGroup,
-  EInitSystemResult: EInitSystemResult,
   EMsg: EMsg,
   EMsgClanAccountFlags: EMsgClanAccountFlags,
   ENetworkDisconnectionReason: ENetworkDisconnectionReason,
@@ -135,7 +132,6 @@ export const csgoEnums = {
   ESteamReviewScore: ESteamReviewScore,
   ETEProtobufIds: ETEProtobufIds,
   ETeam: ETeam,
-  EUnlockStyle: EUnlockStyle,
   EWeaponType: EWeaponType,
   GCClientLauncherType: GCClientLauncherType,
   GCConnectionStatus: GCConnectionStatus,

@@ -9,6 +9,7 @@ export const EAuthTokenPlatformType = {
   k_EAuthTokenPlatformType_SteamClient: 1,
   k_EAuthTokenPlatformType_WebBrowser: 2,
   k_EAuthTokenPlatformType_MobileApp: 3,
+  k_EAuthTokenPlatformType_PAT: 4,
 } as const;
 
 export type EAuthTokenPlatformType =
@@ -387,16 +388,6 @@ export interface CAuthenticationSupport_MarkTokenCompromised_Request {
 
 export type CAuthenticationSupport_MarkTokenCompromised_Response = Record<string, never>;
 
-export interface CCloudGaming_CreateNonce_Request {
-  platform?: string;
-  appid?: number;
-}
-
-export interface CCloudGaming_CreateNonce_Response {
-  nonce?: string;
-  expiry?: number;
-}
-
 export interface CCloudGaming_GetTimeRemaining_Request {
   platform?: string;
   appid_list?: number[];
@@ -475,9 +466,6 @@ export abstract class AuthenticationSupportService {
 }
 
 export abstract class CloudGamingService {
-  abstract CreateNonce(
-    request: CCloudGaming_CreateNonce_Request,
-  ): Promise<CCloudGaming_CreateNonce_Response>;
   abstract GetTimeRemaining(
     request: CCloudGaming_GetTimeRemaining_Request,
   ): Promise<CCloudGaming_GetTimeRemaining_Response>;

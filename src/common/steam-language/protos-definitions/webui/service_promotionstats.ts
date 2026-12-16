@@ -21,6 +21,8 @@ export interface CPromotionStats_GetOptInDemoStats_Response_PerAppStats {
   wishlist_count?: number;
   player_wishlist_count?: number;
   rt_last_update_time?: number;
+  fest_page_views?: number;
+  fest_period_page_views?: number;
 }
 
 export abstract class PromotionStatsService {

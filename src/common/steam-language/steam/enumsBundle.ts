@@ -5,15 +5,16 @@ import { EContentDeltaChunkDataLocation } from "../protos-definitions/steam/cont
 import { EContentHubDiscountFilterType } from "../protos-definitions/steam/contenthubs";
 import {
   EACState,
+  EAppTestType,
   EAsyncGameSessionUserState,
   EAsyncGameSessionUserVisibility,
   EBatteryState,
+  EBluetoothAudioPreference,
   EBluetoothDeviceType,
   EBroadcastEncoderSetting,
   EBroadcastPermission,
   EBrowserFeatureStatus,
   EBrowserGPUStatus,
-  EChildProcessQueryCommand,
   EChildProcessQueryExitCode,
   ECloudGamingPlatform,
   ECloudStoragePersistState,
@@ -31,6 +32,7 @@ import {
   EContentReportSubjectType,
   EControlledLegalCategoryStatus,
   ECPUGovernor,
+  EDLCHighlightReason,
   EEnhancedMarketAppearanceStatus,
   EExportCodec,
   EExternalSaleEventType,
@@ -61,9 +63,9 @@ import {
   ESDCardFormatStage,
   ESessionPersistence,
   ESLSHelper,
+  ESpeakerConfiguration,
   ESplitScalingFilter,
   ESplitScalingScaler,
-  EStartupMovieVariant,
   ESteamDeckCompatibilityCategory,
   ESteamDeckCompatibilityFeedback,
   ESteamDeckCompatibilityResultDisplayType,
@@ -86,6 +88,7 @@ import {
   EUpdaterType,
   EWindowStackingOrder,
   EWindowsUpdateInstallationImpact,
+  EWindowsUpdateOperationResult,
   EWindowsUpdateRebootBehavior,
 } from "../protos-definitions/steam/enums";
 import {
@@ -96,7 +99,10 @@ import {
   EMsgClanAccountFlags,
   ESteamReviewScore,
 } from "../protos-definitions/steam/enums_clientserver";
-import { EContentDescriptorID } from "../protos-definitions/steam/enums_productinfo";
+import {
+  EContentDescriptorID,
+  EInteractiveElement,
+} from "../protos-definitions/steam/enums_productinfo";
 import {
   EAccessibilityContrastMode,
   EJSRegisterMethodType,
@@ -110,6 +116,12 @@ import {
   EAppHDRSupport,
   EDisplayStatus,
 } from "../protos-definitions/steam/steammessages_appoverview";
+import {
+  EAgencyRating,
+  EAppRatingSource,
+  ERatingAgency,
+  ERatingDescriptorImage,
+} from "../protos-definitions/steam/steammessages_appratings_types";
 import {
   EAuthenticationType,
   EAuthSessionGuardType,
@@ -134,11 +146,14 @@ import {
   EChatRoomJoinState,
   EChatRoomMemberStateChange,
   EChatRoomMessageReactionType,
+  EChatRoomNotice,
   EChatRoomNotificationLevel,
   EChatRoomServerMessage,
 } from "../protos-definitions/steam/steammessages_chat.steamclient";
+import { EChildProcessQueryCommand } from "../protos-definitions/steam/steammessages_childprocessquery";
 import {
   ECloudPendingRemoteOperation,
+  EDisplayManagerRGBRange,
   ESteamDeckKeyboardLayout,
 } from "../protos-definitions/steam/steammessages_client_objects";
 import {
@@ -164,6 +179,7 @@ import {
 import {
   EClanImageFileType,
   EClanImageGroup,
+  ECommentReportAction,
   EPartnerEventDisplayLocation,
 } from "../protos-definitions/steam/steammessages_community.steamclient";
 import { EAppContentDetectionType } from "../protos-definitions/steam/steammessages_contentsystem.steamclient";
@@ -194,6 +210,7 @@ import {
 } from "../protos-definitions/steam/steammessages_marketingmessages.steamclient";
 import { ESteamNotificationType } from "../protos-definitions/steam/steammessages_notifications.steamclient";
 import {
+  EAchievementProgressType,
   EAgreementType,
   ENotificationSetting,
   EProfileCustomizationStyle,
@@ -202,12 +219,17 @@ import {
 import {
   EPublishedFileForSaleStatus,
   EPublishedFileRevision,
+  EQueryFilesSearchTextTarget,
+  EQueryFilesSpecialFilter,
 } from "../protos-definitions/steam/steammessages_publishedfile.steamclient";
 import {
   EGameSearchAction,
   EGameSearchResult,
 } from "../protos-definitions/steam/steammessages_qms.steamclient";
-import { ERemoteClientPairWifiAPResult } from "../protos-definitions/steam/steammessages_remoteclient";
+import {
+  ERemoteClientPairWifiAPResult,
+  EStreamingDongleFixResult,
+} from "../protos-definitions/steam/steammessages_remoteclient";
 import {
   ERemoteClientBroadcastMsg,
   ERemoteClientService,
@@ -221,6 +243,8 @@ import {
 import { ECLientTaskListType } from "../protos-definitions/steam/steammessages_remoteclient_service_messages";
 import {
   EAudioFormat,
+  ECaptureFailedReason,
+  EDisplayStyle,
   EFrameAccumulatedStat,
   ELogFileType,
   EStreamActivity,
@@ -235,6 +259,7 @@ import {
   EStreamFrameEvent,
   EStreamFrameResult,
   EStreamFramerateLimiter,
+  EStreamHDRMode,
   EStreamHostDisplaySetting,
   EStreamHostPlayAudioPreference,
   EStreamingDataType,
@@ -245,7 +270,6 @@ import {
   EStreamStatsMessage,
   EStreamVersion,
   EStreamVideoCodec,
-  EVideoFormat,
 } from "../protos-definitions/steam/steammessages_remoteplay";
 import { EKeyEscrowUsage } from "../protos-definitions/steam/steammessages_secrets.steamclient";
 import {
@@ -262,6 +286,8 @@ import {
   EUserReviewScorePreference,
 } from "../protos-definitions/steam/steammessages_store.steamclient";
 import {
+  EScreenshotCategory,
+  EStoreAppDocumentType,
   EStoreAppType,
   EStoreBrowseFilterFailure,
   EStoreCategoryType,
@@ -271,6 +297,7 @@ import {
   EUserReviewScore,
 } from "../protos-definitions/steam/steammessages_storebrowse.steamclient";
 import {
+  ETwoFactorNextStep,
   ETwoFactorStatusFieldFlag,
   ETwoFactorUsageType,
 } from "../protos-definitions/steam/steammessages_twofactor.steamclient";
@@ -296,6 +323,12 @@ import {
   ETimelineEntryType,
 } from "../protos-definitions/steam/webuimessages_gamerecording";
 import { EDisplayPowerState } from "../protos-definitions/steam/webuimessages_gamescope";
+import {
+  EHardwareUpdateDeviceType,
+  EHardwareUpdatePriority,
+} from "../protos-definitions/steam/webuimessages_hardwareupdate";
+import { ELEDManagerMode } from "../protos-definitions/steam/webuimessages_leds";
+import { EQueryCache } from "../protos-definitions/steam/webuimessages_querycache";
 import { ESystemPowerState } from "../protos-definitions/steam/webuimessages_sleep";
 import {
   ETritonConnectionType,
@@ -305,13 +338,17 @@ import {
 export const steamEnums = {
   EACState: EACState,
   EAccessibilityContrastMode: EAccessibilityContrastMode,
+  EAchievementProgressType: EAchievementProgressType,
+  EAgencyRating: EAgencyRating,
   EAgreementType: EAgreementType,
   EAppCloudStatus: EAppCloudStatus,
   EAppContentDetectionType: EAppContentDetectionType,
   EAppControllerSupportLevel: EAppControllerSupportLevel,
   EAppGamepadGyroTrackpadSupportLevel: EAppGamepadGyroTrackpadSupportLevel,
   EAppHDRSupport: EAppHDRSupport,
+  EAppRatingSource: EAppRatingSource,
   EAppReportType: EAppReportType,
+  EAppTestType: EAppTestType,
   EAssetPropertyType: EAssetPropertyType,
   EAsyncGameSessionUserState: EAsyncGameSessionUserState,
   EAsyncGameSessionUserVisibility: EAsyncGameSessionUserVisibility,
@@ -325,6 +362,7 @@ export const steamEnums = {
   EAuthenticationType: EAuthenticationType,
   EBanContentCheckResult: EBanContentCheckResult,
   EBatteryState: EBatteryState,
+  EBluetoothAudioPreference: EBluetoothAudioPreference,
   EBluetoothDeviceType: EBluetoothDeviceType,
   EBroadcastChatPermission: EBroadcastChatPermission,
   EBroadcastEncoderSetting: EBroadcastEncoderSetting,
@@ -335,10 +373,12 @@ export const steamEnums = {
   EBrowserGPUStatus: EBrowserGPUStatus,
   ECLientTaskListType: ECLientTaskListType,
   ECPUGovernor: ECPUGovernor,
+  ECaptureFailedReason: ECaptureFailedReason,
   EChatRoomGroupRank: EChatRoomGroupRank,
   EChatRoomJoinState: EChatRoomJoinState,
   EChatRoomMemberStateChange: EChatRoomMemberStateChange,
   EChatRoomMessageReactionType: EChatRoomMessageReactionType,
+  EChatRoomNotice: EChatRoomNotice,
   EChatRoomNotificationLevel: EChatRoomNotificationLevel,
   EChatRoomServerMessage: EChatRoomServerMessage,
   EChatSessionNotice: EChatSessionNotice,
@@ -359,6 +399,7 @@ export const steamEnums = {
   ECodecUsageReason: ECodecUsageReason,
   EColorGamutLabelSet: EColorGamutLabelSet,
   ECommentDeleteReason: ECommentDeleteReason,
+  ECommentReportAction: ECommentReportAction,
   ECommentThreadType: ECommentThreadType,
   ECommunityItemClass: ECommunityItemClass,
   ECompromiseDetectionType: ECompromiseDetectionType,
@@ -374,9 +415,12 @@ export const steamEnums = {
   EContentReportSubjectType: EContentReportSubjectType,
   EControlledLegalCategoryStatus: EControlledLegalCategoryStatus,
   EControllerElementType: EControllerElementType,
+  EDLCHighlightReason: EDLCHighlightReason,
   EDiskSpaceType: EDiskSpaceType,
+  EDisplayManagerRGBRange: EDisplayManagerRGBRange,
   EDisplayPowerState: EDisplayPowerState,
   EDisplayStatus: EDisplayStatus,
+  EDisplayStyle: EDisplayStyle,
   EEnhancedMarketAppearanceStatus: EEnhancedMarketAppearanceStatus,
   EExportCodec: EExportCodec,
   EExternalSaleEventType: EExternalSaleEventType,
@@ -405,9 +449,13 @@ export const steamEnums = {
   EHIDDeviceDisconnectMethod: EHIDDeviceDisconnectMethod,
   EHIDDeviceLocation: EHIDDeviceLocation,
   EHardwareCompatibilityFeedbackDetails: EHardwareCompatibilityFeedbackDetails,
+  EHardwareUpdateDeviceType: EHardwareUpdateDeviceType,
+  EHardwareUpdatePriority: EHardwareUpdatePriority,
   EInputMode: EInputMode,
+  EInteractiveElement: EInteractiveElement,
   EJSRegisterMethodType: EJSRegisterMethodType,
   EKeyEscrowUsage: EKeyEscrowUsage,
+  ELEDManagerMode: ELEDManagerMode,
   ELobbyStatus: ELobbyStatus,
   ELogFileType: ELogFileType,
   EMMSLobbyStatus: EMMSLobbyStatus,
@@ -446,6 +494,11 @@ export const steamEnums = {
   EPublishedFileRevision: EPublishedFileRevision,
   EPublishedFileStorageSystem: EPublishedFileStorageSystem,
   EPurchaseRequestAction: EPurchaseRequestAction,
+  EQueryCache: EQueryCache,
+  EQueryFilesSearchTextTarget: EQueryFilesSearchTextTarget,
+  EQueryFilesSpecialFilter: EQueryFilesSpecialFilter,
+  ERatingAgency: ERatingAgency,
+  ERatingDescriptorImage: ERatingDescriptorImage,
   ERecordingSessionChangeNotificationType: ERecordingSessionChangeNotificationType,
   ERemoteClientBroadcastMsg: ERemoteClientBroadcastMsg,
   ERemoteClientPairWifiAPResult: ERemoteClientPairWifiAPResult,
@@ -455,12 +508,13 @@ export const steamEnums = {
   EResolutionAutomation: EResolutionAutomation,
   ESDCardFormatStage: ESDCardFormatStage,
   ESLSHelper: ESLSHelper,
+  EScreenshotCategory: EScreenshotCategory,
   ESessionPersistence: ESessionPersistence,
   ESettingProfileMode: ESettingProfileMode,
   ESharedLibraryExcludeReason: ESharedLibraryExcludeReason,
+  ESpeakerConfiguration: ESpeakerConfiguration,
   ESplitScalingFilter: ESplitScalingFilter,
   ESplitScalingScaler: ESplitScalingScaler,
-  EStartupMovieVariant: EStartupMovieVariant,
   ESteamDatagramMsgID: ESteamDatagramMsgID,
   ESteamDeckCompatibilityCategory: ESteamDeckCompatibilityCategory,
   ESteamDeckCompatibilityFeedback: ESteamDeckCompatibilityFeedback,
@@ -480,6 +534,7 @@ export const steamEnums = {
   EStorageBlockFileSystemType: EStorageBlockFileSystemType,
   EStorageDriveMediaType: EStorageDriveMediaType,
   EStorageFormatStage: EStorageFormatStage,
+  EStoreAppDocumentType: EStoreAppDocumentType,
   EStoreAppType: EStoreAppType,
   EStoreBrowseFilterFailure: EStoreBrowseFilterFailure,
   EStoreCategoryType: EStoreCategoryType,
@@ -499,6 +554,7 @@ export const steamEnums = {
   EStreamFrameEvent: EStreamFrameEvent,
   EStreamFrameResult: EStreamFrameResult,
   EStreamFramerateLimiter: EStreamFramerateLimiter,
+  EStreamHDRMode: EStreamHDRMode,
   EStreamHostDisplaySetting: EStreamHostDisplaySetting,
   EStreamHostPlayAudioPreference: EStreamHostPlayAudioPreference,
   EStreamInterface: EStreamInterface,
@@ -511,6 +567,7 @@ export const steamEnums = {
   EStreamVersion: EStreamVersion,
   EStreamVideoCodec: EStreamVideoCodec,
   EStreamingDataType: EStreamingDataType,
+  EStreamingDongleFixResult: EStreamingDongleFixResult,
   ESystemAudioChannel: ESystemAudioChannel,
   ESystemAudioDirection: ESystemAudioDirection,
   ESystemAudioPortDirection: ESystemAudioPortDirection,
@@ -530,6 +587,7 @@ export const steamEnums = {
   ETrailerCategory: ETrailerCategory,
   ETritonConnectionType: ETritonConnectionType,
   ETritonPairType: ETritonPairType,
+  ETwoFactorNextStep: ETwoFactorNextStep,
   ETwoFactorStatusFieldFlag: ETwoFactorStatusFieldFlag,
   ETwoFactorUsageType: ETwoFactorUsageType,
   EUpdaterState: EUpdaterState,
@@ -538,9 +596,9 @@ export const steamEnums = {
   EUserReviewScorePreference: EUserReviewScorePreference,
   EVRLinkCaps: EVRLinkCaps,
   EValveIndexComponent: EValveIndexComponent,
-  EVideoFormat: EVideoFormat,
   EWindowStackingOrder: EWindowStackingOrder,
   EWindowsUpdateInstallationImpact: EWindowsUpdateInstallationImpact,
+  EWindowsUpdateOperationResult: EWindowsUpdateOperationResult,
   EWindowsUpdateRebootBehavior: EWindowsUpdateRebootBehavior,
   PartnerEventNotificationType: PartnerEventNotificationType,
 } as const;

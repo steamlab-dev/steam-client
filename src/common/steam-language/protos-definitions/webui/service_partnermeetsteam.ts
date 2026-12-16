@@ -21,6 +21,7 @@ export interface CPartnerEmailAndName {
 export interface CPartnerMeetSteam_EmailInvitees_Request {
   clan_event_gid?: bigint;
   steamid?: bigint;
+  accountids?: number[];
 }
 
 export interface CPartnerMeetSteam_EmailInvitees_Response {

@@ -3,6 +3,21 @@
  */
 import type { UserSystemInformation } from "./common";
 
+export type CUser_GetCachedFriendData_Request = Record<string, never>;
+
+export interface CUser_GetCachedFriendData_Response {
+  players?: CUser_GetCachedFriendData_Response_Player[];
+}
+
+export interface CUser_GetCachedFriendData_Response_Player {
+  accountid?: number;
+  persona_name?: string;
+  avatar_hash?: string;
+  nickname?: string;
+  is_friend?: boolean;
+  is_family?: boolean;
+}
+
 export type CUser_GetSavedHardwareInfo_Request = Record<string, never>;
 
 export interface CUser_GetSavedHardwareInfo_Response {
@@ -20,6 +35,9 @@ export interface CUser_SaveHardwareInfo_Response {
 }
 
 export abstract class UserService {
+  abstract GetCachedFriendData(
+    request: CUser_GetCachedFriendData_Request,
+  ): Promise<CUser_GetCachedFriendData_Response>;
   abstract GetSavedHardwareInfo(
     request: CUser_GetSavedHardwareInfo_Request,
   ): Promise<CUser_GetSavedHardwareInfo_Response>;

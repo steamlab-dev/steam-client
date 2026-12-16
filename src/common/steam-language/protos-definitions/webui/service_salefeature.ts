@@ -46,6 +46,7 @@ export interface CGameRankings {
   linux_ranking?: CRankingCategory;
   mac_ranking?: CRankingCategory;
   windows_ranking?: CRankingCategory;
+  steam_machine_ranking?: CRankingCategory;
 }
 
 export interface CGameSummary {
@@ -65,6 +66,7 @@ export interface CGameSummary {
   total_sessions?: number;
   rtime_release_date?: number;
   parent_appid?: number;
+  played_steam_machine?: boolean;
 }
 
 export interface CGlobalPercentiles {
@@ -117,6 +119,7 @@ export interface CPlaytimeRanks {
   linux_rank?: number;
   mac_rank?: number;
   windows_rank?: number;
+  steam_machine_rank?: number;
 }
 
 export interface CPlaytimeStats {
@@ -135,6 +138,8 @@ export interface CPlaytimeStats {
   linux_playtime_percentagex100?: number;
   macos_playtime_percentagex100?: number;
   windows_playtime_percentagex100?: number;
+  steam_machine_sessions?: number;
+  steam_machine_playtime_percentagex100?: number;
 }
 
 export interface CPlaytimeStreak {
@@ -237,6 +242,32 @@ export interface CSaleFeature_GetUserYearAchievements_Response {
   total_achievements?: number;
   total_rare_achievements?: number;
   total_games_with_achievements?: number;
+}
+
+export interface CSaleFeature_GetUserYearAchievementSets_Request {
+  steamid?: bigint;
+  year?: number;
+}
+
+export interface CSaleFeature_GetUserYearAchievementSets_Response {
+  games?: CSaleFeature_GetUserYearAchievementSets_Response_Game[];
+  total_sets?: number;
+  total_base_game_sets?: number;
+  total_dlc_sets?: number;
+  total_games?: number;
+}
+
+export interface CSaleFeature_GetUserYearAchievementSets_Response_CompletedSet {
+  groupid?: number;
+  rtime_completed?: number;
+}
+
+export interface CSaleFeature_GetUserYearAchievementSets_Response_Game {
+  appid?: number;
+  base_sets_completed?: number;
+  dlc_sets_completed?: number;
+  rtime_last_completed?: number;
+  completed_sets?: CSaleFeature_GetUserYearAchievementSets_Response_CompletedSet[];
 }
 
 export interface CSaleFeature_GetUserYearInReview_Request {
@@ -393,6 +424,9 @@ export abstract class SaleFeatureService {
   abstract GetUserYearAchievements(
     request: CSaleFeature_GetUserYearAchievements_Request,
   ): Promise<CSaleFeature_GetUserYearAchievements_Response>;
+  abstract GetUserYearAchievementSets(
+    request: CSaleFeature_GetUserYearAchievementSets_Request,
+  ): Promise<CSaleFeature_GetUserYearAchievementSets_Response>;
   abstract GetUserYearInReview(
     request: CSaleFeature_GetUserYearInReview_Request,
   ): Promise<CSaleFeature_GetUserYearInReview_Response>;

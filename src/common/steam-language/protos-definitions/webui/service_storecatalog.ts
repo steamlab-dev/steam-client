@@ -32,6 +32,21 @@ export interface CStoreCatalog_GetDevPageLinks_Response {
   links?: CDeveloperPageLink[];
 }
 
+export interface CStoreCatalog_GetDevPageListApps_Request {
+  clan_account_id?: number;
+  listid?: bigint;
+  ignore_dlc?: boolean;
+}
+
+export interface CStoreCatalog_GetDevPageListApps_Response {
+  apps?: CStoreCatalog_GetDevPageListApps_Response_ListApp[];
+}
+
+export interface CStoreCatalog_GetDevPageListApps_Response_ListApp {
+  appid?: number;
+  sort_order?: number;
+}
+
 export interface CStoreCatalog_GetDevPagesForPartner_Request {
   partnerid?: number;
 }
@@ -63,6 +78,9 @@ export abstract class StoreCatalogService {
   abstract GetDevPageLinks(
     request: CStoreCatalog_GetDevPageLinks_Request,
   ): Promise<CStoreCatalog_GetDevPageLinks_Response>;
+  abstract GetDevPageListApps(
+    request: CStoreCatalog_GetDevPageListApps_Request,
+  ): Promise<CStoreCatalog_GetDevPageListApps_Response>;
   abstract GetDevPagesForPartner(
     request: CStoreCatalog_GetDevPagesForPartner_Request,
   ): Promise<CStoreCatalog_GetDevPagesForPartner_Response>;

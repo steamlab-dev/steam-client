@@ -2,6 +2,14 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 
+export interface AssetPropertyFilter {
+  property_id?: number;
+  float_min?: number;
+  float_max?: number;
+  int_min?: bigint;
+  int_max?: bigint;
+}
+
 export interface CAppOverview {
   appid?: number;
   display_name?: string;
@@ -55,6 +63,9 @@ export interface CAppOverview {
   display_name_elanguage?: number;
   has_custom_sort_as?: boolean;
   bitfield_supported_languages?: bigint;
+  remote_per_client_data?: CAppOverview_PerClientData[];
+  content_descriptors?: number[];
+  custom_images_found?: number;
 }
 
 export interface CAppOverview_Change {
@@ -97,6 +108,7 @@ export interface CartGiftInfo {
   accountid_giftee?: number;
   gift_message?: CartGiftMessage;
   time_scheduled_send?: number;
+  email_giftee?: string;
 }
 
 export interface CartGiftMessage {
@@ -164,207 +176,6 @@ export interface CChatRoomState {
   accountid_last_message?: number;
 }
 
-export interface CClientMetrics_AppInterfaceCreation {
-  raw_version?: string;
-  requested_interface_type?: string;
-}
-
-export interface CClientMetrics_AppInterfaceMethodCounts {
-  interface_name?: string;
-  method_name?: string;
-  call_count?: number;
-}
-
-export interface CClientMetrics_AppInterfaceStats_Notification {
-  game_id?: bigint;
-  interfaces_created?: CClientMetrics_AppInterfaceCreation[];
-  methods_called?: CClientMetrics_AppInterfaceMethodCounts[];
-  session_length_seconds?: number;
-}
-
-export interface CClientMetrics_ClientBootstrap_Notification {
-  summary?: CClientMetrics_ClientBootstrap_Summary;
-}
-
-export interface CClientMetrics_ClientBootstrap_RequestInfo {
-  original_hostname?: string;
-  actual_hostname?: string;
-  path?: string;
-  base_name?: string;
-  success?: boolean;
-  status_code?: number;
-  address_of_request_url?: string;
-  response_time_ms?: number;
-  bytes_received?: bigint;
-  num_retries?: number;
-}
-
-export interface CClientMetrics_ClientBootstrap_Summary {
-  launcher_type?: number;
-  steam_realm?: number;
-  beta_name?: string;
-  download_completed?: boolean;
-  total_time_ms?: number;
-  manifest_requests?: CClientMetrics_ClientBootstrap_RequestInfo[];
-  package_requests?: CClientMetrics_ClientBootstrap_RequestInfo[];
-}
-
-export interface CClientMetrics_ClipRange_Notification {
-  original_range_method?: number;
-  start?: CClientMetrics_ClipRange_Notification_RelativeRangeEdge;
-  end?: CClientMetrics_ClipRange_Notification_RelativeRangeEdge;
-  seconds?: number;
-  gameid?: bigint;
-}
-
-export interface CClientMetrics_ClipRange_Notification_RelativeRangeEdge {
-  original_range_method?: number;
-  latest_range_method?: number;
-  delta_ms?: number;
-}
-
-export interface CClientMetrics_ClipShare_Notification {
-  eresult?: number;
-  share_method?: number;
-  seconds?: number;
-  bytes?: bigint;
-  gameid?: bigint;
-}
-
-export interface CClientMetrics_CloudAppSyncStats_Notification {
-  app_id?: number;
-  platform_type?: number;
-  preload?: boolean;
-  blocking_app_launch?: boolean;
-  files_uploaded?: number;
-  files_downloaded?: number;
-  files_deleted?: number;
-  bytes_uploaded?: bigint;
-  bytes_downloaded?: bigint;
-  microsec_total?: bigint;
-  microsec_init_caches?: bigint;
-  microsec_validate_state?: bigint;
-  microsec_ac_launch?: bigint;
-  microsec_ac_prep_user_files?: bigint;
-  microsec_ac_exit?: bigint;
-  microsec_build_sync_list?: bigint;
-  microsec_delete_files?: bigint;
-  microsec_download_files?: bigint;
-  microsec_upload_files?: bigint;
-  hardware_type?: number;
-  files_managed?: number;
-}
-
-export interface CClientMetrics_ContentDownloadResponse_Counts {
-  class_100?: number;
-  class_200?: number;
-  class_300?: number;
-  class_400?: number;
-  class_500?: number;
-  no_response?: number;
-  class_unknown?: number;
-}
-
-export interface CClientMetrics_ContentDownloadResponse_Counts_Notification {
-  cell_id?: number;
-  data?: CClientMetrics_ContentDownloadResponse_Hosts;
-}
-
-export interface CClientMetrics_ContentDownloadResponse_HostCounts {
-  hostname?: string;
-  source_type?: number;
-  counts?: CClientMetrics_ContentDownloadResponse_Counts;
-}
-
-export interface CClientMetrics_ContentDownloadResponse_Hosts {
-  hosts?: CClientMetrics_ContentDownloadResponse_HostCounts[];
-}
-
-export interface CClientMetrics_ContentValidation_Notification {
-  validation_result?: number;
-  app_id?: number;
-  staged_files?: boolean;
-  user_initiated?: boolean;
-  early_out?: boolean;
-  chunks_scanned?: number;
-  chunks_corrupt?: number;
-  bytes_scanned?: bigint;
-  chunk_bytes_corrupt?: bigint;
-  total_file_size_corrupt?: bigint;
-}
-
-export interface CClientMetrics_DownloadRates_Notification {
-  cell_id?: number;
-  stats?: CClientMetrics_DownloadRates_Notification_StatsInfo[];
-  throttling_kbps?: number;
-  os_type?: number;
-  device_type?: number;
-}
-
-export interface CClientMetrics_DownloadRates_Notification_StatsInfo {
-  source_type?: number;
-  source_id?: number;
-  bytes?: bigint;
-  host_name?: string;
-  microseconds?: bigint;
-  used_ipv6?: boolean;
-  proxied?: boolean;
-  used_http2?: boolean;
-  cache_hits?: number;
-  cache_misses?: number;
-  hit_bytes?: bigint;
-  miss_bytes?: bigint;
-}
-
-export interface CClientMetrics_EndGameRecording_Notification {
-  recording_type?: number;
-  seconds?: number;
-  bytes?: bigint;
-  gameid?: bigint;
-  instant_clip?: boolean;
-}
-
-export interface CClientMetrics_GamePerformance_Notification {
-  frame_rates?: CClientMetrics_GamePerformance_Notification_FrameRate[];
-  system_info?: UserSystemInformation;
-}
-
-export interface CClientMetrics_GamePerformance_Notification_FrameRate {
-  gameid?: bigint;
-  frame_rate?: number;
-  session_seconds?: number;
-  framegen_frame_rate?: number;
-}
-
-export interface CClientMetrics_IPv6Connectivity_Notification {
-  cell_id?: number;
-  results?: CClientMetrics_IPv6Connectivity_Result[];
-  private_ip_is_rfc6598?: boolean;
-}
-
-export interface CClientMetrics_IPv6Connectivity_Result {
-  protocol_tested?: number;
-  connectivity_state?: number;
-}
-
-export interface CClientMetrics_SteamPipeWorkStats_Notification {
-  appid?: number;
-  depotid?: number;
-  work_type?: number;
-  operations?: CClientMetrics_SteamPipeWorkStats_Operation[];
-  hardware_type?: number;
-}
-
-export interface CClientMetrics_SteamPipeWorkStats_Operation {
-  type?: number;
-  num_ops?: number;
-  num_bytes?: bigint;
-  busy_time_ms?: bigint;
-  idle_time_ms?: bigint;
-  sum_run_time_ms?: bigint;
-  sum_wait_time_ms?: bigint;
-}
-
 export interface CClientNotificationAchievement {
   achievement_id?: string;
   appid?: number;
@@ -402,11 +213,26 @@ export interface CClientNotificationCloudSyncFailure {
   appid?: number;
 }
 
+export interface CClientNotificationControllerConnected {
+  controller_index?: number;
+}
+
+export interface CClientNotificationControllerDisconnected {
+  controller_type?: number;
+  controller_name?: string;
+}
+
+export interface CClientNotificationControllerLowBattery {
+  controller_type?: number;
+  pct_remaining?: number;
+}
+
 export type CClientNotificationDockUnsupportedFirmware = Record<string, never>;
 
 export interface CClientNotificationDownloadCompleted {
   appid?: number;
   dlc_appid?: number;
+  remote_client_name?: string;
 }
 
 export interface CClientNotificationFamilySharingStopPlaying {
@@ -490,6 +316,8 @@ export interface CClientNotificationItemAnnouncement {
   new_backpack_items?: boolean;
 }
 
+export type CClientNotificationLoggedInAsUser = Record<string, never>;
+
 export type CClientNotificationLoginRefresh = Record<string, never>;
 
 export interface CClientNotificationLowBattery {
@@ -507,6 +335,8 @@ export interface CClientNotificationPlaytimeWarning {
   playtime_remaining?: number;
 }
 
+export type CClientNotificationRedeemFramePromo = Record<string, never>;
+
 export interface CClientNotificationRemoteClientConnection {
   machine?: string;
   connected?: boolean;
@@ -516,6 +346,8 @@ export interface CClientNotificationRemoteClientStartStream {
   machine?: string;
   game_name?: string;
 }
+
+export type CClientNotificationRestartNeeded = Record<string, never>;
 
 export interface CClientNotificationScreenshot {
   screenshot_handle?: string;
@@ -548,13 +380,6 @@ export interface CClientNotificationTimedTrialRemaining {
 }
 
 export type CClientNotificationTimerExpired = Record<string, never>;
-
-export interface CCloud_AppExitSyncDone_Notification {
-  appid?: number;
-  client_id?: bigint;
-  uploads_completed?: boolean;
-  uploads_required?: boolean;
-}
 
 export interface CCloud_PendingRemoteOperation {
   operation?: number;
@@ -631,20 +456,13 @@ export interface CGameRecording_AudioSessionsChanged_Notification_Session {
   is_saved?: boolean;
 }
 
-export interface CMsgAchievementChange {
-  appid?: number;
+export interface CLocalizationToken {
+  language?: number;
+  localized_string?: string;
 }
 
-export interface CMsgAuthTicket {
-  estate?: number;
-  eresult?: number;
-  steamid?: bigint;
-  gameid?: bigint;
-  h_steam_pipe?: number;
-  ticket_crc?: number;
-  ticket?: Buffer;
-  server_secret?: Buffer;
-  ticket_type?: number;
+export interface CMsgAchievementChange {
+  appid?: number;
 }
 
 export interface CMsgBadgeCraftedNotification {
@@ -872,7 +690,6 @@ export interface CMsgClientLogon {
   machine_name?: string;
   machine_name_userchosen?: string;
   country_override?: string;
-  is_steam_box_deprecated?: boolean;
   client_instance_id?: bigint;
   two_factor_code?: string;
   supports_rate_limit_response?: boolean;
@@ -880,10 +697,8 @@ export interface CMsgClientLogon {
   priority_reason?: number;
   embedded_client_secret?: CMsgClientSecret;
   disable_partner_autogrants?: boolean;
-  is_steam_deck_deprecated?: boolean;
   access_token?: string;
   is_chrome_os?: boolean;
-  is_tesla_deprecated?: boolean;
   gaming_device_type?: number;
 }
 
@@ -915,6 +730,7 @@ export interface CMsgClientLogonResponse {
   agreement_session_url?: string;
   token_id?: bigint;
   family_group_id?: bigint;
+  login_credential_type?: number;
 }
 
 export interface CMsgClientManageFriendsGroup {
@@ -1041,8 +857,6 @@ export interface CMsgClientServerTimestampResponse {
 
 export interface CMsgClientSettings {
   no_save_personal_info?: boolean;
-  in_client_beta?: boolean;
-  is_steam_sideloaded?: boolean;
   preferred_monitor?: string;
   steam_cef_gpu_blocklist_disabled?: boolean;
   bigpicture_windowed?: boolean;
@@ -1093,6 +907,12 @@ export interface CMsgClientSettings {
   overlay_fps_counter_allow_km_driver?: boolean;
   achievement_notification_toast?: boolean;
   achievement_notification_sound?: boolean;
+  controllerconnect_notification_toast?: boolean;
+  controllerconnect_notification_sound?: boolean;
+  controller_low_battery_notification_toast?: boolean;
+  controller_low_battery_notification_sound?: boolean;
+  logged_in_as_user_notification_toast?: boolean;
+  logged_in_as_user_notification_sound?: boolean;
   smooth_scroll_webviews?: boolean;
   enable_gpu_accelerated_webviews?: boolean;
   enable_hardware_video_decoding?: boolean;
@@ -1105,7 +925,8 @@ export interface CMsgClientSettings {
   enable_gamescope_composer?: boolean;
   enable_gamescope_composer_vr?: boolean;
   show_switch_to_desktop_at_login?: boolean;
-  enable_steamrt64_client?: boolean;
+  enable_steamrtarm64_client?: boolean;
+  account_has_logged_in?: boolean;
   disable_all_toasts?: boolean;
   disable_toasts_in_game?: boolean;
   play_sound_on_toast?: boolean;
@@ -1119,6 +940,7 @@ export interface CMsgClientSettings {
   library_display_icon_in_game_list?: boolean;
   ready_to_play_includes_streaming?: boolean;
   show_steam_deck_info?: boolean;
+  library_home_big_art?: boolean;
   enable_shader_precache?: boolean;
   enable_shader_background_processing?: boolean;
   shader_precached_size?: bigint;
@@ -1166,6 +988,9 @@ export interface CMsgClientSettings {
   startup_movie_local_path?: string;
   startup_movie_shuffle?: boolean;
   startup_movie_used_for_resume?: boolean;
+  screensaver_current_id?: string;
+  screensaver_settings?: string;
+  screensaver_while_ingame?: boolean;
   game_notes_enable_spellcheck?: boolean;
   screenshot_items_per_row?: number;
   gamerecording_background_path?: string;
@@ -1234,6 +1059,12 @@ export interface CMsgClientSettings {
   steamos_vrs_enabled?: boolean;
   steamos_separate_led_colors?: boolean;
   steamos_wifi_reload_wifi_driver_on_sleep?: boolean;
+  steamos_cec_control?: boolean;
+  steamos_cec_suspend_tv?: boolean;
+  steamos_cec_suspend_device?: boolean;
+  steamos_cec_wake_tv?: boolean;
+  steamos_cec_wake_device?: boolean;
+  steamos_ec_logging_enabled?: boolean;
   setting_validation_bool?: boolean;
   setting_validation_enum?: number;
   setting_validation_int32?: number;
@@ -1251,6 +1082,7 @@ export interface CMsgClientSettings {
   system_idle_screensaver_battery_sec?: number;
   system_idle_screensaver_ac_sec?: number;
   vr_show_perf_graph_in_hmd?: boolean;
+  vr_launch_programs_hidden?: string;
   accessibility_debug_visualizer?: boolean;
   accessibility_screen_reader_enabled?: boolean;
   accessibility_screen_reader_rate?: number;
@@ -1274,15 +1106,20 @@ export interface CMsgClientSettings {
   remote_play_wifi_ap_show_advanced?: boolean;
   remote_play_wifi_ap_paired_ssid?: string;
   skip_steamframe_pairing_dialog?: boolean;
+  skip_steamframe_troubleshooting_dialog?: boolean;
+  skip_steamframe_airplane_dialog?: boolean;
+  remote_play_wifi_ap_plan_channel_override?: string;
   oobe_completed?: boolean;
   oobe_test_mode_enabled?: boolean;
   force_oobe?: boolean;
   oobe_stage_2_completed?: boolean;
   oobe_stage_2_test_mode_enabled?: boolean;
   force_stage_2_oobe?: boolean;
+  compat_show_all_tools?: boolean;
   controller_enable_chord?: boolean;
   controller_poll_rate?: boolean;
   controller_siapi_config_author_mode?: boolean;
+  controller_show_ibex_tour?: boolean;
   controller_chat_radial_menu_option_0?: string;
   controller_chat_radial_menu_option_1?: string;
   controller_chat_radial_menu_option_2?: string;
@@ -1291,6 +1128,7 @@ export interface CMsgClientSettings {
   controller_chat_radial_menu_option_5?: string;
   controller_chat_radial_menu_option_6?: string;
   controller_chat_radial_menu_option_7?: string;
+  steamos_wifi_power_management_enabled?: boolean;
 }
 
 export interface CMsgCloudPendingRemoteOperations {
@@ -1315,6 +1153,7 @@ export interface CMsgControllerConfiguration {
   action_block_path?: string;
   misc_action_set_settings?: CMsgControllerActionSetMiscSettings;
   url?: string;
+  selection_type?: number;
 }
 
 export interface CMsgControllerInput {
@@ -1530,15 +1369,12 @@ export interface CMsgGameActionSet {
   layers?: CMsgGameActionSet[];
   action_binding_types?: CMsgGameActionBindingType[];
   source_bindings?: CMsgControllerSources[];
+  has_inactive_mouse_mode?: boolean;
 }
 
 export interface CMsgGCRoutingProtoBufHeader {
   dst_gcid_queue?: bigint;
   dst_gc_dir_index?: number;
-}
-
-export interface CMsgGenerateSystemReportReply {
-  report_id?: string;
 }
 
 export interface CMsgHotkey {
@@ -1717,6 +1553,14 @@ export interface CMsgProtoBufHeader {
   admin_request_spoofing_steamid?: bigint;
   is_valveds?: boolean;
   trace_tag?: bigint;
+  wg_msg_trace_flags?: number;
+  wg_msg_trace_instance?: number;
+  wg_msg_trace_gid?: number;
+  wg_msg_trace_token?: string;
+  wg_msg_trace_steamid?: bigint;
+  wg_msg_trace_status?: string;
+  trace_flags?: number;
+  browserapi_site?: string;
 }
 
 export interface CMsgSelectOSBranchParams {
@@ -2010,17 +1854,26 @@ export interface CMsgSystemDisplay {
   is_hdr_capable?: boolean;
   is_hdr_output_active?: boolean;
   supported_refresh_rates?: number[];
+  rgb_range?: number;
+}
+
+export interface CMsgSystemDisplayManagerGameResolution {
+  width?: number;
+  height?: number;
 }
 
 export interface CMsgSystemDisplayManagerSetMode {
   display_id?: number;
   mode_id?: number;
+  rgb_range?: number;
 }
 
 export interface CMsgSystemDisplayManagerState {
   displays?: CMsgSystemDisplay[];
   is_mode_switching_supported?: boolean;
   compatibility_mode?: number;
+  game_resolution_override_native?: CMsgSystemDisplayManagerGameResolution;
+  game_resolution_override_default?: CMsgSystemDisplayManagerGameResolution;
 }
 
 export interface CMsgSystemDisplayMode {
@@ -2069,7 +1922,6 @@ export interface CMsgSystemManagerSettings {
   display_backlight_raw?: number;
   display_brightness_adaptivemin?: number;
   display_brightness_adaptivemax?: number;
-  is_wifi_powersave_enabled?: boolean;
   is_fan_control_available?: boolean;
   fan_control_mode?: number;
   is_display_brightness_available?: boolean;
@@ -2100,11 +1952,8 @@ export interface CMsgSystemPerfLimits {
   cpu_governor_manual_max_mhz?: number;
   fsr_sharpness_min?: number;
   fsr_sharpness_max?: number;
-  gpu_performance_manual_min_mhz?: number;
-  gpu_performance_manual_max_mhz?: number;
   perf_overlay_is_standalone?: boolean;
   is_manual_display_refresh_rate_available?: boolean;
-  gpu_performance_levels_available?: number[];
   display_refresh_manual_hz_min?: number;
   display_refresh_manual_hz_max?: number;
   fps_limit_options?: number[];
@@ -2150,7 +1999,6 @@ export interface CMsgSystemPerfSettingsGlobal {
 }
 
 export interface CMsgSystemPerfSettingsPerApp {
-  gpu_performance_manual_mhz?: number;
   fps_limit?: number;
   is_variable_resolution_enabled?: boolean;
   is_dynamic_refresh_rate_enabled?: boolean;
@@ -2164,7 +2012,6 @@ export interface CMsgSystemPerfSettingsPerApp {
   is_low_latency_mode_enabled?: boolean;
   display_refresh_manual_hz?: number;
   is_game_perf_profile_enabled?: boolean;
-  gpu_performance_level?: number;
   display_external_refresh_manual_hz?: number;
   fps_limit_external?: number;
   is_tearing_enabled?: boolean;
@@ -2190,6 +2037,7 @@ export interface CMsgSystemPerfUpdateSettings {
 
 export interface CMsgSystemUpdateApplyParams {
   apply_types?: number[];
+  recheck_types?: number[];
 }
 
 export interface CMsgSystemUpdateApplyResult {
@@ -2210,9 +2058,10 @@ export interface CMsgSystemUpdateCheckResult {
 }
 
 export interface CMsgSystemUpdateProgress {
-  stage_progress?: number;
+  total_progress?: number;
   stage_size_bytes?: bigint;
   rtime_estimated_completion?: number;
+  stage_bytes_downloaded?: bigint;
 }
 
 export interface CMsgSystemUpdateState {
@@ -2227,21 +2076,78 @@ export interface CMsgWebUITransportFailure {
   connect_count?: number;
 }
 
-export interface CProductImpressionsFromClient_Notification {
-  impressions?: CProductImpressionsFromClient_Notification_Impression[];
+export interface CRemoteClient_SteamBroadcast_Notification {
+  steamid?: bigint;
+  clientid?: bigint;
+  payload?: Buffer;
 }
 
-export interface CProductImpressionsFromClient_Notification_Impression {
-  type?: number;
+export interface CRemoteClient_SteamToSteam_Notification {
+  steamid?: bigint;
+  src_clientid?: bigint;
+  dst_clientid?: bigint;
+  secretid?: number;
+  encrypted_payload?: Buffer;
+}
+
+export interface CRemotePlayTogether_Notification {
+  steamid?: bigint;
+  group_updated?: CRemotePlayTogether_Notification_GroupUpdated;
+}
+
+export interface CRemotePlayTogether_Notification_ControllerSlot {
+  slotid?: number;
+  player?: CRemotePlayTogether_Notification_Player;
+  controller_type?: number;
+}
+
+export interface CRemotePlayTogether_Notification_ControllerSlot_obsolete {
+  slotid?: number;
+  steamid?: bigint;
+}
+
+export interface CRemotePlayTogether_Notification_GroupUpdated {
+  host_steamid?: bigint;
+  host_clientid?: bigint;
+  players_obsolete?: bigint[];
+  host_gameid?: bigint;
+  controller_slots_obsolete?: CRemotePlayTogether_Notification_ControllerSlot_obsolete[];
+  has_new_players?: boolean;
+  player_slots?: CRemotePlayTogether_Notification_Player[];
+  controller_slots?: CRemotePlayTogether_Notification_ControllerSlot[];
+}
+
+export interface CRemotePlayTogether_Notification_Player {
+  steamid?: bigint;
+  guestid?: number;
+  avatar_hash?: Buffer;
+  keyboard_enabled?: boolean;
+  mouse_enabled?: boolean;
+  controller_enabled?: boolean;
+}
+
+export interface CSeasonPass {
   appid?: number;
-  num_impressions?: number;
+  milestones?: CSeasonPassMilestone[];
 }
 
-export interface CRemotePlay_SessionStopped_Notification {
-  record_id?: bigint;
-  used_x264?: boolean;
-  used_h264?: boolean;
-  used_hevc?: boolean;
+export interface CSeasonPassDateAndDisplay {
+  rtime?: number;
+  coming_soon_display_type?: string;
+}
+
+export interface CSeasonPassMilestone {
+  milestone_id?: number;
+  title?: CLocalizationToken[];
+  appid?: number;
+  event_gid?: bigint;
+  dates?: CSeasonPassDateAndDisplay[];
+  shipped?: boolean;
+  rtime_complete?: number;
+  milestone_desc?: CLocalizationToken[];
+  image?: CLocalizationToken[];
+  backfilled_release?: boolean;
+  coming_soon_appid?: number;
 }
 
 export interface CSteamVR_AudioSettings_ChangeSettings_Request {
@@ -2266,9 +2172,113 @@ export interface CSteamVR_AudioSettings_SettingsChanged_Notification {
   settings?: CSteamVR_AudioSettings_Settings;
 }
 
+export interface CSteamVR_ControllerPairing_Controller {
+  serial_number?: string;
+  role?: number;
+}
+
+export interface CSteamVR_ControllerPairing_Request {
+  update?: CSteamVR_ControllerPairing_Request_Update;
+  start_pairing?: CSteamVR_ControllerPairing_Request_StartPairing;
+  stop_pairing?: CSteamVR_ControllerPairing_Request_StopPairing;
+  identify_controller?: CSteamVR_ControllerPairing_Request_IdentifyController;
+  disconnect_controller?: CSteamVR_ControllerPairing_Request_DisconnectController;
+  disconnect_all_controllers?: CSteamVR_ControllerPairing_Request_DisconnectAllControllers;
+  unpair_controller?: CSteamVR_ControllerPairing_Request_UnpairController;
+  unpair_all_controllers?: CSteamVR_ControllerPairing_Request_UnpairAllControllers;
+  unpair_disconnected_controllers?: CSteamVR_ControllerPairing_Request_UnpairDisconnectedControllers;
+}
+
+export type CSteamVR_ControllerPairing_Request_DisconnectAllControllers = Record<string, never>;
+
+export interface CSteamVR_ControllerPairing_Request_DisconnectController {
+  serial_number?: string;
+}
+
+export interface CSteamVR_ControllerPairing_Request_IdentifyController {
+  serial_number?: string;
+}
+
+export interface CSteamVR_ControllerPairing_Request_StartPairing {
+  timeout_seconds?: number;
+}
+
+export type CSteamVR_ControllerPairing_Request_StopPairing = Record<string, never>;
+
+export type CSteamVR_ControllerPairing_Request_UnpairAllControllers = Record<string, never>;
+
+export interface CSteamVR_ControllerPairing_Request_UnpairController {
+  serial_number?: string;
+}
+
+export type CSteamVR_ControllerPairing_Request_UnpairDisconnectedControllers = Record<
+  string,
+  never
+>;
+
+export type CSteamVR_ControllerPairing_Request_Update = Record<string, never>;
+
+export interface CSteamVR_ControllerPairing_State_Message {
+  total_connection_slots?: number;
+  is_pairing?: boolean;
+  connected_controller?: CSteamVR_ControllerPairing_Controller[];
+  paired_controller?: CSteamVR_ControllerPairing_Controller[];
+}
+
+export interface CSteamVR_ControllerUpdate_Controller {
+  serial_number?: string;
+  role?: number;
+  progress_pct?: number;
+  has_started?: boolean;
+  phase?: number;
+}
+
+export interface CSteamVR_ControllerUpdate_Request {
+  update_state?: CSteamVR_ControllerUpdate_Request_UpdateState;
+  start_update?: CSteamVR_ControllerUpdate_Request_StartUpdate;
+  identify_controller?: CSteamVR_ControllerUpdate_Request_IdentifyController;
+}
+
+export interface CSteamVR_ControllerUpdate_Request_IdentifyController {
+  serial_number?: string;
+}
+
+export interface CSteamVR_ControllerUpdate_Request_StartUpdate {
+  serial_number?: string;
+}
+
+export type CSteamVR_ControllerUpdate_Request_UpdateState = Record<string, never>;
+
+export interface CSteamVR_ControllerUpdate_State_Message {
+  controller?: CSteamVR_ControllerUpdate_Controller[];
+}
+
+export type CSteamVR_GuidedTour_StartPlayspaceSetup = Record<string, never>;
+
 export interface CSteamVR_Header {
   type?: number;
   id?: number;
+}
+
+export interface CSteamVR_LinkInfo {
+  type?: number;
+  quality?: number;
+  p100?: number;
+  loss_ratio?: number;
+}
+
+export interface CSteamVR_MultiLinkStatusUpdate_Message {
+  links?: CSteamVR_LinkInfo[];
+}
+
+export interface CSteamVR_OverlayInputFocusChanged_Message {
+  overlay_key?: string;
+  flags?: number;
+  system_panel_interaction_mode?: number;
+}
+
+export interface CSteamVR_PushOverlayInputFocus_Message {
+  steam_overlay_key?: string;
 }
 
 export interface CSteamVR_Settings_SetValue_Request {
@@ -2278,12 +2288,6 @@ export interface CSteamVR_Settings_SetValue_Request {
   int?: number;
   float?: number;
   string?: string;
-}
-
-export interface CSteamVR_Vector3 {
-  x?: number;
-  y?: number;
-  z?: number;
 }
 
 export type CSteamVR_VoiceChat_Active_Notification = Record<string, never>;
@@ -2371,17 +2375,6 @@ export interface CSteamVR_VoiceChat_SetPerUserVideo_Request {
 }
 
 export type CSteamVR_VoiceChat_SetPerUserVideo_Response = Record<string, never>;
-
-export interface CSteamVR_VoiceChat_SetSpatialAudioListener_Notification {
-  position?: CSteamVR_Vector3;
-  forward?: CSteamVR_Vector3;
-  up?: CSteamVR_Vector3;
-}
-
-export interface CSteamVR_VoiceChat_SetSpatialAudioSource_Notification {
-  steamid?: bigint;
-  position?: CSteamVR_Vector3;
-}
 
 export interface CSteamVR_VRGamepadUI_Message {
   header?: Buffer;
@@ -2474,6 +2467,26 @@ export interface CStorePageFilter_StoreFilter {
   cache_key?: string;
 }
 
+export interface CStreamingClientCaps {
+  system_info?: string;
+  system_can_suspend?: boolean;
+  maximum_decode_bitrate_kbps?: number;
+  maximum_burst_bitrate_kbps?: number;
+  supports_video_hevc_OBSOLETE?: boolean;
+  disable_steam_store?: boolean;
+  disable_client_cursor?: boolean;
+  disable_intel_hardware_encoding?: boolean;
+  disable_amd_hardware_encoding?: boolean;
+  disable_nvidia_hardware_encoding?: boolean;
+  form_factor?: number;
+  has_on_screen_keyboard?: boolean;
+  supported_colorspaces?: number[];
+  supported_audio_codecs?: number[];
+  supported_video_codecs?: number[];
+  can_toggle_fullscreen?: boolean;
+  supports_video_frame_header?: boolean;
+}
+
 export interface CStreamingClientConfig {
   quality?: number;
   desired_resolution_x?: number;
@@ -2500,6 +2513,22 @@ export interface CStreamingClientConfig {
   decoder_limit?: CStreamVideoLimit[];
   enable_unreliable_fec?: boolean;
   enable_video_av1?: boolean;
+  windowed?: boolean;
+  window_pixel_density?: number;
+  window_width?: number;
+  window_height?: number;
+  window_position_x?: number;
+  window_position_y?: number;
+  window_frame_offset_x?: number;
+  window_frame_offset_y?: number;
+  enable_video_pyrowave?: boolean;
+  pyrowave_custom_bitrate_OBSOLETE?: boolean;
+  pyrowave_custom_bitrate_kbps_OBSOLETE?: number;
+  pyrowave_quality_modifier?: number;
+  pyrowave_yuv444?: boolean;
+  pyrowave_bitrate_kbps?: number;
+  display_style?: number;
+  hdr_mode?: number;
 }
 
 export interface CStreamingServerConfig {
@@ -2622,10 +2651,19 @@ export interface CVirtualMenuKey {
 export interface CVRGamepadUI_Frame {
   frame_id?: number;
   menu?: CVRGamepadUI_Frame_FrameMenu;
-  defined_actions?: CVRGamepadUIShared_Action[];
+  action_definitions?: CVRGamepadUIShared_Action[];
   controls?: CVRGamepadUI_Frame_FrameControls;
   is_vrlink_remote?: boolean;
-  tmp_title?: string;
+  frame_actions?: CVRGamepadUI_Frame_FrameActions;
+  steamui_page_overlay_keys?: string[];
+  is_streaming_client?: boolean;
+  dock_location?: number;
+  game_app_id?: number;
+}
+
+export interface CVRGamepadUI_Frame_FrameActions {
+  focus_main_panel_action?: number;
+  focus_left_frame_menu_action?: number;
 }
 
 export interface CVRGamepadUI_Frame_FrameControls {
@@ -2663,6 +2701,12 @@ export interface CVRGamepadUI_Frame_FrameMenu_Item_SteamMainMenuOptions {
   allow_show_as_active?: boolean;
 }
 
+export interface CVRGamepadUI_Message_CycleDashboardFocus_Request {
+  target_frame_id?: number;
+}
+
+export type CVRGamepadUI_Message_CycleDashboardFocus_Response = Record<string, never>;
+
 export interface CVRGamepadUI_Message_DashboardActionInvoked_Request {
   action_id?: number;
   toggle_value?: boolean;
@@ -2695,6 +2739,26 @@ export interface CVRGamepadUI_Message_ExecuteSteamURL_Request {
 
 export type CVRGamepadUI_Message_ExecuteSteamURL_Response = Record<string, never>;
 
+export type CVRGamepadUI_Message_FocusDashboardBar_Request = Record<string, never>;
+
+export type CVRGamepadUI_Message_FocusDashboardBar_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_GamepadButtonAction_Request {
+  button?: number;
+  button_down?: boolean;
+  repeat?: boolean;
+}
+
+export type CVRGamepadUI_Message_GamepadButtonAction_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_GetAppIcon_Request {
+  app_id?: number;
+}
+
+export interface CVRGamepadUI_Message_GetAppIcon_Response {
+  icon_url?: string;
+}
+
 export interface CVRGamepadUI_Message_Header {
   name?: string;
   message_id?: number;
@@ -2712,12 +2776,49 @@ export type CVRGamepadUI_Message_InitFrameSystem_Request = Record<string, never>
 
 export type CVRGamepadUI_Message_InitFrameSystem_Response = Record<string, never>;
 
+export interface CVRGamepadUI_Message_NavigateInstance_Request {
+  navigate_overlay_for_app_id?: number;
+  location?: number;
+}
+
+export type CVRGamepadUI_Message_NavigateInstance_Response = Record<string, never>;
+
 export interface CVRGamepadUI_Message_RemoteVideoStream_Request {
   source_accountid?: number;
   video_uniqueid?: string;
 }
 
 export type CVRGamepadUI_Message_RemoteVideoStream_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_ReportVRPanelErrorBoundaryError_Request {
+  error_name?: string;
+  error_message_with_stack?: string;
+}
+
+export type CVRGamepadUI_Message_ReportVRPanelErrorBoundaryError_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_RequestAppQuit_Request {
+  app_id?: number;
+}
+
+export interface CVRGamepadUI_Message_RequestAppQuit_Response {
+  result?: number;
+}
+
+export type CVRGamepadUI_Message_ResetHMDPerfSettings_Request = Record<string, never>;
+
+export type CVRGamepadUI_Message_ResetHMDPerfSettings_Response = Record<string, never>;
+
+export type CVRGamepadUI_Message_ResetHMDSettings_Request = Record<string, never>;
+
+export type CVRGamepadUI_Message_ResetHMDSettings_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_SetAppVRInputPreference_Request {
+  app_id?: number;
+  prefers_steam_input?: boolean;
+}
+
+export type CVRGamepadUI_Message_SetAppVRInputPreference_Response = Record<string, never>;
 
 export interface CVRGamepadUI_Message_SetCurrentLanguage_Request {
   language?: string;
@@ -2731,6 +2832,42 @@ export interface CVRGamepadUI_Message_SetDisplayBrightness_Request {
 
 export type CVRGamepadUI_Message_SetDisplayBrightness_Response = Record<string, never>;
 
+export interface CVRGamepadUI_Message_SetHMDSettings_Request {
+  user_brightness_value?: number;
+  refresh_rate_value?: number;
+  supersample_manual_override?: boolean;
+  supersample_scale_value?: number;
+  frames_to_throttle?: number;
+  motion_smoothing?: boolean;
+  performance_profile_value?: string;
+  perf_graph_in_hmd?: boolean;
+  record_vr_stats?: boolean;
+  record_tracking?: boolean;
+  env_brightness_construct_theater?: number;
+  env_brightness_construct_nominal?: number;
+}
+
+export type CVRGamepadUI_Message_SetHMDSettings_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_SetPeripheralIndicatorSuppressed_Request {
+  indicator?: number;
+  suppressed?: boolean;
+}
+
+export type CVRGamepadUI_Message_SetPeripheralIndicatorSuppressed_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_SetSpatializeEnabled_Request {
+  enabled?: boolean;
+}
+
+export type CVRGamepadUI_Message_SetSpatializeEnabled_Response = Record<string, never>;
+
+export interface CVRGamepadUI_Message_SetSpatializeSurroundEnabled_Request {
+  enabled?: boolean;
+}
+
+export type CVRGamepadUI_Message_SetSpatializeSurroundEnabled_Response = Record<string, never>;
+
 export interface CVRGamepadUI_Message_ShowDashboardPopup_Request {
   dashboard_popup_id?: number;
   popup_overlay_key?: string;
@@ -2743,9 +2880,9 @@ export interface CVRGamepadUI_Message_ShowDashboardPopup_Request {
   inherit_parent_curvature?: boolean;
   clip_rect?: CVRGamepadUI_Message_ShowDashboardPopup_Request_Rect;
   interactive?: boolean;
-  requires_laser?: boolean;
+  only_visible_with_laser?: boolean;
   parent_device_path?: string;
-  sort_order?: number;
+  special_sort_behavior?: number;
   parent_enum?: number;
   special_identifier?: number;
   scale?: CVRGamepadUI_Message_ShowDashboardPopup_Request_Scale;
@@ -2794,6 +2931,10 @@ export interface CVRGamepadUI_Message_ShowOverlay_Request {
 }
 
 export type CVRGamepadUI_Message_ShowOverlay_Response = Record<string, never>;
+
+export type CVRGamepadUI_Message_ShowPowerMenu_Request = Record<string, never>;
+
+export type CVRGamepadUI_Message_ShowPowerMenu_Response = Record<string, never>;
 
 export interface CVRGamepadUI_Message_UpdateFrameUIs_Request {
   updated_frames?: CVRGamepadUI_Frame[];
@@ -2856,6 +2997,31 @@ export interface CVRGamepadUIShared_Icon {
   hwnd?: number;
 }
 
+export interface CVRGamepadUIShared_PathProperty_ClientSettings {
+  enable_ui_sounds?: boolean;
+}
+
+export interface CVRGamepadUIShared_PathProperty_ClientUserInfo {
+  logged_in?: boolean;
+  valve_email?: boolean;
+  developer_mode_enabled?: boolean;
+}
+
+export interface CVRGamepadUIShared_PathProperty_Controllers {
+  controllers?: CVRGamepadUIShared_PathProperty_Controllers_Controller[];
+  current_controller_index?: number;
+}
+
+export interface CVRGamepadUIShared_PathProperty_Controllers_Controller {
+  controller_index?: number;
+  name?: string;
+  controller_type?: number;
+  xinput_index?: number;
+  serial_number?: string;
+  vendor_id?: number;
+  product_id?: number;
+}
+
 export interface CVRGamepadUIShared_PathProperty_DashboardBarActions {
   deprecated_actions?: CVRGamepadUIShared_DEPRECATED_DashboardBarAction[];
   defined_actions?: CVRGamepadUIShared_Action[];
@@ -2874,6 +3040,14 @@ export interface CVRGamepadUIShared_PathProperty_DashboardBarActions_BarMenuItem
   type?: number;
   parent_menu_action_id?: number;
   action_id?: number;
+}
+
+export interface CVRGamepadUIShared_PathProperty_DashboardState {
+  dashboard_bar_visible?: boolean;
+  dashboard_bar_or_child_popup_focused?: boolean;
+  vrlink_role?: number;
+  vrlink_unified_dashboard?: boolean;
+  cycle_dashboard_focus_label?: string;
 }
 
 export interface CVRGamepadUIShared_PathProperty_DashboardTabs {
@@ -2908,6 +3082,35 @@ export interface CVRGamepadUIShared_PathProperty_HMDSettings {
   display_brightness_user_value?: number;
   display_brightness_min?: number;
   display_brightness_max?: number;
+  display_refresh_rate_value?: number;
+  display_refresh_rates_available?: number[];
+  supersample_manual_override?: boolean;
+  supersample_scale_value?: number;
+  supersample_scale_min?: number;
+  supersample_scale_max?: number;
+  supersample_scale_step?: number;
+  supersample_effective_resolution?: number[];
+  frames_to_throttle_value?: number;
+  motion_smoothing_value?: boolean;
+  gamescope_framerate_limit?: number;
+  env_theater_active?: boolean;
+  env_brightness_construct_theater?: CVRGamepadUIShared_RichFloat;
+  env_brightness_construct_nominal?: CVRGamepadUIShared_RichFloat;
+  performance_profile_value?: string;
+  perf_graph_in_hmd_value?: boolean;
+  record_vr_stats_value?: boolean;
+  record_tracking_value?: boolean;
+  performance_profile_name?: string;
+  playtime_profile_name?: string;
+}
+
+export interface CVRGamepadUIShared_PathProperty_PeripheralIndicators {
+  indicators?: CVRGamepadUIShared_PathProperty_PeripheralIndicators_Indicator[];
+}
+
+export interface CVRGamepadUIShared_PathProperty_PeripheralIndicators_Indicator {
+  type?: number;
+  is_suppressed?: boolean;
 }
 
 export interface CVRGamepadUIShared_PathProperty_PowerOptions {
@@ -2933,6 +3136,13 @@ export interface CVRGamepadUIShared_PathProperty_VRVersionInfo {
   version?: string;
   webpack_build_timestamp?: number;
   hmd_tracking_info?: string;
+}
+
+export interface CVRGamepadUIShared_RichFloat {
+  value?: number;
+  default?: number;
+  min?: number;
+  max?: number;
 }
 
 export interface LoyaltyRewardDefinition {
@@ -2977,6 +3187,132 @@ export interface LoyaltyRewardDefinition_CommunityItemData {
   tiled?: boolean;
 }
 
+export type SiteServerUI_CancelLogin_Request = Record<string, never>;
+
+export interface SiteServerUI_CancelLogin_Response {
+  logon_state?: number;
+  logon_eresult?: number;
+}
+
+export type SiteServerUI_ClientStatus_Request = Record<string, never>;
+
+export interface SiteServerUI_ClientStatus_Response {
+  clients?: SiteServerUI_ClientStatus_Response_ClientInfo[];
+  payments?: SiteServerUI_ClientStatus_Response_Payment[];
+}
+
+export interface SiteServerUI_ClientStatus_Response_ClientInfo {
+  ip?: number;
+  hostname?: string;
+  connected?: boolean;
+  instance_id?: bigint;
+}
+
+export interface SiteServerUI_ClientStatus_Response_Payment {
+  transid?: bigint;
+  steamid?: bigint;
+  amount?: string;
+  time_created?: number;
+  purchase_status?: number;
+  hostname?: string;
+  persona_name?: string;
+  profile_url?: string;
+  avatar_url?: string;
+}
+
+export interface SiteServerUI_ContentCacheConfig_Request {
+  enabled?: boolean;
+  port?: number;
+  cache_location?: string;
+  max_size_gb?: number;
+  p2p_enabled?: boolean;
+  external_process?: boolean;
+  explicit_ip_address?: string;
+}
+
+export type SiteServerUI_ContentCacheConfig_Response = Record<string, never>;
+
+export type SiteServerUI_ContentCacheStatus_Request = Record<string, never>;
+
+export interface SiteServerUI_ContentCacheStatus_Response {
+  enabled?: boolean;
+  port?: number;
+  cache_location?: string;
+  max_size_gb?: number;
+  p2p_enabled?: boolean;
+  current_size_gb?: number;
+  current_bw?: bigint;
+  total_bytes_served?: bigint;
+  explicit_ip_address?: string;
+  external_process?: boolean;
+}
+
+export type SiteServerUI_GetLanguage_Request = Record<string, never>;
+
+export interface SiteServerUI_GetLanguage_Response {
+  language?: string;
+}
+
+export interface SiteServerUI_Login_Request {
+  username?: string;
+  password?: string;
+  steamguardcode?: string;
+  remember_password?: boolean;
+}
+
+export interface SiteServerUI_Login_Response {
+  logon_state?: number;
+  logon_eresult?: number;
+}
+
+export type SiteServerUI_LoginStatus_Request = Record<string, never>;
+
+export interface SiteServerUI_LoginStatus_Response {
+  username?: string;
+  cached_credentials?: boolean;
+  logon_state?: number;
+  logon_eresult?: number;
+}
+
+export type SiteServerUI_Logout_Request = Record<string, never>;
+
+export interface SiteServerUI_Logout_Response {
+  logon_state?: number;
+  logout_eresult?: number;
+}
+
+export interface SiteServerUI_Quit_Request {
+  restart?: boolean;
+}
+
+export type SiteServerUI_Quit_Response = Record<string, never>;
+
+export interface SiteServerUI_SetLanguage_Request {
+  language?: string;
+}
+
+export type SiteServerUI_SetLanguage_Response = Record<string, never>;
+
+export type SiteServerUI_Status_Request = Record<string, never>;
+
+export interface SiteServerUI_Status_Response {
+  logon_state?: number;
+  logon_eresult?: number;
+  connected?: boolean;
+  cache_enabled?: boolean;
+  acct_status?: number;
+}
+
+export interface SteamAward {
+  voteid?: number;
+  localization?: SteamAward_Localization;
+  award_year?: number;
+}
+
+export interface SteamAward_Localization {
+  title?: string;
+}
+
 export interface StoreBrowseContext {
   language?: string;
   elanguage?: number;
@@ -2989,12 +3325,17 @@ export interface StoreBrowseFilterFailure {
   already_owned?: boolean;
   on_wishlist?: boolean;
   ignored?: boolean;
+  ignored_creator?: boolean;
   not_in_users_language?: boolean;
   not_on_users_platform?: boolean;
   demo_for_owned_game?: boolean;
   dlc_for_unowned_game?: boolean;
   nonpreferred_product_type?: boolean;
   excluded_tagids?: number[];
+  nonpreferred_product_early_access?: boolean;
+  nonpreferred_product_prepurchase?: boolean;
+  nonpreferred_product_software?: boolean;
+  nonpreferred_product_vr?: boolean;
   excluded_content_descriptorids?: number[];
 }
 
@@ -3016,6 +3357,9 @@ export interface StoreBrowseItemDataRequest {
   include_assets_without_overrides?: boolean;
   apply_user_filters?: boolean;
   include_links?: boolean;
+  include_extra_details?: boolean;
+  include_best_purchase_option?: boolean;
+  include_optin_registration_tags?: boolean;
 }
 
 export interface StoreGameRating {
@@ -3023,8 +3367,16 @@ export interface StoreGameRating {
   rating?: string;
   descriptors?: string[];
   interactive_elements?: string;
+  agency?: number;
+  banned?: boolean;
+  esrb_online_music_not_rated?: boolean;
+  esrb_online_interactions_not_rated?: boolean;
+  survey_interactive_elements?: number[];
   required_age?: number;
   use_age_gate?: boolean;
+  descriptor_images?: number[];
+  content_survey_notes?: string;
+  agency_rating?: number;
   image_url?: string;
   image_target?: string;
 }
@@ -3037,6 +3389,7 @@ export interface StoreItem {
   unvailable_for_country_restriction?: boolean;
   name?: string;
   store_url_path?: string;
+  store_url_slug?: string;
   appid?: number;
   type?: number;
   included_types?: number[];
@@ -3060,7 +3413,6 @@ export interface StoreItem {
   purchase_options?: StoreItem_PurchaseOption[];
   accessories?: StoreItem_PurchaseOption[];
   self_purchase_option?: StoreItem_PurchaseOption;
-  invalid_purchase_options?: StoreItem_PurchaseOption[];
   screenshots?: StoreItem_Screenshots;
   trailers?: StoreItem_Trailers;
   supported_languages?: StoreItem_SupportedLanguage[];
@@ -3069,12 +3421,17 @@ export interface StoreItem {
   unlisted?: boolean;
   game_count?: number;
   internal_name?: string;
-  full_description?: string;
+  full_description_bbcode?: string;
   is_free_temporarily?: boolean;
   assets_without_overrides?: StoreItem_Assets;
   user_filter_failure?: StoreBrowseFilterFailure;
   links?: StoreItem_Link[];
-  purchase_description?: string;
+  purchase_description_bbcode?: string;
+  package_groups?: StoreItem_PackageGroup[];
+  extra_details?: StoreItem_ExtraDetails;
+  gid?: bigint;
+  optin_registration_tags?: StoreItem_OptInRegistrationTags[];
+  purchase_notes?: StoreItem_PurchaseNote[];
 }
 
 export interface StoreItem_Assets {
@@ -3094,6 +3451,12 @@ export interface StoreItem_Assets {
   clan_avatar?: string;
   page_background_path?: string;
   raw_page_background?: string;
+  edition_comparison?: string;
+  main_capsule_2x?: string;
+  small_capsule_2x?: string;
+  header_2x?: string;
+  last_modified?: number;
+  creator_home_background?: string;
 }
 
 export interface StoreItem_BasicInfo {
@@ -3102,10 +3465,20 @@ export interface StoreItem_BasicInfo {
   developers?: StoreItem_BasicInfo_CreatorHomeLink[];
   franchises?: StoreItem_BasicInfo_CreatorHomeLink[];
   capsule_headline?: string;
+  featured_creator_home_clan_account_ids?: number[];
+  first_franchise_clan_account_id?: number;
+  featured_creator_home_apps?: StoreItem_BasicInfo_FeaturedCreatorHomeApp[];
+  featured_creator_home_sort?: number;
+  featured_creator_home_first_app_reason?: number;
 }
 
 export interface StoreItem_BasicInfo_CreatorHomeLink {
   name?: string;
+  creator_clan_account_id?: number;
+}
+
+export interface StoreItem_BasicInfo_FeaturedCreatorHomeApp {
+  appid?: number;
   creator_clan_account_id?: number;
 }
 
@@ -3115,22 +3488,273 @@ export interface StoreItem_Categories {
   controller_categoryids?: number[];
 }
 
+export interface StoreItem_Demo {
+  appid?: number;
+  label?: string;
+  show_above_purchase?: boolean;
+}
+
+export interface StoreItem_ExtraDetails {
+  steam_award?: SteamAward[];
+  vetted?: boolean;
+  no_mouse_keyboard_support?: boolean;
+  controller_wizard_complete?: boolean;
+  drm_third_party_type?: string;
+  drm_activation_limit?: string;
+  user_account_third_party?: string;
+  user_account_third_party_link_to_steam?: boolean;
+  anticheat?: StoreItem_ExtraDetails_Anticheat;
+  eula?: StoreItem_ExtraDetails_Eula[];
+  ai_generation_service?: StoreItem_ExtraDetails_AIGeneratedContentService;
+  refund_checks_ea_playtime?: boolean;
+  section?: StoreItem_ExtraDetails_PageSection[];
+  legal_notice_bbcode?: string;
+  interactive_elements?: number[];
+  content_survey_notes?: string;
+  content_survey_ai_notes?: string;
+  press_review?: StoreItem_ExtraDetails_PressReview[];
+  partner_awards_bbcode?: string;
+  early_access?: StoreItem_ExtraDetails_EarlyAccess;
+  season_pass?: CSeasonPass;
+  links_and_info?: StoreItem_ExtraDetails_LinksAndInfo;
+  item_store_eligible?: boolean;
+  points_shop_eligible?: boolean;
+  metacritic?: StoreItem_ExtraDetails_Metacritic;
+  cast_and_crew?: StoreItem_ExtraDetails_CastAndCrew;
+  system_requirements?: StoreItem_ExtraDetails_SystemRequirements;
+  running_time_minutes?: number;
+  episode?: StoreItem_ExtraDetails_Episode;
+  seasons?: StoreItem_ExtraDetails_Season[];
+  video_extras_note?: number;
+  has_community_hub?: boolean;
+  event_spotlight?: StoreItem_ExtraDetails_EventSpotlight;
+  music_album?: StoreItem_ExtraDetails_MusicAlbum;
+  sale_pages?: StoreItem_ExtraDetails_SalePage[];
+  item_store_show_featured?: boolean;
+  hardware_compatibility?: StoreItem_ExtraDetails_HardwareCompatibility;
+  dlc_for_purchase?: StoreItem_ExtraDetails_DLCForPurchase;
+  public_branch_time_updated?: number;
+  master_sub?: StoreItem_ExtraDetails_MasterSub;
+}
+
+export interface StoreItem_ExtraDetails_AIGeneratedContentService {
+  name?: string;
+  url?: string;
+}
+
+export interface StoreItem_ExtraDetails_Anticheat {
+  kernel_mode?: boolean;
+  uninstall_completely?: boolean;
+  boot_protection?: boolean;
+  boot_protection_name?: string;
+  name?: string;
+  name_loc?: string;
+}
+
+export interface StoreItem_ExtraDetails_CastAndCrew {
+  directors?: string[];
+  producers?: string[];
+  writers?: string[];
+  music?: string[];
+  actors?: string[];
+}
+
+export interface StoreItem_ExtraDetails_DLCForPurchase {
+  dlc?: StoreItem_ExtraDetails_DLCForPurchase_DLC[];
+  dlc_count?: number;
+  dependencies?: StoreItem_ExtraDetails_DLCForPurchase_Dependency[];
+  packageid?: number;
+  formatted_total_price?: string;
+}
+
+export interface StoreItem_ExtraDetails_DLCForPurchase_Dependency {
+  appid?: number;
+  packageid?: number;
+  required?: boolean;
+}
+
+export interface StoreItem_ExtraDetails_DLCForPurchase_DLC {
+  appid?: number;
+  packageid?: number;
+  content_descriptorids?: number[];
+  highlight_reason?: number;
+}
+
+export interface StoreItem_ExtraDetails_EarlyAccess {
+  why_bbcode?: string;
+  how_long_bbcode?: string;
+  full_version_bbcode?: string;
+  current_state_bbcode?: string;
+  pricing_bbcode?: string;
+  community_bbcode?: string;
+  description_bbcode?: string;
+}
+
+export interface StoreItem_ExtraDetails_Episode {
+  number?: string;
+  type?: number;
+  hide_details?: boolean;
+}
+
+export interface StoreItem_ExtraDetails_Eula {
+  name?: string;
+  url?: string;
+}
+
+export interface StoreItem_ExtraDetails_EventSpotlight {
+  clan_account_id?: number;
+  event_gid?: bigint;
+  announcement_gid?: bigint;
+}
+
+export interface StoreItem_ExtraDetails_HardwareCompatibility {
+  steam_deck_tests?: StoreItem_ExtraDetails_HardwareCompatibility_TestResult[];
+  steam_os_tests?: StoreItem_ExtraDetails_HardwareCompatibility_SteamOSTestResult[];
+  steam_machine_tests?: StoreItem_ExtraDetails_HardwareCompatibility_TestResult[];
+  steam_frame_tests?: StoreItem_ExtraDetails_HardwareCompatibility_TestResult[];
+  steam_deck_blog_url?: string;
+}
+
+export interface StoreItem_ExtraDetails_HardwareCompatibility_SteamOSTestResult {
+  display_type?: number;
+  loc_token?: string;
+}
+
+export interface StoreItem_ExtraDetails_HardwareCompatibility_TestResult {
+  display_type?: number;
+  loc_token?: string;
+}
+
+export interface StoreItem_ExtraDetails_LinksAndInfo {
+  website?: string;
+  stats_url?: string;
+  online_manual_url?: string;
+  health_warning_url?: string;
+  privacy_policy_url?: string;
+  available_documents?: number[];
+  genreids?: number[];
+  manufacturers?: string[];
+  achievements_visible?: boolean;
+  achievement_count?: number;
+}
+
+export interface StoreItem_ExtraDetails_MasterSub {
+  has_purchase_option?: boolean;
+  more_info_page?: string;
+  badge_image?: string;
+}
+
+export interface StoreItem_ExtraDetails_Metacritic {
+  score?: number;
+  url?: string;
+  always_show?: boolean;
+}
+
+export interface StoreItem_ExtraDetails_MusicAlbum {
+  tracks?: StoreItem_ExtraDetails_MusicAlbum_Track[];
+  artist?: string;
+  composer?: string;
+  label?: string;
+  other_credits?: string;
+}
+
+export interface StoreItem_ExtraDetails_MusicAlbum_Track {
+  disc_number?: number;
+  track_number?: number;
+  name?: string;
+  other_name?: string;
+  duration_seconds?: number;
+}
+
+export interface StoreItem_ExtraDetails_PageSection {
+  label?: string;
+  content_bbcode?: string;
+  banner?: number;
+}
+
+export interface StoreItem_ExtraDetails_PressReview {
+  quote?: string;
+  score?: string;
+  site?: string;
+  url?: string;
+}
+
+export interface StoreItem_ExtraDetails_SalePage {
+  clan_account_id?: number;
+  event_gid?: bigint;
+}
+
+export interface StoreItem_ExtraDetails_Season {
+  index?: number;
+  name?: string;
+  episode_appids?: number[];
+}
+
+export interface StoreItem_ExtraDetails_SystemRequirements {
+  platforms?: StoreItem_ExtraDetails_SystemRequirements_PlatformRequirements[];
+}
+
+export interface StoreItem_ExtraDetails_SystemRequirements_PlatformRequirements {
+  platform?: number;
+  minimum?: StoreItem_ExtraDetails_SystemRequirements_Requirements;
+  recommended?: StoreItem_ExtraDetails_SystemRequirements_Requirements;
+  requires_64bit?: boolean;
+  requires_apple_silicon?: boolean;
+  unsupported_os_note?: number;
+}
+
+export interface StoreItem_ExtraDetails_SystemRequirements_Requirements {
+  os_version?: string;
+  os_version_unsupported?: boolean;
+  processor?: string;
+  memory?: StoreItem_ExtraDetails_SystemRequirements_Size;
+  graphics?: string;
+  directx?: string;
+  broadband?: boolean;
+  storage?: StoreItem_ExtraDetails_SystemRequirements_Size;
+  storage_hq?: StoreItem_ExtraDetails_SystemRequirements_Size;
+  sound_card?: string;
+  vr_support?: string;
+  notes?: string;
+  legacy_bbcode?: string;
+}
+
+export interface StoreItem_ExtraDetails_SystemRequirements_Size {
+  amount?: string;
+  units?: string;
+}
+
 export interface StoreItem_FreeWeekend {
   start_time?: number;
   end_time?: number;
   text?: string;
+  appid?: number;
 }
 
 export interface StoreItem_IncludedItems {
   included_apps?: StoreItem[];
   included_packages?: StoreItem[];
   included_bundles?: StoreItem[];
+  included_creators?: StoreItem[];
 }
 
 export interface StoreItem_Link {
   link_type?: number;
   url?: string;
   text?: string;
+}
+
+export interface StoreItem_OptInRegistrationTags {
+  optin_name?: string;
+  values?: string[];
+}
+
+export interface StoreItem_PackageGroup {
+  name?: string;
+  heading?: string;
+  display_type?: number;
+  dropdown_title?: string;
+  dropdown_description_bbcode?: string;
 }
 
 export interface StoreItem_Platforms {
@@ -3140,15 +3764,29 @@ export interface StoreItem_Platforms {
   vr_support?: StoreItem_Platforms_VRSupport;
   steam_deck_compat_category?: number;
   steam_os_compat_category?: number;
+  steam_frame_compat_category?: number;
+  steam_machine_compat_category?: number;
 }
 
 export interface StoreItem_Platforms_VRSupport {
   vrhmd?: boolean;
   vrhmd_only?: boolean;
+  show_optional_vr_mode_notice?: boolean;
   htc_vive?: boolean;
   oculus_rift?: boolean;
   windows_mr?: boolean;
   valve_index?: boolean;
+}
+
+export interface StoreItem_Playtest {
+  appid?: number;
+  is_open?: boolean;
+}
+
+export interface StoreItem_PurchaseNote {
+  type?: number;
+  highlighted?: boolean;
+  text_bbcode?: string;
 }
 
 export interface StoreItem_PurchaseOption {
@@ -3175,12 +3813,22 @@ export interface StoreItem_PurchaseOption {
   recurrence_info?: StoreItem_PurchaseOption_RecurrenceInfo;
   free_to_keep_ends?: number;
   must_purchase_as_set?: boolean;
+  package_group?: string;
+  is_edition?: boolean;
+  free_to_keep_base_package?: number;
+  price_cannot_be_displayed_as_discount?: boolean;
+  price_to_base_discount_on?: bigint;
+  free_with_master_sub_appid?: number;
+  formatted_lowest_recent_price?: string;
+  is_free_license?: boolean;
+  combined_discount_pct?: number;
 }
 
 export interface StoreItem_PurchaseOption_Discount {
   discount_amount?: bigint;
   discount_description?: string;
   discount_end_date?: number;
+  master_sub_appid?: number;
 }
 
 export interface StoreItem_PurchaseOption_RecurrenceInfo {
@@ -3192,10 +3840,22 @@ export interface StoreItem_PurchaseOption_RecurrenceInfo {
   formatted_renewal_price?: string;
 }
 
+export interface StoreItem_RelatedF2P {
+  appid?: number;
+  header_text?: string;
+  description_text?: string;
+}
+
 export interface StoreItem_RelatedItems {
   parent_appid?: number;
   demo_appid?: number[];
   standalone_demo_appid?: number[];
+  demos?: StoreItem_Demo[];
+  standalone_demos?: StoreItem_Demo[];
+  playtests?: StoreItem_Playtest[];
+  related_f2p?: StoreItem_RelatedF2P;
+  dlc_parent_appids?: number[];
+  provides_engine_appid?: number[];
 }
 
 export interface StoreItem_ReleaseInfo {
@@ -3213,12 +3873,14 @@ export interface StoreItem_ReleaseInfo {
   mac_release_date?: number;
   linux_release_date?: number;
   limited_launch_active?: boolean;
+  advance_access_date?: number;
 }
 
 export interface StoreItem_Reviews {
   summary_filtered?: StoreItem_Reviews_StoreReviewSummary;
   summary_unfiltered?: StoreItem_Reviews_StoreReviewSummary;
   summary_language_specific?: StoreItem_Reviews_StoreReviewSummary;
+  counts_all_purchases?: boolean;
 }
 
 export interface StoreItem_Reviews_StoreReviewSummary {
@@ -3236,6 +3898,8 @@ export interface StoreItem_Screenshots {
 export interface StoreItem_Screenshots_Screenshot {
   filename?: string;
   ordinal?: number;
+  alt_text?: string;
+  category?: number;
 }
 
 export interface StoreItem_SupportedLanguage {
@@ -3268,11 +3932,14 @@ export interface StoreItem_Trailers_Trailer {
   trailer_max?: StoreItem_Trailers_VideoSource[];
   microtrailer?: StoreItem_Trailers_VideoSource[];
   adaptive_trailers?: StoreItem_Trailers_AdaptiveTrailer[];
+  captions_manifest?: string;
   screenshot_medium?: string;
   screenshot_full?: string;
   trailer_base_id?: number;
   trailer_category?: number;
   all_ages?: boolean;
+  screenshot_small?: string;
+  trailer_id?: number;
 }
 
 export interface StoreItem_Trailers_VideoSource {
@@ -3287,6 +3954,7 @@ export interface StoreItemID {
   tagid?: number;
   creatorid?: number;
   hubcategoryid?: number;
+  salepagegid?: bigint;
 }
 
 export interface UserContentDescriptorPreferences {
@@ -3315,4 +3983,8 @@ export interface UserSystemInformation {
   driver_version?: string;
   driver_date?: string;
   vram_size?: number;
+  screen_width?: number;
+  screen_height?: number;
+  precise_frame_rate?: boolean;
+  screen_refresh_rate?: number;
 }

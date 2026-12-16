@@ -12,6 +12,11 @@ export const EMMSLobbyStatus = {
 
 export type EMMSLobbyStatus = (typeof EMMSLobbyStatus)[keyof typeof EMMSLobbyStatus];
 
+export interface MMSKeyValuePair {
+  name?: string;
+  value?: string;
+}
+
 export interface CMsgClientMMSSetRatelimitPolicyOnClient {
   app_id?: number;
   enable_rate_limits?: boolean;
@@ -26,10 +31,11 @@ export interface CMsgClientMMSCreateLobby {
   lobby_flags?: number;
   cell_id?: number;
   deprecated_public_ip?: number;
-  metadata?: Buffer;
+  metadata_kv?: Buffer;
   persona_name_owner?: string;
   public_ip?: CMsgIPAddress;
   network_ping_location?: string;
+  metadata?: MMSKeyValuePair[];
 }
 
 export interface CMsgClientMMSCreateLobbyResponse {
@@ -54,15 +60,17 @@ export interface CMsgClientMMSJoinLobbyResponse {
   lobby_type?: number;
   lobby_flags?: number;
   steam_id_owner?: bigint;
-  metadata?: Buffer;
+  metadata_kv?: Buffer;
   members?: CMsgClientMMSJoinLobbyResponse.Member[];
+  metadata?: MMSKeyValuePair[];
 }
 
 export namespace CMsgClientMMSJoinLobbyResponse {
   export interface Member {
     steam_id?: bigint;
     persona_name?: string;
-    metadata?: Buffer;
+    metadata_kv?: Buffer;
+    metadata?: MMSKeyValuePair[];
   }
 }
 
@@ -108,12 +116,13 @@ export namespace CMsgClientMMSGetLobbyListResponse {
     max_members?: number;
     lobby_type?: number;
     lobby_flags?: number;
-    metadata?: Buffer;
+    metadata_kv?: Buffer;
     num_members?: number;
     distance?: number;
     weight?: bigint;
     ping?: number;
     missing_ping?: number;
+    metadata?: MMSKeyValuePair[];
   }
 }
 
@@ -124,8 +133,9 @@ export interface CMsgClientMMSSetLobbyData {
   max_members?: number;
   lobby_type?: number;
   lobby_flags?: number;
-  metadata?: Buffer;
+  metadata_kv?: Buffer;
   network_ping_location?: string;
+  metadata?: MMSKeyValuePair[];
 }
 
 export interface CMsgClientMMSSetLobbyDataResponse {
@@ -147,18 +157,20 @@ export interface CMsgClientMMSLobbyData {
   lobby_type?: number;
   lobby_flags?: number;
   steam_id_owner?: bigint;
-  metadata?: Buffer;
+  metadata_kv?: Buffer;
   members?: CMsgClientMMSLobbyData.Member[];
   lobby_cellid?: number;
   owner_should_accept_changes?: boolean;
+  metadata?: MMSKeyValuePair[];
 }
 
 export namespace CMsgClientMMSLobbyData {
   export interface Member {
     steam_id?: bigint;
     persona_name?: string;
-    metadata?: Buffer;
+    metadata_kv?: Buffer;
     ping_data?: string;
+    metadata?: MMSKeyValuePair[];
   }
 }
 

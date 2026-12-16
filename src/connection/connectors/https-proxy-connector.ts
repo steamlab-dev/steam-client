@@ -4,16 +4,16 @@ import {
   type TLSSocket,
   connect as tlsConnect,
 } from "node:tls";
-import { connectSocket, waitForTlsSecureConnect } from "../common/socket-operations";
+import {
+  connectSocket,
+  destroySocketSafely,
+  isIpLiteral,
+  waitForTlsSecureConnect,
+} from "../common/socket-operations";
 import socketRace from "../common/socket-race";
 import type { ConnectionOptions, ProxyConfiguration } from "../types";
 import ConnectorError from "./error";
-import {
-  buildConnectRequest,
-  parseHttpStatusCode,
-  readHttpHeadersUntilTerminator,
-  validateProxyConnectStatus,
-} from "./http-connect-shared";
+import { performHttpConnect } from "./http-connect-shared";
 import type { Connector } from "./types";
 
 /**
@@ -22,7 +22,6 @@ import type { Connector } from "./types";
  */
 const HttpsProxyConnector: Connector = class HttpsProxyConnector {
   private static readonly MAX_HEADER_SIZE = 8192;
-  private static readonly IPV4_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/;
 
   private constructor() {}
 
@@ -40,11 +39,14 @@ const HttpsProxyConnector: Connector = class HttpsProxyConnector {
     const socket = new Socket();
     const { host, port } = options.steamCM;
     const proxy = options.proxy;
+    const deadline = Date.now() + options.timeout;
     let tlsSocket: TLSSocket | undefined;
 
     const connectAndUpgradeOperation = async () => {
-      await HttpsProxyConnector.connectToProxy(socket, proxy);
-      tlsSocket = await HttpsProxyConnector.performProxyTlsUpgrade(socket, proxy);
+      await connectSocket(socket, proxy.host, proxy.port);
+      tlsSocket = await HttpsProxyConnector.performProxyTlsUpgrade(socket, proxy, (created) => {
+        tlsSocket = created;
+      });
     };
 
     try {
@@ -58,19 +60,22 @@ const HttpsProxyConnector: Connector = class HttpsProxyConnector {
         throw new ConnectorError("HTTPS proxy TLS socket is unavailable");
       }
 
+      const remainingTimeout = Math.max(1, deadline - Date.now());
       await socketRace({
         socket: tlsSocket,
-        operation: HttpsProxyConnector.performHttpConnect(tlsSocket, host, port, proxy),
-        timeoutMs: options.timeout,
+        operation: performHttpConnect(
+          tlsSocket,
+          host,
+          port,
+          proxy,
+          "HTTPS",
+          HttpsProxyConnector.MAX_HEADER_SIZE,
+        ),
+        timeoutMs: remainingTimeout,
       });
     } catch (error) {
-      if (tlsSocket && !tlsSocket.destroyed) {
-        tlsSocket.destroy();
-      }
-
-      if (!socket.destroyed) {
-        socket.destroy();
-      }
+      destroySocketSafely(tlsSocket);
+      destroySocketSafely(socket);
 
       throw new ConnectorError(
         `Failed to connect via HTTPS proxy ${options.proxy.host}:${options.proxy.port} to ${options.steamCM.host}:${options.steamCM.port}`,
@@ -82,25 +87,14 @@ const HttpsProxyConnector: Connector = class HttpsProxyConnector {
   }
 
   /**
-   * Initiates a raw TCP connection to the HTTPS proxy server.
-   */
-  private static connectToProxy(
-    socket: Socket,
-    proxy: { host: string; port: number },
-  ): Promise<void> {
-    return connectSocket(socket, proxy.host, proxy.port);
-  }
-
-  /**
    * Upgrades a connected TCP socket to TLS for the proxy endpoint.
    */
   private static performProxyTlsUpgrade(
     socket: Socket,
     proxy: ProxyConfiguration,
+    onSocketCreated?: (tlsSocket: TLSSocket) => void,
   ): Promise<TLSSocket> {
-    const isIpHost = HttpsProxyConnector.IPV4_REGEX.test(proxy.host) || proxy.host.includes(":");
-    const servername = isIpHost ? undefined : proxy.host;
-
+    const servername = isIpLiteral(proxy.host) ? undefined : proxy.host;
     const tlsOptions: NodeTlsConnectionOptions = {
       socket,
       host: proxy.host,
@@ -110,64 +104,9 @@ const HttpsProxyConnector: Connector = class HttpsProxyConnector {
       maxVersion: "TLSv1.3",
       rejectUnauthorized: true,
     };
-
-    return waitForTlsSecureConnect(tlsConnect(tlsOptions));
-  }
-
-  /**
-   * Performs the HTTP CONNECT handshake over the established TLS session.
-   */
-  private static performHttpConnect(
-    socket: Socket,
-    targetHost: string,
-    targetPort: number,
-    proxy: { username?: string; password?: string },
-  ): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const connectRequest = HttpsProxyConnector.buildConnectRequest(targetHost, targetPort, proxy);
-      socket.write(connectRequest, (error) => {
-        if (error) {
-          reject(new ConnectorError("Failed to write CONNECT request to proxy", error));
-          return;
-        }
-
-        readHttpHeadersUntilTerminator(socket, {
-          maxHeaderSize: HttpsProxyConnector.MAX_HEADER_SIZE,
-        })
-          .then((responseStr) => {
-            const statusCode = HttpsProxyConnector.parseHttpStatusCode(responseStr);
-            HttpsProxyConnector.validateProxyResponse(statusCode, responseStr);
-            resolve();
-          })
-          .catch(reject);
-      });
-    });
-  }
-
-  /**
-   * Constructs the HTTP CONNECT request string, including the
-   * Proxy-Authorization header if credentials are provided.
-   */
-  private static buildConnectRequest(
-    host: string,
-    port: number,
-    proxy: { username?: string; password?: string },
-  ): string {
-    return buildConnectRequest(host, port, proxy);
-  }
-
-  /**
-   * Parses the HTTP status code from the proxy's response.
-   */
-  private static parseHttpStatusCode(response: string): string {
-    return parseHttpStatusCode(response);
-  }
-
-  /**
-   * Validates the HTTP status code from the proxy's response.
-   */
-  private static validateProxyResponse(statusCode: string, response: string): void {
-    validateProxyConnectStatus(statusCode, response, "HTTPS");
+    const created = tlsConnect(tlsOptions);
+    onSocketCreated?.(created);
+    return waitForTlsSecureConnect(created);
   }
 };
 

@@ -5,6 +5,10 @@ type GameIdInput = bigint | number | string;
 type GamesPlayedEntry = NonNullable<SteamProtos["CMsgClientGamesPlayed"]["games_played"]>[number];
 type ProcessInfo = NonNullable<GamesPlayedEntry["process_id_list"]>[number];
 
+const MAX_UINT32 = 0xffff_ffffn;
+const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
+const STEAM_ID_BASE = 76561197960265728n;
+
 class GamesPlayedTracker {
   private gamesPlayedTracker = new Map<GameId, GamesPlayedEntry>();
   private processIdCounter: number;
@@ -17,59 +21,88 @@ class GamesPlayedTracker {
 
   track(gameId: GameIdInput | GameIdInput[], steamId: bigint): GamesPlayedEntry[] {
     const gameIds = Array.isArray(gameId) ? gameId : [gameId];
+    const ownerId = this.steamId64ToSteamId32(steamId);
 
+    // Validate entire batch atomically before mutating state.
+    const validatedIds: bigint[] = [];
+    const seenInBatch = new Set<string>();
     for (const id of gameIds) {
       const gameIdAsLong = this.getGameIdAsLong(id);
       const keyString = gameIdAsLong.toString();
 
-      // 1. Check if game is already being played
-      if (this.isPlaying(keyString)) {
+      if (this.gamesPlayedTracker.has(keyString) || seenInBatch.has(keyString)) {
         throw new Error(`Game ${keyString} is already being tracked as playing`);
       }
 
-      // 2. Add to tracker
-      this.addToTracker(gameIdAsLong, steamId);
+      seenInBatch.add(keyString);
+      validatedIds.push(gameIdAsLong);
     }
 
-    // 3. Return full gamesPlayed array
+    for (const gameIdAsLong of validatedIds) {
+      this.addToTracker(gameIdAsLong, ownerId);
+    }
+
     return this.getCurrentlyPlayingGames();
   }
 
   untrack(gameId: GameIdInput | GameIdInput[]): GamesPlayedEntry[] {
     const gameIds = Array.isArray(gameId) ? gameId : [gameId];
 
+    // Validate entire batch atomically before mutating state.
+    const keysToRemove: string[] = [];
+    const seenInBatch = new Set<string>();
     for (const id of gameIds) {
       const gameIdAsLong = this.getGameIdAsLong(id);
       const keyString = gameIdAsLong.toString();
 
-      // 1. Check if game is currently being played
-      if (!this.isPlaying(keyString)) {
+      if (!this.gamesPlayedTracker.has(keyString) || seenInBatch.has(keyString)) {
         throw new Error(`Game ${keyString} is not currently being tracked as playing`);
       }
 
-      // 2. Remove from tracker
+      seenInBatch.add(keyString);
+      keysToRemove.push(keyString);
+    }
+
+    for (const keyString of keysToRemove) {
       this.gamesPlayedTracker.delete(keyString);
     }
 
-    // 3. Return full gamesPlayed array
     return this.getCurrentlyPlayingGames();
   }
 
   isPlaying(gameId: GameIdInput): boolean {
     const gameIdAsLong = this.getGameIdAsLong(gameId);
-    const keyString = gameIdAsLong.toString();
-    return this.gamesPlayedTracker.has(keyString);
+    return this.gamesPlayedTracker.has(gameIdAsLong.toString());
   }
 
   getCurrentlyPlayingGames(): GamesPlayedEntry[] {
-    return [...this.gamesPlayedTracker.values()];
+    return [...this.gamesPlayedTracker.values()].map((entry) => ({
+      ...entry,
+      process_id_list: entry.process_id_list?.map((proc) => ({ ...proc })),
+    }));
   }
 
   getGameCount(): number {
     return this.gamesPlayedTracker.size;
   }
 
-  private addToTracker(game_id: bigint, steamId: bigint) {
+  clear(): void {
+    this.gamesPlayedTracker.clear();
+  }
+
+  restore(entries: GamesPlayedEntry[]): void {
+    this.gamesPlayedTracker.clear();
+    for (const entry of entries) {
+      if (entry.game_id !== undefined) {
+        this.gamesPlayedTracker.set(entry.game_id.toString(), {
+          ...entry,
+          process_id_list: entry.process_id_list?.map((proc) => ({ ...proc })),
+        });
+      }
+    }
+  }
+
+  private addToTracker(game_id: bigint, owner_id: number) {
     const process_id = this.getNextProcessId();
 
     const process_id_list: ProcessInfo[] = [
@@ -82,7 +115,7 @@ class GamesPlayedTracker {
 
     const gamePlayed: GamesPlayedEntry = {
       game_id,
-      owner_id: this.steamId64ToSteamId32(steamId),
+      owner_id,
       process_id_list,
     };
 
@@ -90,7 +123,7 @@ class GamesPlayedTracker {
   }
 
   private getNextProcessId() {
-    this.processIdCounter += 4;
+    this.processIdCounter = (this.processIdCounter + 4) >>> 0;
     return this.processIdCounter;
   }
 
@@ -130,6 +163,10 @@ class GamesPlayedTracker {
         throw new Error("gameId must be positive");
       }
 
+      if (normalizedGameId > MAX_UINT64) {
+        throw new Error("gameId exceeds uint64 maximum");
+      }
+
       return normalizedGameId;
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("gameId")) {
@@ -142,10 +179,6 @@ class GamesPlayedTracker {
   }
 
   private steamId64ToSteamId32(steamId64: bigint): number {
-    // Magic number used for SteamID conversion
-    const STEAM_ID_BASE = 76561197960265728n;
-
-    // Validate input
     if (typeof steamId64 !== "bigint") {
       throw new Error("Input must be a bigint");
     }
@@ -154,16 +187,10 @@ class GamesPlayedTracker {
       throw new Error("Invalid SteamID64: too small");
     }
 
-    // Perform the conversion
     const steamId32 = steamId64 - STEAM_ID_BASE;
 
-    // Convert to number and validate it's within safe integer range
-    if (steamId32 > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new Error("Resulting SteamID32 exceeds MAX_SAFE_INTEGER");
-    }
-
-    if (steamId32 < 0n) {
-      throw new Error("Resulting SteamID32 is negative");
+    if (steamId32 > MAX_UINT32) {
+      throw new Error("Resulting SteamID32 exceeds uint32 maximum");
     }
 
     return Number(steamId32);

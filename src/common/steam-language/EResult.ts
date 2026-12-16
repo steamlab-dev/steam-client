@@ -191,7 +191,8 @@ export const EResult = {
   NoMobileDevice: 92,
   /** The time presented is out of range or tolerance. */
   TimeNotSynced: 93,
-  SMSCodeFailed: 94,
+  /** SMS code failure - no match, none pending, etc. */
+  SmsCodeFailed: 94,
   /** Too many accounts access this resource. */
   AccountLimitExceeded: 95,
   /** Too many changes to this account. */

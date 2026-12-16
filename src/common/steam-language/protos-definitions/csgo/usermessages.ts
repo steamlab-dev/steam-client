@@ -5,8 +5,6 @@ import type { CEntityMsg, CMsgQAngle, CMsgQuaternion, CMsgVector } from "./netwo
 
 export const EBaseUserMessages = {
   UM_AchievementEvent: 101,
-  UM_CloseCaption: 102,
-  UM_CloseCaptionDirect: 103,
   UM_CurrentTimescale: 104,
   UM_DesiredTimescale: 105,
   UM_Fade: 106,
@@ -54,6 +52,10 @@ export const EBaseUserMessages = {
   UM_ExtraUserData: 164,
   UM_NotifyResponseFound: 165,
   UM_PlayResponseConditional: 166,
+  UM_UserSentBugBug: 167,
+  UM_UsageReport: 168,
+  UM_RemoteServerCommand: 169,
+  UM_RemoteServerResponse: 170,
   UM_MAX_BASE: 200,
 } as const;
 
@@ -62,7 +64,6 @@ export type EBaseUserMessages = (typeof EBaseUserMessages)[keyof typeof EBaseUse
 export const EBaseEntityMessages = {
   EM_PlayJingle: 136,
   EM_ScreenOverlay: 137,
-  EM_RemoveAllDecals: 138,
   EM_PropagateForce: 139,
   EM_DoSpark: 140,
   EM_FixAngle: 141,
@@ -120,6 +121,8 @@ export const PARTICLE_MESSAGE = {
   GAME_PARTICLE_MANAGER_EVENT_UPDATE_FAN: 37,
   GAME_PARTICLE_MANAGER_EVENT_SET_CLUSTER_GROWTH: 38,
   GAME_PARTICLE_MANAGER_EVENT_REMOVE_FAN: 39,
+  GAME_PARTICLE_MANAGER_EVENT_CREATE_SMOKE_GRID: 40,
+  GAME_PARTICLE_MANAGER_EVENT_SET_OVERRIDE_TEXTURE: 41,
 } as const;
 
 export type PARTICLE_MESSAGE = (typeof PARTICLE_MESSAGE)[keyof typeof PARTICLE_MESSAGE];
@@ -134,20 +137,6 @@ export type EHapticPulseType = (typeof EHapticPulseType)[keyof typeof EHapticPul
 
 export interface CUserMessageAchievementEvent {
   achievement?: number;
-}
-
-export interface CUserMessageCloseCaption {
-  hash?: number;
-  duration?: number;
-  from_player?: boolean;
-  ent_index?: number;
-}
-
-export interface CUserMessageCloseCaptionDirect {
-  hash?: number;
-  duration?: number;
-  from_player?: boolean;
-  ent_index?: number;
 }
 
 export interface CUserMessageCloseCaptionPlaceholder {
@@ -206,6 +195,7 @@ export interface CUserMessageSayText {
   playerindex?: number;
   text?: string;
   chat?: boolean;
+  textallchat?: boolean;
 }
 
 export interface CUserMessageSayText2 {
@@ -216,6 +206,7 @@ export interface CUserMessageSayText2 {
   param2?: string;
   param3?: string;
   param4?: string;
+  textallchat?: boolean;
 }
 
 export interface CUserMessageHudMsg {
@@ -311,11 +302,6 @@ export interface CEntityMessageScreenOverlay {
   entity_msg?: CEntityMsg;
 }
 
-export interface CEntityMessageRemoveAllDecals {
-  remove_decals?: boolean;
-  entity_msg?: CEntityMsg;
-}
-
 export interface CEntityMessagePropagateForce {
   impulse?: CMsgVector;
   entity_msg?: CEntityMsg;
@@ -394,6 +380,8 @@ export interface CUserMsg_ParticleManager {
   update_fan?: CUserMsg_ParticleManager.UpdateFan;
   set_particle_cluster_growth?: CUserMsg_ParticleManager.SetParticleClusterGrowth;
   remove_fan?: CUserMsg_ParticleManager.RemoveFan;
+  create_smoke_grid?: CUserMsg_ParticleManager.CreateSmokeGrid;
+  set_override_texture?: CUserMsg_ParticleManager.SetOverrideTexture;
 }
 
 export namespace CUserMsg_ParticleManager {
@@ -517,10 +505,15 @@ export namespace CUserMsg_ParticleManager {
 
   export interface SetParticleText {
     text?: string;
+    localize?: boolean;
   }
 
   export interface SetTextureAttribute {
     attribute_name?: string;
+    texture_name?: string;
+  }
+
+  export interface SetOverrideTexture {
     texture_name?: string;
   }
 
@@ -592,6 +585,10 @@ export namespace CUserMsg_ParticleManager {
   }
 
   export type DestroyPhysicsSim = Record<string, never>;
+
+  export interface CreateSmokeGrid {
+    vdata_name?: string;
+  }
 
   export interface SetVData {
     vdata_name?: string;
@@ -871,4 +868,40 @@ export interface CUserMessage_PlayResponseConditional {
   ent_origin?: CMsgVector;
   pre_delay?: number;
   mix_priority?: number;
+}
+
+export interface CUserMessage_UsageReport {
+  usage?: string;
+}
+
+export interface CUserMessage_RemoteServerCommand {
+  command?: CUserMessage_RemoteServerCommand.ECommand;
+  convar?: string;
+  value?: string;
+}
+
+export namespace CUserMessage_RemoteServerCommand {
+  export const ECommand = {
+    ECommandChangeConVar: 1,
+  } as const;
+
+  export type ECommand = (typeof ECommand)[keyof typeof ECommand];
+}
+
+export interface CUserMessageRemoteServerResponse {
+  command_result?: CUserMessageRemoteServerResponse.ECommandResult;
+  convar?: string;
+  results?: string;
+}
+
+export namespace CUserMessageRemoteServerResponse {
+  export const ECommandResult = {
+    EResultSuccess: 1,
+    EResultServerDoesntAllow: 2,
+    EResultClientNotAuthenticated: 3,
+    EResultClientNotAllowed: 4,
+    EResultCommandNotAllowed: 5,
+  } as const;
+
+  export type ECommandResult = (typeof ECommandResult)[keyof typeof ECommandResult];
 }

@@ -19,6 +19,16 @@ export interface CContentServerDirectory_GetCDNAuthToken_Response {
   expiration_time?: number;
 }
 
+export interface CContentServerDirectory_GetCDNForVideo_Request {
+  property_type?: number;
+  client_ip?: string;
+  client_region?: string;
+}
+
+export interface CContentServerDirectory_GetCDNForVideo_Response {
+  cdn_hostname?: string;
+}
+
 export interface CContentServerDirectory_GetClientUpdateHosts_Request {
   cached_signature?: string;
 }
@@ -79,6 +89,17 @@ export interface CContentServerDirectory_GetServersForSteamPipe_Response {
   no_change?: boolean;
 }
 
+export interface CContentServerDirectory_PickSingleContentServer_Request {
+  property_type?: number;
+  cell_id?: number;
+  client_ip?: string;
+}
+
+export interface CContentServerDirectory_PickSingleContentServer_Response {
+  hostname?: string;
+  caching_proxy_host_and_prefix?: string;
+}
+
 export interface CContentServerDirectory_RequestPeerContentServer_Request {
   remote_client_id?: bigint;
   steamid?: bigint;
@@ -109,12 +130,16 @@ export interface CContentServerDirectory_ServerInfo {
   allowed_app_ids?: number[];
   priority_class?: number;
   bypass_proxies_of_type?: string[];
+  group?: string;
 }
 
 export abstract class ContentServerDirectoryService {
   abstract GetCDNAuthToken(
     request: CContentServerDirectory_GetCDNAuthToken_Request,
   ): Promise<CContentServerDirectory_GetCDNAuthToken_Response>;
+  abstract GetCDNForVideo(
+    request: CContentServerDirectory_GetCDNForVideo_Request,
+  ): Promise<CContentServerDirectory_GetCDNForVideo_Response>;
   abstract GetClientUpdateHosts(
     request: CContentServerDirectory_GetClientUpdateHosts_Request,
   ): Promise<CContentServerDirectory_GetClientUpdateHosts_Response>;
@@ -130,6 +155,9 @@ export abstract class ContentServerDirectoryService {
   abstract GetServersForSteamPipe(
     request: CContentServerDirectory_GetServersForSteamPipe_Request,
   ): Promise<CContentServerDirectory_GetServersForSteamPipe_Response>;
+  abstract PickSingleContentServer(
+    request: CContentServerDirectory_PickSingleContentServer_Request,
+  ): Promise<CContentServerDirectory_PickSingleContentServer_Response>;
   abstract RequestPeerContentServer(
     request: CContentServerDirectory_RequestPeerContentServer_Request,
   ): Promise<CContentServerDirectory_RequestPeerContentServer_Response>;

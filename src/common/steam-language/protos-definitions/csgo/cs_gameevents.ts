@@ -65,4 +65,5 @@ export interface CMsgPlayerBulletHit {
   damage?: number;
   penetration_count?: number;
   is_kill?: boolean;
+  through_smoke?: boolean;
 }

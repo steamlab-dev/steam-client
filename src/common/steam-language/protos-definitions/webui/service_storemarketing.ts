@@ -11,6 +11,7 @@ import type {
 export interface CStoreMarketing_GetFrontPageConfig_Request {
   context?: StoreBrowseContext;
   data_request?: StoreBrowseItemDataRequest;
+  user_platform?: string;
 }
 
 export interface CStoreMarketing_GetFrontPageConfig_Response {

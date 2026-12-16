@@ -2,6 +2,7 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 import type {
+  AssetPropertyFilter,
   CAppOverview,
   CAppOverview_Change,
   CAppOverview_PerClientData,
@@ -13,36 +14,15 @@ import type {
   CChatRoleActions,
   CChatRoom_GetChatRoomGroupSummary_Response,
   CChatRoomState,
-  CClientMetrics_AppInterfaceCreation,
-  CClientMetrics_AppInterfaceMethodCounts,
-  CClientMetrics_AppInterfaceStats_Notification,
-  CClientMetrics_ClientBootstrap_Notification,
-  CClientMetrics_ClientBootstrap_RequestInfo,
-  CClientMetrics_ClientBootstrap_Summary,
-  CClientMetrics_ClipRange_Notification,
-  CClientMetrics_ClipRange_Notification_RelativeRangeEdge,
-  CClientMetrics_ClipShare_Notification,
-  CClientMetrics_CloudAppSyncStats_Notification,
-  CClientMetrics_ContentDownloadResponse_Counts,
-  CClientMetrics_ContentDownloadResponse_Counts_Notification,
-  CClientMetrics_ContentDownloadResponse_HostCounts,
-  CClientMetrics_ContentDownloadResponse_Hosts,
-  CClientMetrics_ContentValidation_Notification,
-  CClientMetrics_DownloadRates_Notification,
-  CClientMetrics_DownloadRates_Notification_StatsInfo,
-  CClientMetrics_EndGameRecording_Notification,
-  CClientMetrics_GamePerformance_Notification,
-  CClientMetrics_GamePerformance_Notification_FrameRate,
-  CClientMetrics_IPv6Connectivity_Notification,
-  CClientMetrics_IPv6Connectivity_Result,
-  CClientMetrics_SteamPipeWorkStats_Notification,
-  CClientMetrics_SteamPipeWorkStats_Operation,
   CClientNotificationAchievement,
   CClientNotificationBatteryTemperature,
   CClientNotificationBroadcastAvailableToWatch,
   CClientNotificationCannotReadControllerGuideButton,
   CClientNotificationCloudSyncConflict,
   CClientNotificationCloudSyncFailure,
+  CClientNotificationControllerConnected,
+  CClientNotificationControllerDisconnected,
+  CClientNotificationControllerLowBattery,
   CClientNotificationDownloadCompleted,
   CClientNotificationFamilySharingStopPlaying,
   CClientNotificationFriendInGame,
@@ -68,15 +48,14 @@ import type {
   CClientNotificationStreamingClientConnection,
   CClientNotificationSystemUpdate,
   CClientNotificationTimedTrialRemaining,
-  CCloud_AppExitSyncDone_Notification,
   CCloud_PendingRemoteOperation,
   CGameNetworkingUI_AppSummary,
   CGameNetworkingUI_ConnectionState,
   CGameNetworkingUI_ConnectionSummary,
   CGameRecording_AudioSessionsChanged_Notification,
   CGameRecording_AudioSessionsChanged_Notification_Session,
+  CLocalizationToken,
   CMsgAchievementChange,
-  CMsgAuthTicket,
   CMsgBadgeCraftedNotification,
   CMsgClientAccountInfo,
   CMsgClientAddFriendToGroup,
@@ -164,7 +143,6 @@ import type {
   CMsgGameActionBindingType,
   CMsgGameActionSet,
   CMsgGCRoutingProtoBufHeader,
-  CMsgGenerateSystemReportReply,
   CMsgHotkey,
   CMsgIPAddress,
   CMsgMonitorInfo,
@@ -214,6 +192,7 @@ import type {
   CMsgSystemAudioVolume,
   CMsgSystemAudioVolume_ChannelEntry,
   CMsgSystemDisplay,
+  CMsgSystemDisplayManagerGameResolution,
   CMsgSystemDisplayManagerSetMode,
   CMsgSystemDisplayManagerState,
   CMsgSystemDisplayMode,
@@ -236,16 +215,38 @@ import type {
   CMsgSystemUpdateProgress,
   CMsgSystemUpdateState,
   CMsgWebUITransportFailure,
-  CProductImpressionsFromClient_Notification,
-  CProductImpressionsFromClient_Notification_Impression,
-  CRemotePlay_SessionStopped_Notification,
+  CRemoteClient_SteamBroadcast_Notification,
+  CRemoteClient_SteamToSteam_Notification,
+  CRemotePlayTogether_Notification,
+  CRemotePlayTogether_Notification_ControllerSlot,
+  CRemotePlayTogether_Notification_ControllerSlot_obsolete,
+  CRemotePlayTogether_Notification_GroupUpdated,
+  CRemotePlayTogether_Notification_Player,
+  CSeasonPass,
+  CSeasonPassDateAndDisplay,
+  CSeasonPassMilestone,
   CSteamVR_AudioSettings_ChangeSettings_Request,
   CSteamVR_AudioSettings_Settings,
   CSteamVR_AudioSettings_Settings_Channel,
   CSteamVR_AudioSettings_SettingsChanged_Notification,
+  CSteamVR_ControllerPairing_Controller,
+  CSteamVR_ControllerPairing_Request,
+  CSteamVR_ControllerPairing_Request_DisconnectController,
+  CSteamVR_ControllerPairing_Request_IdentifyController,
+  CSteamVR_ControllerPairing_Request_StartPairing,
+  CSteamVR_ControllerPairing_Request_UnpairController,
+  CSteamVR_ControllerPairing_State_Message,
+  CSteamVR_ControllerUpdate_Controller,
+  CSteamVR_ControllerUpdate_Request,
+  CSteamVR_ControllerUpdate_Request_IdentifyController,
+  CSteamVR_ControllerUpdate_Request_StartUpdate,
+  CSteamVR_ControllerUpdate_State_Message,
   CSteamVR_Header,
+  CSteamVR_LinkInfo,
+  CSteamVR_MultiLinkStatusUpdate_Message,
+  CSteamVR_OverlayInputFocusChanged_Message,
+  CSteamVR_PushOverlayInputFocus_Message,
   CSteamVR_Settings_SetValue_Request,
-  CSteamVR_Vector3,
   CSteamVR_VoiceChat_ConfigureVideo_Request,
   CSteamVR_VoiceChat_ExitRoomChat_Request,
   CSteamVR_VoiceChat_GetAvatarUrl_Request,
@@ -259,8 +260,6 @@ import type {
   CSteamVR_VoiceChat_SetDefaultSession_Notification,
   CSteamVR_VoiceChat_SetPerUserMuting_Request,
   CSteamVR_VoiceChat_SetPerUserVideo_Request,
-  CSteamVR_VoiceChat_SetSpatialAudioListener_Notification,
-  CSteamVR_VoiceChat_SetSpatialAudioSource_Notification,
   CSteamVR_VRGamepadUI_Message,
   CSteamVR_WebRTC_CloseDataChannel_Request,
   CSteamVR_WebRTC_CreateDataChannel_Request,
@@ -277,6 +276,7 @@ import type {
   CStorePageFilter_ContentHubFilter_OptInInfo,
   CStorePageFilter_SalePageFilter,
   CStorePageFilter_StoreFilter,
+  CStreamingClientCaps,
   CStreamingClientConfig,
   CStreamingServerConfig,
   CStreamVideoLimit,
@@ -290,6 +290,7 @@ import type {
   CVirtualMenuCreateDestroy_TouchMenuKey,
   CVirtualMenuKey,
   CVRGamepadUI_Frame,
+  CVRGamepadUI_Frame_FrameActions,
   CVRGamepadUI_Frame_FrameControls,
   CVRGamepadUI_Frame_FrameControls_Item,
   CVRGamepadUI_Frame_FrameMenu,
@@ -297,16 +298,29 @@ import type {
   CVRGamepadUI_Frame_FrameMenu_Item_SteamGameInfo,
   CVRGamepadUI_Frame_FrameMenu_Item_SteamGameWindowItemsOptions,
   CVRGamepadUI_Frame_FrameMenu_Item_SteamMainMenuOptions,
+  CVRGamepadUI_Message_CycleDashboardFocus_Request,
   CVRGamepadUI_Message_DashboardActionInvoked_Request,
   CVRGamepadUI_Message_DashboardDesktopWindowClicked_Request,
   CVRGamepadUI_Message_DashboardTabClicked_Request,
   CVRGamepadUI_Message_Error_Response,
   CVRGamepadUI_Message_ExecuteSteamURL_Request,
+  CVRGamepadUI_Message_GamepadButtonAction_Request,
+  CVRGamepadUI_Message_GetAppIcon_Request,
+  CVRGamepadUI_Message_GetAppIcon_Response,
   CVRGamepadUI_Message_Header,
   CVRGamepadUI_Message_HideDashboardPopup_Request,
+  CVRGamepadUI_Message_NavigateInstance_Request,
   CVRGamepadUI_Message_RemoteVideoStream_Request,
+  CVRGamepadUI_Message_ReportVRPanelErrorBoundaryError_Request,
+  CVRGamepadUI_Message_RequestAppQuit_Request,
+  CVRGamepadUI_Message_RequestAppQuit_Response,
+  CVRGamepadUI_Message_SetAppVRInputPreference_Request,
   CVRGamepadUI_Message_SetCurrentLanguage_Request,
   CVRGamepadUI_Message_SetDisplayBrightness_Request,
+  CVRGamepadUI_Message_SetHMDSettings_Request,
+  CVRGamepadUI_Message_SetPeripheralIndicatorSuppressed_Request,
+  CVRGamepadUI_Message_SetSpatializeEnabled_Request,
+  CVRGamepadUI_Message_SetSpatializeSurroundEnabled_Request,
   CVRGamepadUI_Message_ShowDashboardPopup_Request,
   CVRGamepadUI_Message_ShowDashboardPopup_Request_NormalizedPosition,
   CVRGamepadUI_Message_ShowDashboardPopup_Request_Position,
@@ -323,21 +337,45 @@ import type {
   CVRGamepadUIShared_DEPRECATED_DashboardBarAction,
   CVRGamepadUIShared_DEPRECATED_DashboardTabIcon,
   CVRGamepadUIShared_Icon,
+  CVRGamepadUIShared_PathProperty_ClientSettings,
+  CVRGamepadUIShared_PathProperty_ClientUserInfo,
+  CVRGamepadUIShared_PathProperty_Controllers,
+  CVRGamepadUIShared_PathProperty_Controllers_Controller,
   CVRGamepadUIShared_PathProperty_DashboardBarActions,
   CVRGamepadUIShared_PathProperty_DashboardBarActions_BarButton,
   CVRGamepadUIShared_PathProperty_DashboardBarActions_BarMenuItem,
+  CVRGamepadUIShared_PathProperty_DashboardState,
   CVRGamepadUIShared_PathProperty_DashboardTabs,
   CVRGamepadUIShared_PathProperty_DashboardTabs_Tab,
   CVRGamepadUIShared_PathProperty_DesktopWindows,
   CVRGamepadUIShared_PathProperty_DesktopWindows_Window,
   CVRGamepadUIShared_PathProperty_HMDSettings,
+  CVRGamepadUIShared_PathProperty_PeripheralIndicators,
+  CVRGamepadUIShared_PathProperty_PeripheralIndicators_Indicator,
   CVRGamepadUIShared_PathProperty_PowerOptions,
   CVRGamepadUIShared_PathProperty_RunningApps,
   CVRGamepadUIShared_PathProperty_RunningApps_App,
   CVRGamepadUIShared_PathProperty_VRVersionInfo,
+  CVRGamepadUIShared_RichFloat,
   LoyaltyRewardDefinition,
   LoyaltyRewardDefinition_BadgeData,
   LoyaltyRewardDefinition_CommunityItemData,
+  SiteServerUI_CancelLogin_Response,
+  SiteServerUI_ClientStatus_Response,
+  SiteServerUI_ClientStatus_Response_ClientInfo,
+  SiteServerUI_ClientStatus_Response_Payment,
+  SiteServerUI_ContentCacheConfig_Request,
+  SiteServerUI_ContentCacheStatus_Response,
+  SiteServerUI_GetLanguage_Response,
+  SiteServerUI_Login_Request,
+  SiteServerUI_Login_Response,
+  SiteServerUI_LoginStatus_Response,
+  SiteServerUI_Logout_Response,
+  SiteServerUI_Quit_Request,
+  SiteServerUI_SetLanguage_Request,
+  SiteServerUI_Status_Response,
+  SteamAward,
+  SteamAward_Localization,
   StoreBrowseContext,
   StoreBrowseFilterFailure,
   StoreBrowseItemDataRequest,
@@ -346,15 +384,49 @@ import type {
   StoreItem_Assets,
   StoreItem_BasicInfo,
   StoreItem_BasicInfo_CreatorHomeLink,
+  StoreItem_BasicInfo_FeaturedCreatorHomeApp,
   StoreItem_Categories,
+  StoreItem_Demo,
+  StoreItem_ExtraDetails,
+  StoreItem_ExtraDetails_AIGeneratedContentService,
+  StoreItem_ExtraDetails_Anticheat,
+  StoreItem_ExtraDetails_CastAndCrew,
+  StoreItem_ExtraDetails_DLCForPurchase,
+  StoreItem_ExtraDetails_DLCForPurchase_Dependency,
+  StoreItem_ExtraDetails_DLCForPurchase_DLC,
+  StoreItem_ExtraDetails_EarlyAccess,
+  StoreItem_ExtraDetails_Episode,
+  StoreItem_ExtraDetails_Eula,
+  StoreItem_ExtraDetails_EventSpotlight,
+  StoreItem_ExtraDetails_HardwareCompatibility,
+  StoreItem_ExtraDetails_HardwareCompatibility_SteamOSTestResult,
+  StoreItem_ExtraDetails_HardwareCompatibility_TestResult,
+  StoreItem_ExtraDetails_LinksAndInfo,
+  StoreItem_ExtraDetails_MasterSub,
+  StoreItem_ExtraDetails_Metacritic,
+  StoreItem_ExtraDetails_MusicAlbum,
+  StoreItem_ExtraDetails_MusicAlbum_Track,
+  StoreItem_ExtraDetails_PageSection,
+  StoreItem_ExtraDetails_PressReview,
+  StoreItem_ExtraDetails_SalePage,
+  StoreItem_ExtraDetails_Season,
+  StoreItem_ExtraDetails_SystemRequirements,
+  StoreItem_ExtraDetails_SystemRequirements_PlatformRequirements,
+  StoreItem_ExtraDetails_SystemRequirements_Requirements,
+  StoreItem_ExtraDetails_SystemRequirements_Size,
   StoreItem_FreeWeekend,
   StoreItem_IncludedItems,
   StoreItem_Link,
+  StoreItem_OptInRegistrationTags,
+  StoreItem_PackageGroup,
   StoreItem_Platforms,
   StoreItem_Platforms_VRSupport,
+  StoreItem_Playtest,
+  StoreItem_PurchaseNote,
   StoreItem_PurchaseOption,
   StoreItem_PurchaseOption_Discount,
   StoreItem_PurchaseOption_RecurrenceInfo,
+  StoreItem_RelatedF2P,
   StoreItem_RelatedItems,
   StoreItem_ReleaseInfo,
   StoreItem_Reviews,
@@ -406,6 +478,7 @@ import type {
   CAccountHardware_QueryAccountsRegisteredToSerial_Request,
   CAccountHardware_QueryAccountsRegisteredToSerial_Response,
   CAccountHardware_RegisterSteamController_Request,
+  CAccountHardware_RegisterSteamMachine_Request,
   CAccountHardware_RegisterValveIndexComponent_Request,
   CAccountHardware_SavedHardware_Details,
   CAccountHardware_SaveHardware_Request,
@@ -424,6 +497,7 @@ import type {
   CAccountHardware_VRCompatibilityCheck_Response_ComponentDisplay,
   CAccountHardware_VRCompatibilityCheck_Response_Pair,
 } from "../protos-definitions/webui/service_accounthardware";
+import type { CAccountHardwarePromotions_RedeemFramePromoPackage_Request } from "../protos-definitions/webui/service_accounthardwarepromotions";
 import type {
   CAccountLinking_GetLinkedAccountInfo_Request,
   CAccountLinking_GetLinkedAccountInfo_Response,
@@ -444,10 +518,40 @@ import type {
   CAccountPrivateApsClient_NotifyPrivateAppListChanged_Notification,
 } from "../protos-definitions/webui/service_accountprivateapps";
 import type {
+  CAchievements_GetGameAchievements_Request,
+  CAchievements_GetGameAchievements_Response,
+  CAchievements_GetGameAchievements_Response_Achievement,
+  CAchievements_GetGameAchievements_Response_Group,
   CAchievements_GetInfo_Request,
   CAchievements_GetInfo_Response,
   CAchievements_GetInfo_Response_Info,
+  CAchievements_GetUserAchievements_Request,
+  CAchievements_GetUserAchievements_Response,
+  CAchievements_GetUserAchievements_Response_Achievement,
+  CAchievements_GetUserAchievements_Response_Group,
 } from "../protos-definitions/webui/service_achievements";
+import type {
+  CApp_GetCachedDetails_Request,
+  CApp_GetCachedDetails_Response,
+  CApp_SetCachedDetails_Request,
+} from "../protos-definitions/webui/service_app";
+import type {
+  AIContentSurvey,
+  AppRating,
+  AppRatingAuxData,
+  CAppContentDescriptors_GetActiveSurvey_Request,
+  CAppContentDescriptors_GetSurvey_Response,
+  CAppContentDescriptors_GetWorkingSurvey_Request,
+  ContentDescriptor,
+  ContentDescriptorSurvey,
+  ContentSurveyAuxData,
+  ContentSurveyDisclosure,
+  ContentSurveyLocalizedText,
+  GeneratedGameContent,
+  GeneratedGameRating,
+  GeneratedGameRatings,
+  SurveySectionReviewed,
+} from "../protos-definitions/webui/service_appcontentdescriptor";
 import type {
   CAssetSet,
   CAssetSetPublishing_AddBranchToAssetSet_Request,
@@ -482,8 +586,36 @@ import type {
   CAuction_PlaceBid_Request,
 } from "../protos-definitions/webui/service_auction";
 import type {
+  CAudio_GetBluetoothAudioPreference_Response,
+  CAudio_GetEchoCancellationEnabledForDevice_Request,
+  CAudio_GetEchoCancellationEnabledForDevice_Response,
+  CAudio_GetHdmiCecActive_Request,
+  CAudio_GetHdmiCecActive_Response,
+  CAudio_GetHdmiCecEnabled_Request,
+  CAudio_GetHdmiCecEnabled_Response,
+  CAudio_GetMonoDownmixEnabled_Response,
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request,
+  CAudio_GetNoiseSuppressionEnabledForDevice_Response,
+  CAudio_GetSpatializeEnabled_Response,
+  CAudio_GetSpatializeSurroundEnabled_Response,
+  CAudio_GetSupportedFeatures_Response,
+  CAudio_GetUseBluetoothForMic_Response,
   CAudio_PlaySpeakerTestOnChannel_Request,
   CAudio_PlaySpeakerTestOnChannel_Response,
+  CAudio_SendHdmiCecVolume_Request,
+  CAudio_SetBluetoothAudioPreference_Request,
+  CAudio_SetEchoCancellationEnabledForDevice_Request,
+  CAudio_SetHdmiCecEnabled_Request,
+  CAudio_SetMonoDownmixEnabled_Request,
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request,
+  CAudio_SetSpatializeEnabled_Request,
+  CAudio_SetSpatializeSurroundEnabled_Request,
+  CAudio_SetSpeakerConfiguration_Request,
+  CAudio_SetSpeakerConfiguration_Response,
+  CAudio_SetUseBluetoothForMic_Request,
+  CAudio_SupportsHdmiCec_Request,
+  CAudio_SupportsHdmiCec_Response,
+  CAudio_ToggleHdmiCecMute_Request,
 } from "../protos-definitions/webui/service_audio";
 import type {
   CAuthentication_AccessToken_GenerateForApp_Request,
@@ -632,6 +764,7 @@ import type {
   CChatRoom_ChatMessageModified_Notification_ChatMessage,
   CChatRoom_ChatRoomGroupRoomsChange_Notification,
   CChatRoom_ChatRoomHeaderState_Notification,
+  CChatRoom_ChatRoomNotice_Notification,
   CChatRoom_CreateChatRoom_Request,
   CChatRoom_CreateChatRoom_Response,
   CChatRoom_CreateChatRoomGroup_Request,
@@ -646,6 +779,7 @@ import type {
   CChatRoom_DeleteInviteLink_Request,
   CChatRoom_DeleteRole_Request,
   CChatRoom_DeleteRoleFromUser_Request,
+  CChatRoom_DismissChatRoomNotice_Notification,
   CChatRoom_EndMiniGameForChatRoomGroup_Request,
   CChatRoom_GetBanList_Request,
   CChatRoom_GetBanList_Response,
@@ -724,9 +858,11 @@ import type {
   CChatRoomClient_MemberListViewUpdated_Notification_MemberListViewEntry,
   CChatRoomGroupHeaderState,
   CChatRoomGroupInvite,
+  CChatRoomGroupMemberNotices,
   CChatRoomGroupState,
   CChatRoomMember,
   CChatRoomMemberListView,
+  CChatRoomMemberNotice,
   CChatRoomMemberSummaryCounts,
   CChatRoomSummaryPair,
   ChatRoomClient_NotifyChatGroupUserStateChanged_Notification,
@@ -760,14 +896,24 @@ import type {
   CCheckout_ValidateCart_Response_EstimatedTotals,
 } from "../protos-definitions/webui/service_checkout";
 import type {
+  CClan_GetAdjacentPartnerEvents_Request,
+  CClan_GetAdjacentPartnerEvents_Response,
   CClan_GetDraftAndRecentPartnerEventSnippet_Request,
   CClan_GetDraftAndRecentPartnerEventSnippet_Response,
   CClan_GetDraftAndRecentPartnerEventSnippet_Response_CEventSnippetData,
+  CClan_GetPartnerEventSummaries_Request,
+  CClan_GetPartnerEventSummaries_Request_Event,
+  CClan_GetPartnerEventSummaries_Response,
   CClan_GetPartnerEventsByBuildIDRange_Request,
   CClan_GetPartnerEventsByBuildIDRange_Request_PatchNoteRange,
   CClan_GetPartnerEventsByBuildIDRange_Response,
   CClan_GetPartnerEventsByBuildIDRange_Response_PatchNotesDesc,
   CClan_RespondToClanInvite_Request,
+  CClanEventData,
+  CCommunity_ClanAnnouncementInfo,
+  CPartnerEventSummary,
+  CPartnerEventSummary_CrossPromo,
+  CPartnerEventSummary_Image,
 } from "../protos-definitions/webui/service_clan";
 import type {
   CClanChatRooms_GetClanChatRoomInfo_Request,
@@ -829,6 +975,28 @@ import type {
   CClientComm_UninstallClientApp_Request,
 } from "../protos-definitions/webui/service_clientcomm";
 import type {
+  CClientMetrics_AppInterfaceCreation,
+  CClientMetrics_AppInterfaceMethodCounts,
+  CClientMetrics_AppInterfaceStats_Notification,
+  CClientMetrics_ClientBootstrap_Notification,
+  CClientMetrics_ClientBootstrap_RequestInfo,
+  CClientMetrics_ClientBootstrap_Summary,
+  CClientMetrics_ClipRange_Notification,
+  CClientMetrics_ClipRange_Notification_RelativeRangeEdge,
+  CClientMetrics_ClipShare_Notification,
+  CClientMetrics_CloudAppSyncStats_Notification,
+  CClientMetrics_ContentDownloadResponse_Counts,
+  CClientMetrics_ContentDownloadResponse_Counts_Notification,
+  CClientMetrics_ContentDownloadResponse_HostCounts,
+  CClientMetrics_ContentDownloadResponse_Hosts,
+  CClientMetrics_ContentValidation_Notification,
+  CClientMetrics_DownloadRates_Notification,
+  CClientMetrics_DownloadRates_Notification_StatsInfo,
+  CClientMetrics_EndGameRecording_Notification,
+  CClientMetrics_GamePerformance_Notification,
+  CClientMetrics_GamePerformance_Notification_FrameRate,
+  CClientMetrics_IPv6Connectivity_Notification,
+  CClientMetrics_IPv6Connectivity_Result,
   CClientMetrics_ReportAccessibilitySettings_Notification,
   CClientMetrics_ReportClientArgs_Notification,
   CClientMetrics_ReportClientError_Notification,
@@ -838,9 +1006,13 @@ import type {
   CClientMetrics_ReportReactUsage_Notification_ActionData,
   CClientMetrics_ReportReactUsage_Notification_ComponentData,
   CClientMetrics_ReportReactUsage_Notification_RouteData,
+  CClientMetrics_SteamPipeWorkStats_Notification,
+  CClientMetrics_SteamPipeWorkStats_Operation,
+  GamePerformanceSettings,
 } from "../protos-definitions/webui/service_clientmetrics";
 import type {
   CCloud_AppCloudStateChange_Notification,
+  CCloud_AppExitSyncDone_Notification,
   CCloud_AppFileInfo,
   CCloud_AppLaunchIntent_Request,
   CCloud_AppLaunchIntent_Response,
@@ -910,6 +1082,11 @@ import type {
   CCloudGaming_TimeRemaining,
 } from "../protos-definitions/webui/service_cloudgaming";
 import type {
+  CCommentModeration_UpdateCommentReportState_Request,
+  CCommentModeration_UpdateCommentReportState_Request_Sanction,
+  CommentClassification,
+} from "../protos-definitions/webui/service_commentmoderation";
+import type {
   CAppPriority,
   CCDDBAppDetailCommon,
   CClanEventUserNewsTuple,
@@ -941,6 +1118,8 @@ import type {
   CCommunity_GetClanLocGroupImages_Response,
   CCommunity_GetClanMetadata_Request,
   CCommunity_GetClanMetadata_Response,
+  CCommunity_GetComment_Request,
+  CCommunity_GetComment_Response,
   CCommunity_GetCommentThread_Request,
   CCommunity_GetCommentThread_Response,
   CCommunity_GetCommentThreadRatings_Request,
@@ -963,66 +1142,144 @@ import type {
   CCommunity_RateClanAnnouncement_Request,
   CCommunity_RateCommentThread_Request,
   CCommunity_RateCommentThread_Response,
+  CCommunity_SanctionComment_Request,
+  CCommunity_SanctionComment_Request_Sanction,
   CCommunity_SetRecommendationBotReviewStatus_Request,
   CCommunity_SetRecommendationBotReviewStatus_Request_ReviewLabel,
   CCommunity_VerifyClanMembership_Request,
   CCommunity_VerifyClanMembership_Response,
 } from "../protos-definitions/webui/service_community";
 import type {
+  CCompatManager_GetCompatTools_Request,
+  CCompatManager_GetCompatTools_Response,
+  CCompatManager_SpecifyCompatTool_Request,
+  CMsgCompatManagerAlias,
+  CMsgCompatManagerTool,
+} from "../protos-definitions/webui/service_compatmanager";
+import type {
   AdditionalSubjectData,
   AdditionalSubjectData_DataEntry,
-  CContentModeration_CancelContentReport_Request,
-  CContentModeration_ClaimBatchForModeration_Request,
-  CContentModeration_ClaimBatchForModeration_Response,
-  CContentModeration_ClaimSubject_Request,
-  CContentModeration_CreateContentReport_Request,
-  CContentModeration_CreateContentReport_Response,
-  CContentModeration_DisputeModerationForReport_Request,
-  CContentModeration_DisputeModerationForSubject_Request,
-  CContentModeration_EscalateSubject_Request,
-  CContentModeration_GetAuditLog_Request,
-  CContentModeration_GetAuditLog_Response,
-  CContentModeration_GetAuditLog_Response_AuditLogEntry,
-  CContentModeration_GetClaimed_Request,
-  CContentModeration_GetClaimed_Response,
-  CContentModeration_GetContentReportSubject_Request,
-  CContentModeration_GetContentReportSubject_Response,
-  CContentModeration_GetContentReportSubjectGroup_Request,
-  CContentModeration_GetContentReportSubjectGroup_Response,
+  CContentModeration_ClaimBatch_Request,
+  CContentModeration_ClaimBatch_Response,
+  CContentModeration_EscalateSubjectByID_Request,
+  CContentModeration_GetAuditLogByID_Request,
+  CContentModeration_GetAuditLogByID_Response,
+  CContentModeration_GetAuditLogByID_Response_AuditLogEntry,
+  CContentModeration_GetClaimedSubjects_Request,
+  CContentModeration_GetClaimedSubjects_Response,
+  CContentModeration_GetDailyModerationStatistics_Request,
+  CContentModeration_GetDailyModerationStatistics_Response,
+  CContentModeration_GetDailyModerationStatistics_Response_DayStatistics,
   CContentModeration_GetModeratorActivity_Request,
   CContentModeration_GetModeratorActivity_Response,
   CContentModeration_GetModeratorActivity_Response_ModerationActivity,
   CContentModeration_GetModeratorPreferences_Request,
   CContentModeration_GetModeratorPreferences_Response,
+  CContentModeration_GetOldestUnresolvedSubjects_Request,
+  CContentModeration_GetOldestUnresolvedSubjects_Response,
+  CContentModeration_GetOldestUnresolvedSubjects_Response_Subject,
   CContentModeration_GetOneReportSubmittedByUser_Request,
   CContentModeration_GetOneReportSubmittedByUser_Response,
+  CContentModeration_GetReportedContent_Request,
+  CContentModeration_GetReportedContent_Response,
+  CContentModeration_GetReportedContentByID_Request,
+  CContentModeration_GetReportedContentByID_Response,
   CContentModeration_GetReportedSubjectsByOwner_Request,
   CContentModeration_GetReportedSubjectsByOwner_Response,
+  CContentModeration_GetReporterCooldown_Request,
+  CContentModeration_GetReporterCooldown_Response,
+  CContentModeration_GetReporterStats_Request,
+  CContentModeration_GetReporterStats_Response,
   CContentModeration_GetReportsSubmittedByUser_Request,
   CContentModeration_GetReportsSubmittedByUser_Response,
   CContentModeration_GetSubjectOverview_Response,
   CContentModeration_GetSubjectOverview_Response_Bucket,
-  CContentModeration_ReleaseClaimed_Request,
-  CContentModeration_ReleaseSubject_Request,
-  CContentModeration_ResolveDisputedSubject_Request,
-  CContentModeration_ResolveSubject_Request,
-  CContentModeration_ResolveSubjectGroup_Request,
+  CContentModeration_OwnerDisputeModeration_Request,
+  CContentModeration_ReleaseSubjects_Request,
+  CContentModeration_ReporterDisputeModeration_Request,
+  CContentModeration_ResolveByID_Request,
   CContentModeration_SetModeratorPreferences_Request,
   CContentModeration_SetModeratorPreferences_Request_SubjectTypeList,
-  CContentModeration_UpdateSubject_Request,
-  CContentModeration_WriteToAuditLog_Request,
+  CContentModeration_SustainModerationByID_Request,
+  CContentModeration_UpdateReporterCooldown_Request,
+  CContentModeration_UpdateSubjectByID_Request,
+  CContentModeration_WriteToAuditLogByID_Request,
+  ContentModerationAccountStatus,
   ContentReport,
   ContentReportSubject,
+  ContentReportSubjectKey,
   ContentReportSubjectSanction,
+  ReportedContentCoordinates,
 } from "../protos-definitions/webui/service_contentmoderation";
 import type {
+  CContentServerConfig_AllocateOpenCache_Request,
+  CContentServerConfig_AllocateOpenCache_Response,
+  CContentServerConfig_AllocateSteamCache_Request,
+  CContentServerConfig_AllocateSteamCache_Response,
+  CContentServerConfig_AnonymousDepots_Notification,
+  CContentServerConfig_CDNConfigInfo,
+  CContentServerConfig_CheckManifestRequestCode_Request,
+  CContentServerConfig_CheckManifestRequestCode_Response,
+  CContentServerConfig_CMStats_Notification,
+  CContentServerConfig_CMStats_Notification_Stats,
+  CContentServerConfig_ContentServerStats_Notification,
+  CContentServerConfig_ContentServerStats_Notification_CDNStats,
+  CContentServerConfig_ContentServerStats_Notification_Stats,
+  CContentServerConfig_ContentServerStats_Notification_SteamCacheStats,
+  CContentServerConfig_GetCDNConfigurations_Request,
+  CContentServerConfig_GetCDNConfigurations_Request_CDNInfoRequest,
+  CContentServerConfig_GetCDNConfigurations_Response,
   CContentServerConfig_GetManifestRequestCode_Request,
   CContentServerConfig_GetManifestRequestCode_Response,
+  CContentServerConfig_GetOpenCacheConfig_Request,
+  CContentServerConfig_GetOpenCacheConfig_Response,
+  CContentServerConfig_GetOpenCacheConfigHistory_Request,
+  CContentServerConfig_GetOpenCacheConfigHistory_Response,
+  CContentServerConfig_GetOpenCacheConfigHistory_Response_HistoryEntry,
+  CContentServerConfig_GetOpenCacheNames_Response,
+  CContentServerConfig_GetOpenCacheNames_Response_ConfigNames,
+  CContentServerConfig_GetSteamCacheConfig_Request,
+  CContentServerConfig_GetSteamCacheConfig_Response,
+  CContentServerConfig_GetSteamCacheConfigHistory_Request,
+  CContentServerConfig_GetSteamCacheConfigHistory_Response,
+  CContentServerConfig_GetSteamCacheConfigHistory_Response_HistoryEntry,
+  CContentServerConfig_GetSteamCacheNames_Response,
+  CContentServerConfig_GetSteamCacheNames_Response_ConfigNames,
+  CContentServerConfig_GetSteamCacheNodeParams_Request,
+  CContentServerConfig_GetSteamCacheNodeParams_Response,
+  CContentServerConfig_GetSteamCSConfig_Request,
+  CContentServerConfig_GetSteamCSConfig_Response,
+  CContentServerConfig_GetSteamCSConfigHistory_Request,
+  CContentServerConfig_GetSteamCSConfigHistory_Response,
+  CContentServerConfig_GetSteamCSConfigHistory_Response_HistoryEntry,
+  CContentServerConfig_GetSteamCSNames_Response,
+  CContentServerConfig_GetSteamCSNames_Response_ConfigNames,
+  CContentServerConfig_IsDepotAllowedSteamChina_Request,
+  CContentServerConfig_IsDepotAllowedSteamChina_Response,
+  CContentServerConfig_OpenCacheConfig,
+  CContentServerConfig_OpenCacheConfigUpdate_Notification,
+  CContentServerConfig_RevSteamCacheAPIKey_Request,
+  CContentServerConfig_SetSteamCacheClientFilters_Request,
+  CContentServerConfig_SetSteamCachePerformanceStats_Request,
+  CContentServerConfig_SetSteamCachePerformanceStats_Response,
+  CContentServerConfig_SteamCacheConfig,
+  CContentServerConfig_SteamCacheConfigUpdate_Notification,
+  CContentServerConfig_SteamCSConfig,
+  CContentServerConfig_SteamCSConfigUpdate_Notification,
+  CContentServerConfig_UpdateCDNConfig_Request,
+  CContentServerConfig_UpdateCDNPerformanceStats_Request,
+  CContentServerConfig_UpdateCDNPerformanceStats_Response,
+  CContentServerConfig_UpdateCSIPFilterRanges_Request,
+  CContentServerConfig_UpdateOpenCacheConfig_Request,
+  CContentServerConfig_UpdateSteamCacheConfig_Request,
+  CContentServerConfig_UpdateSteamCSConfig_Request,
 } from "../protos-definitions/webui/service_contentserverconfig";
 import type {
   CContentServerDirectory_ConnectedSteamPipeServerInfo,
   CContentServerDirectory_GetCDNAuthToken_Request,
   CContentServerDirectory_GetCDNAuthToken_Response,
+  CContentServerDirectory_GetCDNForVideo_Request,
+  CContentServerDirectory_GetCDNForVideo_Response,
   CContentServerDirectory_GetClientUpdateHosts_Request,
   CContentServerDirectory_GetClientUpdateHosts_Response,
   CContentServerDirectory_GetDepotPatchInfo_Request,
@@ -1033,10 +1290,22 @@ import type {
   CContentServerDirectory_GetPeerContentInfo_Response,
   CContentServerDirectory_GetServersForSteamPipe_Request,
   CContentServerDirectory_GetServersForSteamPipe_Response,
+  CContentServerDirectory_PickSingleContentServer_Request,
+  CContentServerDirectory_PickSingleContentServer_Response,
   CContentServerDirectory_RequestPeerContentServer_Request,
   CContentServerDirectory_RequestPeerContentServer_Response,
   CContentServerDirectory_ServerInfo,
 } from "../protos-definitions/webui/service_contentserverdirectory";
+import type {
+  CCrashReport_FinishCrashUpload_Request,
+  CCrashReport_GetUserReports_Request,
+  CCrashReport_GetUserReports_Response,
+  CCrashReport_GetUserReports_Response_Report,
+  CCrashReport_StartCrashUpload_Request,
+  CCrashReport_StartCrashUpload_Response,
+  CMsgKeyValuePair,
+  CMsgKeyValueSet,
+} from "../protos-definitions/webui/service_crashreport";
 import type {
   CDailyDeal_CancelDailyDeal_Request,
   CDailyDeal_CreateDailyDeal_Request,
@@ -1059,18 +1328,118 @@ import type {
   DetectedAppContent,
 } from "../protos-definitions/webui/service_depotcontentdetection";
 import type {
+  CEcon_AcceptTradeOffer_Request,
+  CEcon_AcceptTradeOffer_Response,
+  CEcon_AcknowledgeTradeUI_Request,
+  CEcon_ApplyTradeCooldown_Request,
+  CEcon_AppSummary,
+  CEcon_AppSupportsRefund_Request,
+  CEcon_AppSupportsRefund_Response,
   CEcon_Asset,
+  CEcon_BuildItemShopReturnURL_Request,
+  CEcon_BuildItemShopReturnURL_Response,
+  CEcon_CancelAllTradeOffers_Notification,
+  CEcon_CancelAllTradeOffers_Request,
+  CEcon_CancelAllTradeOffers_Response,
+  CEcon_CancelTradeOffer_Request,
+  CEcon_CanUserTradeWithAnyone_Response,
+  CEcon_CanUserTradeWithPartner_Request,
+  CEcon_CanUserTradeWithPartner_Response,
+  CEcon_CheckItemShopPartnerHMAC_Request,
+  CEcon_CheckItemShopPartnerHMAC_Response,
+  CEcon_CheckTradeOfferAccessToken_Request,
+  CEcon_CheckTradePartnerTrustworthiness_Request,
+  CEcon_CheckTradePartnerTrustworthiness_Response,
   CEcon_ClientGetItemShopOverlayAuthURL_Request,
   CEcon_ClientGetItemShopOverlayAuthURL_Response,
+  CEcon_ConfirmTradeOffer_Request,
+  CEcon_ConfirmTradeOffer_Response,
+  CEcon_CreateTradeOffer_Request,
+  CEcon_CreateTradeOffer_Request_ForumTopicIdentifier,
+  CEcon_CreateTradeOffer_Response,
+  CEcon_DeclineTradeOffer_Request,
+  CEcon_FinishItemShopTxn_Request,
+  CEcon_FlushAssetAppearanceCache_Request,
+  CEcon_FlushContextCache_Request,
+  CEcon_FlushInventoryCache_Request,
+  CEcon_FlushInventoryCache_Response,
+  CEcon_FlushInventoryServiceDBOs_Request,
   CEcon_GetAssetClassInfo_Request,
   CEcon_GetAssetClassInfo_Response,
+  CEcon_GetAssetClassProperties_Request,
+  CEcon_GetAssetClassProperties_Response,
+  CEcon_GetAssetClassProperties_Response_Property,
+  CEcon_GetAssetPrices_Request,
+  CEcon_GetAssetPrices_Request_AssetClassProperty,
+  CEcon_GetAssetPrices_Response,
+  CEcon_GetAssetPrices_Response_Asset,
+  CEcon_GetAssetPrices_Response_Price,
   CEcon_GetAssetPropertySchema_Request,
   CEcon_GetAssetPropertySchema_Response,
+  CEcon_GetEconAppSettings_Request,
+  CEcon_GetEconAppSettings_Response,
+  CEcon_GetEconSummary_Request,
+  CEcon_GetEconSummary_Response,
+  CEcon_GetEligibleOneOffRefunds_Request,
+  CEcon_GetEligibleOneOffRefunds_Response,
+  CEcon_GetEligibleOneOffRefunds_Response_Asset,
   CEcon_GetInventoryItemsWithDescriptions_Request,
   CEcon_GetInventoryItemsWithDescriptions_Request_FilterOptions,
   CEcon_GetInventoryItemsWithDescriptions_Response,
+  CEcon_GetItemShopItems_Request,
+  CEcon_GetItemShopItems_Response,
+  CEcon_GetItemShopItems_Response_Item,
+  CEcon_GetItemShopPartnerToken_Request,
+  CEcon_GetItemShopPartnerToken_Response,
+  CEcon_GetItemShopTxnState_Request,
+  CEcon_GetItemShopTxnState_Response,
+  CEcon_GetProvisionalTradeHistory_Request,
+  CEcon_GetTopTradePartners_Request,
+  CEcon_GetTopTradePartners_Response,
+  CEcon_GetTradeHistory_Request,
+  CEcon_GetTradeHistory_Response,
+  CEcon_GetTradeHistory_Response_DeviceDetails,
+  CEcon_GetTradeHistory_Response_Trade,
+  CEcon_GetTradeHistory_Response_Trade_Authorization,
+  CEcon_GetTradeHistory_Response_Trade_TradedAsset,
+  CEcon_GetTradeHistory_Response_Trade_TradedCurrency,
+  CEcon_GetTradeHoldDurations_Request,
+  CEcon_GetTradeHoldDurations_Response,
+  CEcon_GetTradeHoldDurations_Response_Scenario,
+  CEcon_GetTradeOffer_Request,
+  CEcon_GetTradeOffer_Response,
   CEcon_GetTradeOfferAccessToken_Request,
   CEcon_GetTradeOfferAccessToken_Response,
+  CEcon_GetTradeOfferForAnyUser_Request,
+  CEcon_GetTradeOfferForConfirmation_Request,
+  CEcon_GetTradeOfferForConfirmation_Response,
+  CEcon_GetTradeOffers_Request,
+  CEcon_GetTradeOffers_Response,
+  CEcon_GetTradeOffersSummary_Request,
+  CEcon_GetTradeOffersSummary_Response,
+  CEcon_GetTradePermissionsForApp_Request,
+  CEcon_GetTradePermissionsForApp_Response,
+  CEcon_GetTradeStatus_Request,
+  CEcon_GetUserTradeEligibility_Request,
+  CEcon_IsSafeToCommitTrade_Request,
+  CEcon_NeedTradeUI_Response,
+  CEcon_ProcessOneOffRefund_Request,
+  CEcon_QueryRefundAllowed_Request,
+  CEcon_QueryRefundAllowed_Response,
+  CEcon_QueryRefundAllowed_Response_Asset,
+  CEcon_RefundPurchase_Request,
+  CEcon_RevertAllTrades_Request,
+  CEcon_RevertAllTrades_Response,
+  CEcon_RevertTrade_Request,
+  CEcon_SendGift_Request,
+  CEcon_SendGift_Response,
+  CEcon_SetForceTradeTrustedTime_Request,
+  CEcon_SetTradeBanTime_Request,
+  CEcon_StartItemShopTxn_Request,
+  CEcon_StartItemShopTxn_Response,
+  CEcon_TopTradePartner,
+  CEcon_TradeLeftEscrow_Request,
+  CEcon_TradeOffer,
   CEconItem_Action,
   CEconItem_AssetAccessory,
   CEconItem_AssetProperties,
@@ -1083,10 +1452,18 @@ import type {
   CEconItem_Tag,
 } from "../protos-definitions/webui/service_econ";
 import type {
+  CEconMarket_IsMarketplaceAllowed_Request,
+  CEconMarket_IsMarketplaceAllowed_Response,
+} from "../protos-definitions/webui/service_econmarket";
+import type {
   CEmbeddedClient_AuthorizeCurrentDevice_Request,
   CEmbeddedClient_AuthorizeDevice_Response,
   CEmbeddedClient_Token,
 } from "../protos-definitions/webui/service_embedded";
+import type {
+  CProductImpressionsFromClient_Notification,
+  CProductImpressionsFromClient_Notification_Impression,
+} from "../protos-definitions/webui/service_experimentservice";
 import type {
   CFamilyGroups_CancelFamilyGroupInvite_Request,
   CFamilyGroups_ClearCooldownSkip_Request,
@@ -1144,8 +1521,6 @@ import type {
   PurchaseRequest,
 } from "../protos-definitions/webui/service_familygroups";
 import type {
-  CForums_DeleteModeratedComment_Request,
-  CForums_DeleteModeratedTopic_Request,
   CForums_GetForumDetails_Response,
   CForums_GetTopicDetails_Request,
   CForums_GetTopicDetails_Response,
@@ -1154,11 +1529,11 @@ import type {
   CForums_ResolveReportedPost_Request,
   CForums_ResolveReportedPosts_Request,
   CForums_ResolveReportedPosts_Response,
-  CForums_SetTopicLocked_Request,
+  CForums_SanctionReportedPost_Request,
+  CForums_SanctionReportedPost_Request_Sanction,
   CForums_Topic,
   CForums_Topic_Reaction,
-  CForums_UndeleteDisputedComment_Request,
-  CForums_UndeleteDisputedTopic_Request,
+  CForums_Topic_TopicMoved,
   CForums_UserBan,
   CForums_UserPermissions,
 } from "../protos-definitions/webui/service_forums";
@@ -1169,6 +1544,8 @@ import type {
 import type {
   CFriendMessages_AckMessage_Notification,
   CFriendMessages_DismissSessionNotice_Notification,
+  CFriendMessages_GetPartnerSharedChatGroup_Request,
+  CFriendMessages_GetPartnerSharedChatGroup_Response,
   CFriendMessages_GetRecentMessages_Request,
   CFriendMessages_GetRecentMessages_Response,
   CFriendMessages_GetRecentMessages_Response_FriendMessage,
@@ -1215,6 +1592,7 @@ import type {
   CGameRecording_DeleteClip_Request,
   CGameRecording_DeletePerGameSettings_Request,
   CGameRecording_ExportClip_Request,
+  CGameRecording_ExportClip_Response,
   CGameRecording_ExportClip_Settings,
   CGameRecording_ExportClipPreview_Request,
   CGameRecording_ExportClipPreview_Response,
@@ -1231,6 +1609,7 @@ import type {
   CGameRecording_GetPlatformCapabilities_Response,
   CGameRecording_GetRecordingSize_Request,
   CGameRecording_GetRecordingSize_Response,
+  CGameRecording_GetState_Response,
   CGameRecording_GetTags_Request,
   CGameRecording_GetTags_Response,
   CGameRecording_GetThumbnails_Request,
@@ -1311,7 +1690,15 @@ import type {
   CMsgGamescopeState,
 } from "../protos-definitions/webui/service_gamescope";
 import type {
+  CHardwareTeam_GetRMAUpdates_Request,
+  CHardwareTeam_GetRMAUpdates_Response,
+  CHardwareTeam_RepairDetails,
+  CHardwareTeam_RMAInformation,
+} from "../protos-definitions/webui/service_hardwareteam";
+import type {
   CHardwareUpdate_CheckForUpdates_Response,
+  CHardwareUpdate_EnumerateDevices_Response,
+  CHardwareUpdate_EnumerateDevices_Response_Device,
   CHardwareUpdate_GetState_Response,
   CHardwareUpdate_PrepForUpdate_Request,
   CHardwareUpdate_Update_Request,
@@ -1330,11 +1717,22 @@ import type {
   CLEDManager_SetColor_Request,
   CLEDManager_SetEffect_Request,
   CLEDManager_SetEnabled_Request,
+  CLEDManager_SetManagerMode_Request,
   CLEDManager_SetSpeed_Request,
+  CLEDManager_SetStartupBrightness_Request,
   CMsgLEDColor,
   CMsgLEDManagerDevice,
   CMsgLEDManagerState,
 } from "../protos-definitions/webui/service_ledmanager";
+import type {
+  CLocalLLMDebug_ContinueConversation_Request,
+  CLocalLLMDebug_ContinueConversation_Response,
+  CLocalLLMDebug_ContinueConversation_Response_Response,
+  CLocalLLMDebug_SimpleInference_Request,
+  CLocalLLMDebug_SimpleInference_Response,
+  CLocalLLMDebug_StartConversation_Request,
+  CLocalLLMDebug_StartConversation_Response,
+} from "../protos-definitions/webui/service_localllmdebug";
 import type {
   CLoyaltyRewards_AddReaction_Request,
   CLoyaltyRewards_BatchedQueryRewardItems_Request,
@@ -1421,8 +1819,16 @@ import type {
   CMDSAdmin_AppContentPurgeStatus_Request,
   CMDSAdmin_AppContentPurgeStatus_Response,
   CMDSAdmin_BeginOriginMigrationJob_Request,
+  CMDSAdmin_ChunkStorageLocation,
+  CMDSAdmin_CSFailedToReadChunkFromStorage_Notification,
   CMDSAdmin_CSPurgeDepot_Notification,
   CMDSAdmin_DepotDownloadBytesInfo,
+  CMDSAdmin_DepotIngestChunkReceived_Request,
+  CMDSAdmin_DepotIngestChunkReceived_Response,
+  CMDSAdmin_DepotIngestChunkStorageFailure_Notification,
+  CMDSAdmin_DepotIngestChunkStored_Request,
+  CMDSAdmin_GetDepotChunkLocation_Request,
+  CMDSAdmin_GetDepotChunkLocation_Response,
   CMDSAdmin_GetDepotDownloadBytes_Request,
   CMDSAdmin_GetDepotDownloadBytes_Response,
   CMDSAdmin_InvalidateDepotMetadata_Notification,
@@ -1603,14 +2009,28 @@ import type {
   CPlayer_GetGameAchievements_Request,
   CPlayer_GetGameAchievements_Response,
   CPlayer_GetGameAchievements_Response_Achievement,
+  CPlayer_GetGameAchievements_Response_Group,
   CPlayer_GetGameBadgeLevels_Request,
   CPlayer_GetGameBadgeLevels_Response,
   CPlayer_GetGameBadgeLevels_Response_Badge,
+  CPlayer_GetGamesWithAchievementProgress_Request,
+  CPlayer_GetGamesWithAchievementProgress_Response,
+  CPlayer_GetGamesWithAchievementProgress_Response_GroupProgress,
+  CPlayer_GetGlobalAchievementPercentages_Request,
+  CPlayer_GetGlobalAchievementPercentages_Response,
+  CPlayer_GetGlobalAchievementPercentages_Response_Achievement,
+  CPlayer_GetGlobalAchievementPercentages_Response_Group,
   CPlayer_GetLastPlayedTimes_Request,
   CPlayer_GetLastPlayedTimes_Response,
   CPlayer_GetLastPlayedTimes_Response_Game,
   CPlayer_GetMiniProfileBackground_Request,
   CPlayer_GetMiniProfileBackground_Response,
+  CPlayer_GetMiniprofileData_Request,
+  CPlayer_GetMiniprofileData_Response,
+  CPlayer_GetMiniprofileData_Response_FavoriteBadge,
+  CPlayer_GetMiniprofileData_Response_InGame,
+  CPlayer_GetMiniprofileData_Response_Playtime,
+  CPlayer_GetMiniprofileData_Response_RichPresenceKey,
   CPlayer_GetMutualFriendsForIncomingInvites_Response,
   CPlayer_GetNewSteamAnnouncementState_Request,
   CPlayer_GetNewSteamAnnouncementState_Response,
@@ -1658,6 +2078,10 @@ import type {
   CPlayer_GetTopAchievementsForGames_Response,
   CPlayer_GetTopAchievementsForGames_Response_Achievement,
   CPlayer_GetTopAchievementsForGames_Response_Game,
+  CPlayer_GetUserAchievements_Request,
+  CPlayer_GetUserAchievements_Response,
+  CPlayer_GetUserAchievements_Response_Achievement,
+  CPlayer_GetUserAchievements_Response_Group,
   CPlayer_GetUserStats_Request,
   CPlayer_GetUserStats_Response,
   CPlayer_GetUserStats_Response_Stats,
@@ -1715,6 +2139,180 @@ import type {
   CPlaytest_UpdateInvites_Response,
 } from "../protos-definitions/webui/service_playtest";
 import type {
+  CBundleDetails,
+  CBundleDetails_LocalizedName,
+  CPackageQuantity,
+  CProductInfo_AddToMasterDiscount_Request,
+  CProductInfo_AdminPackage,
+  CProductInfo_AdminPackage_Partner,
+  CProductInfo_AdminPackage_Query,
+  CProductInfo_AllPackagePriceProposal,
+  CProductInfo_Amount,
+  CProductInfo_AppInfoSection_ClearCache_Request,
+  CProductInfo_AppInfoSection_Commit_Request,
+  CProductInfo_AppInfoSection_Get_Request,
+  CProductInfo_AppInfoSection_Get_Response,
+  CProductInfo_AppInfoSection_GetCommittedSections_Request,
+  CProductInfo_AppInfoSection_GetCommittedSections_Response,
+  CProductInfo_AppInfoSection_GetCommittedSections_Response_CommittedSections,
+  CProductInfo_AppInfoSection_GetHasUncommittedChanges_Request,
+  CProductInfo_AppInfoSection_GetHasUncommittedChanges_Response,
+  CProductInfo_AppInfoSection_GetHistory_Request,
+  CProductInfo_AppInfoSection_GetHistory_Response,
+  CProductInfo_AppInfoSection_GetHistory_Response_HistoryEntry,
+  CProductInfo_AppInfoSection_GetUncommittedSections_Request,
+  CProductInfo_AppInfoSection_GetUncommittedSections_Response,
+  CProductInfo_AppInfoSection_GetUncommittedSections_Response_UncommittedSections,
+  CProductInfo_AppInfoSection_Revert_Request,
+  CProductInfo_AppInfoSection_RevertUnchanged_Request,
+  CProductInfo_AppInfoSection_Save_Request,
+  CProductInfo_AppInfoSection_Save_Response,
+  CProductInfo_AppLaunchOptionUpdated_Notification,
+  CProductInfo_ApplyApprovedPrices_Request,
+  CProductInfo_ApplyApprovedPrices_Request_ApprovedProposal,
+  CProductInfo_ApplyApprovedPrices_Response,
+  CProductInfo_AppRetirementUpdated_Notification,
+  CProductInfo_ApproveProposedPrices_Request,
+  CProductInfo_ApproveProposedPrices_Request_ApprovedProposal,
+  CProductInfo_ApproveProposedPrices_Response,
+  CProductInfo_CancelPackageDiscount_Request,
+  CProductInfo_CancelProposedPrices_Request,
+  CProductInfo_CddbPackage,
+  CProductInfo_CddbPackage_AppItemID,
+  CProductInfo_CddbPackage_Query,
+  CProductInfo_CloneCommercialPackageFromRetail_Request,
+  CProductInfo_CloneCommercialPackageFromRetail_Response,
+  CProductInfo_CommitAppInfoSectionValues_Request,
+  CProductInfo_CommitAppInfoSectionValues_Response,
+  CProductInfo_CostInfo,
+  CProductInfo_CostInfo_AmountByCountryCode,
+  CProductInfo_CostInfo_AmountByRegion,
+  CProductInfo_CreateBundle_Request,
+  CProductInfo_CreateBundle_Response,
+  CProductInfo_CreateOrUpdateMasterDiscount_Request,
+  CProductInfo_CreateOrUpdateMasterDiscount_Response,
+  CProductInfo_CreatePackage_Request,
+  CProductInfo_CreatePackage_Response,
+  CProductInfo_CreatePackageDiscount_Request,
+  CProductInfo_CreatePackageDiscount_Response,
+  CProductInfo_CreateProposedPrices_Request,
+  CProductInfo_CreateProposedPrices_Response,
+  CProductInfo_CurrencyPrice,
+  CProductInfo_DiscountInfo,
+  CProductInfo_FindBundles_Request,
+  CProductInfo_FindBundles_Response,
+  CProductInfo_GenerateAlternativePackagePricing_Request,
+  CProductInfo_GenerateAlternativePackagePricing_Response,
+  CProductInfo_GenerateAppId_Request,
+  CProductInfo_GenerateAppId_Response,
+  CProductInfo_GeneratePricingGuidelines_Request,
+  CProductInfo_GeneratePricingGuidelines_Response,
+  CProductInfo_GetAllProposedPrices_Response,
+  CProductInfo_GetAppsInCollection_Request,
+  CProductInfo_GetAppsInCollection_Request_CollectionFilters,
+  CProductInfo_GetAppsInCollection_Response,
+  CProductInfo_GetBatchPackageLastPriceRaise_Request,
+  CProductInfo_GetBatchPackageLastPriceRaise_Response,
+  CProductInfo_GetBatchPackageLastPriceRaise_Response_CPackageAndTime,
+  CProductInfo_GetBundleDetails_Request,
+  CProductInfo_GetBundleDetails_Response,
+  CProductInfo_GetCddbPackages_Request,
+  CProductInfo_GetCddbPackages_Response,
+  CProductInfo_GetCddbPackages_Response_UnretrievedPackage,
+  CProductInfo_GetCostSetFromPriceGuideline_Request,
+  CProductInfo_GetCostSetFromPriceGuideline_Response,
+  CProductInfo_GetCouponDefinition_Request,
+  CProductInfo_GetCouponDefinition_Response,
+  CProductInfo_GetCouponDefinition_Response_CouponDefinition,
+  CProductInfo_GetCouponDefinitionList_Request,
+  CProductInfo_GetCouponDefinitionList_Response,
+  CProductInfo_GetCurrencyCodeForCountry_Request,
+  CProductInfo_GetCurrencyCodeForCountry_Response,
+  CProductInfo_GetCurrentRecommendedPricingID_Response,
+  CProductInfo_GetMasterDiscountDetails_Request,
+  CProductInfo_GetMasterDiscountDetails_Response,
+  CProductInfo_GetMaxCouponDiscount_Request,
+  CProductInfo_GetMaxCouponDiscount_Response,
+  CProductInfo_GetPackageDiscountsByIds_Request,
+  CProductInfo_GetPackageDiscountsByIds_Response,
+  CProductInfo_GetPackageLastPriceRaise_Request,
+  CProductInfo_GetPackageLastPriceRaise_Response,
+  CProductInfo_GetPackagePrice_Request,
+  CProductInfo_GetPackagePrice_Response,
+  CProductInfo_GetPackagesAndUSDPriceForApps_Request,
+  CProductInfo_GetPackagesAndUSDPriceForApps_Response,
+  CProductInfo_GetPackagesAndUSDPriceForApps_Response_CAppToPackages,
+  CProductInfo_GetPackagesAndUSDPriceForApps_Response_CPackageWithUSCents,
+  CProductInfo_GetPackagesDiscounts_Request,
+  CProductInfo_GetPackagesDiscounts_Response,
+  CProductInfo_GetPackagesDiscountsByTimeRange_Request,
+  CProductInfo_GetPackagesDiscountsByTimeRange_Response,
+  CProductInfo_GetPhysicalItemList_Response,
+  CProductInfo_GetPhysicalItemList_Response_PhysicalItem,
+  CProductInfo_GetPhysicalItems_Request,
+  CProductInfo_GetPhysicalItems_Response,
+  CProductInfo_GetPriceProposalHistory_Request,
+  CProductInfo_GetPriceProposalHistory_Response,
+  CProductInfo_GetPricesForMultiplePackages_Request,
+  CProductInfo_GetPricesForMultiplePackages_Response,
+  CProductInfo_GetPricesForMultiplePackages_Response_PackagePrices,
+  CProductInfo_GetPricingGuidelinesFromDatabase_Response,
+  CProductInfo_GetPricingGuidelinesSubmissionFloor_Response,
+  CProductInfo_GetPricingGuidelinesVisibilityFloor_Response,
+  CProductInfo_GetPricingHistory_Request,
+  CProductInfo_GetPricingHistory_Response,
+  CProductInfo_GetPricingToolData_Request,
+  CProductInfo_GetPricingToolData_Response,
+  CProductInfo_GetPricingToolData_Response_Package,
+  CProductInfo_GetProposedPrices_Request,
+  CProductInfo_GetProposedPrices_Response,
+  CProductInfo_ModifyBundle_Request,
+  CProductInfo_NotifyForceReloadAppsInSolr_Notification,
+  CProductInfo_Package,
+  CProductInfo_PackagePolicies,
+  CProductInfo_PackagePolicies_CouponToGrant,
+  CProductInfo_PackagePolicies_IpLoginRestriction,
+  CProductInfo_PackagePolicies_Query,
+  CProductInfo_PackagePriceProposal,
+  CProductInfo_PhysicalItem,
+  CProductInfo_PhysicalItem_CountrySKU,
+  CProductInfo_PhysicalItem_ShippingCost,
+  CProductInfo_PricePoint,
+  CProductInfo_PriceProposal,
+  CProductInfo_PriceProposal_ProposedAmount,
+  CProductInfo_PublishCouponDefinition_Request,
+  CProductInfo_RegionPrice,
+  CProductInfo_SaveCouponDefinition_Request,
+  CProductInfo_SaveCouponDefinition_Response,
+  CProductInfo_SearchForPackages_Filter,
+  CProductInfo_SearchForPackages_Request,
+  CProductInfo_SearchForPackages_Response,
+  CProductInfo_SetCddbPackages_Request,
+  CProductInfo_SetCddbPackages_Response,
+  CProductInfo_SetCddbPackages_Response_PackageNotSet,
+  CProductInfo_SetCddbPackages_Response_PackageSet,
+  CProductInfo_SetPackagePrice_Request,
+  CProductInfo_SetPackagePrice_Response,
+  CProductInfo_SetPhysicalItem_Request,
+  CProductInfo_SetPhysicalItem_Response,
+  CProductInfo_SetRichPresenceLocalization_Request,
+  CProductInfo_SetRichPresenceLocalization_Request_LanguageSection,
+  CProductInfo_SetRichPresenceLocalization_Request_Token,
+  CProductInfo_SetSteamChinaPartnerSiteToolsEnabled_Request,
+  CProductInfo_SetSteamChinaPartnerSiteToolsEnabled_Response,
+  CProductInfo_UpdateCddbPackages_Request,
+  CProductInfo_UpdateCddbPackages_Request_PackageData,
+  CProductInfo_UpdateMultipleDiscounts_Request,
+  CProductInfo_UpdateMultipleDiscounts_Response,
+  CProductInfo_UpdateMultipleDiscounts_Response_UpdatedDiscountResult,
+  CProductInfo_UpdatePackageDiscount_Request,
+  CProductInfo_UpdatePackageDiscount_Response,
+  CProductInfo_UpdateProposedPrices_Request,
+  CProductInfo_UpdateProposedPrices_Response,
+  CProductInfo_WaitForEditsToGoLive_Request,
+  CProductInfo_WaitForEditsToGoLive_Response,
+} from "../protos-definitions/webui/service_productinfo";
+import type {
   CPromotionEventInvitation,
   CPromotionEventInviteReceive,
   CPromotionEventInvites_AcceptInvite_Request,
@@ -1751,8 +2349,6 @@ import type {
   CPromotionPlanning_GetAllPlansForApps_Request,
   CPromotionPlanning_GetAllPlansForApps_Response,
   CPromotionPlanning_GetAllPlansForApps_Response_CAppIncludedInSales,
-  CPromotionPlanning_GetAllPlansForPartner_Request,
-  CPromotionPlanning_GetAllPlansForPartner_Response,
   CPromotionPlanning_GetPlan_Request,
   CPromotionPlanning_GetPlan_Response,
   CPromotionPlanning_GetPlanByAssociationID_Request,
@@ -1790,6 +2386,7 @@ import type {
   CPromotionStats_GetOptInDemoStats_Response_PerAppStats,
 } from "../protos-definitions/webui/service_promotionstats";
 import type {
+  CPublishedFile_AcquitPublishedFile_Request,
   CPublishedFile_AddAppRelationship_Request,
   CPublishedFile_AddChild_Request,
   CPublishedFile_AreFilesInSubscriptionList_Request,
@@ -1829,6 +2426,7 @@ import type {
   CPublishedFile_GetSubSectionData_Request,
   CPublishedFile_GetSubSectionData_Response,
   CPublishedFile_GetUserFiles_Request,
+  CPublishedFile_GetUserFiles_Request_DateRange,
   CPublishedFile_GetUserFiles_Request_KVTag,
   CPublishedFile_GetUserFiles_Request_TagGroup,
   CPublishedFile_GetUserFiles_Response,
@@ -1846,6 +2444,9 @@ import type {
   CPublishedFile_RefreshVotingQueue_Request,
   CPublishedFile_RemoveAppRelationship_Request,
   CPublishedFile_RemoveChild_Request,
+  CPublishedFile_SanctionPublishedFile_Request,
+  CPublishedFile_SanctionPublishedFile_Request_Sanction,
+  CPublishedFile_SanctionPublishedFile_Response,
   CPublishedFile_SetCollectionChildren_Request,
   CPublishedFile_SetPlaytimeForControllerConfigs_Request,
   CPublishedFile_SetPlaytimeForControllerConfigs_Request_ControllerConfigUsage,
@@ -1871,6 +2472,15 @@ import type {
   PublishedFileDetails_VoteData,
   PublishedFileSubSection,
 } from "../protos-definitions/webui/service_publishedfile";
+import type {
+  CPublishedFileCommerce_ChangeForSaleStatus_Request,
+  CPublishedFileCommerce_ChangeForSaleStatus_Response,
+  CPublishedFileCommerce_GetForSaleData_Request,
+  CPublishedFileCommerce_GetForSaleData_Response,
+  CPublishedFileCommerce_NotifyPurchaseActivity_Request,
+  CPublishedFileCommerce_SetBundleForSaleData_Request,
+  CPublishedFileCommerce_SetForSaleData_Request,
+} from "../protos-definitions/webui/service_publishedfilecommerce";
 import type {
   COptInDef,
   CPartnerAppOptInData,
@@ -1905,6 +2515,11 @@ import type {
   CPublishing_UpdatePartnerAppOptInEmail_Request,
 } from "../protos-definitions/webui/service_publishing";
 import type {
+  CQueryCache_GetDocument_Request,
+  CQueryCache_GetDocument_Response,
+  CQueryCache_SetDocument_Notification,
+} from "../protos-definitions/webui/service_querycache";
+import type {
   CQuest_ActivateProfileModifierItem_Request,
   CQuest_CommunityItem,
   CQuest_CommunityItem_Attribute,
@@ -1937,20 +2552,14 @@ import type {
   CRemoteClient_ReplyPacket_Notification,
   CRemotePlay_SessionStarted_Request,
   CRemotePlay_SessionStarted_Response,
+  CRemotePlay_SessionStopped_Notification,
 } from "../protos-definitions/webui/service_remote";
 import type {
   CRemoteClient_RegisterStatusUpdate_Notification,
   CRemoteClient_RemotePacket_Notification,
-  CRemoteClient_SteamBroadcast_Notification,
-  CRemoteClient_SteamToSteam_Notification,
   CRemoteClient_Task,
   CRemoteClient_TaskList_Notification,
   CRemoteClient_UnregisterStatusUpdate_Notification,
-  CRemotePlayTogether_Notification,
-  CRemotePlayTogether_Notification_ControllerSlot,
-  CRemotePlayTogether_Notification_ControllerSlot_obsolete,
-  CRemotePlayTogether_Notification_GroupUpdated,
-  CRemotePlayTogether_Notification_Player,
 } from "../protos-definitions/webui/service_remoteclientsteam";
 import type {
   CAchievementDetails,
@@ -1982,6 +2591,10 @@ import type {
   CSaleFeature_GetUserActionData_Response,
   CSaleFeature_GetUserSharingPermissions_Request,
   CSaleFeature_GetUserSharingPermissions_Response,
+  CSaleFeature_GetUserYearAchievementSets_Request,
+  CSaleFeature_GetUserYearAchievementSets_Response,
+  CSaleFeature_GetUserYearAchievementSets_Response_CompletedSet,
+  CSaleFeature_GetUserYearAchievementSets_Response_Game,
   CSaleFeature_GetUserYearAchievements_Request,
   CSaleFeature_GetUserYearAchievements_Response,
   CSaleFeature_GetUserYearInReview_Request,
@@ -2025,7 +2638,10 @@ import type {
 } from "../protos-definitions/webui/service_saleitemrewards";
 import type {
   CScreensaver_ActiveStateChanged_Notification,
+  CScreensaver_ForceScreensaver_Request,
   CScreensaver_GetActiveState_Response,
+  CScreensaver_GetLocalScreensavers_Response,
+  CScreensaver_GetLocalScreensavers_Response_Screensaver,
 } from "../protos-definitions/webui/service_screensaver";
 import type {
   CMsgSteamUIBrowserWindow,
@@ -2048,6 +2664,8 @@ import type {
   CShoppingCart_Item,
   CShoppingCart_LoyaltyRewardItem,
   CShoppingCart_MicroTxnAsset,
+  CShoppingCart_ModifyLineItem_Request,
+  CShoppingCart_ModifyLineItem_Response,
   CShoppingCart_PackageItem,
   CShoppingCart_Potentials,
   CShoppingCart_RelationShip,
@@ -2118,6 +2736,7 @@ import type {
   ControllerVector3,
   CSteamInputService_ControllerAccessibilityStrings_Response,
   CSteamInputService_ControllerAxesStateChange_Notification,
+  CSteamInputService_ControllerBatteryState_Notification,
   CSteamInputService_ControllerButtonStateChanged_Notification,
   CSteamInputService_ControllerDisconnected_Notification,
   CSteamInputService_ControllerPairingChanged_Notification,
@@ -2142,7 +2761,6 @@ import type {
   CSteamInputService_GyroSoftwareCalibration_Request,
   CSteamInputService_GyroSpeedChanged_Notification,
   CSteamInputService_PairDongleTritonConnected_Request,
-  CSteamInputService_PairDongleTritonDocked_Request,
   CSteamInputService_RawControllerDetailItem,
   CSteamInputService_ShouldTritonPairInOobe_Response,
   CSteamInputService_TritonQos_Notification,
@@ -2176,7 +2794,6 @@ import type {
   CMsgSteamLearn_GetFetchStatus_Request,
   CMsgSteamLearn_GetFetchStatus_Response,
   CMsgSteamLearn_GetFetchStatus_Response_Metadata,
-  CMsgSteamLearn_GetFetchStatus_Response_Worker,
   CMsgSteamLearn_GetFetchStatusVersions_Request,
   CMsgSteamLearn_GetFetchStatusVersions_Response,
   CMsgSteamLearn_GetLogEvents_Request,
@@ -2216,15 +2833,12 @@ import type {
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable,
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable_Entry,
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapMappingsEntry,
+  CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapStringValuesEntry,
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapValuesEntry,
   CMsgSteamLearn_InferenceMetadata_Response_KMeans,
   CMsgSteamLearn_InferenceMetadata_Response_KMeans_Cluster,
   CMsgSteamLearn_InferenceMetadata_Response_Range,
   CMsgSteamLearn_InferenceMetadata_Response_RowRange,
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable,
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_Entry,
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapMappingsEntry,
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapValuesEntry,
   CMsgSteamLearn_InferenceMetadata_Response_SnapshotHistogram,
   CMsgSteamLearn_InferenceMetadata_Response_StdDev,
   CMsgSteamLearn_ListDataSources_Request,
@@ -2283,9 +2897,6 @@ import type {
   CMsgSteamLearnModelNodeBertTokenizer,
   CMsgSteamLearnModelNodeCombine,
   CMsgSteamLearnModelNodeConcatenate,
-  CMsgSteamLearnModelNodeConditionalExtract,
-  CMsgSteamLearnModelNodeConditionalExtract_FilterInfo,
-  CMsgSteamLearnModelNodeConditionalExtract_WeightInfo,
   CMsgSteamLearnModelNodeConditionalSwap,
   CMsgSteamLearnModelNodeConv1D,
   CMsgSteamLearnModelNodeDense,
@@ -2304,13 +2915,12 @@ import type {
   CMsgSteamLearnModelNodeKMeansCluster,
   CMsgSteamLearnModelNodeLogic,
   CMsgSteamLearnModelNodeMaskedHead,
-  CMsgSteamLearnModelNodeMaxPooling1D,
   CMsgSteamLearnModelNodeNamedInference,
   CMsgSteamLearnModelNodeNormalize,
   CMsgSteamLearnModelNodeOnehot,
   CMsgSteamLearnModelNodeReshape2D,
   CMsgSteamLearnModelNodeRowExtract,
-  CMsgSteamLearnModelNodeSequenceSplit,
+  CMsgSteamLearnModelNodeScaledCosineSimilarity,
   CMsgSteamLearnModelNodeShuffle,
   CMsgSteamLearnModelNodeSyncedShuffle,
   CMsgSteamLearnModelNodeTextVectorization,
@@ -2319,8 +2929,6 @@ import type {
   CMsgSteamLearnModelNodeTokenMask,
   CMsgSteamLearnModelNodeTokenTransformer,
   CMsgSteamLearnModelNodeTrain,
-  CMsgSteamLearnModelNodeTransformer,
-  CMsgSteamLearnModelNodeWeightedAverage,
   CMsgSteamLearnProject,
   CMsgSteamLearnProjectConfig,
   CMsgSteamLearnProjectConfig_MapDataElementSqlColumnEntry,
@@ -2343,6 +2951,34 @@ import type {
   CMsgSteamLearnTrainInfo,
 } from "../protos-definitions/webui/service_steamlearn";
 import type {
+  CSteamML_GetLogContents_Request,
+  CSteamML_GetLogContents_Response,
+  CSteamMLLog,
+  CSteamMLLogLine,
+  SteamML_FullAccountUpdate_Request,
+  SteamML_GetLogContentsForTraining_Request,
+  SteamML_GetLogContentsForTraining_Response,
+  SteamML_PartialAccountUpdate_Request,
+  SteamML_SetModelStatus_Request,
+} from "../protos-definitions/webui/service_steamml";
+import type {
+  CSteamMLAdmin_CreateProblem_Request,
+  CSteamMLAdmin_CreateProblem_Response,
+  CSteamMLAdmin_DeleteProblem_Request,
+  CSteamMLAdmin_GetProblemList_Response,
+  CSteamMLAdmin_GetSchemaDetails_Request,
+  CSteamMLAdmin_GetSchemaDetails_Response,
+  CSteamMLAdmin_GetSchemaList_Request,
+  CSteamMLAdmin_GetSchemaList_Response,
+  CSteamMLAdmin_ReadProblem_Request,
+  CSteamMLAdmin_ReadProblem_Response,
+  CSteamMLAdmin_ReloadSchemaStatus_Request,
+  CSteamMLAdmin_UpdateProblem_Request,
+  CSteamMLAdmin_UpdateProblem_Response,
+  CSteamMLProblemMsg,
+  CSteamMLSchemaDetailsMsg,
+} from "../protos-definitions/webui/service_steammladmin";
+import type {
   CSteamNotification_GetPreferences_Response,
   CSteamNotification_GetSteamNotifications_Request,
   CSteamNotification_GetSteamNotifications_Response,
@@ -2361,9 +2997,13 @@ import type {
   CSteamOS_SetUserPassword_Request,
   CSteamOSManager_FactoryReset_Request,
   CSteamOSManager_GetState_Response,
+  CSteamOSManager_GetSteamVRPaths_Response,
   CSteamOSManager_PrepareFactoryImageTest_Request,
   CSteamOSManager_SetDefaultDesktopSession_Request,
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request,
+  CSteamOSManager_SetSteamVRPath_Request,
   CSteamOSManagerState,
+  CSteamVRPathRecord,
 } from "../protos-definitions/webui/service_steamosmanager";
 import type {
   CSteamOSSLS_GetState_Response,
@@ -2553,13 +3193,15 @@ import type {
   CStoreCatalog_GetDevPageAllAppsLinked_Response,
   CStoreCatalog_GetDevPageLinks_Request,
   CStoreCatalog_GetDevPageLinks_Response,
+  CStoreCatalog_GetDevPageListApps_Request,
+  CStoreCatalog_GetDevPageListApps_Response,
+  CStoreCatalog_GetDevPageListApps_Response_ListApp,
   CStoreCatalog_GetDevPagesForPartner_Request,
   CStoreCatalog_GetDevPagesForPartner_Response,
   CStoreCatalog_GetDevPagesForPartner_Response_CDevPageInfo,
   CStoreCatalog_SetDevPageLink_Request,
 } from "../protos-definitions/webui/service_storecatalog";
 import type {
-  CLocalizationToken,
   CStoreCuration_GetListDetails_Request,
   CStoreCuration_GetListDetails_Response,
   CStoreCuration_GetLists_Request,
@@ -2582,12 +3224,21 @@ import type {
   StoreCapsule,
 } from "../protos-definitions/webui/service_storemarketing";
 import type {
+  CStorePreferences_GetIgnoreList_Response,
+  CStorePreferences_GetIgnoreList_Response_IgnoreListEntry,
+} from "../protos-definitions/webui/service_storepreferences";
+import type {
   CStoreQuery_GetItemByUserCombinedTagsPriority_Request,
   CStoreQuery_GetItemByUserCombinedTagsPriority_Response,
   CStoreQuery_GetItemsByUserRecommendedTags_Request,
+  CStoreQuery_GetItemsByUserRecommendedTags_Request_RecommendedTag,
   CStoreQuery_GetItemsByUserRecommendedTags_Request_Section,
   CStoreQuery_GetItemsByUserRecommendedTags_Response,
   CStoreQuery_GetItemsByUserRecommendedTags_Response_Section,
+  CStoreQuery_GetSaleBrowserItems_Request,
+  CStoreQuery_GetSaleBrowserItems_Response,
+  CStoreQuery_GetSaleBrowserItems_Response_FacetField,
+  CStoreQuery_GetSaleBrowserItems_Response_FacetValue,
   CStoreQuery_MoreLikeThis_Request,
   CStoreQuery_MoreLikeThis_Request_MoreLikeThisOptions,
   CStoreQuery_MoreLikeThis_Response,
@@ -2596,14 +3247,31 @@ import type {
   CStoreQuery_SearchSuggestions_Request,
   CStoreQuery_SearchSuggestions_Response,
   CStoreQueryFilters,
+  CStoreQueryFilters_CategoryFilter,
+  CStoreQueryFilters_CompatibilityFilter,
+  CStoreQueryFilters_DiscountedDatesFilter,
+  CStoreQueryFilters_PlatformFilter,
   CStoreQueryFilters_PredefinedFilter,
   CStoreQueryFilters_PriceFilters,
+  CStoreQueryFilters_ReleaseDateFilter,
+  CStoreQueryFilters_ReviewScoreFilter,
   CStoreQueryFilters_TagFilter,
   CStoreQueryFilters_TypeFilters,
   CStoreQueryParams,
   CStoreQueryPerResultMetadata,
   CStoreQueryResultMetadata,
 } from "../protos-definitions/webui/service_storequery";
+import type {
+  CStoreRecommendations_GetLiveSales_Request,
+  CStoreRecommendations_GetLiveSales_Response,
+  CStoreRecommendations_GetLiveSales_Response_Sale,
+  CStoreRecommendations_GetPackagePurchaseRecommendations_Request,
+  CStoreRecommendations_GetPackagePurchaseRecommendations_Response,
+  CStoreRecommendations_GetPackagePurchaseRecommendations_Response_Recommendation,
+  CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Request,
+  CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Response,
+  CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Response_Recommendation,
+} from "../protos-definitions/webui/service_storerecommendations";
 import type {
   CStore_GetUserVotes_Request,
   CStore_GetUserVotes_Response,
@@ -2625,7 +3293,22 @@ import type {
   CStoreTopSellers_GetWeeklyTopSellers_Response,
   CStoreTopSellers_GetWeeklyTopSellers_Response_TopSellersRank,
 } from "../protos-definitions/webui/service_storetopsellers";
+import type {
+  CSupportAgents_GetQuickText_Request,
+  CSupportAgents_GetQuickText_Response,
+  CSupportData_QuickText,
+  CSupportData_QuickTextContent,
+} from "../protos-definitions/webui/service_supportagents";
 import type { CSystemManager_WriteFile_Request } from "../protos-definitions/webui/service_systemmanager";
+import type {
+  CSystemReport_Generate_Response,
+  CSystemReport_SaveToDesktop_Request,
+  CSystemReport_Submit_Request,
+} from "../protos-definitions/webui/service_systemreport";
+import type {
+  CTempCloud_DeleteFile_Request,
+  CTempCloud_RecordFileUploaded_Request,
+} from "../protos-definitions/webui/service_tempcloud";
 import type { CTransportAuth_Authenticate_Request } from "../protos-definitions/webui/service_transportauth";
 import type {
   CTransportValidation_AddNumbers_Request,
@@ -2648,6 +3331,27 @@ import type {
   CTransportValidationClient_AddNumbers_Response,
 } from "../protos-definitions/webui/service_transportvalidation";
 import type {
+  CSteamML_Debug_Response,
+  CSteamML_Debug_Response_CModelTable,
+  CSteamML_Debug_Response_CModelTable_CSchemaTable,
+  CSteamML_Debug_Response_CModelTable_CSchemaTable_CTableEntry,
+  CSteamML_Inference_Response,
+  CSteamML_Inference_Response_CTrustPrediction,
+  CSteamML_Inference_Response_CTrustPrediction_Prediction,
+  Trust_GetTrustHistory_Request,
+  Trust_GetTrustHistory_Response,
+  Trust_GetTrustHistory_Response_CTrustValue,
+  Trust_GetTrustScore_Request,
+  Trust_GetTrustScore_Response,
+  Trust_GetTrustScoreInternal_Request,
+  Trust_GetTrustScoreInternal_Response,
+  Trust_GetTrustValueDebug_Request,
+  Trust_GetTrustValueDebug_Response,
+  Trust_GetTrustValueExplained_Request,
+  Trust_GetTrustValueExplained_Response,
+  Trust_GetTrustValueExplained_Response_Partialvalue,
+} from "../protos-definitions/webui/service_trust";
+import type {
   CRemoveAuthenticatorViaChallengeContinue_Replacement_Token,
   CTwoFactor_AddAuthenticator_Request,
   CTwoFactor_AddAuthenticator_Response,
@@ -2666,11 +3370,15 @@ import type {
   CTwoFactor_UsageEvent,
 } from "../protos-definitions/webui/service_twofactor";
 import type {
+  CUser_GetCachedFriendData_Response,
+  CUser_GetCachedFriendData_Response_Player,
   CUser_GetSavedHardwareInfo_Response,
   CUser_SaveHardwareInfo_Request,
   CUser_SaveHardwareInfo_Response,
 } from "../protos-definitions/webui/service_user";
 import type {
+  CPerAppEmailOptions,
+  CPerClanEmailOptions,
   CUserAccount_CancelLicenseForApp_Request,
   CUserAccount_CreateFriendInviteToken_Request,
   CUserAccount_CreateFriendInviteToken_Response,
@@ -2680,12 +3388,15 @@ import type {
   CUserAccount_GetAvailableValveDiscountPromotions_Response_ValveDiscountPromotionDetails,
   CUserAccount_GetClientWalletDetails_Request,
   CUserAccount_GetFriendInviteTokens_Response,
+  CUserAccount_GetOptOutEmailOptions_Request,
+  CUserAccount_GetOptOutEmailOptions_Response,
   CUserAccount_GetUserCountry_Request,
   CUserAccount_GetUserCountry_Response,
   CUserAccount_GetWalletDetails_Response,
   CUserAccount_RedeemFriendInviteToken_Request,
   CUserAccount_RegisterCompatTool_Request,
   CUserAccount_RevokeFriendInviteToken_Request,
+  CUserAccount_SetOptOutEmailOptions_Request,
   CUserAccount_ViewFriendInviteToken_Request,
   CUserAccount_ViewFriendInviteToken_Response,
 } from "../protos-definitions/webui/service_useraccount";
@@ -2717,6 +3428,8 @@ import type {
 import type {
   CUserReviews_BackfillSavedHardware_Request,
   CUserReviews_BackfillSavedHardware_Response,
+  CUserReviews_CheckCanUserWriteReview_Request,
+  CUserReviews_CheckCanUserWriteReview_Response,
   CUserReviews_GetFriendsRecommendedApp_Request,
   CUserReviews_GetFriendsRecommendedApp_Response,
   CUserReviews_GetIndividualRecommendations_Request,
@@ -2808,6 +3521,11 @@ import type {
   CWishlist_RemoveFromWishlist_Request,
   CWishlist_RemoveFromWishlist_Response,
   CWishlist_RemoveWishlistItemCategory_Request,
+  CWishlist_RenameWishlistCategory_Request,
+  CWishlist_SetWishlistCategoryNotifications_Request,
+  CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings,
+  CWishlist_SetWishlistItemCategoryBulk_Request,
+  CWishlist_SetWishlistItemCategoryBulk_Response,
   CWishlistCategory,
   CWishlistFilters,
   CWishlistFilters_ExcludeTypeFilters,
@@ -2821,6 +3539,10 @@ export interface WebuiProtos {
   AccountCartValidationDetails: AccountCartValidationDetails;
   AdditionalSubjectData: AdditionalSubjectData;
   AdditionalSubjectData_DataEntry: AdditionalSubjectData_DataEntry;
+  AIContentSurvey: AIContentSurvey;
+  AppRating: AppRating;
+  AppRatingAuxData: AppRatingAuxData;
+  AssetPropertyFilter: AssetPropertyFilter;
   CAccountCart_AddItemsToCart_Request: CAccountCart_AddItemsToCart_Request;
   CAccountCart_AddItemsToCart_Request_ItemToAdd: CAccountCart_AddItemsToCart_Request_ItemToAdd;
   CAccountCart_AddItemsToCart_Response: CAccountCart_AddItemsToCart_Response;
@@ -2848,6 +3570,7 @@ export interface WebuiProtos {
   CAccountHardware_QueryAccountsRegisteredToSerial_Request: CAccountHardware_QueryAccountsRegisteredToSerial_Request;
   CAccountHardware_QueryAccountsRegisteredToSerial_Response: CAccountHardware_QueryAccountsRegisteredToSerial_Response;
   CAccountHardware_RegisterSteamController_Request: CAccountHardware_RegisterSteamController_Request;
+  CAccountHardware_RegisterSteamMachine_Request: CAccountHardware_RegisterSteamMachine_Request;
   CAccountHardware_RegisterValveIndexComponent_Request: CAccountHardware_RegisterValveIndexComponent_Request;
   CAccountHardware_SavedHardware_Details: CAccountHardware_SavedHardware_Details;
   CAccountHardware_SaveHardware_Request: CAccountHardware_SaveHardware_Request;
@@ -2865,6 +3588,7 @@ export interface WebuiProtos {
   CAccountHardware_VRCompatibilityCheck_Response: CAccountHardware_VRCompatibilityCheck_Response;
   CAccountHardware_VRCompatibilityCheck_Response_ComponentDisplay: CAccountHardware_VRCompatibilityCheck_Response_ComponentDisplay;
   CAccountHardware_VRCompatibilityCheck_Response_Pair: CAccountHardware_VRCompatibilityCheck_Response_Pair;
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request: CAccountHardwarePromotions_RedeemFramePromoPackage_Request;
   CAccountLinking_GetLinkedAccountInfo_Request: CAccountLinking_GetLinkedAccountInfo_Request;
   CAccountLinking_GetLinkedAccountInfo_Response: CAccountLinking_GetLinkedAccountInfo_Response;
   CAccountLinking_GetLinkedAccountInfo_Response_CExternalAccountTuple_Response: CAccountLinking_GetLinkedAccountInfo_Response_CExternalAccountTuple_Response;
@@ -2879,9 +3603,23 @@ export interface WebuiProtos {
   CAccountPrivateApps_ToggleAppPrivacy_Request: CAccountPrivateApps_ToggleAppPrivacy_Request;
   CAccountPrivateApsClient_NotifyPrivateAppListChanged_Notification: CAccountPrivateApsClient_NotifyPrivateAppListChanged_Notification;
   CAchievementDetails: CAchievementDetails;
+  CAchievements_GetGameAchievements_Request: CAchievements_GetGameAchievements_Request;
+  CAchievements_GetGameAchievements_Response: CAchievements_GetGameAchievements_Response;
+  CAchievements_GetGameAchievements_Response_Achievement: CAchievements_GetGameAchievements_Response_Achievement;
+  CAchievements_GetGameAchievements_Response_Group: CAchievements_GetGameAchievements_Response_Group;
   CAchievements_GetInfo_Request: CAchievements_GetInfo_Request;
   CAchievements_GetInfo_Response: CAchievements_GetInfo_Response;
   CAchievements_GetInfo_Response_Info: CAchievements_GetInfo_Response_Info;
+  CAchievements_GetUserAchievements_Request: CAchievements_GetUserAchievements_Request;
+  CAchievements_GetUserAchievements_Response: CAchievements_GetUserAchievements_Response;
+  CAchievements_GetUserAchievements_Response_Achievement: CAchievements_GetUserAchievements_Response_Achievement;
+  CAchievements_GetUserAchievements_Response_Group: CAchievements_GetUserAchievements_Response_Group;
+  CApp_GetCachedDetails_Request: CApp_GetCachedDetails_Request;
+  CApp_GetCachedDetails_Response: CApp_GetCachedDetails_Response;
+  CApp_SetCachedDetails_Request: CApp_SetCachedDetails_Request;
+  CAppContentDescriptors_GetActiveSurvey_Request: CAppContentDescriptors_GetActiveSurvey_Request;
+  CAppContentDescriptors_GetSurvey_Response: CAppContentDescriptors_GetSurvey_Response;
+  CAppContentDescriptors_GetWorkingSurvey_Request: CAppContentDescriptors_GetWorkingSurvey_Request;
   CAppOverview: CAppOverview;
   CAppOverview_Change: CAppOverview_Change;
   CAppOverview_PerClientData: CAppOverview_PerClientData;
@@ -2919,8 +3657,36 @@ export interface WebuiProtos {
   CAuction_GetUserBidForItem_Response: CAuction_GetUserBidForItem_Response;
   CAuction_Item: CAuction_Item;
   CAuction_PlaceBid_Request: CAuction_PlaceBid_Request;
+  CAudio_GetBluetoothAudioPreference_Response: CAudio_GetBluetoothAudioPreference_Response;
+  CAudio_GetEchoCancellationEnabledForDevice_Request: CAudio_GetEchoCancellationEnabledForDevice_Request;
+  CAudio_GetEchoCancellationEnabledForDevice_Response: CAudio_GetEchoCancellationEnabledForDevice_Response;
+  CAudio_GetHdmiCecActive_Request: CAudio_GetHdmiCecActive_Request;
+  CAudio_GetHdmiCecActive_Response: CAudio_GetHdmiCecActive_Response;
+  CAudio_GetHdmiCecEnabled_Request: CAudio_GetHdmiCecEnabled_Request;
+  CAudio_GetHdmiCecEnabled_Response: CAudio_GetHdmiCecEnabled_Response;
+  CAudio_GetMonoDownmixEnabled_Response: CAudio_GetMonoDownmixEnabled_Response;
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request: CAudio_GetNoiseSuppressionEnabledForDevice_Request;
+  CAudio_GetNoiseSuppressionEnabledForDevice_Response: CAudio_GetNoiseSuppressionEnabledForDevice_Response;
+  CAudio_GetSpatializeEnabled_Response: CAudio_GetSpatializeEnabled_Response;
+  CAudio_GetSpatializeSurroundEnabled_Response: CAudio_GetSpatializeSurroundEnabled_Response;
+  CAudio_GetSupportedFeatures_Response: CAudio_GetSupportedFeatures_Response;
+  CAudio_GetUseBluetoothForMic_Response: CAudio_GetUseBluetoothForMic_Response;
   CAudio_PlaySpeakerTestOnChannel_Request: CAudio_PlaySpeakerTestOnChannel_Request;
   CAudio_PlaySpeakerTestOnChannel_Response: CAudio_PlaySpeakerTestOnChannel_Response;
+  CAudio_SendHdmiCecVolume_Request: CAudio_SendHdmiCecVolume_Request;
+  CAudio_SetBluetoothAudioPreference_Request: CAudio_SetBluetoothAudioPreference_Request;
+  CAudio_SetEchoCancellationEnabledForDevice_Request: CAudio_SetEchoCancellationEnabledForDevice_Request;
+  CAudio_SetHdmiCecEnabled_Request: CAudio_SetHdmiCecEnabled_Request;
+  CAudio_SetMonoDownmixEnabled_Request: CAudio_SetMonoDownmixEnabled_Request;
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request: CAudio_SetNoiseSuppressionEnabledForDevice_Request;
+  CAudio_SetSpatializeEnabled_Request: CAudio_SetSpatializeEnabled_Request;
+  CAudio_SetSpatializeSurroundEnabled_Request: CAudio_SetSpatializeSurroundEnabled_Request;
+  CAudio_SetSpeakerConfiguration_Request: CAudio_SetSpeakerConfiguration_Request;
+  CAudio_SetSpeakerConfiguration_Response: CAudio_SetSpeakerConfiguration_Response;
+  CAudio_SetUseBluetoothForMic_Request: CAudio_SetUseBluetoothForMic_Request;
+  CAudio_SupportsHdmiCec_Request: CAudio_SupportsHdmiCec_Request;
+  CAudio_SupportsHdmiCec_Response: CAudio_SupportsHdmiCec_Response;
+  CAudio_ToggleHdmiCecMute_Request: CAudio_ToggleHdmiCecMute_Request;
   CAuthentication_AccessToken_GenerateForApp_Request: CAuthentication_AccessToken_GenerateForApp_Request;
   CAuthentication_AccessToken_GenerateForApp_Response: CAuthentication_AccessToken_GenerateForApp_Response;
   CAuthentication_AllowedConfirmation: CAuthentication_AllowedConfirmation;
@@ -3045,6 +3811,8 @@ export interface WebuiProtos {
   CBroadcast_WebRTCStopped_Request: CBroadcast_WebRTCStopped_Request;
   CBuildManagement_SetAppBuildLiveConfirmed_Request: CBuildManagement_SetAppBuildLiveConfirmed_Request;
   CBuildManagement_SetAppBuildSortOrder_Request: CBuildManagement_SetAppBuildSortOrder_Request;
+  CBundleDetails: CBundleDetails;
+  CBundleDetails_LocalizedName: CBundleDetails_LocalizedName;
   CCDDBAppDetailCommon: CCDDBAppDetailCommon;
   CChatMentions: CChatMentions;
   CChatPartyBeacon: CChatPartyBeacon;
@@ -3056,6 +3824,7 @@ export interface WebuiProtos {
   CChatRoom_ChatMessageModified_Notification_ChatMessage: CChatRoom_ChatMessageModified_Notification_ChatMessage;
   CChatRoom_ChatRoomGroupRoomsChange_Notification: CChatRoom_ChatRoomGroupRoomsChange_Notification;
   CChatRoom_ChatRoomHeaderState_Notification: CChatRoom_ChatRoomHeaderState_Notification;
+  CChatRoom_ChatRoomNotice_Notification: CChatRoom_ChatRoomNotice_Notification;
   CChatRoom_CreateChatRoom_Request: CChatRoom_CreateChatRoom_Request;
   CChatRoom_CreateChatRoom_Response: CChatRoom_CreateChatRoom_Response;
   CChatRoom_CreateChatRoomGroup_Request: CChatRoom_CreateChatRoomGroup_Request;
@@ -3070,6 +3839,7 @@ export interface WebuiProtos {
   CChatRoom_DeleteInviteLink_Request: CChatRoom_DeleteInviteLink_Request;
   CChatRoom_DeleteRole_Request: CChatRoom_DeleteRole_Request;
   CChatRoom_DeleteRoleFromUser_Request: CChatRoom_DeleteRoleFromUser_Request;
+  CChatRoom_DismissChatRoomNotice_Notification: CChatRoom_DismissChatRoomNotice_Notification;
   CChatRoom_EndMiniGameForChatRoomGroup_Request: CChatRoom_EndMiniGameForChatRoomGroup_Request;
   CChatRoom_GetBanList_Request: CChatRoom_GetBanList_Request;
   CChatRoom_GetBanList_Response: CChatRoom_GetBanList_Response;
@@ -3149,9 +3919,11 @@ export interface WebuiProtos {
   CChatRoomClient_MemberListViewUpdated_Notification_MemberListViewEntry: CChatRoomClient_MemberListViewUpdated_Notification_MemberListViewEntry;
   CChatRoomGroupHeaderState: CChatRoomGroupHeaderState;
   CChatRoomGroupInvite: CChatRoomGroupInvite;
+  CChatRoomGroupMemberNotices: CChatRoomGroupMemberNotices;
   CChatRoomGroupState: CChatRoomGroupState;
   CChatRoomMember: CChatRoomMember;
   CChatRoomMemberListView: CChatRoomMemberListView;
+  CChatRoomMemberNotice: CChatRoomMemberNotice;
   CChatRoomMemberSummaryCounts: CChatRoomMemberSummaryCounts;
   CChatRoomState: CChatRoomState;
   CChatRoomSummaryPair: CChatRoomSummaryPair;
@@ -3175,6 +3947,8 @@ export interface WebuiProtos {
   CCheckout_ValidateCart_Response_CartItem_Warnings: CCheckout_ValidateCart_Response_CartItem_Warnings;
   CCheckout_ValidateCart_Response_CartItem_Warnings_AppInMasterSub: CCheckout_ValidateCart_Response_CartItem_Warnings_AppInMasterSub;
   CCheckout_ValidateCart_Response_EstimatedTotals: CCheckout_ValidateCart_Response_EstimatedTotals;
+  CClan_GetAdjacentPartnerEvents_Request: CClan_GetAdjacentPartnerEvents_Request;
+  CClan_GetAdjacentPartnerEvents_Response: CClan_GetAdjacentPartnerEvents_Response;
   CClan_GetDraftAndRecentPartnerEventSnippet_Request: CClan_GetDraftAndRecentPartnerEventSnippet_Request;
   CClan_GetDraftAndRecentPartnerEventSnippet_Response: CClan_GetDraftAndRecentPartnerEventSnippet_Response;
   CClan_GetDraftAndRecentPartnerEventSnippet_Response_CEventSnippetData: CClan_GetDraftAndRecentPartnerEventSnippet_Response_CEventSnippetData;
@@ -3182,11 +3956,15 @@ export interface WebuiProtos {
   CClan_GetPartnerEventsByBuildIDRange_Request_PatchNoteRange: CClan_GetPartnerEventsByBuildIDRange_Request_PatchNoteRange;
   CClan_GetPartnerEventsByBuildIDRange_Response: CClan_GetPartnerEventsByBuildIDRange_Response;
   CClan_GetPartnerEventsByBuildIDRange_Response_PatchNotesDesc: CClan_GetPartnerEventsByBuildIDRange_Response_PatchNotesDesc;
+  CClan_GetPartnerEventSummaries_Request: CClan_GetPartnerEventSummaries_Request;
+  CClan_GetPartnerEventSummaries_Request_Event: CClan_GetPartnerEventSummaries_Request_Event;
+  CClan_GetPartnerEventSummaries_Response: CClan_GetPartnerEventSummaries_Response;
   CClan_RespondToClanInvite_Request: CClan_RespondToClanInvite_Request;
   CClanChatRooms_GetClanChatRoomInfo_Request: CClanChatRooms_GetClanChatRoomInfo_Request;
   CClanChatRooms_GetClanChatRoomInfo_Response: CClanChatRooms_GetClanChatRoomInfo_Response;
   CClanChatRooms_SetClanChatRoomPrivate_Request: CClanChatRooms_SetClanChatRoomPrivate_Request;
   CClanChatRooms_SetClanChatRoomPrivate_Response: CClanChatRooms_SetClanChatRoomPrivate_Response;
+  CClanEventData: CClanEventData;
   CClanEventUserNewsTuple: CClanEventUserNewsTuple;
   CClanFAQContent: CClanFAQContent;
   CClanFAQS_CheckFAQPermissions_Request: CClanFAQS_CheckFAQPermissions_Request;
@@ -3277,6 +4055,9 @@ export interface WebuiProtos {
   CClientNotificationCannotReadControllerGuideButton: CClientNotificationCannotReadControllerGuideButton;
   CClientNotificationCloudSyncConflict: CClientNotificationCloudSyncConflict;
   CClientNotificationCloudSyncFailure: CClientNotificationCloudSyncFailure;
+  CClientNotificationControllerConnected: CClientNotificationControllerConnected;
+  CClientNotificationControllerDisconnected: CClientNotificationControllerDisconnected;
+  CClientNotificationControllerLowBattery: CClientNotificationControllerLowBattery;
   CClientNotificationDownloadCompleted: CClientNotificationDownloadCompleted;
   CClientNotificationFamilySharingStopPlaying: CClientNotificationFamilySharingStopPlaying;
   CClientNotificationFriendInGame: CClientNotificationFriendInGame;
@@ -3366,6 +4147,9 @@ export interface WebuiProtos {
   CCloudGaming_GetTimeRemaining_Request: CCloudGaming_GetTimeRemaining_Request;
   CCloudGaming_GetTimeRemaining_Response: CCloudGaming_GetTimeRemaining_Response;
   CCloudGaming_TimeRemaining: CCloudGaming_TimeRemaining;
+  CCommentModeration_UpdateCommentReportState_Request: CCommentModeration_UpdateCommentReportState_Request;
+  CCommentModeration_UpdateCommentReportState_Request_Sanction: CCommentModeration_UpdateCommentReportState_Request_Sanction;
+  CCommunity_ClanAnnouncementInfo: CCommunity_ClanAnnouncementInfo;
   CCommunity_ClanLocGroupImage: CCommunity_ClanLocGroupImage;
   CCommunity_ClearSinglePartnerEventsAppPriority_Request: CCommunity_ClearSinglePartnerEventsAppPriority_Request;
   CCommunity_Comment: CCommunity_Comment;
@@ -3393,6 +4177,8 @@ export interface WebuiProtos {
   CCommunity_GetClanLocGroupImages_Response: CCommunity_GetClanLocGroupImages_Response;
   CCommunity_GetClanMetadata_Request: CCommunity_GetClanMetadata_Request;
   CCommunity_GetClanMetadata_Response: CCommunity_GetClanMetadata_Response;
+  CCommunity_GetComment_Request: CCommunity_GetComment_Request;
+  CCommunity_GetComment_Response: CCommunity_GetComment_Response;
   CCommunity_GetCommentThread_Request: CCommunity_GetCommentThread_Request;
   CCommunity_GetCommentThread_Response: CCommunity_GetCommentThread_Response;
   CCommunity_GetCommentThreadRatings_Request: CCommunity_GetCommentThreadRatings_Request;
@@ -3415,55 +4201,126 @@ export interface WebuiProtos {
   CCommunity_RateClanAnnouncement_Request: CCommunity_RateClanAnnouncement_Request;
   CCommunity_RateCommentThread_Request: CCommunity_RateCommentThread_Request;
   CCommunity_RateCommentThread_Response: CCommunity_RateCommentThread_Response;
+  CCommunity_SanctionComment_Request: CCommunity_SanctionComment_Request;
+  CCommunity_SanctionComment_Request_Sanction: CCommunity_SanctionComment_Request_Sanction;
   CCommunity_SetRecommendationBotReviewStatus_Request: CCommunity_SetRecommendationBotReviewStatus_Request;
   CCommunity_SetRecommendationBotReviewStatus_Request_ReviewLabel: CCommunity_SetRecommendationBotReviewStatus_Request_ReviewLabel;
   CCommunity_VerifyClanMembership_Request: CCommunity_VerifyClanMembership_Request;
   CCommunity_VerifyClanMembership_Response: CCommunity_VerifyClanMembership_Response;
-  CContentModeration_CancelContentReport_Request: CContentModeration_CancelContentReport_Request;
-  CContentModeration_ClaimBatchForModeration_Request: CContentModeration_ClaimBatchForModeration_Request;
-  CContentModeration_ClaimBatchForModeration_Response: CContentModeration_ClaimBatchForModeration_Response;
-  CContentModeration_ClaimSubject_Request: CContentModeration_ClaimSubject_Request;
-  CContentModeration_CreateContentReport_Request: CContentModeration_CreateContentReport_Request;
-  CContentModeration_CreateContentReport_Response: CContentModeration_CreateContentReport_Response;
-  CContentModeration_DisputeModerationForReport_Request: CContentModeration_DisputeModerationForReport_Request;
-  CContentModeration_DisputeModerationForSubject_Request: CContentModeration_DisputeModerationForSubject_Request;
-  CContentModeration_EscalateSubject_Request: CContentModeration_EscalateSubject_Request;
-  CContentModeration_GetAuditLog_Request: CContentModeration_GetAuditLog_Request;
-  CContentModeration_GetAuditLog_Response: CContentModeration_GetAuditLog_Response;
-  CContentModeration_GetAuditLog_Response_AuditLogEntry: CContentModeration_GetAuditLog_Response_AuditLogEntry;
-  CContentModeration_GetClaimed_Request: CContentModeration_GetClaimed_Request;
-  CContentModeration_GetClaimed_Response: CContentModeration_GetClaimed_Response;
-  CContentModeration_GetContentReportSubject_Request: CContentModeration_GetContentReportSubject_Request;
-  CContentModeration_GetContentReportSubject_Response: CContentModeration_GetContentReportSubject_Response;
-  CContentModeration_GetContentReportSubjectGroup_Request: CContentModeration_GetContentReportSubjectGroup_Request;
-  CContentModeration_GetContentReportSubjectGroup_Response: CContentModeration_GetContentReportSubjectGroup_Response;
+  CCompatManager_GetCompatTools_Request: CCompatManager_GetCompatTools_Request;
+  CCompatManager_GetCompatTools_Response: CCompatManager_GetCompatTools_Response;
+  CCompatManager_SpecifyCompatTool_Request: CCompatManager_SpecifyCompatTool_Request;
+  CContentModeration_ClaimBatch_Request: CContentModeration_ClaimBatch_Request;
+  CContentModeration_ClaimBatch_Response: CContentModeration_ClaimBatch_Response;
+  CContentModeration_EscalateSubjectByID_Request: CContentModeration_EscalateSubjectByID_Request;
+  CContentModeration_GetAuditLogByID_Request: CContentModeration_GetAuditLogByID_Request;
+  CContentModeration_GetAuditLogByID_Response: CContentModeration_GetAuditLogByID_Response;
+  CContentModeration_GetAuditLogByID_Response_AuditLogEntry: CContentModeration_GetAuditLogByID_Response_AuditLogEntry;
+  CContentModeration_GetClaimedSubjects_Request: CContentModeration_GetClaimedSubjects_Request;
+  CContentModeration_GetClaimedSubjects_Response: CContentModeration_GetClaimedSubjects_Response;
+  CContentModeration_GetDailyModerationStatistics_Request: CContentModeration_GetDailyModerationStatistics_Request;
+  CContentModeration_GetDailyModerationStatistics_Response: CContentModeration_GetDailyModerationStatistics_Response;
+  CContentModeration_GetDailyModerationStatistics_Response_DayStatistics: CContentModeration_GetDailyModerationStatistics_Response_DayStatistics;
   CContentModeration_GetModeratorActivity_Request: CContentModeration_GetModeratorActivity_Request;
   CContentModeration_GetModeratorActivity_Response: CContentModeration_GetModeratorActivity_Response;
   CContentModeration_GetModeratorActivity_Response_ModerationActivity: CContentModeration_GetModeratorActivity_Response_ModerationActivity;
   CContentModeration_GetModeratorPreferences_Request: CContentModeration_GetModeratorPreferences_Request;
   CContentModeration_GetModeratorPreferences_Response: CContentModeration_GetModeratorPreferences_Response;
+  CContentModeration_GetOldestUnresolvedSubjects_Request: CContentModeration_GetOldestUnresolvedSubjects_Request;
+  CContentModeration_GetOldestUnresolvedSubjects_Response: CContentModeration_GetOldestUnresolvedSubjects_Response;
+  CContentModeration_GetOldestUnresolvedSubjects_Response_Subject: CContentModeration_GetOldestUnresolvedSubjects_Response_Subject;
   CContentModeration_GetOneReportSubmittedByUser_Request: CContentModeration_GetOneReportSubmittedByUser_Request;
   CContentModeration_GetOneReportSubmittedByUser_Response: CContentModeration_GetOneReportSubmittedByUser_Response;
+  CContentModeration_GetReportedContent_Request: CContentModeration_GetReportedContent_Request;
+  CContentModeration_GetReportedContent_Response: CContentModeration_GetReportedContent_Response;
+  CContentModeration_GetReportedContentByID_Request: CContentModeration_GetReportedContentByID_Request;
+  CContentModeration_GetReportedContentByID_Response: CContentModeration_GetReportedContentByID_Response;
   CContentModeration_GetReportedSubjectsByOwner_Request: CContentModeration_GetReportedSubjectsByOwner_Request;
   CContentModeration_GetReportedSubjectsByOwner_Response: CContentModeration_GetReportedSubjectsByOwner_Response;
+  CContentModeration_GetReporterCooldown_Request: CContentModeration_GetReporterCooldown_Request;
+  CContentModeration_GetReporterCooldown_Response: CContentModeration_GetReporterCooldown_Response;
+  CContentModeration_GetReporterStats_Request: CContentModeration_GetReporterStats_Request;
+  CContentModeration_GetReporterStats_Response: CContentModeration_GetReporterStats_Response;
   CContentModeration_GetReportsSubmittedByUser_Request: CContentModeration_GetReportsSubmittedByUser_Request;
   CContentModeration_GetReportsSubmittedByUser_Response: CContentModeration_GetReportsSubmittedByUser_Response;
   CContentModeration_GetSubjectOverview_Response: CContentModeration_GetSubjectOverview_Response;
   CContentModeration_GetSubjectOverview_Response_Bucket: CContentModeration_GetSubjectOverview_Response_Bucket;
-  CContentModeration_ReleaseClaimed_Request: CContentModeration_ReleaseClaimed_Request;
-  CContentModeration_ReleaseSubject_Request: CContentModeration_ReleaseSubject_Request;
-  CContentModeration_ResolveDisputedSubject_Request: CContentModeration_ResolveDisputedSubject_Request;
-  CContentModeration_ResolveSubject_Request: CContentModeration_ResolveSubject_Request;
-  CContentModeration_ResolveSubjectGroup_Request: CContentModeration_ResolveSubjectGroup_Request;
+  CContentModeration_OwnerDisputeModeration_Request: CContentModeration_OwnerDisputeModeration_Request;
+  CContentModeration_ReleaseSubjects_Request: CContentModeration_ReleaseSubjects_Request;
+  CContentModeration_ReporterDisputeModeration_Request: CContentModeration_ReporterDisputeModeration_Request;
+  CContentModeration_ResolveByID_Request: CContentModeration_ResolveByID_Request;
   CContentModeration_SetModeratorPreferences_Request: CContentModeration_SetModeratorPreferences_Request;
   CContentModeration_SetModeratorPreferences_Request_SubjectTypeList: CContentModeration_SetModeratorPreferences_Request_SubjectTypeList;
-  CContentModeration_UpdateSubject_Request: CContentModeration_UpdateSubject_Request;
-  CContentModeration_WriteToAuditLog_Request: CContentModeration_WriteToAuditLog_Request;
+  CContentModeration_SustainModerationByID_Request: CContentModeration_SustainModerationByID_Request;
+  CContentModeration_UpdateReporterCooldown_Request: CContentModeration_UpdateReporterCooldown_Request;
+  CContentModeration_UpdateSubjectByID_Request: CContentModeration_UpdateSubjectByID_Request;
+  CContentModeration_WriteToAuditLogByID_Request: CContentModeration_WriteToAuditLogByID_Request;
+  CContentServerConfig_AllocateOpenCache_Request: CContentServerConfig_AllocateOpenCache_Request;
+  CContentServerConfig_AllocateOpenCache_Response: CContentServerConfig_AllocateOpenCache_Response;
+  CContentServerConfig_AllocateSteamCache_Request: CContentServerConfig_AllocateSteamCache_Request;
+  CContentServerConfig_AllocateSteamCache_Response: CContentServerConfig_AllocateSteamCache_Response;
+  CContentServerConfig_AnonymousDepots_Notification: CContentServerConfig_AnonymousDepots_Notification;
+  CContentServerConfig_CDNConfigInfo: CContentServerConfig_CDNConfigInfo;
+  CContentServerConfig_CheckManifestRequestCode_Request: CContentServerConfig_CheckManifestRequestCode_Request;
+  CContentServerConfig_CheckManifestRequestCode_Response: CContentServerConfig_CheckManifestRequestCode_Response;
+  CContentServerConfig_CMStats_Notification: CContentServerConfig_CMStats_Notification;
+  CContentServerConfig_CMStats_Notification_Stats: CContentServerConfig_CMStats_Notification_Stats;
+  CContentServerConfig_ContentServerStats_Notification: CContentServerConfig_ContentServerStats_Notification;
+  CContentServerConfig_ContentServerStats_Notification_CDNStats: CContentServerConfig_ContentServerStats_Notification_CDNStats;
+  CContentServerConfig_ContentServerStats_Notification_Stats: CContentServerConfig_ContentServerStats_Notification_Stats;
+  CContentServerConfig_ContentServerStats_Notification_SteamCacheStats: CContentServerConfig_ContentServerStats_Notification_SteamCacheStats;
+  CContentServerConfig_GetCDNConfigurations_Request: CContentServerConfig_GetCDNConfigurations_Request;
+  CContentServerConfig_GetCDNConfigurations_Request_CDNInfoRequest: CContentServerConfig_GetCDNConfigurations_Request_CDNInfoRequest;
+  CContentServerConfig_GetCDNConfigurations_Response: CContentServerConfig_GetCDNConfigurations_Response;
   CContentServerConfig_GetManifestRequestCode_Request: CContentServerConfig_GetManifestRequestCode_Request;
   CContentServerConfig_GetManifestRequestCode_Response: CContentServerConfig_GetManifestRequestCode_Response;
+  CContentServerConfig_GetOpenCacheConfig_Request: CContentServerConfig_GetOpenCacheConfig_Request;
+  CContentServerConfig_GetOpenCacheConfig_Response: CContentServerConfig_GetOpenCacheConfig_Response;
+  CContentServerConfig_GetOpenCacheConfigHistory_Request: CContentServerConfig_GetOpenCacheConfigHistory_Request;
+  CContentServerConfig_GetOpenCacheConfigHistory_Response: CContentServerConfig_GetOpenCacheConfigHistory_Response;
+  CContentServerConfig_GetOpenCacheConfigHistory_Response_HistoryEntry: CContentServerConfig_GetOpenCacheConfigHistory_Response_HistoryEntry;
+  CContentServerConfig_GetOpenCacheNames_Response: CContentServerConfig_GetOpenCacheNames_Response;
+  CContentServerConfig_GetOpenCacheNames_Response_ConfigNames: CContentServerConfig_GetOpenCacheNames_Response_ConfigNames;
+  CContentServerConfig_GetSteamCacheConfig_Request: CContentServerConfig_GetSteamCacheConfig_Request;
+  CContentServerConfig_GetSteamCacheConfig_Response: CContentServerConfig_GetSteamCacheConfig_Response;
+  CContentServerConfig_GetSteamCacheConfigHistory_Request: CContentServerConfig_GetSteamCacheConfigHistory_Request;
+  CContentServerConfig_GetSteamCacheConfigHistory_Response: CContentServerConfig_GetSteamCacheConfigHistory_Response;
+  CContentServerConfig_GetSteamCacheConfigHistory_Response_HistoryEntry: CContentServerConfig_GetSteamCacheConfigHistory_Response_HistoryEntry;
+  CContentServerConfig_GetSteamCacheNames_Response: CContentServerConfig_GetSteamCacheNames_Response;
+  CContentServerConfig_GetSteamCacheNames_Response_ConfigNames: CContentServerConfig_GetSteamCacheNames_Response_ConfigNames;
+  CContentServerConfig_GetSteamCacheNodeParams_Request: CContentServerConfig_GetSteamCacheNodeParams_Request;
+  CContentServerConfig_GetSteamCacheNodeParams_Response: CContentServerConfig_GetSteamCacheNodeParams_Response;
+  CContentServerConfig_GetSteamCSConfig_Request: CContentServerConfig_GetSteamCSConfig_Request;
+  CContentServerConfig_GetSteamCSConfig_Response: CContentServerConfig_GetSteamCSConfig_Response;
+  CContentServerConfig_GetSteamCSConfigHistory_Request: CContentServerConfig_GetSteamCSConfigHistory_Request;
+  CContentServerConfig_GetSteamCSConfigHistory_Response: CContentServerConfig_GetSteamCSConfigHistory_Response;
+  CContentServerConfig_GetSteamCSConfigHistory_Response_HistoryEntry: CContentServerConfig_GetSteamCSConfigHistory_Response_HistoryEntry;
+  CContentServerConfig_GetSteamCSNames_Response: CContentServerConfig_GetSteamCSNames_Response;
+  CContentServerConfig_GetSteamCSNames_Response_ConfigNames: CContentServerConfig_GetSteamCSNames_Response_ConfigNames;
+  CContentServerConfig_IsDepotAllowedSteamChina_Request: CContentServerConfig_IsDepotAllowedSteamChina_Request;
+  CContentServerConfig_IsDepotAllowedSteamChina_Response: CContentServerConfig_IsDepotAllowedSteamChina_Response;
+  CContentServerConfig_OpenCacheConfig: CContentServerConfig_OpenCacheConfig;
+  CContentServerConfig_OpenCacheConfigUpdate_Notification: CContentServerConfig_OpenCacheConfigUpdate_Notification;
+  CContentServerConfig_RevSteamCacheAPIKey_Request: CContentServerConfig_RevSteamCacheAPIKey_Request;
+  CContentServerConfig_SetSteamCacheClientFilters_Request: CContentServerConfig_SetSteamCacheClientFilters_Request;
+  CContentServerConfig_SetSteamCachePerformanceStats_Request: CContentServerConfig_SetSteamCachePerformanceStats_Request;
+  CContentServerConfig_SetSteamCachePerformanceStats_Response: CContentServerConfig_SetSteamCachePerformanceStats_Response;
+  CContentServerConfig_SteamCacheConfig: CContentServerConfig_SteamCacheConfig;
+  CContentServerConfig_SteamCacheConfigUpdate_Notification: CContentServerConfig_SteamCacheConfigUpdate_Notification;
+  CContentServerConfig_SteamCSConfig: CContentServerConfig_SteamCSConfig;
+  CContentServerConfig_SteamCSConfigUpdate_Notification: CContentServerConfig_SteamCSConfigUpdate_Notification;
+  CContentServerConfig_UpdateCDNConfig_Request: CContentServerConfig_UpdateCDNConfig_Request;
+  CContentServerConfig_UpdateCDNPerformanceStats_Request: CContentServerConfig_UpdateCDNPerformanceStats_Request;
+  CContentServerConfig_UpdateCDNPerformanceStats_Response: CContentServerConfig_UpdateCDNPerformanceStats_Response;
+  CContentServerConfig_UpdateCSIPFilterRanges_Request: CContentServerConfig_UpdateCSIPFilterRanges_Request;
+  CContentServerConfig_UpdateOpenCacheConfig_Request: CContentServerConfig_UpdateOpenCacheConfig_Request;
+  CContentServerConfig_UpdateSteamCacheConfig_Request: CContentServerConfig_UpdateSteamCacheConfig_Request;
+  CContentServerConfig_UpdateSteamCSConfig_Request: CContentServerConfig_UpdateSteamCSConfig_Request;
   CContentServerDirectory_ConnectedSteamPipeServerInfo: CContentServerDirectory_ConnectedSteamPipeServerInfo;
   CContentServerDirectory_GetCDNAuthToken_Request: CContentServerDirectory_GetCDNAuthToken_Request;
   CContentServerDirectory_GetCDNAuthToken_Response: CContentServerDirectory_GetCDNAuthToken_Response;
+  CContentServerDirectory_GetCDNForVideo_Request: CContentServerDirectory_GetCDNForVideo_Request;
+  CContentServerDirectory_GetCDNForVideo_Response: CContentServerDirectory_GetCDNForVideo_Response;
   CContentServerDirectory_GetClientUpdateHosts_Request: CContentServerDirectory_GetClientUpdateHosts_Request;
   CContentServerDirectory_GetClientUpdateHosts_Response: CContentServerDirectory_GetClientUpdateHosts_Response;
   CContentServerDirectory_GetDepotPatchInfo_Request: CContentServerDirectory_GetDepotPatchInfo_Request;
@@ -3474,11 +4331,19 @@ export interface WebuiProtos {
   CContentServerDirectory_GetPeerContentInfo_Response: CContentServerDirectory_GetPeerContentInfo_Response;
   CContentServerDirectory_GetServersForSteamPipe_Request: CContentServerDirectory_GetServersForSteamPipe_Request;
   CContentServerDirectory_GetServersForSteamPipe_Response: CContentServerDirectory_GetServersForSteamPipe_Response;
+  CContentServerDirectory_PickSingleContentServer_Request: CContentServerDirectory_PickSingleContentServer_Request;
+  CContentServerDirectory_PickSingleContentServer_Response: CContentServerDirectory_PickSingleContentServer_Response;
   CContentServerDirectory_RequestPeerContentServer_Request: CContentServerDirectory_RequestPeerContentServer_Request;
   CContentServerDirectory_RequestPeerContentServer_Response: CContentServerDirectory_RequestPeerContentServer_Response;
   CContentServerDirectory_ServerInfo: CContentServerDirectory_ServerInfo;
   CControllerAccessibilityString: CControllerAccessibilityString;
   CControllerOriginKey: CControllerOriginKey;
+  CCrashReport_FinishCrashUpload_Request: CCrashReport_FinishCrashUpload_Request;
+  CCrashReport_GetUserReports_Request: CCrashReport_GetUserReports_Request;
+  CCrashReport_GetUserReports_Response: CCrashReport_GetUserReports_Response;
+  CCrashReport_GetUserReports_Response_Report: CCrashReport_GetUserReports_Response_Report;
+  CCrashReport_StartCrashUpload_Request: CCrashReport_StartCrashUpload_Request;
+  CCrashReport_StartCrashUpload_Response: CCrashReport_StartCrashUpload_Response;
   CDailyDeal_CancelDailyDeal_Request: CDailyDeal_CancelDailyDeal_Request;
   CDailyDeal_CreateDailyDeal_Request: CDailyDeal_CreateDailyDeal_Request;
   CDailyDeal_CreateDailyDeal_Response: CDailyDeal_CreateDailyDeal_Response;
@@ -3499,18 +4364,118 @@ export interface WebuiProtos {
   CDeveloperPageToApps: CDeveloperPageToApps;
   CDismissPinData: CDismissPinData;
   CDisplayMarketingMessage: CDisplayMarketingMessage;
+  CEcon_AcceptTradeOffer_Request: CEcon_AcceptTradeOffer_Request;
+  CEcon_AcceptTradeOffer_Response: CEcon_AcceptTradeOffer_Response;
+  CEcon_AcknowledgeTradeUI_Request: CEcon_AcknowledgeTradeUI_Request;
+  CEcon_ApplyTradeCooldown_Request: CEcon_ApplyTradeCooldown_Request;
+  CEcon_AppSummary: CEcon_AppSummary;
+  CEcon_AppSupportsRefund_Request: CEcon_AppSupportsRefund_Request;
+  CEcon_AppSupportsRefund_Response: CEcon_AppSupportsRefund_Response;
   CEcon_Asset: CEcon_Asset;
+  CEcon_BuildItemShopReturnURL_Request: CEcon_BuildItemShopReturnURL_Request;
+  CEcon_BuildItemShopReturnURL_Response: CEcon_BuildItemShopReturnURL_Response;
+  CEcon_CancelAllTradeOffers_Notification: CEcon_CancelAllTradeOffers_Notification;
+  CEcon_CancelAllTradeOffers_Request: CEcon_CancelAllTradeOffers_Request;
+  CEcon_CancelAllTradeOffers_Response: CEcon_CancelAllTradeOffers_Response;
+  CEcon_CancelTradeOffer_Request: CEcon_CancelTradeOffer_Request;
+  CEcon_CanUserTradeWithAnyone_Response: CEcon_CanUserTradeWithAnyone_Response;
+  CEcon_CanUserTradeWithPartner_Request: CEcon_CanUserTradeWithPartner_Request;
+  CEcon_CanUserTradeWithPartner_Response: CEcon_CanUserTradeWithPartner_Response;
+  CEcon_CheckItemShopPartnerHMAC_Request: CEcon_CheckItemShopPartnerHMAC_Request;
+  CEcon_CheckItemShopPartnerHMAC_Response: CEcon_CheckItemShopPartnerHMAC_Response;
+  CEcon_CheckTradeOfferAccessToken_Request: CEcon_CheckTradeOfferAccessToken_Request;
+  CEcon_CheckTradePartnerTrustworthiness_Request: CEcon_CheckTradePartnerTrustworthiness_Request;
+  CEcon_CheckTradePartnerTrustworthiness_Response: CEcon_CheckTradePartnerTrustworthiness_Response;
   CEcon_ClientGetItemShopOverlayAuthURL_Request: CEcon_ClientGetItemShopOverlayAuthURL_Request;
   CEcon_ClientGetItemShopOverlayAuthURL_Response: CEcon_ClientGetItemShopOverlayAuthURL_Response;
+  CEcon_ConfirmTradeOffer_Request: CEcon_ConfirmTradeOffer_Request;
+  CEcon_ConfirmTradeOffer_Response: CEcon_ConfirmTradeOffer_Response;
+  CEcon_CreateTradeOffer_Request: CEcon_CreateTradeOffer_Request;
+  CEcon_CreateTradeOffer_Request_ForumTopicIdentifier: CEcon_CreateTradeOffer_Request_ForumTopicIdentifier;
+  CEcon_CreateTradeOffer_Response: CEcon_CreateTradeOffer_Response;
+  CEcon_DeclineTradeOffer_Request: CEcon_DeclineTradeOffer_Request;
+  CEcon_FinishItemShopTxn_Request: CEcon_FinishItemShopTxn_Request;
+  CEcon_FlushAssetAppearanceCache_Request: CEcon_FlushAssetAppearanceCache_Request;
+  CEcon_FlushContextCache_Request: CEcon_FlushContextCache_Request;
+  CEcon_FlushInventoryCache_Request: CEcon_FlushInventoryCache_Request;
+  CEcon_FlushInventoryCache_Response: CEcon_FlushInventoryCache_Response;
+  CEcon_FlushInventoryServiceDBOs_Request: CEcon_FlushInventoryServiceDBOs_Request;
   CEcon_GetAssetClassInfo_Request: CEcon_GetAssetClassInfo_Request;
   CEcon_GetAssetClassInfo_Response: CEcon_GetAssetClassInfo_Response;
+  CEcon_GetAssetClassProperties_Request: CEcon_GetAssetClassProperties_Request;
+  CEcon_GetAssetClassProperties_Response: CEcon_GetAssetClassProperties_Response;
+  CEcon_GetAssetClassProperties_Response_Property: CEcon_GetAssetClassProperties_Response_Property;
+  CEcon_GetAssetPrices_Request: CEcon_GetAssetPrices_Request;
+  CEcon_GetAssetPrices_Request_AssetClassProperty: CEcon_GetAssetPrices_Request_AssetClassProperty;
+  CEcon_GetAssetPrices_Response: CEcon_GetAssetPrices_Response;
+  CEcon_GetAssetPrices_Response_Asset: CEcon_GetAssetPrices_Response_Asset;
+  CEcon_GetAssetPrices_Response_Price: CEcon_GetAssetPrices_Response_Price;
   CEcon_GetAssetPropertySchema_Request: CEcon_GetAssetPropertySchema_Request;
   CEcon_GetAssetPropertySchema_Response: CEcon_GetAssetPropertySchema_Response;
+  CEcon_GetEconAppSettings_Request: CEcon_GetEconAppSettings_Request;
+  CEcon_GetEconAppSettings_Response: CEcon_GetEconAppSettings_Response;
+  CEcon_GetEconSummary_Request: CEcon_GetEconSummary_Request;
+  CEcon_GetEconSummary_Response: CEcon_GetEconSummary_Response;
+  CEcon_GetEligibleOneOffRefunds_Request: CEcon_GetEligibleOneOffRefunds_Request;
+  CEcon_GetEligibleOneOffRefunds_Response: CEcon_GetEligibleOneOffRefunds_Response;
+  CEcon_GetEligibleOneOffRefunds_Response_Asset: CEcon_GetEligibleOneOffRefunds_Response_Asset;
   CEcon_GetInventoryItemsWithDescriptions_Request: CEcon_GetInventoryItemsWithDescriptions_Request;
   CEcon_GetInventoryItemsWithDescriptions_Request_FilterOptions: CEcon_GetInventoryItemsWithDescriptions_Request_FilterOptions;
   CEcon_GetInventoryItemsWithDescriptions_Response: CEcon_GetInventoryItemsWithDescriptions_Response;
+  CEcon_GetItemShopItems_Request: CEcon_GetItemShopItems_Request;
+  CEcon_GetItemShopItems_Response: CEcon_GetItemShopItems_Response;
+  CEcon_GetItemShopItems_Response_Item: CEcon_GetItemShopItems_Response_Item;
+  CEcon_GetItemShopPartnerToken_Request: CEcon_GetItemShopPartnerToken_Request;
+  CEcon_GetItemShopPartnerToken_Response: CEcon_GetItemShopPartnerToken_Response;
+  CEcon_GetItemShopTxnState_Request: CEcon_GetItemShopTxnState_Request;
+  CEcon_GetItemShopTxnState_Response: CEcon_GetItemShopTxnState_Response;
+  CEcon_GetProvisionalTradeHistory_Request: CEcon_GetProvisionalTradeHistory_Request;
+  CEcon_GetTopTradePartners_Request: CEcon_GetTopTradePartners_Request;
+  CEcon_GetTopTradePartners_Response: CEcon_GetTopTradePartners_Response;
+  CEcon_GetTradeHistory_Request: CEcon_GetTradeHistory_Request;
+  CEcon_GetTradeHistory_Response: CEcon_GetTradeHistory_Response;
+  CEcon_GetTradeHistory_Response_DeviceDetails: CEcon_GetTradeHistory_Response_DeviceDetails;
+  CEcon_GetTradeHistory_Response_Trade: CEcon_GetTradeHistory_Response_Trade;
+  CEcon_GetTradeHistory_Response_Trade_Authorization: CEcon_GetTradeHistory_Response_Trade_Authorization;
+  CEcon_GetTradeHistory_Response_Trade_TradedAsset: CEcon_GetTradeHistory_Response_Trade_TradedAsset;
+  CEcon_GetTradeHistory_Response_Trade_TradedCurrency: CEcon_GetTradeHistory_Response_Trade_TradedCurrency;
+  CEcon_GetTradeHoldDurations_Request: CEcon_GetTradeHoldDurations_Request;
+  CEcon_GetTradeHoldDurations_Response: CEcon_GetTradeHoldDurations_Response;
+  CEcon_GetTradeHoldDurations_Response_Scenario: CEcon_GetTradeHoldDurations_Response_Scenario;
+  CEcon_GetTradeOffer_Request: CEcon_GetTradeOffer_Request;
+  CEcon_GetTradeOffer_Response: CEcon_GetTradeOffer_Response;
   CEcon_GetTradeOfferAccessToken_Request: CEcon_GetTradeOfferAccessToken_Request;
   CEcon_GetTradeOfferAccessToken_Response: CEcon_GetTradeOfferAccessToken_Response;
+  CEcon_GetTradeOfferForAnyUser_Request: CEcon_GetTradeOfferForAnyUser_Request;
+  CEcon_GetTradeOfferForConfirmation_Request: CEcon_GetTradeOfferForConfirmation_Request;
+  CEcon_GetTradeOfferForConfirmation_Response: CEcon_GetTradeOfferForConfirmation_Response;
+  CEcon_GetTradeOffers_Request: CEcon_GetTradeOffers_Request;
+  CEcon_GetTradeOffers_Response: CEcon_GetTradeOffers_Response;
+  CEcon_GetTradeOffersSummary_Request: CEcon_GetTradeOffersSummary_Request;
+  CEcon_GetTradeOffersSummary_Response: CEcon_GetTradeOffersSummary_Response;
+  CEcon_GetTradePermissionsForApp_Request: CEcon_GetTradePermissionsForApp_Request;
+  CEcon_GetTradePermissionsForApp_Response: CEcon_GetTradePermissionsForApp_Response;
+  CEcon_GetTradeStatus_Request: CEcon_GetTradeStatus_Request;
+  CEcon_GetUserTradeEligibility_Request: CEcon_GetUserTradeEligibility_Request;
+  CEcon_IsSafeToCommitTrade_Request: CEcon_IsSafeToCommitTrade_Request;
+  CEcon_NeedTradeUI_Response: CEcon_NeedTradeUI_Response;
+  CEcon_ProcessOneOffRefund_Request: CEcon_ProcessOneOffRefund_Request;
+  CEcon_QueryRefundAllowed_Request: CEcon_QueryRefundAllowed_Request;
+  CEcon_QueryRefundAllowed_Response: CEcon_QueryRefundAllowed_Response;
+  CEcon_QueryRefundAllowed_Response_Asset: CEcon_QueryRefundAllowed_Response_Asset;
+  CEcon_RefundPurchase_Request: CEcon_RefundPurchase_Request;
+  CEcon_RevertAllTrades_Request: CEcon_RevertAllTrades_Request;
+  CEcon_RevertAllTrades_Response: CEcon_RevertAllTrades_Response;
+  CEcon_RevertTrade_Request: CEcon_RevertTrade_Request;
+  CEcon_SendGift_Request: CEcon_SendGift_Request;
+  CEcon_SendGift_Response: CEcon_SendGift_Response;
+  CEcon_SetForceTradeTrustedTime_Request: CEcon_SetForceTradeTrustedTime_Request;
+  CEcon_SetTradeBanTime_Request: CEcon_SetTradeBanTime_Request;
+  CEcon_StartItemShopTxn_Request: CEcon_StartItemShopTxn_Request;
+  CEcon_StartItemShopTxn_Response: CEcon_StartItemShopTxn_Response;
+  CEcon_TopTradePartner: CEcon_TopTradePartner;
+  CEcon_TradeLeftEscrow_Request: CEcon_TradeLeftEscrow_Request;
+  CEcon_TradeOffer: CEcon_TradeOffer;
   CEconItem_Action: CEconItem_Action;
   CEconItem_AssetAccessory: CEconItem_AssetAccessory;
   CEconItem_AssetProperties: CEconItem_AssetProperties;
@@ -3521,6 +4486,8 @@ export interface WebuiProtos {
   CEconItem_Description: CEconItem_Description;
   CEconItem_DescriptionLine: CEconItem_DescriptionLine;
   CEconItem_Tag: CEconItem_Tag;
+  CEconMarket_IsMarketplaceAllowed_Request: CEconMarket_IsMarketplaceAllowed_Request;
+  CEconMarket_IsMarketplaceAllowed_Response: CEconMarket_IsMarketplaceAllowed_Response;
   CEmbeddedClient_AuthorizeCurrentDevice_Request: CEmbeddedClient_AuthorizeCurrentDevice_Request;
   CEmbeddedClient_AuthorizeDevice_Response: CEmbeddedClient_AuthorizeDevice_Response;
   CEmbeddedClient_Token: CEmbeddedClient_Token;
@@ -3572,8 +4539,6 @@ export interface WebuiProtos {
   CFamilyGroupsClient_NotifyRunningApps_Notification: CFamilyGroupsClient_NotifyRunningApps_Notification;
   CFamilyGroupsClient_NotifyRunningApps_Notification_PlayingMember: CFamilyGroupsClient_NotifyRunningApps_Notification_PlayingMember;
   CFamilyGroupsClient_NotifyRunningApps_Notification_RunningApp: CFamilyGroupsClient_NotifyRunningApps_Notification_RunningApp;
-  CForums_DeleteModeratedComment_Request: CForums_DeleteModeratedComment_Request;
-  CForums_DeleteModeratedTopic_Request: CForums_DeleteModeratedTopic_Request;
   CForums_GetForumDetails_Response: CForums_GetForumDetails_Response;
   CForums_GetTopicDetails_Request: CForums_GetTopicDetails_Request;
   CForums_GetTopicDetails_Response: CForums_GetTopicDetails_Response;
@@ -3582,17 +4547,19 @@ export interface WebuiProtos {
   CForums_ResolveReportedPost_Request: CForums_ResolveReportedPost_Request;
   CForums_ResolveReportedPosts_Request: CForums_ResolveReportedPosts_Request;
   CForums_ResolveReportedPosts_Response: CForums_ResolveReportedPosts_Response;
-  CForums_SetTopicLocked_Request: CForums_SetTopicLocked_Request;
+  CForums_SanctionReportedPost_Request: CForums_SanctionReportedPost_Request;
+  CForums_SanctionReportedPost_Request_Sanction: CForums_SanctionReportedPost_Request_Sanction;
   CForums_Topic: CForums_Topic;
   CForums_Topic_Reaction: CForums_Topic_Reaction;
-  CForums_UndeleteDisputedComment_Request: CForums_UndeleteDisputedComment_Request;
-  CForums_UndeleteDisputedTopic_Request: CForums_UndeleteDisputedTopic_Request;
+  CForums_Topic_TopicMoved: CForums_Topic_TopicMoved;
   CForums_UserBan: CForums_UserBan;
   CForums_UserPermissions: CForums_UserPermissions;
   CFovasVideo_ClientGetOPFSettings_Request: CFovasVideo_ClientGetOPFSettings_Request;
   CFovasVideo_ClientGetOPFSettings_Response: CFovasVideo_ClientGetOPFSettings_Response;
   CFriendMessages_AckMessage_Notification: CFriendMessages_AckMessage_Notification;
   CFriendMessages_DismissSessionNotice_Notification: CFriendMessages_DismissSessionNotice_Notification;
+  CFriendMessages_GetPartnerSharedChatGroup_Request: CFriendMessages_GetPartnerSharedChatGroup_Request;
+  CFriendMessages_GetPartnerSharedChatGroup_Response: CFriendMessages_GetPartnerSharedChatGroup_Response;
   CFriendMessages_GetRecentMessages_Request: CFriendMessages_GetRecentMessages_Request;
   CFriendMessages_GetRecentMessages_Response: CFriendMessages_GetRecentMessages_Response;
   CFriendMessages_GetRecentMessages_Response_FriendMessage: CFriendMessages_GetRecentMessages_Response_FriendMessage;
@@ -3642,6 +4609,7 @@ export interface WebuiProtos {
   CGameRecording_DeletePerGameSettings_Request: CGameRecording_DeletePerGameSettings_Request;
   CGameRecording_DeleteSharedClip_Request: CGameRecording_DeleteSharedClip_Request;
   CGameRecording_ExportClip_Request: CGameRecording_ExportClip_Request;
+  CGameRecording_ExportClip_Response: CGameRecording_ExportClip_Response;
   CGameRecording_ExportClip_Settings: CGameRecording_ExportClip_Settings;
   CGameRecording_ExportClipPreview_Request: CGameRecording_ExportClipPreview_Request;
   CGameRecording_ExportClipPreview_Response: CGameRecording_ExportClipPreview_Response;
@@ -3660,6 +4628,7 @@ export interface WebuiProtos {
   CGameRecording_GetRecordingSize_Response: CGameRecording_GetRecordingSize_Response;
   CGameRecording_GetSingleSharedClip_Request: CGameRecording_GetSingleSharedClip_Request;
   CGameRecording_GetSingleSharedClip_Response: CGameRecording_GetSingleSharedClip_Response;
+  CGameRecording_GetState_Response: CGameRecording_GetState_Response;
   CGameRecording_GetTags_Request: CGameRecording_GetTags_Request;
   CGameRecording_GetTags_Response: CGameRecording_GetTags_Response;
   CGameRecording_GetThumbnails_Request: CGameRecording_GetThumbnails_Request;
@@ -3722,7 +4691,13 @@ export interface WebuiProtos {
   CGlobalPercentiles: CGlobalPercentiles;
   CGlobalPlaytimeDistribution: CGlobalPlaytimeDistribution;
   CHardwarePackageDetails: CHardwarePackageDetails;
+  CHardwareTeam_GetRMAUpdates_Request: CHardwareTeam_GetRMAUpdates_Request;
+  CHardwareTeam_GetRMAUpdates_Response: CHardwareTeam_GetRMAUpdates_Response;
+  CHardwareTeam_RepairDetails: CHardwareTeam_RepairDetails;
+  CHardwareTeam_RMAInformation: CHardwareTeam_RMAInformation;
   CHardwareUpdate_CheckForUpdates_Response: CHardwareUpdate_CheckForUpdates_Response;
+  CHardwareUpdate_EnumerateDevices_Response: CHardwareUpdate_EnumerateDevices_Response;
+  CHardwareUpdate_EnumerateDevices_Response_Device: CHardwareUpdate_EnumerateDevices_Response_Device;
   CHardwareUpdate_GetState_Response: CHardwareUpdate_GetState_Response;
   CHardwareUpdate_PrepForUpdate_Request: CHardwareUpdate_PrepForUpdate_Request;
   CHardwareUpdate_Update_Request: CHardwareUpdate_Update_Request;
@@ -3738,10 +4713,19 @@ export interface WebuiProtos {
   CLEDManager_SetColor_Request: CLEDManager_SetColor_Request;
   CLEDManager_SetEffect_Request: CLEDManager_SetEffect_Request;
   CLEDManager_SetEnabled_Request: CLEDManager_SetEnabled_Request;
+  CLEDManager_SetManagerMode_Request: CLEDManager_SetManagerMode_Request;
   CLEDManager_SetSpeed_Request: CLEDManager_SetSpeed_Request;
+  CLEDManager_SetStartupBrightness_Request: CLEDManager_SetStartupBrightness_Request;
   ClientCloudFileUploadBlockDetails: ClientCloudFileUploadBlockDetails;
   ClientCloudFileUploadBlockDetails_HTTPHeaders: ClientCloudFileUploadBlockDetails_HTTPHeaders;
   CLocalizationToken: CLocalizationToken;
+  CLocalLLMDebug_ContinueConversation_Request: CLocalLLMDebug_ContinueConversation_Request;
+  CLocalLLMDebug_ContinueConversation_Response: CLocalLLMDebug_ContinueConversation_Response;
+  CLocalLLMDebug_ContinueConversation_Response_Response: CLocalLLMDebug_ContinueConversation_Response_Response;
+  CLocalLLMDebug_SimpleInference_Request: CLocalLLMDebug_SimpleInference_Request;
+  CLocalLLMDebug_SimpleInference_Response: CLocalLLMDebug_SimpleInference_Response;
+  CLocalLLMDebug_StartConversation_Request: CLocalLLMDebug_StartConversation_Request;
+  CLocalLLMDebug_StartConversation_Response: CLocalLLMDebug_StartConversation_Response;
   CLoyaltyRewards_AddReaction_Request: CLoyaltyRewards_AddReaction_Request;
   CLoyaltyRewards_BatchedQueryRewardItems_Request: CLoyaltyRewards_BatchedQueryRewardItems_Request;
   CLoyaltyRewards_BatchedQueryRewardItems_Response: CLoyaltyRewards_BatchedQueryRewardItems_Response;
@@ -3820,8 +4804,16 @@ export interface WebuiProtos {
   CMDSAdmin_AppContentPurgeStatus_Request: CMDSAdmin_AppContentPurgeStatus_Request;
   CMDSAdmin_AppContentPurgeStatus_Response: CMDSAdmin_AppContentPurgeStatus_Response;
   CMDSAdmin_BeginOriginMigrationJob_Request: CMDSAdmin_BeginOriginMigrationJob_Request;
+  CMDSAdmin_ChunkStorageLocation: CMDSAdmin_ChunkStorageLocation;
+  CMDSAdmin_CSFailedToReadChunkFromStorage_Notification: CMDSAdmin_CSFailedToReadChunkFromStorage_Notification;
   CMDSAdmin_CSPurgeDepot_Notification: CMDSAdmin_CSPurgeDepot_Notification;
   CMDSAdmin_DepotDownloadBytesInfo: CMDSAdmin_DepotDownloadBytesInfo;
+  CMDSAdmin_DepotIngestChunkReceived_Request: CMDSAdmin_DepotIngestChunkReceived_Request;
+  CMDSAdmin_DepotIngestChunkReceived_Response: CMDSAdmin_DepotIngestChunkReceived_Response;
+  CMDSAdmin_DepotIngestChunkStorageFailure_Notification: CMDSAdmin_DepotIngestChunkStorageFailure_Notification;
+  CMDSAdmin_DepotIngestChunkStored_Request: CMDSAdmin_DepotIngestChunkStored_Request;
+  CMDSAdmin_GetDepotChunkLocation_Request: CMDSAdmin_GetDepotChunkLocation_Request;
+  CMDSAdmin_GetDepotChunkLocation_Response: CMDSAdmin_GetDepotChunkLocation_Response;
   CMDSAdmin_GetDepotDownloadBytes_Request: CMDSAdmin_GetDepotDownloadBytes_Request;
   CMDSAdmin_GetDepotDownloadBytes_Response: CMDSAdmin_GetDepotDownloadBytes_Response;
   CMDSAdmin_InvalidateDepotMetadata_Notification: CMDSAdmin_InvalidateDepotMetadata_Notification;
@@ -3844,7 +4836,6 @@ export interface WebuiProtos {
   CMobilePerAccount_SetSettings_Request: CMobilePerAccount_SetSettings_Request;
   CMonthlyPlaytimeStats: CMonthlyPlaytimeStats;
   CMsgAchievementChange: CMsgAchievementChange;
-  CMsgAuthTicket: CMsgAuthTicket;
   CMsgAvailableHardwareUpdate: CMsgAvailableHardwareUpdate;
   CMsgBadgeCraftedNotification: CMsgBadgeCraftedNotification;
   CMsgBluetoothManagerAdapterDetails: CMsgBluetoothManagerAdapterDetails;
@@ -3903,6 +4894,8 @@ export interface WebuiProtos {
   CMsgClientServerTimestampResponse: CMsgClientServerTimestampResponse;
   CMsgClientSettings: CMsgClientSettings;
   CMsgCloudPendingRemoteOperations: CMsgCloudPendingRemoteOperations;
+  CMsgCompatManagerAlias: CMsgCompatManagerAlias;
+  CMsgCompatManagerTool: CMsgCompatManagerTool;
   CMsgControllerActionSetMiscSettings: CMsgControllerActionSetMiscSettings;
   CMsgControllerConfiguration: CMsgControllerConfiguration;
   CMsgControllerInput: CMsgControllerInput;
@@ -3942,11 +4935,12 @@ export interface WebuiProtos {
   CMsgGameActionSet: CMsgGameActionSet;
   CMsgGamescopeState: CMsgGamescopeState;
   CMsgGCRoutingProtoBufHeader: CMsgGCRoutingProtoBufHeader;
-  CMsgGenerateSystemReportReply: CMsgGenerateSystemReportReply;
   CMsgHotkey: CMsgHotkey;
   CMsgInferenceIterateBeamSearch: CMsgInferenceIterateBeamSearch;
   CMsgInferenceIterateBeamSearch_CustomItemScalar: CMsgInferenceIterateBeamSearch_CustomItemScalar;
   CMsgIPAddress: CMsgIPAddress;
+  CMsgKeyValuePair: CMsgKeyValuePair;
+  CMsgKeyValueSet: CMsgKeyValueSet;
   CMsgLEDColor: CMsgLEDColor;
   CMsgLEDManagerDevice: CMsgLEDManagerDevice;
   CMsgLEDManagerState: CMsgLEDManagerState;
@@ -4004,7 +4998,6 @@ export interface WebuiProtos {
   CMsgSteamLearn_GetFetchStatus_Request: CMsgSteamLearn_GetFetchStatus_Request;
   CMsgSteamLearn_GetFetchStatus_Response: CMsgSteamLearn_GetFetchStatus_Response;
   CMsgSteamLearn_GetFetchStatus_Response_Metadata: CMsgSteamLearn_GetFetchStatus_Response_Metadata;
-  CMsgSteamLearn_GetFetchStatus_Response_Worker: CMsgSteamLearn_GetFetchStatus_Response_Worker;
   CMsgSteamLearn_GetFetchStatusVersions_Request: CMsgSteamLearn_GetFetchStatusVersions_Request;
   CMsgSteamLearn_GetFetchStatusVersions_Response: CMsgSteamLearn_GetFetchStatusVersions_Response;
   CMsgSteamLearn_GetLogEvents_Request: CMsgSteamLearn_GetLogEvents_Request;
@@ -4044,15 +5037,12 @@ export interface WebuiProtos {
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable: CMsgSteamLearn_InferenceMetadata_Response_CompactTable;
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable_Entry: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_Entry;
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapMappingsEntry: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapMappingsEntry;
+  CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapStringValuesEntry: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapStringValuesEntry;
   CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapValuesEntry: CMsgSteamLearn_InferenceMetadata_Response_CompactTable_MapValuesEntry;
   CMsgSteamLearn_InferenceMetadata_Response_KMeans: CMsgSteamLearn_InferenceMetadata_Response_KMeans;
   CMsgSteamLearn_InferenceMetadata_Response_KMeans_Cluster: CMsgSteamLearn_InferenceMetadata_Response_KMeans_Cluster;
   CMsgSteamLearn_InferenceMetadata_Response_Range: CMsgSteamLearn_InferenceMetadata_Response_Range;
   CMsgSteamLearn_InferenceMetadata_Response_RowRange: CMsgSteamLearn_InferenceMetadata_Response_RowRange;
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable;
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_Entry: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_Entry;
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapMappingsEntry: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapMappingsEntry;
-  CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapValuesEntry: CMsgSteamLearn_InferenceMetadata_Response_SequenceTable_MapValuesEntry;
   CMsgSteamLearn_InferenceMetadata_Response_SnapshotHistogram: CMsgSteamLearn_InferenceMetadata_Response_SnapshotHistogram;
   CMsgSteamLearn_InferenceMetadata_Response_StdDev: CMsgSteamLearn_InferenceMetadata_Response_StdDev;
   CMsgSteamLearn_ListDataSources_Request: CMsgSteamLearn_ListDataSources_Request;
@@ -4111,9 +5101,6 @@ export interface WebuiProtos {
   CMsgSteamLearnModelNodeBertTokenizer: CMsgSteamLearnModelNodeBertTokenizer;
   CMsgSteamLearnModelNodeCombine: CMsgSteamLearnModelNodeCombine;
   CMsgSteamLearnModelNodeConcatenate: CMsgSteamLearnModelNodeConcatenate;
-  CMsgSteamLearnModelNodeConditionalExtract: CMsgSteamLearnModelNodeConditionalExtract;
-  CMsgSteamLearnModelNodeConditionalExtract_FilterInfo: CMsgSteamLearnModelNodeConditionalExtract_FilterInfo;
-  CMsgSteamLearnModelNodeConditionalExtract_WeightInfo: CMsgSteamLearnModelNodeConditionalExtract_WeightInfo;
   CMsgSteamLearnModelNodeConditionalSwap: CMsgSteamLearnModelNodeConditionalSwap;
   CMsgSteamLearnModelNodeConv1D: CMsgSteamLearnModelNodeConv1D;
   CMsgSteamLearnModelNodeDense: CMsgSteamLearnModelNodeDense;
@@ -4132,13 +5119,12 @@ export interface WebuiProtos {
   CMsgSteamLearnModelNodeKMeansCluster: CMsgSteamLearnModelNodeKMeansCluster;
   CMsgSteamLearnModelNodeLogic: CMsgSteamLearnModelNodeLogic;
   CMsgSteamLearnModelNodeMaskedHead: CMsgSteamLearnModelNodeMaskedHead;
-  CMsgSteamLearnModelNodeMaxPooling1D: CMsgSteamLearnModelNodeMaxPooling1D;
   CMsgSteamLearnModelNodeNamedInference: CMsgSteamLearnModelNodeNamedInference;
   CMsgSteamLearnModelNodeNormalize: CMsgSteamLearnModelNodeNormalize;
   CMsgSteamLearnModelNodeOnehot: CMsgSteamLearnModelNodeOnehot;
   CMsgSteamLearnModelNodeReshape2D: CMsgSteamLearnModelNodeReshape2D;
   CMsgSteamLearnModelNodeRowExtract: CMsgSteamLearnModelNodeRowExtract;
-  CMsgSteamLearnModelNodeSequenceSplit: CMsgSteamLearnModelNodeSequenceSplit;
+  CMsgSteamLearnModelNodeScaledCosineSimilarity: CMsgSteamLearnModelNodeScaledCosineSimilarity;
   CMsgSteamLearnModelNodeShuffle: CMsgSteamLearnModelNodeShuffle;
   CMsgSteamLearnModelNodeSyncedShuffle: CMsgSteamLearnModelNodeSyncedShuffle;
   CMsgSteamLearnModelNodeTextVectorization: CMsgSteamLearnModelNodeTextVectorization;
@@ -4147,8 +5133,6 @@ export interface WebuiProtos {
   CMsgSteamLearnModelNodeTokenMask: CMsgSteamLearnModelNodeTokenMask;
   CMsgSteamLearnModelNodeTokenTransformer: CMsgSteamLearnModelNodeTokenTransformer;
   CMsgSteamLearnModelNodeTrain: CMsgSteamLearnModelNodeTrain;
-  CMsgSteamLearnModelNodeTransformer: CMsgSteamLearnModelNodeTransformer;
-  CMsgSteamLearnModelNodeWeightedAverage: CMsgSteamLearnModelNodeWeightedAverage;
   CMsgSteamLearnProject: CMsgSteamLearnProject;
   CMsgSteamLearnProjectConfig: CMsgSteamLearnProjectConfig;
   CMsgSteamLearnProjectConfig_MapDataElementSqlColumnEntry: CMsgSteamLearnProjectConfig_MapDataElementSqlColumnEntry;
@@ -4186,6 +5170,7 @@ export interface WebuiProtos {
   CMsgSystemAudioVolume: CMsgSystemAudioVolume;
   CMsgSystemAudioVolume_ChannelEntry: CMsgSystemAudioVolume_ChannelEntry;
   CMsgSystemDisplay: CMsgSystemDisplay;
+  CMsgSystemDisplayManagerGameResolution: CMsgSystemDisplayManagerGameResolution;
   CMsgSystemDisplayManagerSetMode: CMsgSystemDisplayManagerSetMode;
   CMsgSystemDisplayManagerState: CMsgSystemDisplayManagerState;
   CMsgSystemDisplayMode: CMsgSystemDisplayMode;
@@ -4224,15 +5209,24 @@ export interface WebuiProtos {
   CNewsFeedDef: CNewsFeedDef;
   CNewsFeedPostDef: CNewsFeedPostDef;
   CNewsPartnerEventPreview: CNewsPartnerEventPreview;
+  CommentClassification: CommentClassification;
   CommunityItemDefinition: CommunityItemDefinition;
+  ContentDescriptor: ContentDescriptor;
+  ContentDescriptorSurvey: ContentDescriptorSurvey;
+  ContentModerationAccountStatus: ContentModerationAccountStatus;
   ContentReport: ContentReport;
   ContentReportSubject: ContentReportSubject;
+  ContentReportSubjectKey: ContentReportSubjectKey;
   ContentReportSubjectSanction: ContentReportSubjectSanction;
+  ContentSurveyAuxData: ContentSurveyAuxData;
+  ContentSurveyDisclosure: ContentSurveyDisclosure;
+  ContentSurveyLocalizedText: ContentSurveyLocalizedText;
   ControllerGyroEulerAngles: ControllerGyroEulerAngles;
   ControllerQuaternion: ControllerQuaternion;
   ControllerVector2: ControllerVector2;
   ControllerVector3: ControllerVector3;
   COptInDef: COptInDef;
+  CPackageQuantity: CPackageQuantity;
   CPackageReservationStatus: CPackageReservationStatus;
   CParental_ApproveFeatureAccess_Request: CParental_ApproveFeatureAccess_Request;
   CParental_ApprovePlaytime_Request: CParental_ApprovePlaytime_Request;
@@ -4284,6 +5278,9 @@ export interface WebuiProtos {
   CPartnerDismiss_GetDismissTimeRange_Request: CPartnerDismiss_GetDismissTimeRange_Request;
   CPartnerDismiss_GetDismissTimeRange_Response: CPartnerDismiss_GetDismissTimeRange_Response;
   CPartnerEmailAndName: CPartnerEmailAndName;
+  CPartnerEventSummary: CPartnerEventSummary;
+  CPartnerEventSummary_CrossPromo: CPartnerEventSummary_CrossPromo;
+  CPartnerEventSummary_Image: CPartnerEventSummary_Image;
   CPartnerMeetSteam_EmailInvitees_Request: CPartnerMeetSteam_EmailInvitees_Request;
   CPartnerMeetSteam_EmailInvitees_Response: CPartnerMeetSteam_EmailInvitees_Response;
   CPartnerMeetSteam_GetAvailability_Request: CPartnerMeetSteam_GetAvailability_Request;
@@ -4304,6 +5301,8 @@ export interface WebuiProtos {
   CPartnerStoreBrowse_GetCountryRestrictions_Response: CPartnerStoreBrowse_GetCountryRestrictions_Response;
   CPartnerStoreBrowse_GetCountryRestrictions_Response_CCountryRestrictions: CPartnerStoreBrowse_GetCountryRestrictions_Response_CCountryRestrictions;
   CPartnerStoreBrowse_GetItems_Request: CPartnerStoreBrowse_GetItems_Request;
+  CPerAppEmailOptions: CPerAppEmailOptions;
+  CPerClanEmailOptions: CPerClanEmailOptions;
   CPhaseAttribute: CPhaseAttribute;
   CPhone_AddPhoneToAccount_Response: CPhone_AddPhoneToAccount_Response;
   CPhone_ConfirmAddPhoneToAccount_Request: CPhone_ConfirmAddPhoneToAccount_Request;
@@ -4346,14 +5345,28 @@ export interface WebuiProtos {
   CPlayer_GetGameAchievements_Request: CPlayer_GetGameAchievements_Request;
   CPlayer_GetGameAchievements_Response: CPlayer_GetGameAchievements_Response;
   CPlayer_GetGameAchievements_Response_Achievement: CPlayer_GetGameAchievements_Response_Achievement;
+  CPlayer_GetGameAchievements_Response_Group: CPlayer_GetGameAchievements_Response_Group;
   CPlayer_GetGameBadgeLevels_Request: CPlayer_GetGameBadgeLevels_Request;
   CPlayer_GetGameBadgeLevels_Response: CPlayer_GetGameBadgeLevels_Response;
   CPlayer_GetGameBadgeLevels_Response_Badge: CPlayer_GetGameBadgeLevels_Response_Badge;
+  CPlayer_GetGamesWithAchievementProgress_Request: CPlayer_GetGamesWithAchievementProgress_Request;
+  CPlayer_GetGamesWithAchievementProgress_Response: CPlayer_GetGamesWithAchievementProgress_Response;
+  CPlayer_GetGamesWithAchievementProgress_Response_GroupProgress: CPlayer_GetGamesWithAchievementProgress_Response_GroupProgress;
+  CPlayer_GetGlobalAchievementPercentages_Request: CPlayer_GetGlobalAchievementPercentages_Request;
+  CPlayer_GetGlobalAchievementPercentages_Response: CPlayer_GetGlobalAchievementPercentages_Response;
+  CPlayer_GetGlobalAchievementPercentages_Response_Achievement: CPlayer_GetGlobalAchievementPercentages_Response_Achievement;
+  CPlayer_GetGlobalAchievementPercentages_Response_Group: CPlayer_GetGlobalAchievementPercentages_Response_Group;
   CPlayer_GetLastPlayedTimes_Request: CPlayer_GetLastPlayedTimes_Request;
   CPlayer_GetLastPlayedTimes_Response: CPlayer_GetLastPlayedTimes_Response;
   CPlayer_GetLastPlayedTimes_Response_Game: CPlayer_GetLastPlayedTimes_Response_Game;
   CPlayer_GetMiniProfileBackground_Request: CPlayer_GetMiniProfileBackground_Request;
   CPlayer_GetMiniProfileBackground_Response: CPlayer_GetMiniProfileBackground_Response;
+  CPlayer_GetMiniprofileData_Request: CPlayer_GetMiniprofileData_Request;
+  CPlayer_GetMiniprofileData_Response: CPlayer_GetMiniprofileData_Response;
+  CPlayer_GetMiniprofileData_Response_FavoriteBadge: CPlayer_GetMiniprofileData_Response_FavoriteBadge;
+  CPlayer_GetMiniprofileData_Response_InGame: CPlayer_GetMiniprofileData_Response_InGame;
+  CPlayer_GetMiniprofileData_Response_Playtime: CPlayer_GetMiniprofileData_Response_Playtime;
+  CPlayer_GetMiniprofileData_Response_RichPresenceKey: CPlayer_GetMiniprofileData_Response_RichPresenceKey;
   CPlayer_GetMutualFriendsForIncomingInvites_Response: CPlayer_GetMutualFriendsForIncomingInvites_Response;
   CPlayer_GetNewSteamAnnouncementState_Request: CPlayer_GetNewSteamAnnouncementState_Request;
   CPlayer_GetNewSteamAnnouncementState_Response: CPlayer_GetNewSteamAnnouncementState_Response;
@@ -4401,6 +5414,10 @@ export interface WebuiProtos {
   CPlayer_GetTopAchievementsForGames_Response: CPlayer_GetTopAchievementsForGames_Response;
   CPlayer_GetTopAchievementsForGames_Response_Achievement: CPlayer_GetTopAchievementsForGames_Response_Achievement;
   CPlayer_GetTopAchievementsForGames_Response_Game: CPlayer_GetTopAchievementsForGames_Response_Game;
+  CPlayer_GetUserAchievements_Request: CPlayer_GetUserAchievements_Request;
+  CPlayer_GetUserAchievements_Response: CPlayer_GetUserAchievements_Response;
+  CPlayer_GetUserAchievements_Response_Achievement: CPlayer_GetUserAchievements_Response_Achievement;
+  CPlayer_GetUserAchievements_Response_Group: CPlayer_GetUserAchievements_Response_Group;
   CPlayer_GetUserStats_Request: CPlayer_GetUserStats_Request;
   CPlayer_GetUserStats_Response: CPlayer_GetUserStats_Response;
   CPlayer_GetUserStats_Response_Stats: CPlayer_GetUserStats_Response_Stats;
@@ -4455,6 +5472,175 @@ export interface WebuiProtos {
   CPrivacySettings: CPrivacySettings;
   CProductImpressionsFromClient_Notification: CProductImpressionsFromClient_Notification;
   CProductImpressionsFromClient_Notification_Impression: CProductImpressionsFromClient_Notification_Impression;
+  CProductInfo_AddToMasterDiscount_Request: CProductInfo_AddToMasterDiscount_Request;
+  CProductInfo_AdminPackage: CProductInfo_AdminPackage;
+  CProductInfo_AdminPackage_Partner: CProductInfo_AdminPackage_Partner;
+  CProductInfo_AdminPackage_Query: CProductInfo_AdminPackage_Query;
+  CProductInfo_AllPackagePriceProposal: CProductInfo_AllPackagePriceProposal;
+  CProductInfo_Amount: CProductInfo_Amount;
+  CProductInfo_AppInfoSection_ClearCache_Request: CProductInfo_AppInfoSection_ClearCache_Request;
+  CProductInfo_AppInfoSection_Commit_Request: CProductInfo_AppInfoSection_Commit_Request;
+  CProductInfo_AppInfoSection_Get_Request: CProductInfo_AppInfoSection_Get_Request;
+  CProductInfo_AppInfoSection_Get_Response: CProductInfo_AppInfoSection_Get_Response;
+  CProductInfo_AppInfoSection_GetCommittedSections_Request: CProductInfo_AppInfoSection_GetCommittedSections_Request;
+  CProductInfo_AppInfoSection_GetCommittedSections_Response: CProductInfo_AppInfoSection_GetCommittedSections_Response;
+  CProductInfo_AppInfoSection_GetCommittedSections_Response_CommittedSections: CProductInfo_AppInfoSection_GetCommittedSections_Response_CommittedSections;
+  CProductInfo_AppInfoSection_GetHasUncommittedChanges_Request: CProductInfo_AppInfoSection_GetHasUncommittedChanges_Request;
+  CProductInfo_AppInfoSection_GetHasUncommittedChanges_Response: CProductInfo_AppInfoSection_GetHasUncommittedChanges_Response;
+  CProductInfo_AppInfoSection_GetHistory_Request: CProductInfo_AppInfoSection_GetHistory_Request;
+  CProductInfo_AppInfoSection_GetHistory_Response: CProductInfo_AppInfoSection_GetHistory_Response;
+  CProductInfo_AppInfoSection_GetHistory_Response_HistoryEntry: CProductInfo_AppInfoSection_GetHistory_Response_HistoryEntry;
+  CProductInfo_AppInfoSection_GetUncommittedSections_Request: CProductInfo_AppInfoSection_GetUncommittedSections_Request;
+  CProductInfo_AppInfoSection_GetUncommittedSections_Response: CProductInfo_AppInfoSection_GetUncommittedSections_Response;
+  CProductInfo_AppInfoSection_GetUncommittedSections_Response_UncommittedSections: CProductInfo_AppInfoSection_GetUncommittedSections_Response_UncommittedSections;
+  CProductInfo_AppInfoSection_Revert_Request: CProductInfo_AppInfoSection_Revert_Request;
+  CProductInfo_AppInfoSection_RevertUnchanged_Request: CProductInfo_AppInfoSection_RevertUnchanged_Request;
+  CProductInfo_AppInfoSection_Save_Request: CProductInfo_AppInfoSection_Save_Request;
+  CProductInfo_AppInfoSection_Save_Response: CProductInfo_AppInfoSection_Save_Response;
+  CProductInfo_AppLaunchOptionUpdated_Notification: CProductInfo_AppLaunchOptionUpdated_Notification;
+  CProductInfo_ApplyApprovedPrices_Request: CProductInfo_ApplyApprovedPrices_Request;
+  CProductInfo_ApplyApprovedPrices_Request_ApprovedProposal: CProductInfo_ApplyApprovedPrices_Request_ApprovedProposal;
+  CProductInfo_ApplyApprovedPrices_Response: CProductInfo_ApplyApprovedPrices_Response;
+  CProductInfo_AppRetirementUpdated_Notification: CProductInfo_AppRetirementUpdated_Notification;
+  CProductInfo_ApproveProposedPrices_Request: CProductInfo_ApproveProposedPrices_Request;
+  CProductInfo_ApproveProposedPrices_Request_ApprovedProposal: CProductInfo_ApproveProposedPrices_Request_ApprovedProposal;
+  CProductInfo_ApproveProposedPrices_Response: CProductInfo_ApproveProposedPrices_Response;
+  CProductInfo_CancelPackageDiscount_Request: CProductInfo_CancelPackageDiscount_Request;
+  CProductInfo_CancelProposedPrices_Request: CProductInfo_CancelProposedPrices_Request;
+  CProductInfo_CddbPackage: CProductInfo_CddbPackage;
+  CProductInfo_CddbPackage_AppItemID: CProductInfo_CddbPackage_AppItemID;
+  CProductInfo_CddbPackage_Query: CProductInfo_CddbPackage_Query;
+  CProductInfo_CloneCommercialPackageFromRetail_Request: CProductInfo_CloneCommercialPackageFromRetail_Request;
+  CProductInfo_CloneCommercialPackageFromRetail_Response: CProductInfo_CloneCommercialPackageFromRetail_Response;
+  CProductInfo_CommitAppInfoSectionValues_Request: CProductInfo_CommitAppInfoSectionValues_Request;
+  CProductInfo_CommitAppInfoSectionValues_Response: CProductInfo_CommitAppInfoSectionValues_Response;
+  CProductInfo_CostInfo: CProductInfo_CostInfo;
+  CProductInfo_CostInfo_AmountByCountryCode: CProductInfo_CostInfo_AmountByCountryCode;
+  CProductInfo_CostInfo_AmountByRegion: CProductInfo_CostInfo_AmountByRegion;
+  CProductInfo_CreateBundle_Request: CProductInfo_CreateBundle_Request;
+  CProductInfo_CreateBundle_Response: CProductInfo_CreateBundle_Response;
+  CProductInfo_CreateOrUpdateMasterDiscount_Request: CProductInfo_CreateOrUpdateMasterDiscount_Request;
+  CProductInfo_CreateOrUpdateMasterDiscount_Response: CProductInfo_CreateOrUpdateMasterDiscount_Response;
+  CProductInfo_CreatePackage_Request: CProductInfo_CreatePackage_Request;
+  CProductInfo_CreatePackage_Response: CProductInfo_CreatePackage_Response;
+  CProductInfo_CreatePackageDiscount_Request: CProductInfo_CreatePackageDiscount_Request;
+  CProductInfo_CreatePackageDiscount_Response: CProductInfo_CreatePackageDiscount_Response;
+  CProductInfo_CreateProposedPrices_Request: CProductInfo_CreateProposedPrices_Request;
+  CProductInfo_CreateProposedPrices_Response: CProductInfo_CreateProposedPrices_Response;
+  CProductInfo_CurrencyPrice: CProductInfo_CurrencyPrice;
+  CProductInfo_DiscountInfo: CProductInfo_DiscountInfo;
+  CProductInfo_FindBundles_Request: CProductInfo_FindBundles_Request;
+  CProductInfo_FindBundles_Response: CProductInfo_FindBundles_Response;
+  CProductInfo_GenerateAlternativePackagePricing_Request: CProductInfo_GenerateAlternativePackagePricing_Request;
+  CProductInfo_GenerateAlternativePackagePricing_Response: CProductInfo_GenerateAlternativePackagePricing_Response;
+  CProductInfo_GenerateAppId_Request: CProductInfo_GenerateAppId_Request;
+  CProductInfo_GenerateAppId_Response: CProductInfo_GenerateAppId_Response;
+  CProductInfo_GeneratePricingGuidelines_Request: CProductInfo_GeneratePricingGuidelines_Request;
+  CProductInfo_GeneratePricingGuidelines_Response: CProductInfo_GeneratePricingGuidelines_Response;
+  CProductInfo_GetAllProposedPrices_Response: CProductInfo_GetAllProposedPrices_Response;
+  CProductInfo_GetAppsInCollection_Request: CProductInfo_GetAppsInCollection_Request;
+  CProductInfo_GetAppsInCollection_Request_CollectionFilters: CProductInfo_GetAppsInCollection_Request_CollectionFilters;
+  CProductInfo_GetAppsInCollection_Response: CProductInfo_GetAppsInCollection_Response;
+  CProductInfo_GetBatchPackageLastPriceRaise_Request: CProductInfo_GetBatchPackageLastPriceRaise_Request;
+  CProductInfo_GetBatchPackageLastPriceRaise_Response: CProductInfo_GetBatchPackageLastPriceRaise_Response;
+  CProductInfo_GetBatchPackageLastPriceRaise_Response_CPackageAndTime: CProductInfo_GetBatchPackageLastPriceRaise_Response_CPackageAndTime;
+  CProductInfo_GetBundleDetails_Request: CProductInfo_GetBundleDetails_Request;
+  CProductInfo_GetBundleDetails_Response: CProductInfo_GetBundleDetails_Response;
+  CProductInfo_GetCddbPackages_Request: CProductInfo_GetCddbPackages_Request;
+  CProductInfo_GetCddbPackages_Response: CProductInfo_GetCddbPackages_Response;
+  CProductInfo_GetCddbPackages_Response_UnretrievedPackage: CProductInfo_GetCddbPackages_Response_UnretrievedPackage;
+  CProductInfo_GetCostSetFromPriceGuideline_Request: CProductInfo_GetCostSetFromPriceGuideline_Request;
+  CProductInfo_GetCostSetFromPriceGuideline_Response: CProductInfo_GetCostSetFromPriceGuideline_Response;
+  CProductInfo_GetCouponDefinition_Request: CProductInfo_GetCouponDefinition_Request;
+  CProductInfo_GetCouponDefinition_Response: CProductInfo_GetCouponDefinition_Response;
+  CProductInfo_GetCouponDefinition_Response_CouponDefinition: CProductInfo_GetCouponDefinition_Response_CouponDefinition;
+  CProductInfo_GetCouponDefinitionList_Request: CProductInfo_GetCouponDefinitionList_Request;
+  CProductInfo_GetCouponDefinitionList_Response: CProductInfo_GetCouponDefinitionList_Response;
+  CProductInfo_GetCurrencyCodeForCountry_Request: CProductInfo_GetCurrencyCodeForCountry_Request;
+  CProductInfo_GetCurrencyCodeForCountry_Response: CProductInfo_GetCurrencyCodeForCountry_Response;
+  CProductInfo_GetCurrentRecommendedPricingID_Response: CProductInfo_GetCurrentRecommendedPricingID_Response;
+  CProductInfo_GetMasterDiscountDetails_Request: CProductInfo_GetMasterDiscountDetails_Request;
+  CProductInfo_GetMasterDiscountDetails_Response: CProductInfo_GetMasterDiscountDetails_Response;
+  CProductInfo_GetMaxCouponDiscount_Request: CProductInfo_GetMaxCouponDiscount_Request;
+  CProductInfo_GetMaxCouponDiscount_Response: CProductInfo_GetMaxCouponDiscount_Response;
+  CProductInfo_GetPackageDiscountsByIds_Request: CProductInfo_GetPackageDiscountsByIds_Request;
+  CProductInfo_GetPackageDiscountsByIds_Response: CProductInfo_GetPackageDiscountsByIds_Response;
+  CProductInfo_GetPackageLastPriceRaise_Request: CProductInfo_GetPackageLastPriceRaise_Request;
+  CProductInfo_GetPackageLastPriceRaise_Response: CProductInfo_GetPackageLastPriceRaise_Response;
+  CProductInfo_GetPackagePrice_Request: CProductInfo_GetPackagePrice_Request;
+  CProductInfo_GetPackagePrice_Response: CProductInfo_GetPackagePrice_Response;
+  CProductInfo_GetPackagesAndUSDPriceForApps_Request: CProductInfo_GetPackagesAndUSDPriceForApps_Request;
+  CProductInfo_GetPackagesAndUSDPriceForApps_Response: CProductInfo_GetPackagesAndUSDPriceForApps_Response;
+  CProductInfo_GetPackagesAndUSDPriceForApps_Response_CAppToPackages: CProductInfo_GetPackagesAndUSDPriceForApps_Response_CAppToPackages;
+  CProductInfo_GetPackagesAndUSDPriceForApps_Response_CPackageWithUSCents: CProductInfo_GetPackagesAndUSDPriceForApps_Response_CPackageWithUSCents;
+  CProductInfo_GetPackagesDiscounts_Request: CProductInfo_GetPackagesDiscounts_Request;
+  CProductInfo_GetPackagesDiscounts_Response: CProductInfo_GetPackagesDiscounts_Response;
+  CProductInfo_GetPackagesDiscountsByTimeRange_Request: CProductInfo_GetPackagesDiscountsByTimeRange_Request;
+  CProductInfo_GetPackagesDiscountsByTimeRange_Response: CProductInfo_GetPackagesDiscountsByTimeRange_Response;
+  CProductInfo_GetPhysicalItemList_Response: CProductInfo_GetPhysicalItemList_Response;
+  CProductInfo_GetPhysicalItemList_Response_PhysicalItem: CProductInfo_GetPhysicalItemList_Response_PhysicalItem;
+  CProductInfo_GetPhysicalItems_Request: CProductInfo_GetPhysicalItems_Request;
+  CProductInfo_GetPhysicalItems_Response: CProductInfo_GetPhysicalItems_Response;
+  CProductInfo_GetPriceProposalHistory_Request: CProductInfo_GetPriceProposalHistory_Request;
+  CProductInfo_GetPriceProposalHistory_Response: CProductInfo_GetPriceProposalHistory_Response;
+  CProductInfo_GetPricesForMultiplePackages_Request: CProductInfo_GetPricesForMultiplePackages_Request;
+  CProductInfo_GetPricesForMultiplePackages_Response: CProductInfo_GetPricesForMultiplePackages_Response;
+  CProductInfo_GetPricesForMultiplePackages_Response_PackagePrices: CProductInfo_GetPricesForMultiplePackages_Response_PackagePrices;
+  CProductInfo_GetPricingGuidelinesFromDatabase_Response: CProductInfo_GetPricingGuidelinesFromDatabase_Response;
+  CProductInfo_GetPricingGuidelinesSubmissionFloor_Response: CProductInfo_GetPricingGuidelinesSubmissionFloor_Response;
+  CProductInfo_GetPricingGuidelinesVisibilityFloor_Response: CProductInfo_GetPricingGuidelinesVisibilityFloor_Response;
+  CProductInfo_GetPricingHistory_Request: CProductInfo_GetPricingHistory_Request;
+  CProductInfo_GetPricingHistory_Response: CProductInfo_GetPricingHistory_Response;
+  CProductInfo_GetPricingToolData_Request: CProductInfo_GetPricingToolData_Request;
+  CProductInfo_GetPricingToolData_Response: CProductInfo_GetPricingToolData_Response;
+  CProductInfo_GetPricingToolData_Response_Package: CProductInfo_GetPricingToolData_Response_Package;
+  CProductInfo_GetProposedPrices_Request: CProductInfo_GetProposedPrices_Request;
+  CProductInfo_GetProposedPrices_Response: CProductInfo_GetProposedPrices_Response;
+  CProductInfo_ModifyBundle_Request: CProductInfo_ModifyBundle_Request;
+  CProductInfo_NotifyForceReloadAppsInSolr_Notification: CProductInfo_NotifyForceReloadAppsInSolr_Notification;
+  CProductInfo_Package: CProductInfo_Package;
+  CProductInfo_PackagePolicies: CProductInfo_PackagePolicies;
+  CProductInfo_PackagePolicies_CouponToGrant: CProductInfo_PackagePolicies_CouponToGrant;
+  CProductInfo_PackagePolicies_IpLoginRestriction: CProductInfo_PackagePolicies_IpLoginRestriction;
+  CProductInfo_PackagePolicies_Query: CProductInfo_PackagePolicies_Query;
+  CProductInfo_PackagePriceProposal: CProductInfo_PackagePriceProposal;
+  CProductInfo_PhysicalItem: CProductInfo_PhysicalItem;
+  CProductInfo_PhysicalItem_CountrySKU: CProductInfo_PhysicalItem_CountrySKU;
+  CProductInfo_PhysicalItem_ShippingCost: CProductInfo_PhysicalItem_ShippingCost;
+  CProductInfo_PricePoint: CProductInfo_PricePoint;
+  CProductInfo_PriceProposal: CProductInfo_PriceProposal;
+  CProductInfo_PriceProposal_ProposedAmount: CProductInfo_PriceProposal_ProposedAmount;
+  CProductInfo_PublishCouponDefinition_Request: CProductInfo_PublishCouponDefinition_Request;
+  CProductInfo_RegionPrice: CProductInfo_RegionPrice;
+  CProductInfo_SaveCouponDefinition_Request: CProductInfo_SaveCouponDefinition_Request;
+  CProductInfo_SaveCouponDefinition_Response: CProductInfo_SaveCouponDefinition_Response;
+  CProductInfo_SearchForPackages_Filter: CProductInfo_SearchForPackages_Filter;
+  CProductInfo_SearchForPackages_Request: CProductInfo_SearchForPackages_Request;
+  CProductInfo_SearchForPackages_Response: CProductInfo_SearchForPackages_Response;
+  CProductInfo_SetCddbPackages_Request: CProductInfo_SetCddbPackages_Request;
+  CProductInfo_SetCddbPackages_Response: CProductInfo_SetCddbPackages_Response;
+  CProductInfo_SetCddbPackages_Response_PackageNotSet: CProductInfo_SetCddbPackages_Response_PackageNotSet;
+  CProductInfo_SetCddbPackages_Response_PackageSet: CProductInfo_SetCddbPackages_Response_PackageSet;
+  CProductInfo_SetPackagePrice_Request: CProductInfo_SetPackagePrice_Request;
+  CProductInfo_SetPackagePrice_Response: CProductInfo_SetPackagePrice_Response;
+  CProductInfo_SetPhysicalItem_Request: CProductInfo_SetPhysicalItem_Request;
+  CProductInfo_SetPhysicalItem_Response: CProductInfo_SetPhysicalItem_Response;
+  CProductInfo_SetRichPresenceLocalization_Request: CProductInfo_SetRichPresenceLocalization_Request;
+  CProductInfo_SetRichPresenceLocalization_Request_LanguageSection: CProductInfo_SetRichPresenceLocalization_Request_LanguageSection;
+  CProductInfo_SetRichPresenceLocalization_Request_Token: CProductInfo_SetRichPresenceLocalization_Request_Token;
+  CProductInfo_SetSteamChinaPartnerSiteToolsEnabled_Request: CProductInfo_SetSteamChinaPartnerSiteToolsEnabled_Request;
+  CProductInfo_SetSteamChinaPartnerSiteToolsEnabled_Response: CProductInfo_SetSteamChinaPartnerSiteToolsEnabled_Response;
+  CProductInfo_UpdateCddbPackages_Request: CProductInfo_UpdateCddbPackages_Request;
+  CProductInfo_UpdateCddbPackages_Request_PackageData: CProductInfo_UpdateCddbPackages_Request_PackageData;
+  CProductInfo_UpdateMultipleDiscounts_Request: CProductInfo_UpdateMultipleDiscounts_Request;
+  CProductInfo_UpdateMultipleDiscounts_Response: CProductInfo_UpdateMultipleDiscounts_Response;
+  CProductInfo_UpdateMultipleDiscounts_Response_UpdatedDiscountResult: CProductInfo_UpdateMultipleDiscounts_Response_UpdatedDiscountResult;
+  CProductInfo_UpdatePackageDiscount_Request: CProductInfo_UpdatePackageDiscount_Request;
+  CProductInfo_UpdatePackageDiscount_Response: CProductInfo_UpdatePackageDiscount_Response;
+  CProductInfo_UpdateProposedPrices_Request: CProductInfo_UpdateProposedPrices_Request;
+  CProductInfo_UpdateProposedPrices_Response: CProductInfo_UpdateProposedPrices_Response;
+  CProductInfo_WaitForEditsToGoLive_Request: CProductInfo_WaitForEditsToGoLive_Request;
+  CProductInfo_WaitForEditsToGoLive_Response: CProductInfo_WaitForEditsToGoLive_Response;
   CPromoAssociation: CPromoAssociation;
   CPromotionEventInvitation: CPromotionEventInvitation;
   CPromotionEventInviteReceive: CPromotionEventInviteReceive;
@@ -4488,8 +5674,6 @@ export interface WebuiProtos {
   CPromotionPlanning_GetAllPlansForApps_Request: CPromotionPlanning_GetAllPlansForApps_Request;
   CPromotionPlanning_GetAllPlansForApps_Response: CPromotionPlanning_GetAllPlansForApps_Response;
   CPromotionPlanning_GetAllPlansForApps_Response_CAppIncludedInSales: CPromotionPlanning_GetAllPlansForApps_Response_CAppIncludedInSales;
-  CPromotionPlanning_GetAllPlansForPartner_Request: CPromotionPlanning_GetAllPlansForPartner_Request;
-  CPromotionPlanning_GetAllPlansForPartner_Response: CPromotionPlanning_GetAllPlansForPartner_Response;
   CPromotionPlanning_GetPlan_Request: CPromotionPlanning_GetPlan_Request;
   CPromotionPlanning_GetPlan_Response: CPromotionPlanning_GetPlan_Response;
   CPromotionPlanning_GetPlanByAssociationID_Request: CPromotionPlanning_GetPlanByAssociationID_Request;
@@ -4524,6 +5708,7 @@ export interface WebuiProtos {
   CPromotionStats_GetOptInDemoStats_Request: CPromotionStats_GetOptInDemoStats_Request;
   CPromotionStats_GetOptInDemoStats_Response: CPromotionStats_GetOptInDemoStats_Response;
   CPromotionStats_GetOptInDemoStats_Response_PerAppStats: CPromotionStats_GetOptInDemoStats_Response_PerAppStats;
+  CPublishedFile_AcquitPublishedFile_Request: CPublishedFile_AcquitPublishedFile_Request;
   CPublishedFile_AddAppRelationship_Request: CPublishedFile_AddAppRelationship_Request;
   CPublishedFile_AddChild_Request: CPublishedFile_AddChild_Request;
   CPublishedFile_AreFilesInSubscriptionList_Request: CPublishedFile_AreFilesInSubscriptionList_Request;
@@ -4563,6 +5748,7 @@ export interface WebuiProtos {
   CPublishedFile_GetSubSectionData_Request: CPublishedFile_GetSubSectionData_Request;
   CPublishedFile_GetSubSectionData_Response: CPublishedFile_GetSubSectionData_Response;
   CPublishedFile_GetUserFiles_Request: CPublishedFile_GetUserFiles_Request;
+  CPublishedFile_GetUserFiles_Request_DateRange: CPublishedFile_GetUserFiles_Request_DateRange;
   CPublishedFile_GetUserFiles_Request_KVTag: CPublishedFile_GetUserFiles_Request_KVTag;
   CPublishedFile_GetUserFiles_Request_TagGroup: CPublishedFile_GetUserFiles_Request_TagGroup;
   CPublishedFile_GetUserFiles_Response: CPublishedFile_GetUserFiles_Response;
@@ -4580,6 +5766,9 @@ export interface WebuiProtos {
   CPublishedFile_RefreshVotingQueue_Request: CPublishedFile_RefreshVotingQueue_Request;
   CPublishedFile_RemoveAppRelationship_Request: CPublishedFile_RemoveAppRelationship_Request;
   CPublishedFile_RemoveChild_Request: CPublishedFile_RemoveChild_Request;
+  CPublishedFile_SanctionPublishedFile_Request: CPublishedFile_SanctionPublishedFile_Request;
+  CPublishedFile_SanctionPublishedFile_Request_Sanction: CPublishedFile_SanctionPublishedFile_Request_Sanction;
+  CPublishedFile_SanctionPublishedFile_Response: CPublishedFile_SanctionPublishedFile_Response;
   CPublishedFile_SetCollectionChildren_Request: CPublishedFile_SetCollectionChildren_Request;
   CPublishedFile_SetPlaytimeForControllerConfigs_Request: CPublishedFile_SetPlaytimeForControllerConfigs_Request;
   CPublishedFile_SetPlaytimeForControllerConfigs_Request_ControllerConfigUsage: CPublishedFile_SetPlaytimeForControllerConfigs_Request_ControllerConfigUsage;
@@ -4593,6 +5782,13 @@ export interface WebuiProtos {
   CPublishedFile_UpdateContentDescriptors_Request: CPublishedFile_UpdateContentDescriptors_Request;
   CPublishedFile_UpdateContentDescriptors_Response: CPublishedFile_UpdateContentDescriptors_Response;
   CPublishedFile_Vote_Request: CPublishedFile_Vote_Request;
+  CPublishedFileCommerce_ChangeForSaleStatus_Request: CPublishedFileCommerce_ChangeForSaleStatus_Request;
+  CPublishedFileCommerce_ChangeForSaleStatus_Response: CPublishedFileCommerce_ChangeForSaleStatus_Response;
+  CPublishedFileCommerce_GetForSaleData_Request: CPublishedFileCommerce_GetForSaleData_Request;
+  CPublishedFileCommerce_GetForSaleData_Response: CPublishedFileCommerce_GetForSaleData_Response;
+  CPublishedFileCommerce_NotifyPurchaseActivity_Request: CPublishedFileCommerce_NotifyPurchaseActivity_Request;
+  CPublishedFileCommerce_SetBundleForSaleData_Request: CPublishedFileCommerce_SetBundleForSaleData_Request;
+  CPublishedFileCommerce_SetForSaleData_Request: CPublishedFileCommerce_SetForSaleData_Request;
   CPublishing_CreatePartnerAppOptInEmail_Request: CPublishing_CreatePartnerAppOptInEmail_Request;
   CPublishing_CreatePartnerAppOptInEmail_Response: CPublishing_CreatePartnerAppOptInEmail_Response;
   CPublishing_GetEstimatePartnerAppOptInEmail_Request: CPublishing_GetEstimatePartnerAppOptInEmail_Request;
@@ -4619,6 +5815,9 @@ export interface WebuiProtos {
   CPublishing_SetFeaturingOnPartnerAppOptIn_Response: CPublishing_SetFeaturingOnPartnerAppOptIn_Response;
   CPublishing_TestFirePartnerAppOptInEmail_Request: CPublishing_TestFirePartnerAppOptInEmail_Request;
   CPublishing_UpdatePartnerAppOptInEmail_Request: CPublishing_UpdatePartnerAppOptInEmail_Request;
+  CQueryCache_GetDocument_Request: CQueryCache_GetDocument_Request;
+  CQueryCache_GetDocument_Response: CQueryCache_GetDocument_Response;
+  CQueryCache_SetDocument_Notification: CQueryCache_SetDocument_Notification;
   CQuest_ActivateProfileModifierItem_Request: CQuest_ActivateProfileModifierItem_Request;
   CQuest_CommunityItem: CQuest_CommunityItem;
   CQuest_CommunityItem_Attribute: CQuest_CommunityItem_Attribute;
@@ -4679,6 +5878,10 @@ export interface WebuiProtos {
   CSaleFeature_GetUserSharingPermissions_Response: CSaleFeature_GetUserSharingPermissions_Response;
   CSaleFeature_GetUserYearAchievements_Request: CSaleFeature_GetUserYearAchievements_Request;
   CSaleFeature_GetUserYearAchievements_Response: CSaleFeature_GetUserYearAchievements_Response;
+  CSaleFeature_GetUserYearAchievementSets_Request: CSaleFeature_GetUserYearAchievementSets_Request;
+  CSaleFeature_GetUserYearAchievementSets_Response: CSaleFeature_GetUserYearAchievementSets_Response;
+  CSaleFeature_GetUserYearAchievementSets_Response_CompletedSet: CSaleFeature_GetUserYearAchievementSets_Response_CompletedSet;
+  CSaleFeature_GetUserYearAchievementSets_Response_Game: CSaleFeature_GetUserYearAchievementSets_Response_Game;
   CSaleFeature_GetUserYearInReview_Request: CSaleFeature_GetUserYearInReview_Request;
   CSaleFeature_GetUserYearInReview_Response: CSaleFeature_GetUserYearInReview_Response;
   CSaleFeature_GetUserYearInReviewShareImage_Request: CSaleFeature_GetUserYearInReviewShareImage_Request;
@@ -4705,7 +5908,13 @@ export interface WebuiProtos {
   CSaleItemRewards_SetRewardDefinitions_Request: CSaleItemRewards_SetRewardDefinitions_Request;
   CSaleItemRewards_SetRewardDefinitions_Response: CSaleItemRewards_SetRewardDefinitions_Response;
   CScreensaver_ActiveStateChanged_Notification: CScreensaver_ActiveStateChanged_Notification;
+  CScreensaver_ForceScreensaver_Request: CScreensaver_ForceScreensaver_Request;
   CScreensaver_GetActiveState_Response: CScreensaver_GetActiveState_Response;
+  CScreensaver_GetLocalScreensavers_Response: CScreensaver_GetLocalScreensavers_Response;
+  CScreensaver_GetLocalScreensavers_Response_Screensaver: CScreensaver_GetLocalScreensavers_Response_Screensaver;
+  CSeasonPass: CSeasonPass;
+  CSeasonPassDateAndDisplay: CSeasonPassDateAndDisplay;
+  CSeasonPassMilestone: CSeasonPassMilestone;
   CSharedJSContext_GetDesiredSteamUIWindows_Response: CSharedJSContext_GetDesiredSteamUIWindows_Response;
   CShoppingCart_AddBundle_Request: CShoppingCart_AddBundle_Request;
   CShoppingCart_AddBundle_Response: CShoppingCart_AddBundle_Response;
@@ -4723,6 +5932,8 @@ export interface WebuiProtos {
   CShoppingCart_Item: CShoppingCart_Item;
   CShoppingCart_LoyaltyRewardItem: CShoppingCart_LoyaltyRewardItem;
   CShoppingCart_MicroTxnAsset: CShoppingCart_MicroTxnAsset;
+  CShoppingCart_ModifyLineItem_Request: CShoppingCart_ModifyLineItem_Request;
+  CShoppingCart_ModifyLineItem_Response: CShoppingCart_ModifyLineItem_Response;
   CShoppingCart_PackageItem: CShoppingCart_PackageItem;
   CShoppingCart_Potentials: CShoppingCart_Potentials;
   CShoppingCart_RelationShip: CShoppingCart_RelationShip;
@@ -4779,6 +5990,7 @@ export interface WebuiProtos {
   CSteamEngine_UpdateTextFilterDictionary_Notification: CSteamEngine_UpdateTextFilterDictionary_Notification;
   CSteamInputService_ControllerAccessibilityStrings_Response: CSteamInputService_ControllerAccessibilityStrings_Response;
   CSteamInputService_ControllerAxesStateChange_Notification: CSteamInputService_ControllerAxesStateChange_Notification;
+  CSteamInputService_ControllerBatteryState_Notification: CSteamInputService_ControllerBatteryState_Notification;
   CSteamInputService_ControllerButtonStateChanged_Notification: CSteamInputService_ControllerButtonStateChanged_Notification;
   CSteamInputService_ControllerDisconnected_Notification: CSteamInputService_ControllerDisconnected_Notification;
   CSteamInputService_ControllerPairingChanged_Notification: CSteamInputService_ControllerPairingChanged_Notification;
@@ -4803,7 +6015,6 @@ export interface WebuiProtos {
   CSteamInputService_GyroSoftwareCalibration_Request: CSteamInputService_GyroSoftwareCalibration_Request;
   CSteamInputService_GyroSpeedChanged_Notification: CSteamInputService_GyroSpeedChanged_Notification;
   CSteamInputService_PairDongleTritonConnected_Request: CSteamInputService_PairDongleTritonConnected_Request;
-  CSteamInputService_PairDongleTritonDocked_Request: CSteamInputService_PairDongleTritonDocked_Request;
   CSteamInputService_RawControllerDetailItem: CSteamInputService_RawControllerDetailItem;
   CSteamInputService_ShouldTritonPairInOobe_Response: CSteamInputService_ShouldTritonPairInOobe_Response;
   CSteamInputService_TritonQos_Notification: CSteamInputService_TritonQos_Notification;
@@ -4811,6 +6022,32 @@ export interface WebuiProtos {
   CSteamInputService_UnpairedTritonDocked_Notification: CSteamInputService_UnpairedTritonDocked_Notification;
   CSteamInputService_UnpairedTritonPluggedIn_Notification: CSteamInputService_UnpairedTritonPluggedIn_Notification;
   CSteamItemRewardDefinition: CSteamItemRewardDefinition;
+  CSteamML_Debug_Response: CSteamML_Debug_Response;
+  CSteamML_Debug_Response_CModelTable: CSteamML_Debug_Response_CModelTable;
+  CSteamML_Debug_Response_CModelTable_CSchemaTable: CSteamML_Debug_Response_CModelTable_CSchemaTable;
+  CSteamML_Debug_Response_CModelTable_CSchemaTable_CTableEntry: CSteamML_Debug_Response_CModelTable_CSchemaTable_CTableEntry;
+  CSteamML_GetLogContents_Request: CSteamML_GetLogContents_Request;
+  CSteamML_GetLogContents_Response: CSteamML_GetLogContents_Response;
+  CSteamML_Inference_Response: CSteamML_Inference_Response;
+  CSteamML_Inference_Response_CTrustPrediction: CSteamML_Inference_Response_CTrustPrediction;
+  CSteamML_Inference_Response_CTrustPrediction_Prediction: CSteamML_Inference_Response_CTrustPrediction_Prediction;
+  CSteamMLAdmin_CreateProblem_Request: CSteamMLAdmin_CreateProblem_Request;
+  CSteamMLAdmin_CreateProblem_Response: CSteamMLAdmin_CreateProblem_Response;
+  CSteamMLAdmin_DeleteProblem_Request: CSteamMLAdmin_DeleteProblem_Request;
+  CSteamMLAdmin_GetProblemList_Response: CSteamMLAdmin_GetProblemList_Response;
+  CSteamMLAdmin_GetSchemaDetails_Request: CSteamMLAdmin_GetSchemaDetails_Request;
+  CSteamMLAdmin_GetSchemaDetails_Response: CSteamMLAdmin_GetSchemaDetails_Response;
+  CSteamMLAdmin_GetSchemaList_Request: CSteamMLAdmin_GetSchemaList_Request;
+  CSteamMLAdmin_GetSchemaList_Response: CSteamMLAdmin_GetSchemaList_Response;
+  CSteamMLAdmin_ReadProblem_Request: CSteamMLAdmin_ReadProblem_Request;
+  CSteamMLAdmin_ReadProblem_Response: CSteamMLAdmin_ReadProblem_Response;
+  CSteamMLAdmin_ReloadSchemaStatus_Request: CSteamMLAdmin_ReloadSchemaStatus_Request;
+  CSteamMLAdmin_UpdateProblem_Request: CSteamMLAdmin_UpdateProblem_Request;
+  CSteamMLAdmin_UpdateProblem_Response: CSteamMLAdmin_UpdateProblem_Response;
+  CSteamMLLog: CSteamMLLog;
+  CSteamMLLogLine: CSteamMLLogLine;
+  CSteamMLProblemMsg: CSteamMLProblemMsg;
+  CSteamMLSchemaDetailsMsg: CSteamMLSchemaDetailsMsg;
   CSteamNotification_GetPreferences_Response: CSteamNotification_GetPreferences_Response;
   CSteamNotification_GetSteamNotifications_Request: CSteamNotification_GetSteamNotifications_Request;
   CSteamNotification_GetSteamNotifications_Response: CSteamNotification_GetSteamNotifications_Response;
@@ -4824,8 +6061,11 @@ export interface WebuiProtos {
   CSteamOS_SetUserPassword_Request: CSteamOS_SetUserPassword_Request;
   CSteamOSManager_FactoryReset_Request: CSteamOSManager_FactoryReset_Request;
   CSteamOSManager_GetState_Response: CSteamOSManager_GetState_Response;
+  CSteamOSManager_GetSteamVRPaths_Response: CSteamOSManager_GetSteamVRPaths_Response;
   CSteamOSManager_PrepareFactoryImageTest_Request: CSteamOSManager_PrepareFactoryImageTest_Request;
   CSteamOSManager_SetDefaultDesktopSession_Request: CSteamOSManager_SetDefaultDesktopSession_Request;
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request: CSteamOSManager_SetDesktopAsDefaultLoginMode_Request;
+  CSteamOSManager_SetSteamVRPath_Request: CSteamOSManager_SetSteamVRPath_Request;
   CSteamOSManagerState: CSteamOSManagerState;
   CSteamOSSLS_GetState_Response: CSteamOSSLS_GetState_Response;
   CSteamOSSLS_SetEnabled_Request: CSteamOSSLS_SetEnabled_Request;
@@ -4906,9 +6146,24 @@ export interface WebuiProtos {
   CSteamVR_AudioSettings_Settings: CSteamVR_AudioSettings_Settings;
   CSteamVR_AudioSettings_Settings_Channel: CSteamVR_AudioSettings_Settings_Channel;
   CSteamVR_AudioSettings_SettingsChanged_Notification: CSteamVR_AudioSettings_SettingsChanged_Notification;
+  CSteamVR_ControllerPairing_Controller: CSteamVR_ControllerPairing_Controller;
+  CSteamVR_ControllerPairing_Request: CSteamVR_ControllerPairing_Request;
+  CSteamVR_ControllerPairing_Request_DisconnectController: CSteamVR_ControllerPairing_Request_DisconnectController;
+  CSteamVR_ControllerPairing_Request_IdentifyController: CSteamVR_ControllerPairing_Request_IdentifyController;
+  CSteamVR_ControllerPairing_Request_StartPairing: CSteamVR_ControllerPairing_Request_StartPairing;
+  CSteamVR_ControllerPairing_Request_UnpairController: CSteamVR_ControllerPairing_Request_UnpairController;
+  CSteamVR_ControllerPairing_State_Message: CSteamVR_ControllerPairing_State_Message;
+  CSteamVR_ControllerUpdate_Controller: CSteamVR_ControllerUpdate_Controller;
+  CSteamVR_ControllerUpdate_Request: CSteamVR_ControllerUpdate_Request;
+  CSteamVR_ControllerUpdate_Request_IdentifyController: CSteamVR_ControllerUpdate_Request_IdentifyController;
+  CSteamVR_ControllerUpdate_Request_StartUpdate: CSteamVR_ControllerUpdate_Request_StartUpdate;
+  CSteamVR_ControllerUpdate_State_Message: CSteamVR_ControllerUpdate_State_Message;
   CSteamVR_Header: CSteamVR_Header;
+  CSteamVR_LinkInfo: CSteamVR_LinkInfo;
+  CSteamVR_MultiLinkStatusUpdate_Message: CSteamVR_MultiLinkStatusUpdate_Message;
+  CSteamVR_OverlayInputFocusChanged_Message: CSteamVR_OverlayInputFocusChanged_Message;
+  CSteamVR_PushOverlayInputFocus_Message: CSteamVR_PushOverlayInputFocus_Message;
   CSteamVR_Settings_SetValue_Request: CSteamVR_Settings_SetValue_Request;
-  CSteamVR_Vector3: CSteamVR_Vector3;
   CSteamVR_VoiceChat_ConfigureVideo_Request: CSteamVR_VoiceChat_ConfigureVideo_Request;
   CSteamVR_VoiceChat_ExitRoomChat_Request: CSteamVR_VoiceChat_ExitRoomChat_Request;
   CSteamVR_VoiceChat_GetAvatarUrl_Request: CSteamVR_VoiceChat_GetAvatarUrl_Request;
@@ -4922,8 +6177,6 @@ export interface WebuiProtos {
   CSteamVR_VoiceChat_SetDefaultSession_Notification: CSteamVR_VoiceChat_SetDefaultSession_Notification;
   CSteamVR_VoiceChat_SetPerUserMuting_Request: CSteamVR_VoiceChat_SetPerUserMuting_Request;
   CSteamVR_VoiceChat_SetPerUserVideo_Request: CSteamVR_VoiceChat_SetPerUserVideo_Request;
-  CSteamVR_VoiceChat_SetSpatialAudioListener_Notification: CSteamVR_VoiceChat_SetSpatialAudioListener_Notification;
-  CSteamVR_VoiceChat_SetSpatialAudioSource_Notification: CSteamVR_VoiceChat_SetSpatialAudioSource_Notification;
   CSteamVR_VRGamepadUI_Message: CSteamVR_VRGamepadUI_Message;
   CSteamVR_WebRTC_CloseDataChannel_Request: CSteamVR_WebRTC_CloseDataChannel_Request;
   CSteamVR_WebRTC_CreateDataChannel_Request: CSteamVR_WebRTC_CreateDataChannel_Request;
@@ -4933,6 +6186,7 @@ export interface WebuiProtos {
   CSteamVR_WebRTC_DataChannel_Message_Notification: CSteamVR_WebRTC_DataChannel_Message_Notification;
   CSteamVR_WebRTC_DataChannel_Open_Notification: CSteamVR_WebRTC_DataChannel_Open_Notification;
   CSteamVR_WebRTC_OnDataChannel_Notification: CSteamVR_WebRTC_OnDataChannel_Notification;
+  CSteamVRPathRecord: CSteamVRPathRecord;
   CStorageDeviceManager_Adopt_Request: CStorageDeviceManager_Adopt_Request;
   CStorageDeviceManager_Eject_Request: CStorageDeviceManager_Eject_Request;
   CStorageDeviceManager_Format_Request: CStorageDeviceManager_Format_Request;
@@ -5033,6 +6287,9 @@ export interface WebuiProtos {
   CStoreCatalog_GetDevPageAllAppsLinked_Response: CStoreCatalog_GetDevPageAllAppsLinked_Response;
   CStoreCatalog_GetDevPageLinks_Request: CStoreCatalog_GetDevPageLinks_Request;
   CStoreCatalog_GetDevPageLinks_Response: CStoreCatalog_GetDevPageLinks_Response;
+  CStoreCatalog_GetDevPageListApps_Request: CStoreCatalog_GetDevPageListApps_Request;
+  CStoreCatalog_GetDevPageListApps_Response: CStoreCatalog_GetDevPageListApps_Response;
+  CStoreCatalog_GetDevPageListApps_Response_ListApp: CStoreCatalog_GetDevPageListApps_Response_ListApp;
   CStoreCatalog_GetDevPagesForPartner_Request: CStoreCatalog_GetDevPagesForPartner_Request;
   CStoreCatalog_GetDevPagesForPartner_Response: CStoreCatalog_GetDevPagesForPartner_Response;
   CStoreCatalog_GetDevPagesForPartner_Response_CDevPageInfo: CStoreCatalog_GetDevPagesForPartner_Response_CDevPageInfo;
@@ -5060,12 +6317,19 @@ export interface WebuiProtos {
   CStorePageFilter_ContentHubFilter_OptInInfo: CStorePageFilter_ContentHubFilter_OptInInfo;
   CStorePageFilter_SalePageFilter: CStorePageFilter_SalePageFilter;
   CStorePageFilter_StoreFilter: CStorePageFilter_StoreFilter;
+  CStorePreferences_GetIgnoreList_Response: CStorePreferences_GetIgnoreList_Response;
+  CStorePreferences_GetIgnoreList_Response_IgnoreListEntry: CStorePreferences_GetIgnoreList_Response_IgnoreListEntry;
   CStoreQuery_GetItemByUserCombinedTagsPriority_Request: CStoreQuery_GetItemByUserCombinedTagsPriority_Request;
   CStoreQuery_GetItemByUserCombinedTagsPriority_Response: CStoreQuery_GetItemByUserCombinedTagsPriority_Response;
   CStoreQuery_GetItemsByUserRecommendedTags_Request: CStoreQuery_GetItemsByUserRecommendedTags_Request;
+  CStoreQuery_GetItemsByUserRecommendedTags_Request_RecommendedTag: CStoreQuery_GetItemsByUserRecommendedTags_Request_RecommendedTag;
   CStoreQuery_GetItemsByUserRecommendedTags_Request_Section: CStoreQuery_GetItemsByUserRecommendedTags_Request_Section;
   CStoreQuery_GetItemsByUserRecommendedTags_Response: CStoreQuery_GetItemsByUserRecommendedTags_Response;
   CStoreQuery_GetItemsByUserRecommendedTags_Response_Section: CStoreQuery_GetItemsByUserRecommendedTags_Response_Section;
+  CStoreQuery_GetSaleBrowserItems_Request: CStoreQuery_GetSaleBrowserItems_Request;
+  CStoreQuery_GetSaleBrowserItems_Response: CStoreQuery_GetSaleBrowserItems_Response;
+  CStoreQuery_GetSaleBrowserItems_Response_FacetField: CStoreQuery_GetSaleBrowserItems_Response_FacetField;
+  CStoreQuery_GetSaleBrowserItems_Response_FacetValue: CStoreQuery_GetSaleBrowserItems_Response_FacetValue;
   CStoreQuery_MoreLikeThis_Request: CStoreQuery_MoreLikeThis_Request;
   CStoreQuery_MoreLikeThis_Request_MoreLikeThisOptions: CStoreQuery_MoreLikeThis_Request_MoreLikeThisOptions;
   CStoreQuery_MoreLikeThis_Response: CStoreQuery_MoreLikeThis_Response;
@@ -5074,27 +6338,52 @@ export interface WebuiProtos {
   CStoreQuery_SearchSuggestions_Request: CStoreQuery_SearchSuggestions_Request;
   CStoreQuery_SearchSuggestions_Response: CStoreQuery_SearchSuggestions_Response;
   CStoreQueryFilters: CStoreQueryFilters;
+  CStoreQueryFilters_CategoryFilter: CStoreQueryFilters_CategoryFilter;
+  CStoreQueryFilters_CompatibilityFilter: CStoreQueryFilters_CompatibilityFilter;
+  CStoreQueryFilters_DiscountedDatesFilter: CStoreQueryFilters_DiscountedDatesFilter;
+  CStoreQueryFilters_PlatformFilter: CStoreQueryFilters_PlatformFilter;
   CStoreQueryFilters_PredefinedFilter: CStoreQueryFilters_PredefinedFilter;
   CStoreQueryFilters_PriceFilters: CStoreQueryFilters_PriceFilters;
+  CStoreQueryFilters_ReleaseDateFilter: CStoreQueryFilters_ReleaseDateFilter;
+  CStoreQueryFilters_ReviewScoreFilter: CStoreQueryFilters_ReviewScoreFilter;
   CStoreQueryFilters_TagFilter: CStoreQueryFilters_TagFilter;
   CStoreQueryFilters_TypeFilters: CStoreQueryFilters_TypeFilters;
   CStoreQueryParams: CStoreQueryParams;
   CStoreQueryPerResultMetadata: CStoreQueryPerResultMetadata;
   CStoreQueryResultMetadata: CStoreQueryResultMetadata;
+  CStoreRecommendations_GetLiveSales_Request: CStoreRecommendations_GetLiveSales_Request;
+  CStoreRecommendations_GetLiveSales_Response: CStoreRecommendations_GetLiveSales_Response;
+  CStoreRecommendations_GetLiveSales_Response_Sale: CStoreRecommendations_GetLiveSales_Response_Sale;
+  CStoreRecommendations_GetPackagePurchaseRecommendations_Request: CStoreRecommendations_GetPackagePurchaseRecommendations_Request;
+  CStoreRecommendations_GetPackagePurchaseRecommendations_Response: CStoreRecommendations_GetPackagePurchaseRecommendations_Response;
+  CStoreRecommendations_GetPackagePurchaseRecommendations_Response_Recommendation: CStoreRecommendations_GetPackagePurchaseRecommendations_Response_Recommendation;
+  CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Request: CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Request;
+  CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Response: CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Response;
+  CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Response_Recommendation: CStoreRecommendations_GetPackagePurchaseRecommendationsForItems_Response_Recommendation;
   CStoreTopSellers_GetCountryList_Request: CStoreTopSellers_GetCountryList_Request;
   CStoreTopSellers_GetCountryList_Response: CStoreTopSellers_GetCountryList_Response;
   CStoreTopSellers_GetCountryList_Response_Country: CStoreTopSellers_GetCountryList_Response_Country;
   CStoreTopSellers_GetWeeklyTopSellers_Request: CStoreTopSellers_GetWeeklyTopSellers_Request;
   CStoreTopSellers_GetWeeklyTopSellers_Response: CStoreTopSellers_GetWeeklyTopSellers_Response;
   CStoreTopSellers_GetWeeklyTopSellers_Response_TopSellersRank: CStoreTopSellers_GetWeeklyTopSellers_Response_TopSellersRank;
+  CStreamingClientCaps: CStreamingClientCaps;
   CStreamingClientConfig: CStreamingClientConfig;
   CStreamingServerConfig: CStreamingServerConfig;
   CStreamVideoLimit: CStreamVideoLimit;
   CStreamVideoMode: CStreamVideoMode;
+  CSupportAgents_GetQuickText_Request: CSupportAgents_GetQuickText_Request;
+  CSupportAgents_GetQuickText_Response: CSupportAgents_GetQuickText_Response;
+  CSupportData_QuickText: CSupportData_QuickText;
+  CSupportData_QuickTextContent: CSupportData_QuickTextContent;
   CSupportRefreshTokenAudit: CSupportRefreshTokenAudit;
   CSupportRefreshTokenDescription: CSupportRefreshTokenDescription;
   CSupportRefreshTokenDescription_TokenUsageEvent: CSupportRefreshTokenDescription_TokenUsageEvent;
   CSystemManager_WriteFile_Request: CSystemManager_WriteFile_Request;
+  CSystemReport_Generate_Response: CSystemReport_Generate_Response;
+  CSystemReport_SaveToDesktop_Request: CSystemReport_SaveToDesktop_Request;
+  CSystemReport_Submit_Request: CSystemReport_Submit_Request;
+  CTempCloud_DeleteFile_Request: CTempCloud_DeleteFile_Request;
+  CTempCloud_RecordFileUploaded_Request: CTempCloud_RecordFileUploaded_Request;
   CTimelineEntry: CTimelineEntry;
   CTimelineTag: CTimelineTag;
   CTopAppNewRelease: CTopAppNewRelease;
@@ -5135,6 +6424,8 @@ export interface WebuiProtos {
   CTwoFactor_Time_Response: CTwoFactor_Time_Response;
   CTwoFactor_UpdateTokenVersion_Request: CTwoFactor_UpdateTokenVersion_Request;
   CTwoFactor_UsageEvent: CTwoFactor_UsageEvent;
+  CUser_GetCachedFriendData_Response: CUser_GetCachedFriendData_Response;
+  CUser_GetCachedFriendData_Response_Player: CUser_GetCachedFriendData_Response_Player;
   CUser_GetSavedHardwareInfo_Response: CUser_GetSavedHardwareInfo_Response;
   CUser_SaveHardwareInfo_Request: CUser_SaveHardwareInfo_Request;
   CUser_SaveHardwareInfo_Response: CUser_SaveHardwareInfo_Response;
@@ -5147,12 +6438,15 @@ export interface WebuiProtos {
   CUserAccount_GetAvailableValveDiscountPromotions_Response_ValveDiscountPromotionDetails: CUserAccount_GetAvailableValveDiscountPromotions_Response_ValveDiscountPromotionDetails;
   CUserAccount_GetClientWalletDetails_Request: CUserAccount_GetClientWalletDetails_Request;
   CUserAccount_GetFriendInviteTokens_Response: CUserAccount_GetFriendInviteTokens_Response;
+  CUserAccount_GetOptOutEmailOptions_Request: CUserAccount_GetOptOutEmailOptions_Request;
+  CUserAccount_GetOptOutEmailOptions_Response: CUserAccount_GetOptOutEmailOptions_Response;
   CUserAccount_GetUserCountry_Request: CUserAccount_GetUserCountry_Request;
   CUserAccount_GetUserCountry_Response: CUserAccount_GetUserCountry_Response;
   CUserAccount_GetWalletDetails_Response: CUserAccount_GetWalletDetails_Response;
   CUserAccount_RedeemFriendInviteToken_Request: CUserAccount_RedeemFriendInviteToken_Request;
   CUserAccount_RegisterCompatTool_Request: CUserAccount_RegisterCompatTool_Request;
   CUserAccount_RevokeFriendInviteToken_Request: CUserAccount_RevokeFriendInviteToken_Request;
+  CUserAccount_SetOptOutEmailOptions_Request: CUserAccount_SetOptOutEmailOptions_Request;
   CUserAccount_ViewFriendInviteToken_Request: CUserAccount_ViewFriendInviteToken_Request;
   CUserAccount_ViewFriendInviteToken_Response: CUserAccount_ViewFriendInviteToken_Response;
   CUserChatRoomGroupState: CUserChatRoomGroupState;
@@ -5182,6 +6476,8 @@ export interface WebuiProtos {
   CUserPlaytimeSummaryStats: CUserPlaytimeSummaryStats;
   CUserReviews_BackfillSavedHardware_Request: CUserReviews_BackfillSavedHardware_Request;
   CUserReviews_BackfillSavedHardware_Response: CUserReviews_BackfillSavedHardware_Response;
+  CUserReviews_CheckCanUserWriteReview_Request: CUserReviews_CheckCanUserWriteReview_Request;
+  CUserReviews_CheckCanUserWriteReview_Response: CUserReviews_CheckCanUserWriteReview_Response;
   CUserReviews_GetFriendsRecommendedApp_Request: CUserReviews_GetFriendsRecommendedApp_Request;
   CUserReviews_GetFriendsRecommendedApp_Response: CUserReviews_GetFriendsRecommendedApp_Response;
   CUserReviews_GetIndividualRecommendations_Request: CUserReviews_GetIndividualRecommendations_Request;
@@ -5238,6 +6534,7 @@ export interface WebuiProtos {
   CVoiceChat_UserVoiceStatus_Notification: CVoiceChat_UserVoiceStatus_Notification;
   CVoiceChat_VoiceChatEnded_Notification: CVoiceChat_VoiceChatEnded_Notification;
   CVRGamepadUI_Frame: CVRGamepadUI_Frame;
+  CVRGamepadUI_Frame_FrameActions: CVRGamepadUI_Frame_FrameActions;
   CVRGamepadUI_Frame_FrameControls: CVRGamepadUI_Frame_FrameControls;
   CVRGamepadUI_Frame_FrameControls_Item: CVRGamepadUI_Frame_FrameControls_Item;
   CVRGamepadUI_Frame_FrameMenu: CVRGamepadUI_Frame_FrameMenu;
@@ -5245,16 +6542,29 @@ export interface WebuiProtos {
   CVRGamepadUI_Frame_FrameMenu_Item_SteamGameInfo: CVRGamepadUI_Frame_FrameMenu_Item_SteamGameInfo;
   CVRGamepadUI_Frame_FrameMenu_Item_SteamGameWindowItemsOptions: CVRGamepadUI_Frame_FrameMenu_Item_SteamGameWindowItemsOptions;
   CVRGamepadUI_Frame_FrameMenu_Item_SteamMainMenuOptions: CVRGamepadUI_Frame_FrameMenu_Item_SteamMainMenuOptions;
+  CVRGamepadUI_Message_CycleDashboardFocus_Request: CVRGamepadUI_Message_CycleDashboardFocus_Request;
   CVRGamepadUI_Message_DashboardActionInvoked_Request: CVRGamepadUI_Message_DashboardActionInvoked_Request;
   CVRGamepadUI_Message_DashboardDesktopWindowClicked_Request: CVRGamepadUI_Message_DashboardDesktopWindowClicked_Request;
   CVRGamepadUI_Message_DashboardTabClicked_Request: CVRGamepadUI_Message_DashboardTabClicked_Request;
   CVRGamepadUI_Message_Error_Response: CVRGamepadUI_Message_Error_Response;
   CVRGamepadUI_Message_ExecuteSteamURL_Request: CVRGamepadUI_Message_ExecuteSteamURL_Request;
+  CVRGamepadUI_Message_GamepadButtonAction_Request: CVRGamepadUI_Message_GamepadButtonAction_Request;
+  CVRGamepadUI_Message_GetAppIcon_Request: CVRGamepadUI_Message_GetAppIcon_Request;
+  CVRGamepadUI_Message_GetAppIcon_Response: CVRGamepadUI_Message_GetAppIcon_Response;
   CVRGamepadUI_Message_Header: CVRGamepadUI_Message_Header;
   CVRGamepadUI_Message_HideDashboardPopup_Request: CVRGamepadUI_Message_HideDashboardPopup_Request;
+  CVRGamepadUI_Message_NavigateInstance_Request: CVRGamepadUI_Message_NavigateInstance_Request;
   CVRGamepadUI_Message_RemoteVideoStream_Request: CVRGamepadUI_Message_RemoteVideoStream_Request;
+  CVRGamepadUI_Message_ReportVRPanelErrorBoundaryError_Request: CVRGamepadUI_Message_ReportVRPanelErrorBoundaryError_Request;
+  CVRGamepadUI_Message_RequestAppQuit_Request: CVRGamepadUI_Message_RequestAppQuit_Request;
+  CVRGamepadUI_Message_RequestAppQuit_Response: CVRGamepadUI_Message_RequestAppQuit_Response;
+  CVRGamepadUI_Message_SetAppVRInputPreference_Request: CVRGamepadUI_Message_SetAppVRInputPreference_Request;
   CVRGamepadUI_Message_SetCurrentLanguage_Request: CVRGamepadUI_Message_SetCurrentLanguage_Request;
   CVRGamepadUI_Message_SetDisplayBrightness_Request: CVRGamepadUI_Message_SetDisplayBrightness_Request;
+  CVRGamepadUI_Message_SetHMDSettings_Request: CVRGamepadUI_Message_SetHMDSettings_Request;
+  CVRGamepadUI_Message_SetPeripheralIndicatorSuppressed_Request: CVRGamepadUI_Message_SetPeripheralIndicatorSuppressed_Request;
+  CVRGamepadUI_Message_SetSpatializeEnabled_Request: CVRGamepadUI_Message_SetSpatializeEnabled_Request;
+  CVRGamepadUI_Message_SetSpatializeSurroundEnabled_Request: CVRGamepadUI_Message_SetSpatializeSurroundEnabled_Request;
   CVRGamepadUI_Message_ShowDashboardPopup_Request: CVRGamepadUI_Message_ShowDashboardPopup_Request;
   CVRGamepadUI_Message_ShowDashboardPopup_Request_NormalizedPosition: CVRGamepadUI_Message_ShowDashboardPopup_Request_NormalizedPosition;
   CVRGamepadUI_Message_ShowDashboardPopup_Request_Position: CVRGamepadUI_Message_ShowDashboardPopup_Request_Position;
@@ -5271,18 +6581,26 @@ export interface WebuiProtos {
   CVRGamepadUIShared_DEPRECATED_DashboardBarAction: CVRGamepadUIShared_DEPRECATED_DashboardBarAction;
   CVRGamepadUIShared_DEPRECATED_DashboardTabIcon: CVRGamepadUIShared_DEPRECATED_DashboardTabIcon;
   CVRGamepadUIShared_Icon: CVRGamepadUIShared_Icon;
+  CVRGamepadUIShared_PathProperty_ClientSettings: CVRGamepadUIShared_PathProperty_ClientSettings;
+  CVRGamepadUIShared_PathProperty_ClientUserInfo: CVRGamepadUIShared_PathProperty_ClientUserInfo;
+  CVRGamepadUIShared_PathProperty_Controllers: CVRGamepadUIShared_PathProperty_Controllers;
+  CVRGamepadUIShared_PathProperty_Controllers_Controller: CVRGamepadUIShared_PathProperty_Controllers_Controller;
   CVRGamepadUIShared_PathProperty_DashboardBarActions: CVRGamepadUIShared_PathProperty_DashboardBarActions;
   CVRGamepadUIShared_PathProperty_DashboardBarActions_BarButton: CVRGamepadUIShared_PathProperty_DashboardBarActions_BarButton;
   CVRGamepadUIShared_PathProperty_DashboardBarActions_BarMenuItem: CVRGamepadUIShared_PathProperty_DashboardBarActions_BarMenuItem;
+  CVRGamepadUIShared_PathProperty_DashboardState: CVRGamepadUIShared_PathProperty_DashboardState;
   CVRGamepadUIShared_PathProperty_DashboardTabs: CVRGamepadUIShared_PathProperty_DashboardTabs;
   CVRGamepadUIShared_PathProperty_DashboardTabs_Tab: CVRGamepadUIShared_PathProperty_DashboardTabs_Tab;
   CVRGamepadUIShared_PathProperty_DesktopWindows: CVRGamepadUIShared_PathProperty_DesktopWindows;
   CVRGamepadUIShared_PathProperty_DesktopWindows_Window: CVRGamepadUIShared_PathProperty_DesktopWindows_Window;
   CVRGamepadUIShared_PathProperty_HMDSettings: CVRGamepadUIShared_PathProperty_HMDSettings;
+  CVRGamepadUIShared_PathProperty_PeripheralIndicators: CVRGamepadUIShared_PathProperty_PeripheralIndicators;
+  CVRGamepadUIShared_PathProperty_PeripheralIndicators_Indicator: CVRGamepadUIShared_PathProperty_PeripheralIndicators_Indicator;
   CVRGamepadUIShared_PathProperty_PowerOptions: CVRGamepadUIShared_PathProperty_PowerOptions;
   CVRGamepadUIShared_PathProperty_RunningApps: CVRGamepadUIShared_PathProperty_RunningApps;
   CVRGamepadUIShared_PathProperty_RunningApps_App: CVRGamepadUIShared_PathProperty_RunningApps_App;
   CVRGamepadUIShared_PathProperty_VRVersionInfo: CVRGamepadUIShared_PathProperty_VRVersionInfo;
+  CVRGamepadUIShared_RichFloat: CVRGamepadUIShared_RichFloat;
   CWebRTC_WebRTCSessionConnected_Notification: CWebRTC_WebRTCSessionConnected_Notification;
   CWebRTC_WebRTCUpdateRemoteDescription_Notification: CWebRTC_WebRTCUpdateRemoteDescription_Notification;
   CWebRTC_WebRTCUpdateRemoteDescription_Notification_CSSRCToAccountIDMapping: CWebRTC_WebRTCUpdateRemoteDescription_Notification_CSSRCToAccountIDMapping;
@@ -5314,6 +6632,11 @@ export interface WebuiProtos {
   CWishlist_RemoveFromWishlist_Request: CWishlist_RemoveFromWishlist_Request;
   CWishlist_RemoveFromWishlist_Response: CWishlist_RemoveFromWishlist_Response;
   CWishlist_RemoveWishlistItemCategory_Request: CWishlist_RemoveWishlistItemCategory_Request;
+  CWishlist_RenameWishlistCategory_Request: CWishlist_RenameWishlistCategory_Request;
+  CWishlist_SetWishlistCategoryNotifications_Request: CWishlist_SetWishlistCategoryNotifications_Request;
+  CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings: CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings;
+  CWishlist_SetWishlistItemCategoryBulk_Request: CWishlist_SetWishlistItemCategoryBulk_Request;
+  CWishlist_SetWishlistItemCategoryBulk_Response: CWishlist_SetWishlistItemCategoryBulk_Response;
   CWishlistCategory: CWishlistCategory;
   CWishlistFilters: CWishlistFilters;
   CWishlistFilters_ExcludeTypeFilters: CWishlistFilters_ExcludeTypeFilters;
@@ -5326,6 +6649,10 @@ export interface WebuiProtos {
   FamilyGroupPendingInvite: FamilyGroupPendingInvite;
   FamilyGroupPendingInviteForUser: FamilyGroupPendingInviteForUser;
   GameListEntry: GameListEntry;
+  GamePerformanceSettings: GamePerformanceSettings;
+  GeneratedGameContent: GeneratedGameContent;
+  GeneratedGameRating: GeneratedGameRating;
+  GeneratedGameRatings: GeneratedGameRatings;
   GetBroadcastChannelEntry: GetBroadcastChannelEntry;
   LoyaltyRewardDefinition: LoyaltyRewardDefinition;
   LoyaltyRewardDefinition_BadgeData: LoyaltyRewardDefinition_BadgeData;
@@ -5359,10 +6686,32 @@ export interface WebuiProtos {
   PublishedFileSubSection: PublishedFileSubSection;
   PurchaseRequest: PurchaseRequest;
   RecommendationDetails: RecommendationDetails;
+  ReportedContentCoordinates: ReportedContentCoordinates;
   SaleItemRewardGrant: SaleItemRewardGrant;
   SaleReward_ItemDefinition: SaleReward_ItemDefinition;
   ServerMessage: ServerMessage;
+  SiteServerUI_CancelLogin_Response: SiteServerUI_CancelLogin_Response;
+  SiteServerUI_ClientStatus_Response: SiteServerUI_ClientStatus_Response;
+  SiteServerUI_ClientStatus_Response_ClientInfo: SiteServerUI_ClientStatus_Response_ClientInfo;
+  SiteServerUI_ClientStatus_Response_Payment: SiteServerUI_ClientStatus_Response_Payment;
+  SiteServerUI_ContentCacheConfig_Request: SiteServerUI_ContentCacheConfig_Request;
+  SiteServerUI_ContentCacheStatus_Response: SiteServerUI_ContentCacheStatus_Response;
+  SiteServerUI_GetLanguage_Response: SiteServerUI_GetLanguage_Response;
+  SiteServerUI_Login_Request: SiteServerUI_Login_Request;
+  SiteServerUI_Login_Response: SiteServerUI_Login_Response;
+  SiteServerUI_LoginStatus_Response: SiteServerUI_LoginStatus_Response;
+  SiteServerUI_Logout_Response: SiteServerUI_Logout_Response;
+  SiteServerUI_Quit_Request: SiteServerUI_Quit_Request;
+  SiteServerUI_SetLanguage_Request: SiteServerUI_SetLanguage_Request;
+  SiteServerUI_Status_Response: SiteServerUI_Status_Response;
+  SteamAward: SteamAward;
+  SteamAward_Localization: SteamAward_Localization;
   SteamAwardsUserVote: SteamAwardsUserVote;
+  SteamML_FullAccountUpdate_Request: SteamML_FullAccountUpdate_Request;
+  SteamML_GetLogContentsForTraining_Request: SteamML_GetLogContentsForTraining_Request;
+  SteamML_GetLogContentsForTraining_Response: SteamML_GetLogContentsForTraining_Response;
+  SteamML_PartialAccountUpdate_Request: SteamML_PartialAccountUpdate_Request;
+  SteamML_SetModelStatus_Request: SteamML_SetModelStatus_Request;
   SteamNotificationData: SteamNotificationData;
   SteamNotificationPreference: SteamNotificationPreference;
   StoreAppSimilarityPriorityOptions: StoreAppSimilarityPriorityOptions;
@@ -5375,15 +6724,49 @@ export interface WebuiProtos {
   StoreItem_Assets: StoreItem_Assets;
   StoreItem_BasicInfo: StoreItem_BasicInfo;
   StoreItem_BasicInfo_CreatorHomeLink: StoreItem_BasicInfo_CreatorHomeLink;
+  StoreItem_BasicInfo_FeaturedCreatorHomeApp: StoreItem_BasicInfo_FeaturedCreatorHomeApp;
   StoreItem_Categories: StoreItem_Categories;
+  StoreItem_Demo: StoreItem_Demo;
+  StoreItem_ExtraDetails: StoreItem_ExtraDetails;
+  StoreItem_ExtraDetails_AIGeneratedContentService: StoreItem_ExtraDetails_AIGeneratedContentService;
+  StoreItem_ExtraDetails_Anticheat: StoreItem_ExtraDetails_Anticheat;
+  StoreItem_ExtraDetails_CastAndCrew: StoreItem_ExtraDetails_CastAndCrew;
+  StoreItem_ExtraDetails_DLCForPurchase: StoreItem_ExtraDetails_DLCForPurchase;
+  StoreItem_ExtraDetails_DLCForPurchase_Dependency: StoreItem_ExtraDetails_DLCForPurchase_Dependency;
+  StoreItem_ExtraDetails_DLCForPurchase_DLC: StoreItem_ExtraDetails_DLCForPurchase_DLC;
+  StoreItem_ExtraDetails_EarlyAccess: StoreItem_ExtraDetails_EarlyAccess;
+  StoreItem_ExtraDetails_Episode: StoreItem_ExtraDetails_Episode;
+  StoreItem_ExtraDetails_Eula: StoreItem_ExtraDetails_Eula;
+  StoreItem_ExtraDetails_EventSpotlight: StoreItem_ExtraDetails_EventSpotlight;
+  StoreItem_ExtraDetails_HardwareCompatibility: StoreItem_ExtraDetails_HardwareCompatibility;
+  StoreItem_ExtraDetails_HardwareCompatibility_SteamOSTestResult: StoreItem_ExtraDetails_HardwareCompatibility_SteamOSTestResult;
+  StoreItem_ExtraDetails_HardwareCompatibility_TestResult: StoreItem_ExtraDetails_HardwareCompatibility_TestResult;
+  StoreItem_ExtraDetails_LinksAndInfo: StoreItem_ExtraDetails_LinksAndInfo;
+  StoreItem_ExtraDetails_MasterSub: StoreItem_ExtraDetails_MasterSub;
+  StoreItem_ExtraDetails_Metacritic: StoreItem_ExtraDetails_Metacritic;
+  StoreItem_ExtraDetails_MusicAlbum: StoreItem_ExtraDetails_MusicAlbum;
+  StoreItem_ExtraDetails_MusicAlbum_Track: StoreItem_ExtraDetails_MusicAlbum_Track;
+  StoreItem_ExtraDetails_PageSection: StoreItem_ExtraDetails_PageSection;
+  StoreItem_ExtraDetails_PressReview: StoreItem_ExtraDetails_PressReview;
+  StoreItem_ExtraDetails_SalePage: StoreItem_ExtraDetails_SalePage;
+  StoreItem_ExtraDetails_Season: StoreItem_ExtraDetails_Season;
+  StoreItem_ExtraDetails_SystemRequirements: StoreItem_ExtraDetails_SystemRequirements;
+  StoreItem_ExtraDetails_SystemRequirements_PlatformRequirements: StoreItem_ExtraDetails_SystemRequirements_PlatformRequirements;
+  StoreItem_ExtraDetails_SystemRequirements_Requirements: StoreItem_ExtraDetails_SystemRequirements_Requirements;
+  StoreItem_ExtraDetails_SystemRequirements_Size: StoreItem_ExtraDetails_SystemRequirements_Size;
   StoreItem_FreeWeekend: StoreItem_FreeWeekend;
   StoreItem_IncludedItems: StoreItem_IncludedItems;
   StoreItem_Link: StoreItem_Link;
+  StoreItem_OptInRegistrationTags: StoreItem_OptInRegistrationTags;
+  StoreItem_PackageGroup: StoreItem_PackageGroup;
   StoreItem_Platforms: StoreItem_Platforms;
   StoreItem_Platforms_VRSupport: StoreItem_Platforms_VRSupport;
+  StoreItem_Playtest: StoreItem_Playtest;
+  StoreItem_PurchaseNote: StoreItem_PurchaseNote;
   StoreItem_PurchaseOption: StoreItem_PurchaseOption;
   StoreItem_PurchaseOption_Discount: StoreItem_PurchaseOption_Discount;
   StoreItem_PurchaseOption_RecurrenceInfo: StoreItem_PurchaseOption_RecurrenceInfo;
+  StoreItem_RelatedF2P: StoreItem_RelatedF2P;
   StoreItem_RelatedItems: StoreItem_RelatedItems;
   StoreItem_ReleaseInfo: StoreItem_ReleaseInfo;
   StoreItem_Reviews: StoreItem_Reviews;
@@ -5397,6 +6780,19 @@ export interface WebuiProtos {
   StoreItem_Trailers_Trailer: StoreItem_Trailers_Trailer;
   StoreItem_Trailers_VideoSource: StoreItem_Trailers_VideoSource;
   StoreItemID: StoreItemID;
+  SurveySectionReviewed: SurveySectionReviewed;
+  Trust_GetTrustHistory_Request: Trust_GetTrustHistory_Request;
+  Trust_GetTrustHistory_Response: Trust_GetTrustHistory_Response;
+  Trust_GetTrustHistory_Response_CTrustValue: Trust_GetTrustHistory_Response_CTrustValue;
+  Trust_GetTrustScore_Request: Trust_GetTrustScore_Request;
+  Trust_GetTrustScore_Response: Trust_GetTrustScore_Response;
+  Trust_GetTrustScoreInternal_Request: Trust_GetTrustScoreInternal_Request;
+  Trust_GetTrustScoreInternal_Response: Trust_GetTrustScoreInternal_Response;
+  Trust_GetTrustValueDebug_Request: Trust_GetTrustValueDebug_Request;
+  Trust_GetTrustValueDebug_Response: Trust_GetTrustValueDebug_Response;
+  Trust_GetTrustValueExplained_Request: Trust_GetTrustValueExplained_Request;
+  Trust_GetTrustValueExplained_Response: Trust_GetTrustValueExplained_Response;
+  Trust_GetTrustValueExplained_Response_Partialvalue: Trust_GetTrustValueExplained_Response_Partialvalue;
   UserContentDescriptorPreferences: UserContentDescriptorPreferences;
   UserContentDescriptorPreferences_ContentDescriptor: UserContentDescriptorPreferences_ContentDescriptor;
   UserSystemInformation: UserSystemInformation;

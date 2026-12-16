@@ -85,6 +85,7 @@ export interface CPromotionPlan_GetPromotionPlanSalesDaily_Response_PromotionSal
   daily_promo_sales?: CPromotionPlan_GetPromotionPlanSalesDaily_Response_DailyPromotionSales[];
   summary_sales?: CPromotionPlan_SummarySaleResult;
   products?: CPromotionPlan_GetPromotionPlanSalesDaily_Response_Product[];
+  products_missing_user_rights?: number;
 }
 
 export interface CPromotionPlan_SummarySaleResult {
@@ -154,17 +155,6 @@ export interface CPromotionPlanning_GetAllPlansForApps_Response {
 export interface CPromotionPlanning_GetAllPlansForApps_Response_CAppIncludedInSales {
   appids?: number[];
   clan_event_gid?: bigint;
-}
-
-export interface CPromotionPlanning_GetAllPlansForPartner_Request {
-  partnerid?: number;
-  show_hidden?: boolean;
-  start_date?: number;
-  end_date?: number;
-}
-
-export interface CPromotionPlanning_GetAllPlansForPartner_Response {
-  plans?: CPromotionPlan[];
 }
 
 export interface CPromotionPlanning_GetPlan_Request {
@@ -349,9 +339,6 @@ export abstract class PromotionPlanningService {
   abstract CreateSalePageForPromo(
     request: CPromotionPlan_CreateSalePageForPromo_Request,
   ): Promise<CPromotionPlan_CreateSalePageForPromo_Response>;
-  abstract CreateTentativePlan(
-    request: CPromotionPlanning_CreatePlan_Request,
-  ): Promise<CPromotionPlanning_CreatePlan_Response>;
   abstract DeletePlan(
     request: CPromotionPlanning_DeletePlan_Request,
   ): Promise<CPromotionPlanning_DeletePlan_Response>;
@@ -364,9 +351,6 @@ export abstract class PromotionPlanningService {
   abstract GetAllPlansForApps(
     request: CPromotionPlanning_GetAllPlansForApps_Request,
   ): Promise<CPromotionPlanning_GetAllPlansForApps_Response>;
-  abstract GetAllPlansForPartner(
-    request: CPromotionPlanning_GetAllPlansForPartner_Request,
-  ): Promise<CPromotionPlanning_GetAllPlansForPartner_Response>;
   abstract GetPlan(
     request: CPromotionPlanning_GetPlan_Request,
   ): Promise<CPromotionPlanning_GetPlan_Response>;

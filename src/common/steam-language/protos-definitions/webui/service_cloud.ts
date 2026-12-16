@@ -2,11 +2,17 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 import type { CCloud_PendingRemoteOperation } from "./common";
-import type { NotImplemented } from "./common_base";
 
 export interface CCloud_AppCloudStateChange_Notification {
   appid?: number;
   app_change_number?: bigint;
+}
+
+export interface CCloud_AppExitSyncDone_Notification {
+  appid?: number;
+  client_id?: bigint;
+  uploads_completed?: boolean;
+  uploads_required?: boolean;
 }
 
 export interface CCloud_AppFileInfo {
@@ -18,6 +24,7 @@ export interface CCloud_AppFileInfo {
   platforms_to_sync?: number;
   path_prefix_index?: number;
   machine_name_index?: number;
+  reupload_requested?: boolean;
 }
 
 export interface CCloud_AppLaunchIntent_Request {
@@ -95,6 +102,8 @@ export interface CCloud_BeginUGCUpload_Request {
   filename?: string;
   file_sha?: string;
   content_type?: string;
+  is_public?: boolean;
+  timestamp?: bigint;
 }
 
 export interface CCloud_BeginUGCUpload_Response {
@@ -444,7 +453,7 @@ export abstract class CloudService {
     request: CCloud_AppSessionResume_Request,
   ): Promise<CCloud_AppSessionResume_Response>;
   abstract ShareFile(request: CCloud_ShareFile_Request): Promise<CCloud_ShareFile_Response>;
-  abstract SignalAppExitSyncDone(request: NotImplemented): Promise<void>;
+  abstract SignalAppExitSyncDone(request: CCloud_AppExitSyncDone_Notification): Promise<void>;
   abstract SignalAppLaunchIntent(
     request: CCloud_AppLaunchIntent_Request,
   ): Promise<CCloud_AppLaunchIntent_Response>;

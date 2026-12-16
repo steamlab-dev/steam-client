@@ -37,6 +37,15 @@ export const ECloudPendingRemoteOperation = {
 export type ECloudPendingRemoteOperation =
   (typeof ECloudPendingRemoteOperation)[keyof typeof ECloudPendingRemoteOperation];
 
+export const EDisplayManagerRGBRange = {
+  k_EDisplayManagerRGBRange_Automatic: 0,
+  k_EDisplayManagerRGBRange_Full: 1,
+  k_EDisplayManagerRGBRange_Limited: 2,
+} as const;
+
+export type EDisplayManagerRGBRange =
+  (typeof EDisplayManagerRGBRange)[keyof typeof EDisplayManagerRGBRange];
+
 export const ESteamDeckKeyboardLayout = {
   k_ESteamDeckKeyboardLayout_QWERTY: 0,
   k_ESteamDeckKeyboardLayout_Bulgarian: 1,
@@ -311,11 +320,8 @@ export interface CMsgSystemPerfLimits {
   cpu_governor_manual_max_mhz?: number;
   fsr_sharpness_min?: number;
   fsr_sharpness_max?: number;
-  gpu_performance_manual_min_mhz?: number;
-  gpu_performance_manual_max_mhz?: number;
   perf_overlay_is_standalone?: boolean;
   is_manual_display_refresh_rate_available?: boolean;
-  gpu_performance_levels_available?: EGPUPerformanceLevel[];
   display_refresh_manual_hz_min?: number;
   display_refresh_manual_hz_max?: number;
   fps_limit_options?: number[];
@@ -347,7 +353,6 @@ export interface CMsgSystemPerfSettingsGlobal {
 }
 
 export interface CMsgSystemPerfSettingsPerApp {
-  gpu_performance_manual_mhz?: number;
   fps_limit?: number;
   is_variable_resolution_enabled?: boolean;
   is_dynamic_refresh_rate_enabled?: boolean;
@@ -361,7 +366,6 @@ export interface CMsgSystemPerfSettingsPerApp {
   is_low_latency_mode_enabled?: boolean;
   display_refresh_manual_hz?: number;
   is_game_perf_profile_enabled?: boolean;
-  gpu_performance_level?: EGPUPerformanceLevel;
   display_external_refresh_manual_hz?: number;
   fps_limit_external?: number;
   is_tearing_enabled?: boolean;
@@ -540,17 +544,26 @@ export interface CMsgSystemDisplay {
   is_hdr_capable?: boolean;
   is_hdr_output_active?: boolean;
   supported_refresh_rates?: number[];
+  rgb_range?: EDisplayManagerRGBRange;
+}
+
+export interface CMsgSystemDisplayManagerGameResolution {
+  width?: number;
+  height?: number;
 }
 
 export interface CMsgSystemDisplayManagerState {
   displays?: CMsgSystemDisplay[];
   is_mode_switching_supported?: boolean;
   compatibility_mode?: ESystemDisplayCompatibilityMode;
+  game_resolution_override_native?: CMsgSystemDisplayManagerGameResolution;
+  game_resolution_override_default?: CMsgSystemDisplayManagerGameResolution;
 }
 
 export interface CMsgSystemDisplayManagerSetMode {
   display_id?: number;
   mode_id?: number;
+  rgb_range?: EDisplayManagerRGBRange;
 }
 
 export interface CMsgSystemManagerSettings {
@@ -574,7 +587,6 @@ export interface CMsgSystemManagerSettings {
   display_backlight_raw?: number;
   display_brightness_adaptivemin?: number;
   display_brightness_adaptivemax?: number;
-  is_wifi_powersave_enabled?: boolean;
   is_fan_control_available?: boolean;
   fan_control_mode?: ESystemFanControlMode;
   is_display_brightness_available?: boolean;
@@ -595,9 +607,10 @@ export interface CMsgSelectOSBranchParams {
 }
 
 export interface CMsgSystemUpdateProgress {
-  stage_progress?: number;
+  total_progress?: number;
   stage_size_bytes?: bigint;
   rtime_estimated_completion?: number;
+  stage_bytes_downloaded?: bigint;
 }
 
 export interface CMsgSystemUpdateCheckResult {
@@ -612,6 +625,7 @@ export interface CMsgSystemUpdateCheckResult {
 
 export interface CMsgSystemUpdateApplyParams {
   apply_types?: EUpdaterType[];
+  recheck_types?: EUpdaterType[];
 }
 
 export interface CMsgSystemUpdateApplyResult {

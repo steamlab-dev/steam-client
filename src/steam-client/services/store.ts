@@ -59,12 +59,16 @@ export default class StoreService implements IStoreService {
   async RegisterCDKey(
     _request: RequireSome<CStore_RegisterCDKey_Request, "activation_code">,
   ): Promise<CStore_RegisterCDKey_Response> {
+    if (!_request.activation_code?.trim()) {
+      throw new SteamClientError("activation_code is required", "validation");
+    }
+
     try {
       return await this.steamProtocol.sendServiceCallWithRes({
         message: "CStore_RegisterCDKey_Request",
         payload: {
-          ..._request,
           is_request_from_client: true,
+          ..._request,
         },
       });
     } catch (error) {
@@ -191,7 +195,7 @@ export default class StoreService implements IStoreService {
     return this.notImplemented();
   }
 
-  private notImplemented(): never {
-    throw new SteamClientError("Method not implemented.", "services");
+  private notImplemented(): Promise<never> {
+    return Promise.reject(new SteamClientError("Method not implemented.", "services"));
   }
 }

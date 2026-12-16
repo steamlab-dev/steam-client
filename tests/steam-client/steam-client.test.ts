@@ -56,6 +56,9 @@ describe("SteamClient", () => {
   const tracker = {
     track: vi.fn(() => [{ game_id: 730n }]),
     untrack: vi.fn(() => [{ game_id: 730n }]),
+    getCurrentlyPlayingGames: vi.fn(() => []),
+    clear: vi.fn(),
+    restore: vi.fn(),
   };
   const session = {
     playingBlocked: false,

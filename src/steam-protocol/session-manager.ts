@@ -30,7 +30,7 @@ export default class SessionManager {
    * per session, when the current SteamID is the default unset value.
    */
   public setSteamId(steamId?: bigint): void {
-    if (this.steamId === 0n && steamId !== undefined && steamId !== 0n) {
+    if (this.steamId === 0n && steamId !== undefined && steamId > 0n) {
       this.steamId = steamId;
     }
   }
@@ -47,7 +47,12 @@ export default class SessionManager {
    * when the current client ID is the default unset value.
    */
   public setClientId(clientId?: number): void {
-    if (this.clientId === 0 && clientId && clientId !== 0) {
+    if (
+      this.clientId === 0 &&
+      typeof clientId === "number" &&
+      Number.isInteger(clientId) &&
+      clientId !== 0
+    ) {
       this.clientId = clientId;
     }
   }

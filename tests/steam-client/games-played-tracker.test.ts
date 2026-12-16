@@ -58,11 +58,11 @@ describe("GamesPlayedTracker", () => {
   it("validates SteamID input boundaries", () => {
     const tracker = new GamesPlayedTracker();
     const belowBase = 76561197960265727n;
-    const tooLarge = 76561197960265728n + BigInt(Number.MAX_SAFE_INTEGER) + 1n;
+    const tooLarge = 76561197960265728n + 0xffff_ffffn + 1n;
 
     expect(() => tracker.track(730, belowBase)).toThrow("Invalid SteamID64: too small");
     expect(() => tracker.track(730, tooLarge)).toThrow(
-      "Resulting SteamID32 exceeds MAX_SAFE_INTEGER",
+      "Resulting SteamID32 exceeds uint32 maximum",
     );
     expect(() => tracker.track(730, "not-a-bigint" as never)).toThrow("Input must be a bigint");
   });

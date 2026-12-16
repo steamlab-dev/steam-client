@@ -1,7 +1,11 @@
 /**
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
-import type { NotImplemented } from "./common_base";
+import type {
+  CRemoteClient_SteamBroadcast_Notification,
+  CRemoteClient_SteamToSteam_Notification,
+  CRemotePlayTogether_Notification,
+} from "./common";
 
 export interface CRemoteClient_AllocateRelayServer_Request {
   cellid?: number;
@@ -97,6 +101,13 @@ export interface CRemotePlay_SessionStarted_Response {
   record_id?: bigint;
 }
 
+export interface CRemotePlay_SessionStopped_Notification {
+  record_id?: bigint;
+  used_x264?: boolean;
+  used_h264?: boolean;
+  used_hevc?: boolean;
+}
+
 export abstract class RemoteClientService {
   abstract AllocateRelayServer(
     request: CRemoteClient_AllocateRelayServer_Request,
@@ -124,8 +135,12 @@ export abstract class RemoteClientService {
   abstract SendRemotePlaySessionStarted(
     request: CRemotePlay_SessionStarted_Request,
   ): Promise<CRemotePlay_SessionStarted_Response>;
-  abstract SendRemotePlaySessionStopped(request: NotImplemented): Promise<void>;
-  abstract SendRemotePlayTogetherPacket(request: NotImplemented): Promise<void>;
-  abstract SendSteamBroadcastPacket(request: NotImplemented): Promise<void>;
-  abstract SendSteamToSteamPacket(request: NotImplemented): Promise<void>;
+  abstract SendRemotePlaySessionStopped(
+    request: CRemotePlay_SessionStopped_Notification,
+  ): Promise<void>;
+  abstract SendRemotePlayTogetherPacket(request: CRemotePlayTogether_Notification): Promise<void>;
+  abstract SendSteamBroadcastPacket(
+    request: CRemoteClient_SteamBroadcast_Notification,
+  ): Promise<void>;
+  abstract SendSteamToSteamPacket(request: CRemoteClient_SteamToSteam_Notification): Promise<void>;
 }

@@ -42,14 +42,15 @@ export default class StateManager {
    * Checks if the connection is in any state other than fully disconnected.
    */
   public hasActiveConnection(): boolean {
-    return Object.values(this._state).some(Boolean);
+    const s = this._state;
+    return s.connecting || s.connected || s.steamConnected || s.proxyConnected || s.transportReady;
   }
 
   /**
-   * Checks if the transport layer handshake is complete.
+   * Checks if the connection is fully established.
    */
   public isFullyConnected(): boolean {
-    return this._state.transportReady;
+    return this._state.connected;
   }
 
   /**
@@ -75,7 +76,7 @@ export default class StateManager {
    * @throws {ConnectionStateError} If called in an invalid state.
    */
   public setProxyConnected(): void {
-    if (!this._state.connecting || this._state.steamConnected) {
+    if (!this._state.connecting || this._state.proxyConnected || this._state.steamConnected) {
       throw new ConnectionStateError("cannot set proxy: invalid state");
     }
     this._state.proxyConnected = true;

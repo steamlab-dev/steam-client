@@ -39,42 +39,33 @@ describe("Store/Credentials/Econ services", () => {
     }
   });
 
-  it("StoreService not-implemented methods throw SteamClientError with services subsystem", () => {
+  it("StoreService not-implemented methods reject with SteamClientError", async () => {
     const steamProtocol = {
       sendServiceCallWithRes: vi.fn(),
     };
     const service = new StoreService(steamProtocol as never);
 
-    try {
-      service.GetTagList({} as never);
-      throw new Error("Expected GetTagList to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({ subsystem: "services" });
-    }
+    await expect(service.GetTagList({} as never)).rejects.toBeInstanceOf(SteamClientError);
+    await expect(service.GetTagList({} as never)).rejects.toMatchObject({ subsystem: "services" });
   });
 
-  it("Credentials not-implemented methods throw SteamClientError with services subsystem", () => {
+  it("Credentials not-implemented methods reject with SteamClientError", async () => {
     const service = new Credentials();
 
-    try {
-      service.ValidateEmailAddress({} as never);
-      throw new Error("Expected ValidateEmailAddress to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({ subsystem: "services" });
-    }
+    await expect(service.ValidateEmailAddress({} as never)).rejects.toBeInstanceOf(
+      SteamClientError,
+    );
+    await expect(service.ValidateEmailAddress({} as never)).rejects.toMatchObject({
+      subsystem: "services",
+    });
   });
 
-  it("EconService not-implemented methods throw SteamClientError with services subsystem", () => {
+  it("EconService not-implemented methods reject with SteamClientError", async () => {
     const service = new EconService();
 
-    try {
-      service.GetAssetClassInfo({} as never);
-      throw new Error("Expected GetAssetClassInfo to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({ subsystem: "services" });
-    }
+    await expect(service.GetAssetClassInfo({} as never)).rejects.toBeInstanceOf(SteamClientError);
+    await expect(service.GetAssetClassInfo({} as never)).rejects.toMatchObject({
+      subsystem: "services",
+    });
   });
 });

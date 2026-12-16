@@ -2,29 +2,6 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 
-export interface CForums_DeleteModeratedComment_Request {
-  steamid?: bigint;
-  comment_thread_type?: number;
-  gidfeature?: bigint;
-  gidfeature2?: bigint;
-  gidcomment?: bigint;
-  reason?: number;
-  resolution?: number;
-}
-
-export type CForums_DeleteModeratedComment_Response = Record<string, never>;
-
-export interface CForums_DeleteModeratedTopic_Request {
-  steamid?: bigint;
-  comment_thread_type?: number;
-  gidfeature?: bigint;
-  gidfeature2?: bigint;
-  reason?: number;
-  resolution?: number;
-}
-
-export type CForums_DeleteModeratedTopic_Response = Record<string, never>;
-
 export interface CForums_GetForumDetails_Response {
   gidforum?: bigint;
   clanidowner?: number;
@@ -97,15 +74,24 @@ export interface CForums_ResolveReportedPosts_Response {
   resolved_count?: number;
 }
 
-export interface CForums_SetTopicLocked_Request {
+export interface CForums_SanctionReportedPost_Request {
   steamid?: bigint;
   gidforum?: bigint;
   gidtopic?: bigint;
-  locked?: boolean;
-  audit_note?: string;
+  gidpost?: bigint;
+  reason?: number;
+  sanctions?: CForums_SanctionReportedPost_Request_Sanction[];
+  note?: string;
+  skip_lock?: boolean;
 }
 
-export type CForums_SetTopicLocked_Response = Record<string, never>;
+export interface CForums_SanctionReportedPost_Request_Sanction {
+  sanction?: number;
+  days?: number;
+  escalate_to?: number;
+}
+
+export type CForums_SanctionReportedPost_Response = Record<string, never>;
 
 export interface CForums_Topic {
   gidforumtopic?: bigint;
@@ -131,6 +117,7 @@ export interface CForums_Topic {
   reactions?: CForums_Topic_Reaction[];
   full_text?: string;
   delete_reason?: number;
+  topic_moved?: CForums_Topic_TopicMoved;
 }
 
 export interface CForums_Topic_Reaction {
@@ -138,24 +125,11 @@ export interface CForums_Topic_Reaction {
   count?: number;
 }
 
-export interface CForums_UndeleteDisputedComment_Request {
-  steamid?: bigint;
-  comment_thread_type?: number;
-  gidfeature?: bigint;
-  gidfeature2?: bigint;
+export interface CForums_Topic_TopicMoved {
+  gidtopic?: bigint;
   gidcomment?: bigint;
+  forum?: CForums_GetForumDetails_Response;
 }
-
-export type CForums_UndeleteDisputedComment_Response = Record<string, never>;
-
-export interface CForums_UndeleteDisputedTopic_Request {
-  steamid?: bigint;
-  comment_thread_type?: number;
-  gidfeature?: bigint;
-  gidfeature2?: bigint;
-}
-
-export type CForums_UndeleteDisputedTopic_Response = Record<string, never>;
 
 export interface CForums_UserBan {
   accountid_ban_actor?: number;
@@ -176,12 +150,6 @@ export interface CForums_UserPermissions {
 }
 
 export abstract class ForumsService {
-  abstract DeleteModeratedComment(
-    request: CForums_DeleteModeratedComment_Request,
-  ): Promise<CForums_DeleteModeratedComment_Response>;
-  abstract DeleteModeratedTopic(
-    request: CForums_DeleteModeratedTopic_Request,
-  ): Promise<CForums_DeleteModeratedTopic_Response>;
   abstract GetTopicDetails(
     request: CForums_GetTopicDetails_Request,
   ): Promise<CForums_GetTopicDetails_Response>;
@@ -192,13 +160,7 @@ export abstract class ForumsService {
   abstract ResolveReportedPosts(
     request: CForums_ResolveReportedPosts_Request,
   ): Promise<CForums_ResolveReportedPosts_Response>;
-  abstract SetTopicLocked(
-    request: CForums_SetTopicLocked_Request,
-  ): Promise<CForums_SetTopicLocked_Response>;
-  abstract UndeleteDisputedComment(
-    request: CForums_UndeleteDisputedComment_Request,
-  ): Promise<CForums_UndeleteDisputedComment_Response>;
-  abstract UndeleteDisputedTopic(
-    request: CForums_UndeleteDisputedTopic_Request,
-  ): Promise<CForums_UndeleteDisputedTopic_Response>;
+  abstract SanctionReportedPost(
+    request: CForums_SanctionReportedPost_Request,
+  ): Promise<CForums_SanctionReportedPost_Response>;
 }

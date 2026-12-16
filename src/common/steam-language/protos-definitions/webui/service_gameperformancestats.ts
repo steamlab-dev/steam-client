@@ -15,7 +15,9 @@ export interface CGamePerformanceStats_GetGameFrameRateStats_Response_FrameRate 
   report_days?: number;
   report_count?: bigint;
   mean_frame_rate?: number;
-  mean_frame_rate_stddev?: number;
+  frame_rate_histogram?: number[];
+  histogram_report_count?: bigint;
+  last_updated?: number;
 }
 
 export abstract class GamePerformanceStatsService {

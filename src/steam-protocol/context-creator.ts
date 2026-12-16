@@ -26,24 +26,32 @@ export default class ContextCreator {
     const protos = instances?.protos ?? new ProtoManager("steam");
 
     // Messengers - handle incoming and outgoing Steam Messages
-    const { protoMessenger, serviceCallMessenger } = MessengerFactory({
-      connection,
-      protos,
-      session,
-    });
+    let protoMessenger = instances?.protoMessenger;
+    let serviceCallMessenger = instances?.serviceCallMessenger;
+    if (!protoMessenger || !serviceCallMessenger) {
+      const defaultMessengers = MessengerFactory({
+        connection,
+        protos,
+        session,
+      });
+      protoMessenger ??= defaultMessengers.protoMessenger;
+      serviceCallMessenger ??= defaultMessengers.serviceCallMessenger;
+    }
 
     // Connection heartbeat starts only after a successful logon response.
-    const heartBeat = new HeartBeatManager(protoMessenger);
+    const heartBeat = instances?.heartBeat ?? new HeartBeatManager(protoMessenger);
 
-    const messageHandler = MessageHandler({
-      connection,
-      emitter,
-      protos,
-      protoMessenger,
-      serviceCallMessenger,
-      session,
-      heartBeat,
-    });
+    const messageHandler =
+      instances?.messageHandler ??
+      MessageHandler({
+        connection,
+        emitter,
+        protos,
+        protoMessenger,
+        serviceCallMessenger,
+        session,
+        heartBeat,
+      });
 
     const context: SteamProtoContext = {
       options,

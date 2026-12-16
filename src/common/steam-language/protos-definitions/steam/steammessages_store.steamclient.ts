@@ -328,7 +328,7 @@ export interface CStore_GetStorePreferences_Request {
 
 export interface CStore_UserPreferences {
   primary_language?: number;
-  secondary_languages?: number;
+  secondary_languages?: bigint;
   platform_windows?: boolean;
   platform_mac?: boolean;
   platform_linux?: boolean;

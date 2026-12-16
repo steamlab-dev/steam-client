@@ -19,11 +19,10 @@ export default class TransportFactory {
    * @throws {TransportError} If the requested transport type is unsupported.
    */
   public static create(type: TransportType): Transport {
-    const Transport = TransportFactory.TRANSPORT_MAP[type];
-    if (!Transport) {
+    if (!Object.hasOwn(TransportFactory.TRANSPORT_MAP, type)) {
       throw new TransportError(`Unsupported transport: ${type}`);
     }
 
-    return Transport;
+    return TransportFactory.TRANSPORT_MAP[type];
   }
 }

@@ -103,6 +103,14 @@ export interface CFriendMessages_IsInFriendsUIBeta_Response {
   has_used_friendsui?: boolean;
 }
 
+export interface CFriendMessages_GetPartnerSharedChatGroup_Request {
+  steamid?: bigint;
+}
+
+export interface CFriendMessages_GetPartnerSharedChatGroup_Response {
+  chat_group_id?: bigint;
+}
+
 export interface CFriendMessages_UpdateMessageReaction_Request {
   steamid?: bigint;
   server_timestamp?: number;
@@ -136,6 +144,7 @@ export interface CFriendMessages_ResolveReport_Request {
   resolution?: EContentReportResolution;
   reason?: EContentReportReason;
   skip_lock?: boolean;
+  reported_content_id?: bigint;
 }
 
 export type CFriendMessages_ResolveReport_Response = Record<string, never>;
@@ -187,6 +196,9 @@ export abstract class FriendMessagesService {
   abstract IsInFriendsUIBeta(
     request: CFriendMessages_IsInFriendsUIBeta_Request,
   ): Promise<CFriendMessages_IsInFriendsUIBeta_Response>;
+  abstract GetPartnerSharedChatGroup(
+    request: CFriendMessages_GetPartnerSharedChatGroup_Request,
+  ): Promise<CFriendMessages_GetPartnerSharedChatGroup_Response>;
   abstract UpdateMessageReaction(
     request: CFriendMessages_UpdateMessageReaction_Request,
   ): Promise<CFriendMessages_UpdateMessageReaction_Response>;

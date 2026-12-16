@@ -6,7 +6,7 @@ import type {
   CClientMetrics_ContentDownloadResponse_Hosts,
 } from "./clientmetrics";
 import type { EGameRecordingType, EGRMode } from "./enums";
-import type { UserSystemInformation } from "./steammessages_base";
+import type { GamePerformanceSettings, UserSystemInformation } from "./steammessages_base";
 
 export const ESteamPipeWorkType = {
   k_ESteamPipeClientWorkType_Invalid: 0,
@@ -133,6 +133,7 @@ export namespace CClientMetrics_ReportClientError_Notification {
     message?: string;
     count?: number;
     context?: string;
+    url?: string;
   }
 }
 
@@ -162,6 +163,8 @@ export namespace CClientMetrics_DownloadRates_Notification {
     cache_misses?: number;
     hit_bytes?: bigint;
     miss_bytes?: bigint;
+    chunks_scored?: number;
+    sum_chunk_scores?: number;
   }
 }
 
@@ -227,6 +230,8 @@ export interface CClientMetrics_ReportLinuxStats_Notification {
   launcher_type?: number;
   game_server_appid?: number;
   process_name?: string;
+  kernel_version_major?: number;
+  kernel_version_minor?: number;
 }
 
 export interface CClientMetrics_ReportAccessibilitySettings_Notification {
@@ -280,6 +285,9 @@ export namespace CClientMetrics_GamePerformance_Notification {
     frame_rate?: number;
     session_seconds?: number;
     framegen_frame_rate?: number;
+    game_settings?: GamePerformanceSettings;
+    seconds_since_active?: number;
+    frame_rate_limit?: number;
   }
 }
 

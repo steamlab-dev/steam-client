@@ -60,9 +60,6 @@ import type {
   CMsgFileLoadDialogResponse,
   CMsgFind,
   CMsgFinishedRequest,
-  CMsgFocusedNodeText,
-  CMsgFocusedNodeTextResponse,
-  CMsgForcePopupsToDirectHWND,
   CMsgFullRepaint,
   CMsgGetCookiesForURL,
   CMsgGetCookiesForURLResponse,
@@ -81,6 +78,7 @@ import type {
   CMsgImeCommitText,
   CMsgImeCompositionRangeChanged,
   CMsgImeSetComposition,
+  CMsgInputBlocked,
   CMsgInspectElement,
   CMsgJSAlert,
   CMsgJSConfirm,
@@ -100,7 +98,6 @@ import type {
   CMsgLoadError,
   CMsgLoadedRequest,
   CMsgLoadingResource,
-  CMsgLoadLocalization,
   CMsgMaximizeRestoreWindow,
   CMsgMinimizeWindow,
   CMsgMouseDblClick,
@@ -110,7 +107,6 @@ import type {
   CMsgMouseUp,
   CMsgMouseWheel,
   CMsgNeedsPaint,
-  CMsgNeedsSharedTexturePaint,
   CMsgNodeHasFocus,
   CMsgNotifyUserActivation,
   CMsgOpenDevTools,
@@ -121,7 +117,6 @@ import type {
   CMsgPauseRepaint,
   CMsgPopupCreated,
   CMsgPopupHTMLWindow,
-  CMsgPopupHTMLWindowResponse,
   CMsgPostURL,
   CMsgProcessInfoNotification,
   CMsgReload,
@@ -129,15 +124,14 @@ import type {
   CMsgRequestFullScreen,
   CMsgRequestProcessInfo,
   CMsgResizeGripChanged,
-  CMsgRestartJSContext,
   CMsgSavePageToJPEG,
   CMsgSavePageToJPEGResponse,
   CMsgScalePageToValue,
-  CMsgScalePageToValueResponse,
   CMsgScreenDPI,
   CMsgScreenInformationChanged,
   CMsgSearchResults,
   CMsgSetAccessibilitySettings,
+  CMsgSetBlockInput,
   CMsgSetBrowserViewDomainRequestMapping,
   CMsgSetCookie,
   CMsgSetCursor,
@@ -151,6 +145,7 @@ import type {
   CMsgSetPIDShuttingDown,
   CMsgSetProtocolBlockList,
   CMsgSetSharedPaintBuffers,
+  CMsgSetSimulatedLatency,
   CMsgSetSteamBetaName,
   CMsgSetSteamID,
   CMsgSetTargetFrameRate,
@@ -167,9 +162,11 @@ import type {
   CMsgShowToolTip,
   CMsgShowWindow,
   CMsgSizePopup,
+  CMsgSplashWindow,
   CMsgStartDownload,
   CMsgStartRequest,
   CMsgStartRequestResponse,
+  CMsgStartTracing,
   CMsgStatusText,
   CMsgSteamAuthCookiesSet,
   CMsgSteamAuthNeeded,
@@ -184,9 +181,6 @@ import type {
   CMsgVerticalScrollBarSizeResponse,
   CMsgViewSource,
   CMsgWasHidden,
-  CMsgZoomToElementAtPosition,
-  CMsgZoomToElementAtPositionResponse,
-  CMsgZoomToFocusedElement,
 } from "../protos-definitions/steam/htmlmessages";
 import type { Offline_Ticket } from "../protos-definitions/steam/offline_ticket";
 import type {
@@ -246,6 +240,7 @@ import type {
   CAccountHardware_QueryAccountsRegisteredToSerial_Request,
   CAccountHardware_QueryAccountsRegisteredToSerial_Response,
   CAccountHardware_RegisterSteamController_Request,
+  CAccountHardware_RegisterSteamMachine_Request,
   CAccountHardware_RegisterValveIndexComponent_Request,
   CAccountHardware_SavedHardware_Details,
   CAccountHardware_SaveHardware_Request,
@@ -259,12 +254,17 @@ import type {
   CAccountHardware_UpdateControllerUsageReport_Request,
   CAccountHardware_VRCompatibilityCheck_Request,
   CAccountHardware_VRCompatibilityCheck_Response,
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request,
 } from "../protos-definitions/steam/steammessages_accounthardware.steamclient";
 import type {
   CAppOverview,
   CAppOverview_Change,
   CAppOverview_PerClientData,
 } from "../protos-definitions/steam/steammessages_appoverview";
+import type {
+  AppRating,
+  AppRatingAuxData,
+} from "../protos-definitions/steam/steammessages_appratings_types";
 import type {
   CAuthentication_AccessToken_GenerateForApp_Request,
   CAuthentication_AccessToken_GenerateForApp_Response,
@@ -299,8 +299,6 @@ import type {
   CAuthenticationSupport_QueryRefreshTokensByAccount_Request,
   CAuthenticationSupport_QueryRefreshTokensByAccount_Response,
   CAuthenticationSupport_RevokeToken_Request,
-  CCloudGaming_CreateNonce_Request,
-  CCloudGaming_CreateNonce_Response,
   CCloudGaming_GetTimeRemaining_Request,
   CCloudGaming_GetTimeRemaining_Response,
   CCloudGaming_TimeRemaining,
@@ -328,6 +326,7 @@ import type {
   CMsgProtoBufHeader,
   CMsgProtobufWrapped,
   CPackageReservationStatus,
+  GamePerformanceSettings,
   UserContentDescriptorPreferences,
   UserSystemInformation,
 } from "../protos-definitions/steam/steammessages_base";
@@ -408,6 +407,7 @@ import type {
   CChatRoom_ChatMessageModified_Notification,
   CChatRoom_ChatRoomGroupRoomsChange_Notification,
   CChatRoom_ChatRoomHeaderState_Notification,
+  CChatRoom_ChatRoomNotice_Notification,
   CChatRoom_CreateChatRoom_Request,
   CChatRoom_CreateChatRoom_Response,
   CChatRoom_CreateChatRoomGroup_Request,
@@ -421,6 +421,7 @@ import type {
   CChatRoom_DeleteInviteLink_Request,
   CChatRoom_DeleteRole_Request,
   CChatRoom_DeleteRoleFromUser_Request,
+  CChatRoom_DismissChatRoomNotice_Notification,
   CChatRoom_EndMiniGameForChatRoomGroup_Request,
   CChatRoom_GetBanList_Request,
   CChatRoom_GetBanList_Response,
@@ -492,9 +493,11 @@ import type {
   CChatRoomClient_MemberListViewUpdated_Notification,
   CChatRoomGroupHeaderState,
   CChatRoomGroupInvite,
+  CChatRoomGroupMemberNotices,
   CChatRoomGroupState,
   CChatRoomMember,
   CChatRoomMemberListView,
+  CChatRoomMemberNotice,
   CChatRoomMemberSummaryCounts,
   CChatRoomState,
   CChatRoomSummaryPair,
@@ -511,8 +514,11 @@ import type {
   ServerMessage,
 } from "../protos-definitions/steam/steammessages_chat.steamclient";
 import type {
+  CMsgChildProcessQueryEnumerateHostAppsLinux,
+  CMsgChildProcessQueryGetHostAppLinux,
   CMsgChildProcessQueryGpuTopology,
   CMsgChildProcessQueryResponse,
+  CMsgHostAppInfo,
 } from "../protos-definitions/steam/steammessages_childprocessquery";
 import type {
   CCloud_PendingRemoteOperation,
@@ -546,6 +552,7 @@ import type {
   CMsgSystemAudioManagerUpdateSomething,
   CMsgSystemAudioVolume,
   CMsgSystemDisplay,
+  CMsgSystemDisplayManagerGameResolution,
   CMsgSystemDisplayManagerSetMode,
   CMsgSystemDisplayManagerState,
   CMsgSystemDisplayMode,
@@ -610,6 +617,9 @@ import type {
   CClientNotificationCannotReadControllerGuideButton,
   CClientNotificationCloudSyncConflict,
   CClientNotificationCloudSyncFailure,
+  CClientNotificationControllerConnected,
+  CClientNotificationControllerDisconnected,
+  CClientNotificationControllerLowBattery,
   CClientNotificationDownloadCompleted,
   CClientNotificationFamilySharingDeviceAuthorizationChanged,
   CClientNotificationFamilySharingLibraryAvailable,
@@ -895,6 +905,7 @@ import type {
   CMsgClientMMSSetRatelimitPolicyOnClient,
   CMsgClientMMSUserJoinedLobby,
   CMsgClientMMSUserLeftLobby,
+  MMSKeyValuePair,
 } from "../protos-definitions/steam/steammessages_clientserver_mms";
 import type {
   CMsgClientScreenshotsChanged,
@@ -1007,6 +1018,7 @@ import type {
 } from "../protos-definitions/steam/steammessages_cloud.steamclient";
 import type {
   CAppPriority,
+  CCommentModeration_UpdateCommentReportState_Request,
   CCommunity_ClanLocGroupImage,
   CCommunity_ClearSinglePartnerEventsAppPriority_Request,
   CCommunity_Comment,
@@ -1030,6 +1042,8 @@ import type {
   CCommunity_GetClanLocGroupImages_Response,
   CCommunity_GetClanMetadata_Request,
   CCommunity_GetClanMetadata_Response,
+  CCommunity_GetComment_Request,
+  CCommunity_GetComment_Response,
   CCommunity_GetCommentThread_Request,
   CCommunity_GetCommentThread_Response,
   CCommunity_GetCommentThreadRatings_Request,
@@ -1050,9 +1064,11 @@ import type {
   CCommunity_RateClanAnnouncement_Request,
   CCommunity_RateCommentThread_Request,
   CCommunity_RateCommentThread_Response,
+  CCommunity_SanctionComment_Request,
   CCommunity_SetRecommendationBotReviewStatus_Request,
   CCommunity_VerifyClanMembership_Request,
   CCommunity_VerifyClanMembership_Response,
+  CommentClassification,
 } from "../protos-definitions/steam/steammessages_community.steamclient";
 import type {
   CContentServerDirectory_ConnectedSteamPipeServerInfo,
@@ -1189,6 +1205,8 @@ import type {
 import type {
   CFriendMessages_AckMessage_Notification,
   CFriendMessages_DismissSessionNotice_Notification,
+  CFriendMessages_GetPartnerSharedChatGroup_Request,
+  CFriendMessages_GetPartnerSharedChatGroup_Response,
   CFriendMessages_GetRecentMessages_Request,
   CFriendMessages_GetRecentMessages_Response,
   CFriendMessages_IncomingMessage_Notification,
@@ -1251,12 +1269,18 @@ import type {
 } from "../protos-definitions/steam/steammessages_gamerecording.steamclient";
 import type { CGameRecording_AudioSessionsChanged_Notification } from "../protos-definitions/steam/steammessages_gamerecording_objects";
 import type {
+  CGameServers_FriendsQuery_Request,
+  CGameServers_FriendsQuery_Response,
   CGameServers_GameServerQuery_Response,
   CGameServers_GetServerIPsBySteamID_Request,
   CGameServers_GetServerSteamIDsByIP_Request,
   CGameServers_IPsWithSteamIDs_Response,
+  CGameServers_MasterServerQuery_Request,
+  CGameServers_MasterServerQuery_Response,
   CGameServers_QueryByFakeIP_Request,
+  CGameServers_QueryListedServer_Request,
   CGameServers_ReportServerPingReply_Notification,
+  CGameServers_RestrictPlayersToSteamClan_Request,
   CMsgGameServerPingQueryData,
   CMsgGameServerPlayersQueryData,
   CMsgGameServerRulesQueryData,
@@ -1455,10 +1479,14 @@ import type {
   CPlayer_GetGameAchievements_Response,
   CPlayer_GetGameBadgeLevels_Request,
   CPlayer_GetGameBadgeLevels_Response,
+  CPlayer_GetGlobalAchievementPercentages_Request,
+  CPlayer_GetGlobalAchievementPercentages_Response,
   CPlayer_GetLastPlayedTimes_Request,
   CPlayer_GetLastPlayedTimes_Response,
   CPlayer_GetMiniProfileBackground_Request,
   CPlayer_GetMiniProfileBackground_Response,
+  CPlayer_GetMiniprofileData_Request,
+  CPlayer_GetMiniprofileData_Response,
   CPlayer_GetMutualFriendsForIncomingInvites_Response,
   CPlayer_GetNewSteamAnnouncementState_Request,
   CPlayer_GetNewSteamAnnouncementState_Response,
@@ -1494,6 +1522,8 @@ import type {
   CPlayer_GetTimeSSAAccepted_Response,
   CPlayer_GetTopAchievementsForGames_Request,
   CPlayer_GetTopAchievementsForGames_Response,
+  CPlayer_GetUserAchievements_Request,
+  CPlayer_GetUserAchievements_Response,
   CPlayer_GetUserStats_Request,
   CPlayer_GetUserStats_Response,
   CPlayer_IgnoreFriend_Request,
@@ -1530,6 +1560,7 @@ import type {
   ProfileTheme,
 } from "../protos-definitions/steam/steammessages_player.steamclient";
 import type {
+  CPublishedFile_AcquitPublishedFile_Request,
   CPublishedFile_AddAppRelationship_Request,
   CPublishedFile_AddChild_Request,
   CPublishedFile_AreFilesInSubscriptionList_Request,
@@ -1569,6 +1600,8 @@ import type {
   CPublishedFile_RefreshVotingQueue_Request,
   CPublishedFile_RemoveAppRelationship_Request,
   CPublishedFile_RemoveChild_Request,
+  CPublishedFile_SanctionPublishedFile_Request,
+  CPublishedFile_SanctionPublishedFile_Response,
   CPublishedFile_SetCollectionChildren_Request,
   CPublishedFile_SetPlaytimeForControllerConfigs_Request,
   CPublishedFile_SetSubscriptionListFromCollection_Request,
@@ -1597,22 +1630,43 @@ import type {
   PlayerResult,
 } from "../protos-definitions/steam/steammessages_qms.steamclient";
 import type {
+  AppCloudStatus,
+  AppStageProgress,
+  AppUpdateInfo,
+  CMsgRemoteClientAcceptAllEULAs,
   CMsgRemoteClientAcceptEULA,
   CMsgRemoteClientAppStatus,
+  CMsgRemoteClientAppUpdateInfoComplete,
+  CMsgRemoteClientAppUpdateStopped,
+  CMsgRemoteClientDownloadingAppChanged,
+  CMsgRemoteClientDownloadingAppID,
+  CMsgRemoteClientDownloadScheduleChanged,
+  CMsgRemoteClientDownloadScheduleItemChanged,
+  CMsgRemoteClientDownloadStatus,
+  CMsgRemoteClientDownloadsManagement,
   CMsgRemoteClientGetControllerConfig,
   CMsgRemoteClientGetControllerConfigResponse,
+  CMsgRemoteClientInstallApp,
+  CMsgRemoteClientInstallAppResponse,
   CMsgRemoteClientPairWifiAP,
   CMsgRemoteClientPairWifiAPResponse,
+  CMsgRemoteClientPeerContentServerChanged,
   CMsgRemoteClientPing,
   CMsgRemoteClientPingResponse,
+  CMsgRemoteClientRestrictAutoUpdates,
   CMsgRemoteClientStartStream,
   CMsgRemoteClientStartStreamResponse,
   CMsgRemoteClientStatus,
   CMsgRemoteClientStreamingEnabled,
+  CMsgRemoteClientSuspendLanPeerContent,
+  CMsgRemoteClientUpdateDownloadsController,
+  CMsgRemoteClientUploadStatus,
   CMsgRemoteClientWifiAPStatus,
 } from "../protos-definitions/steam/steammessages_remoteclient";
 import type {
   CMsgRemoteClientBroadcastClientIDDeconflict,
+  CMsgRemoteClientBroadcastClientPairingExclusivity,
+  CMsgRemoteClientBroadcastClientPairingState,
   CMsgRemoteClientBroadcastDiscovery,
   CMsgRemoteClientBroadcastHeader,
   CMsgRemoteClientBroadcastStatus,
@@ -1675,6 +1729,7 @@ import type {
   CAudioFormat,
   CAuthenticationRequestMsg,
   CAuthenticationResponseMsg,
+  CCaptureFailedMsg,
   CClientHandshakeMsg,
   CControllerConfigMsg,
   CControllerPersonalizationUpdateMsg,
@@ -1691,7 +1746,6 @@ import type {
   CGetTouchIconDataMsg,
   CInputKeyDownMsg,
   CInputKeyUpMsg,
-  CInputLatencyTestMsg,
   CInputMouseDownMsg,
   CInputMouseMotionMsg,
   CInputMouseUpMsg,
@@ -1728,6 +1782,7 @@ import type {
   CSetQualityOverrideMsg,
   CSetSpectatorModeMsg,
   CSetStreamingClientConfig,
+  CSetSupportedColorspacesMsg,
   CSetTargetBitrateMsg,
   CSetTargetFramerateMsg,
   CSetTitleMsg,
@@ -1748,6 +1803,7 @@ import type {
   CStreamingSessionStats,
   CStreamVideoLimit,
   CStreamVideoMode,
+  CStreamVideoOverflowMsg,
   CTouchActionSetActiveMsg,
   CTouchActionSetLayerAddedMsg,
   CTouchActionSetLayerRemovedMsg,
@@ -1755,12 +1811,17 @@ import type {
   CTransportSignalMsg,
   CVideoDecoderInfoMsg,
   CVideoEncoderInfoMsg,
-  CVideoFormat,
+  CVideoFrameHeader,
   CVirtualHereReadyMsg,
   CVirtualHereRequestMsg,
   CVirtualHereShareDeviceMsg,
   CVRConnectionReady,
 } from "../protos-definitions/steam/steammessages_remoteplay";
+import type {
+  CSeasonPass,
+  CSeasonPassDateAndDisplay,
+  CSeasonPassMilestone,
+} from "../protos-definitions/steam/steammessages_seasonpass_types";
 import type {
   CKeyEscrow_Request,
   CKeyEscrow_Response,
@@ -1774,6 +1835,7 @@ import type {
   CShader_GetStaleBucket_Response,
   CShader_RegisterShader_Request,
   CShader_RegisterShader_Response,
+  CShader_ReportBucketProcessingComplete_Request,
   CShader_ReportExternalBuild_Request,
   CShader_SendShader_Request,
 } from "../protos-definitions/steam/steammessages_shader.steamclient";
@@ -1788,7 +1850,6 @@ import type {
   CSiteLicense_LCSAuthenticate_Request,
   CSiteLicense_LCSAuthenticate_Response,
   CSiteManagerClient_IncomingClient_Request,
-  CSiteManagerClient_TrackedPayments_Notification,
 } from "../protos-definitions/steam/steammessages_site_license.steamclient";
 import type {
   CMsgClientSiteInfo,
@@ -1813,6 +1874,10 @@ import type {
   SiteServerUI_SetLanguage_Request,
   SiteServerUI_Status_Response,
 } from "../protos-definitions/steam/steammessages_siteserverui";
+import type {
+  SteamAward,
+  SteamAward_Localization,
+} from "../protos-definitions/steam/steammessages_steamawards_types";
 import type {
   CSteamTV_AddChatBan_Request,
   CSteamTV_AddChatModerator_Request,
@@ -1954,6 +2019,7 @@ import type {
   StoreItem,
   StoreItemID,
 } from "../protos-definitions/steam/steammessages_storebrowse.steamclient";
+import type { CStreamPlayerConfig } from "../protos-definitions/steam/steammessages_streamplayer";
 import type {
   CTimedTrial_GetTimeRemaining_Request,
   CTimedTrial_GetTimeRemaining_Response,
@@ -1996,6 +2062,8 @@ import type {
   CEmbeddedClient_AuthorizeCurrentDevice_Request,
   CEmbeddedClient_AuthorizeDevice_Response,
   CEmbeddedClient_Token,
+  CPerAppEmailOptions,
+  CPerClanEmailOptions,
   CUserAccount_CancelLicenseForApp_Request,
   CUserAccount_CreateFriendInviteToken_Request,
   CUserAccount_CreateFriendInviteToken_Response,
@@ -2004,12 +2072,15 @@ import type {
   CUserAccount_GetAvailableValveDiscountPromotions_Response,
   CUserAccount_GetClientWalletDetails_Request,
   CUserAccount_GetFriendInviteTokens_Response,
+  CUserAccount_GetOptOutEmailOptions_Request,
+  CUserAccount_GetOptOutEmailOptions_Response,
   CUserAccount_GetUserCountry_Request,
   CUserAccount_GetUserCountry_Response,
   CUserAccount_GetWalletDetails_Response,
   CUserAccount_RedeemFriendInviteToken_Request,
   CUserAccount_RegisterCompatTool_Request,
   CUserAccount_RevokeFriendInviteToken_Request,
+  CUserAccount_SetOptOutEmailOptions_Request,
   CUserAccount_ViewFriendInviteToken_Request,
   CUserAccount_ViewFriendInviteToken_Response,
 } from "../protos-definitions/steam/steammessages_useraccount.steamclient";
@@ -2071,12 +2142,53 @@ import type {
   CMsgSteamSockets_UDP_Stats,
 } from "../protos-definitions/steam/steamnetworkingsockets_messages_udp";
 import type {
+  CUIFontFilePackagePB,
+  CUIFontFilePB,
+} from "../protos-definitions/steam/uifontfile_format";
+import type {
+  CAchievements_GetGameAchievements_Request,
+  CAchievements_GetGameAchievements_Response,
   CAchievements_GetInfo_Request,
   CAchievements_GetInfo_Response,
+  CAchievements_GetUserAchievements_Request,
+  CAchievements_GetUserAchievements_Response,
 } from "../protos-definitions/steam/webuimessages_achievements";
 import type {
+  CApp_GetCachedDetails_Request,
+  CApp_GetCachedDetails_Response,
+  CApp_SetCachedDetails_Request,
+} from "../protos-definitions/steam/webuimessages_app";
+import type {
+  CAudio_GetBluetoothAudioPreference_Response,
+  CAudio_GetEchoCancellationEnabledForDevice_Request,
+  CAudio_GetEchoCancellationEnabledForDevice_Response,
+  CAudio_GetHdmiCecActive_Request,
+  CAudio_GetHdmiCecActive_Response,
+  CAudio_GetHdmiCecEnabled_Request,
+  CAudio_GetHdmiCecEnabled_Response,
+  CAudio_GetMonoDownmixEnabled_Response,
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request,
+  CAudio_GetNoiseSuppressionEnabledForDevice_Response,
+  CAudio_GetSpatializeEnabled_Response,
+  CAudio_GetSpatializeSurroundEnabled_Response,
+  CAudio_GetSupportedFeatures_Response,
+  CAudio_GetUseBluetoothForMic_Response,
   CAudio_PlaySpeakerTestOnChannel_Request,
   CAudio_PlaySpeakerTestOnChannel_Response,
+  CAudio_SendHdmiCecVolume_Request,
+  CAudio_SetBluetoothAudioPreference_Request,
+  CAudio_SetEchoCancellationEnabledForDevice_Request,
+  CAudio_SetHdmiCecEnabled_Request,
+  CAudio_SetMonoDownmixEnabled_Request,
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request,
+  CAudio_SetSpatializeEnabled_Request,
+  CAudio_SetSpatializeSurroundEnabled_Request,
+  CAudio_SetSpeakerConfiguration_Request,
+  CAudio_SetSpeakerConfiguration_Response,
+  CAudio_SetUseBluetoothForMic_Request,
+  CAudio_SupportsHdmiCec_Request,
+  CAudio_SupportsHdmiCec_Response,
+  CAudio_ToggleHdmiCecMute_Request,
 } from "../protos-definitions/steam/webuimessages_audio";
 import type {
   CBluetoothManager_CancelPair_Request,
@@ -2099,6 +2211,13 @@ import type {
   CMsgBluetoothManagerDeviceInfo,
 } from "../protos-definitions/steam/webuimessages_bluetooth";
 import type {
+  CCompatManager_GetCompatTools_Request,
+  CCompatManager_GetCompatTools_Response,
+  CCompatManager_SpecifyCompatTool_Request,
+  CMsgCompatManagerAlias,
+  CMsgCompatManagerTool,
+} from "../protos-definitions/steam/webuimessages_compatmanager";
+import type {
   CGameNotes_UploadImage_Request,
   CGameNotes_UploadImage_Response,
 } from "../protos-definitions/steam/webuimessages_gamenotes";
@@ -2109,6 +2228,7 @@ import type {
   CGameRecording_DeleteClip_Request,
   CGameRecording_DeletePerGameSettings_Request,
   CGameRecording_ExportClip_Request,
+  CGameRecording_ExportClip_Response,
   CGameRecording_ExportClip_Settings,
   CGameRecording_ExportClipPreview_Request,
   CGameRecording_ExportClipPreview_Response,
@@ -2124,6 +2244,7 @@ import type {
   CGameRecording_GetPlatformCapabilities_Response,
   CGameRecording_GetRecordingSize_Request,
   CGameRecording_GetRecordingSize_Response,
+  CGameRecording_GetState_Response,
   CGameRecording_GetTags_Request,
   CGameRecording_GetTags_Response,
   CGameRecording_GetThumbnails_Request,
@@ -2186,6 +2307,7 @@ import type {
 } from "../protos-definitions/steam/webuimessages_gamescope";
 import type {
   CHardwareUpdate_CheckForUpdates_Response,
+  CHardwareUpdate_EnumerateDevices_Response,
   CHardwareUpdate_GetState_Response,
   CHardwareUpdate_PrepForUpdate_Request,
   CHardwareUpdate_Update_Request,
@@ -2198,14 +2320,23 @@ import type {
   CLEDManager_SetColor_Request,
   CLEDManager_SetEffect_Request,
   CLEDManager_SetEnabled_Request,
+  CLEDManager_SetManagerMode_Request,
   CLEDManager_SetSpeed_Request,
+  CLEDManager_SetStartupBrightness_Request,
   CMsgLEDColor,
   CMsgLEDManagerDevice,
   CMsgLEDManagerState,
 } from "../protos-definitions/steam/webuimessages_leds";
 import type {
+  CQueryCache_GetDocument_Request,
+  CQueryCache_GetDocument_Response,
+  CQueryCache_SetDocument_Notification,
+} from "../protos-definitions/steam/webuimessages_querycache";
+import type {
   CScreensaver_ActiveStateChanged_Notification,
+  CScreensaver_ForceScreensaver_Request,
   CScreensaver_GetActiveState_Response,
+  CScreensaver_GetLocalScreensavers_Response,
 } from "../protos-definitions/steam/webuimessages_screensaver";
 import type {
   CMsgSteamUIBrowserWindow,
@@ -2237,6 +2368,7 @@ import type {
   ControllerVector3,
   CSteamInputService_ControllerAccessibilityStrings_Response,
   CSteamInputService_ControllerAxesStateChange_Notification,
+  CSteamInputService_ControllerBatteryState_Notification,
   CSteamInputService_ControllerButtonStateChanged_Notification,
   CSteamInputService_ControllerDisconnected_Notification,
   CSteamInputService_ControllerPairingChanged_Notification,
@@ -2259,7 +2391,6 @@ import type {
   CSteamInputService_GyroSoftwareCalibration_Request,
   CSteamInputService_GyroSpeedChanged_Notification,
   CSteamInputService_PairDongleTritonConnected_Request,
-  CSteamInputService_PairDongleTritonDocked_Request,
   CSteamInputService_RawControllerDetailItem,
   CSteamInputService_ShouldTritonPairInOobe_Response,
   CSteamInputService_TritonQos_Notification,
@@ -2274,16 +2405,20 @@ import type {
   CSteamOS_SetUserPassword_Request,
   CSteamOSManager_FactoryReset_Request,
   CSteamOSManager_GetState_Response,
+  CSteamOSManager_GetSteamVRPaths_Response,
   CSteamOSManager_IsTelemetryHelperAvailable_Request,
   CSteamOSManager_IsTelemetryHelperAvailable_Response,
   CSteamOSManager_PrepareFactoryImageTest_Request,
   CSteamOSManager_SetDefaultDesktopSession_Request,
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request,
+  CSteamOSManager_SetSteamVRPath_Request,
   CSteamOSManagerState,
   CSteamOSSLS_GetState_Response,
   CSteamOSSLS_SetEnabled_Request,
   CSteamOSSLS_SetPluginEnabled_Request,
   CSteamOSSLSPlugin,
   CSteamOSSLSState,
+  CSteamVRPathRecord,
 } from "../protos-definitions/steam/webuimessages_steamos";
 import type {
   CStorageDeviceManager_Adopt_Request,
@@ -2297,6 +2432,11 @@ import type {
   CStorageDeviceManagerState,
 } from "../protos-definitions/steam/webuimessages_storagedevicemanager";
 import type { CSystemManager_WriteFile_Request } from "../protos-definitions/steam/webuimessages_systemmanager";
+import type {
+  CSystemReport_Generate_Response,
+  CSystemReport_SaveToDesktop_Request,
+  CSystemReport_Submit_Request,
+} from "../protos-definitions/steam/webuimessages_systemreport";
 import type { CTransportAuth_Authenticate_Request } from "../protos-definitions/steam/webuimessages_transport";
 import type {
   CTransportValidation_AddNumbers_Request,
@@ -2323,12 +2463,18 @@ import type {
   CTransportValidationClient_AddNumbers_Response,
 } from "../protos-definitions/steam/webuimessages_transportvalidation";
 import type {
+  CUser_GetCachedFriendData_Response,
   CUser_GetSavedHardwareInfo_Response,
   CUser_SaveHardwareInfo_Request,
   CUser_SaveHardwareInfo_Response,
 } from "../protos-definitions/steam/webuimessages_user";
 
 export interface SteamProtos {
+  AppCloudStatus: AppCloudStatus;
+  AppRating: AppRating;
+  AppRatingAuxData: AppRatingAuxData;
+  AppStageProgress: AppStageProgress;
+  AppUpdateInfo: AppUpdateInfo;
   CAccountHardware_CompleteSteamControllerRegistration_Request: CAccountHardware_CompleteSteamControllerRegistration_Request;
   CAccountHardware_DeRegisterSteamController_Request: CAccountHardware_DeRegisterSteamController_Request;
   CAccountHardware_GetPersonalizationFile_Request: CAccountHardware_GetPersonalizationFile_Request;
@@ -2342,6 +2488,7 @@ export interface SteamProtos {
   CAccountHardware_QueryAccountsRegisteredToSerial_Request: CAccountHardware_QueryAccountsRegisteredToSerial_Request;
   CAccountHardware_QueryAccountsRegisteredToSerial_Response: CAccountHardware_QueryAccountsRegisteredToSerial_Response;
   CAccountHardware_RegisterSteamController_Request: CAccountHardware_RegisterSteamController_Request;
+  CAccountHardware_RegisterSteamMachine_Request: CAccountHardware_RegisterSteamMachine_Request;
   CAccountHardware_RegisterValveIndexComponent_Request: CAccountHardware_RegisterValveIndexComponent_Request;
   CAccountHardware_SavedHardware_Details: CAccountHardware_SavedHardware_Details;
   CAccountHardware_SaveHardware_Request: CAccountHardware_SaveHardware_Request;
@@ -2355,14 +2502,50 @@ export interface SteamProtos {
   CAccountHardware_UpdateControllerUsageReport_Request: CAccountHardware_UpdateControllerUsageReport_Request;
   CAccountHardware_VRCompatibilityCheck_Request: CAccountHardware_VRCompatibilityCheck_Request;
   CAccountHardware_VRCompatibilityCheck_Response: CAccountHardware_VRCompatibilityCheck_Response;
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request: CAccountHardwarePromotions_RedeemFramePromoPackage_Request;
+  CAchievements_GetGameAchievements_Request: CAchievements_GetGameAchievements_Request;
+  CAchievements_GetGameAchievements_Response: CAchievements_GetGameAchievements_Response;
   CAchievements_GetInfo_Request: CAchievements_GetInfo_Request;
   CAchievements_GetInfo_Response: CAchievements_GetInfo_Response;
+  CAchievements_GetUserAchievements_Request: CAchievements_GetUserAchievements_Request;
+  CAchievements_GetUserAchievements_Response: CAchievements_GetUserAchievements_Response;
+  CApp_GetCachedDetails_Request: CApp_GetCachedDetails_Request;
+  CApp_GetCachedDetails_Response: CApp_GetCachedDetails_Response;
+  CApp_SetCachedDetails_Request: CApp_SetCachedDetails_Request;
   CAppOverview: CAppOverview;
   CAppOverview_Change: CAppOverview_Change;
   CAppOverview_PerClientData: CAppOverview_PerClientData;
   CAppPriority: CAppPriority;
+  CAudio_GetBluetoothAudioPreference_Response: CAudio_GetBluetoothAudioPreference_Response;
+  CAudio_GetEchoCancellationEnabledForDevice_Request: CAudio_GetEchoCancellationEnabledForDevice_Request;
+  CAudio_GetEchoCancellationEnabledForDevice_Response: CAudio_GetEchoCancellationEnabledForDevice_Response;
+  CAudio_GetHdmiCecActive_Request: CAudio_GetHdmiCecActive_Request;
+  CAudio_GetHdmiCecActive_Response: CAudio_GetHdmiCecActive_Response;
+  CAudio_GetHdmiCecEnabled_Request: CAudio_GetHdmiCecEnabled_Request;
+  CAudio_GetHdmiCecEnabled_Response: CAudio_GetHdmiCecEnabled_Response;
+  CAudio_GetMonoDownmixEnabled_Response: CAudio_GetMonoDownmixEnabled_Response;
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request: CAudio_GetNoiseSuppressionEnabledForDevice_Request;
+  CAudio_GetNoiseSuppressionEnabledForDevice_Response: CAudio_GetNoiseSuppressionEnabledForDevice_Response;
+  CAudio_GetSpatializeEnabled_Response: CAudio_GetSpatializeEnabled_Response;
+  CAudio_GetSpatializeSurroundEnabled_Response: CAudio_GetSpatializeSurroundEnabled_Response;
+  CAudio_GetSupportedFeatures_Response: CAudio_GetSupportedFeatures_Response;
+  CAudio_GetUseBluetoothForMic_Response: CAudio_GetUseBluetoothForMic_Response;
   CAudio_PlaySpeakerTestOnChannel_Request: CAudio_PlaySpeakerTestOnChannel_Request;
   CAudio_PlaySpeakerTestOnChannel_Response: CAudio_PlaySpeakerTestOnChannel_Response;
+  CAudio_SendHdmiCecVolume_Request: CAudio_SendHdmiCecVolume_Request;
+  CAudio_SetBluetoothAudioPreference_Request: CAudio_SetBluetoothAudioPreference_Request;
+  CAudio_SetEchoCancellationEnabledForDevice_Request: CAudio_SetEchoCancellationEnabledForDevice_Request;
+  CAudio_SetHdmiCecEnabled_Request: CAudio_SetHdmiCecEnabled_Request;
+  CAudio_SetMonoDownmixEnabled_Request: CAudio_SetMonoDownmixEnabled_Request;
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request: CAudio_SetNoiseSuppressionEnabledForDevice_Request;
+  CAudio_SetSpatializeEnabled_Request: CAudio_SetSpatializeEnabled_Request;
+  CAudio_SetSpatializeSurroundEnabled_Request: CAudio_SetSpatializeSurroundEnabled_Request;
+  CAudio_SetSpeakerConfiguration_Request: CAudio_SetSpeakerConfiguration_Request;
+  CAudio_SetSpeakerConfiguration_Response: CAudio_SetSpeakerConfiguration_Response;
+  CAudio_SetUseBluetoothForMic_Request: CAudio_SetUseBluetoothForMic_Request;
+  CAudio_SupportsHdmiCec_Request: CAudio_SupportsHdmiCec_Request;
+  CAudio_SupportsHdmiCec_Response: CAudio_SupportsHdmiCec_Response;
+  CAudio_ToggleHdmiCecMute_Request: CAudio_ToggleHdmiCecMute_Request;
   CAudioFormat: CAudioFormat;
   CAuthentication_AccessToken_GenerateForApp_Request: CAuthentication_AccessToken_GenerateForApp_Request;
   CAuthentication_AccessToken_GenerateForApp_Response: CAuthentication_AccessToken_GenerateForApp_Response;
@@ -2479,6 +2662,7 @@ export interface SteamProtos {
   CBroadcast_WebRTCStart_Notification: CBroadcast_WebRTCStart_Notification;
   CBroadcast_WebRTCStartResult_Request: CBroadcast_WebRTCStartResult_Request;
   CBroadcast_WebRTCStopped_Request: CBroadcast_WebRTCStopped_Request;
+  CCaptureFailedMsg: CCaptureFailedMsg;
   CCDDBAppDetailCommon: CCDDBAppDetailCommon;
   CChatMentions: CChatMentions;
   CChatPartyBeacon: CChatPartyBeacon;
@@ -2489,6 +2673,7 @@ export interface SteamProtos {
   CChatRoom_ChatMessageModified_Notification: CChatRoom_ChatMessageModified_Notification;
   CChatRoom_ChatRoomGroupRoomsChange_Notification: CChatRoom_ChatRoomGroupRoomsChange_Notification;
   CChatRoom_ChatRoomHeaderState_Notification: CChatRoom_ChatRoomHeaderState_Notification;
+  CChatRoom_ChatRoomNotice_Notification: CChatRoom_ChatRoomNotice_Notification;
   CChatRoom_CreateChatRoom_Request: CChatRoom_CreateChatRoom_Request;
   CChatRoom_CreateChatRoom_Response: CChatRoom_CreateChatRoom_Response;
   CChatRoom_CreateChatRoomGroup_Request: CChatRoom_CreateChatRoomGroup_Request;
@@ -2502,6 +2687,7 @@ export interface SteamProtos {
   CChatRoom_DeleteInviteLink_Request: CChatRoom_DeleteInviteLink_Request;
   CChatRoom_DeleteRole_Request: CChatRoom_DeleteRole_Request;
   CChatRoom_DeleteRoleFromUser_Request: CChatRoom_DeleteRoleFromUser_Request;
+  CChatRoom_DismissChatRoomNotice_Notification: CChatRoom_DismissChatRoomNotice_Notification;
   CChatRoom_EndMiniGameForChatRoomGroup_Request: CChatRoom_EndMiniGameForChatRoomGroup_Request;
   CChatRoom_GetBanList_Request: CChatRoom_GetBanList_Request;
   CChatRoom_GetBanList_Response: CChatRoom_GetBanList_Response;
@@ -2573,9 +2759,11 @@ export interface SteamProtos {
   CChatRoomClient_MemberListViewUpdated_Notification: CChatRoomClient_MemberListViewUpdated_Notification;
   CChatRoomGroupHeaderState: CChatRoomGroupHeaderState;
   CChatRoomGroupInvite: CChatRoomGroupInvite;
+  CChatRoomGroupMemberNotices: CChatRoomGroupMemberNotices;
   CChatRoomGroupState: CChatRoomGroupState;
   CChatRoomMember: CChatRoomMember;
   CChatRoomMemberListView: CChatRoomMemberListView;
+  CChatRoomMemberNotice: CChatRoomMemberNotice;
   CChatRoomMemberSummaryCounts: CChatRoomMemberSummaryCounts;
   CChatRoomState: CChatRoomState;
   CChatRoomSummaryPair: CChatRoomSummaryPair;
@@ -2621,6 +2809,9 @@ export interface SteamProtos {
   CClientNotificationCannotReadControllerGuideButton: CClientNotificationCannotReadControllerGuideButton;
   CClientNotificationCloudSyncConflict: CClientNotificationCloudSyncConflict;
   CClientNotificationCloudSyncFailure: CClientNotificationCloudSyncFailure;
+  CClientNotificationControllerConnected: CClientNotificationControllerConnected;
+  CClientNotificationControllerDisconnected: CClientNotificationControllerDisconnected;
+  CClientNotificationControllerLowBattery: CClientNotificationControllerLowBattery;
   CClientNotificationDownloadCompleted: CClientNotificationDownloadCompleted;
   CClientNotificationFamilySharingDeviceAuthorizationChanged: CClientNotificationFamilySharingDeviceAuthorizationChanged;
   CClientNotificationFamilySharingLibraryAvailable: CClientNotificationFamilySharingLibraryAvailable;
@@ -2699,13 +2890,12 @@ export interface SteamProtos {
   CCloud_ShareFile_Request: CCloud_ShareFile_Request;
   CCloud_ShareFile_Response: CCloud_ShareFile_Response;
   CCloud_UserFile: CCloud_UserFile;
-  CCloudGaming_CreateNonce_Request: CCloudGaming_CreateNonce_Request;
-  CCloudGaming_CreateNonce_Response: CCloudGaming_CreateNonce_Response;
   CCloudGaming_GetTimeRemaining_Request: CCloudGaming_GetTimeRemaining_Request;
   CCloudGaming_GetTimeRemaining_Response: CCloudGaming_GetTimeRemaining_Response;
   CCloudGaming_TimeRemaining: CCloudGaming_TimeRemaining;
   CCMRemoteClient_ClientMessage: CCMRemoteClient_ClientMessage;
   CCMRemoteClient_ServerMessage: CCMRemoteClient_ServerMessage;
+  CCommentModeration_UpdateCommentReportState_Request: CCommentModeration_UpdateCommentReportState_Request;
   CCommunity_ClanAnnouncementInfo: CCommunity_ClanAnnouncementInfo;
   CCommunity_ClanLocGroupImage: CCommunity_ClanLocGroupImage;
   CCommunity_ClearSinglePartnerEventsAppPriority_Request: CCommunity_ClearSinglePartnerEventsAppPriority_Request;
@@ -2730,6 +2920,8 @@ export interface SteamProtos {
   CCommunity_GetClanLocGroupImages_Response: CCommunity_GetClanLocGroupImages_Response;
   CCommunity_GetClanMetadata_Request: CCommunity_GetClanMetadata_Request;
   CCommunity_GetClanMetadata_Response: CCommunity_GetClanMetadata_Response;
+  CCommunity_GetComment_Request: CCommunity_GetComment_Request;
+  CCommunity_GetComment_Response: CCommunity_GetComment_Response;
   CCommunity_GetCommentThread_Request: CCommunity_GetCommentThread_Request;
   CCommunity_GetCommentThread_Response: CCommunity_GetCommentThread_Response;
   CCommunity_GetCommentThreadRatings_Request: CCommunity_GetCommentThreadRatings_Request;
@@ -2756,9 +2948,13 @@ export interface SteamProtos {
   CCommunity_RateClanAnnouncement_Request: CCommunity_RateClanAnnouncement_Request;
   CCommunity_RateCommentThread_Request: CCommunity_RateCommentThread_Request;
   CCommunity_RateCommentThread_Response: CCommunity_RateCommentThread_Response;
+  CCommunity_SanctionComment_Request: CCommunity_SanctionComment_Request;
   CCommunity_SetRecommendationBotReviewStatus_Request: CCommunity_SetRecommendationBotReviewStatus_Request;
   CCommunity_VerifyClanMembership_Request: CCommunity_VerifyClanMembership_Request;
   CCommunity_VerifyClanMembership_Response: CCommunity_VerifyClanMembership_Response;
+  CCompatManager_GetCompatTools_Request: CCompatManager_GetCompatTools_Request;
+  CCompatManager_GetCompatTools_Response: CCompatManager_GetCompatTools_Response;
+  CCompatManager_SpecifyCompatTool_Request: CCompatManager_SpecifyCompatTool_Request;
   CContentBuilder_CommitAppBuild_Request: CContentBuilder_CommitAppBuild_Request;
   CContentBuilder_CommitAppBuild_Response: CContentBuilder_CommitAppBuild_Response;
   CContentBuilder_FinishDepotUpload_Request: CContentBuilder_FinishDepotUpload_Request;
@@ -2898,6 +3094,8 @@ export interface SteamProtos {
   CFrameStatsListMsg: CFrameStatsListMsg;
   CFriendMessages_AckMessage_Notification: CFriendMessages_AckMessage_Notification;
   CFriendMessages_DismissSessionNotice_Notification: CFriendMessages_DismissSessionNotice_Notification;
+  CFriendMessages_GetPartnerSharedChatGroup_Request: CFriendMessages_GetPartnerSharedChatGroup_Request;
+  CFriendMessages_GetPartnerSharedChatGroup_Response: CFriendMessages_GetPartnerSharedChatGroup_Response;
   CFriendMessages_GetRecentMessages_Request: CFriendMessages_GetRecentMessages_Request;
   CFriendMessages_GetRecentMessages_Response: CFriendMessages_GetRecentMessages_Response;
   CFriendMessages_IncomingMessage_Notification: CFriendMessages_IncomingMessage_Notification;
@@ -2947,6 +3145,7 @@ export interface SteamProtos {
   CGameRecording_DeletePerGameSettings_Request: CGameRecording_DeletePerGameSettings_Request;
   CGameRecording_DeleteSharedClip_Request: CGameRecording_DeleteSharedClip_Request;
   CGameRecording_ExportClip_Request: CGameRecording_ExportClip_Request;
+  CGameRecording_ExportClip_Response: CGameRecording_ExportClip_Response;
   CGameRecording_ExportClip_Settings: CGameRecording_ExportClip_Settings;
   CGameRecording_ExportClipPreview_Request: CGameRecording_ExportClipPreview_Request;
   CGameRecording_ExportClipPreview_Response: CGameRecording_ExportClipPreview_Response;
@@ -2964,6 +3163,7 @@ export interface SteamProtos {
   CGameRecording_GetRecordingSize_Response: CGameRecording_GetRecordingSize_Response;
   CGameRecording_GetSingleSharedClip_Request: CGameRecording_GetSingleSharedClip_Request;
   CGameRecording_GetSingleSharedClip_Response: CGameRecording_GetSingleSharedClip_Response;
+  CGameRecording_GetState_Response: CGameRecording_GetState_Response;
   CGameRecording_GetTags_Request: CGameRecording_GetTags_Request;
   CGameRecording_GetTags_Response: CGameRecording_GetTags_Response;
   CGameRecording_GetThumbnails_Request: CGameRecording_GetThumbnails_Request;
@@ -3015,17 +3215,24 @@ export interface SteamProtos {
   CGamescope_GetState_Response: CGamescope_GetState_Response;
   CGamescope_SetBlurParams_Request: CGamescope_SetBlurParams_Request;
   CGamescope_SetDisplayPowerState_Request: CGamescope_SetDisplayPowerState_Request;
+  CGameServers_FriendsQuery_Request: CGameServers_FriendsQuery_Request;
+  CGameServers_FriendsQuery_Response: CGameServers_FriendsQuery_Response;
   CGameServers_GameServerQuery_Response: CGameServers_GameServerQuery_Response;
   CGameServers_GetServerIPsBySteamID_Request: CGameServers_GetServerIPsBySteamID_Request;
   CGameServers_GetServerSteamIDsByIP_Request: CGameServers_GetServerSteamIDsByIP_Request;
   CGameServers_IPsWithSteamIDs_Response: CGameServers_IPsWithSteamIDs_Response;
+  CGameServers_MasterServerQuery_Request: CGameServers_MasterServerQuery_Request;
+  CGameServers_MasterServerQuery_Response: CGameServers_MasterServerQuery_Response;
   CGameServers_QueryByFakeIP_Request: CGameServers_QueryByFakeIP_Request;
+  CGameServers_QueryListedServer_Request: CGameServers_QueryListedServer_Request;
   CGameServers_ReportServerPingReply_Notification: CGameServers_ReportServerPingReply_Notification;
+  CGameServers_RestrictPlayersToSteamClan_Request: CGameServers_RestrictPlayersToSteamClan_Request;
   CGetCursorImageMsg: CGetCursorImageMsg;
   CGetTouchConfigDataMsg: CGetTouchConfigDataMsg;
   CGetTouchIconDataMsg: CGetTouchIconDataMsg;
   CHardwarePackageDetails: CHardwarePackageDetails;
   CHardwareUpdate_CheckForUpdates_Response: CHardwareUpdate_CheckForUpdates_Response;
+  CHardwareUpdate_EnumerateDevices_Response: CHardwareUpdate_EnumerateDevices_Response;
   CHardwareUpdate_GetState_Response: CHardwareUpdate_GetState_Response;
   CHardwareUpdate_PrepForUpdate_Request: CHardwareUpdate_PrepForUpdate_Request;
   CHardwareUpdate_Update_Request: CHardwareUpdate_Update_Request;
@@ -3041,7 +3248,6 @@ export interface SteamProtos {
   CHTMLPageSecurityInfo: CHTMLPageSecurityInfo;
   CInputKeyDownMsg: CInputKeyDownMsg;
   CInputKeyUpMsg: CInputKeyUpMsg;
-  CInputLatencyTestMsg: CInputLatencyTestMsg;
   CInputMouseDownMsg: CInputMouseDownMsg;
   CInputMouseMotionMsg: CInputMouseMotionMsg;
   CInputMouseUpMsg: CInputMouseUpMsg;
@@ -3078,7 +3284,9 @@ export interface SteamProtos {
   CLEDManager_SetColor_Request: CLEDManager_SetColor_Request;
   CLEDManager_SetEffect_Request: CLEDManager_SetEffect_Request;
   CLEDManager_SetEnabled_Request: CLEDManager_SetEnabled_Request;
+  CLEDManager_SetManagerMode_Request: CLEDManager_SetManagerMode_Request;
   CLEDManager_SetSpeed_Request: CLEDManager_SetSpeed_Request;
+  CLEDManager_SetStartupBrightness_Request: CLEDManager_SetStartupBrightness_Request;
   ClientCloudFileUploadBlockDetails: ClientCloudFileUploadBlockDetails;
   CLocalizationToken: CLocalizationToken;
   CLogMsg: CLogMsg;
@@ -3155,6 +3363,8 @@ export interface SteamProtos {
   CMsgBuildID: CMsgBuildID;
   CMsgCanGoBackAndForward: CMsgCanGoBackAndForward;
   CMsgCellList: CMsgCellList;
+  CMsgChildProcessQueryEnumerateHostAppsLinux: CMsgChildProcessQueryEnumerateHostAppsLinux;
+  CMsgChildProcessQueryGetHostAppLinux: CMsgChildProcessQueryGetHostAppLinux;
   CMsgChildProcessQueryGpuTopology: CMsgChildProcessQueryGpuTopology;
   CMsgChildProcessQueryResponse: CMsgChildProcessQueryResponse;
   CMsgClearAllBrowsingData: CMsgClearAllBrowsingData;
@@ -3415,6 +3625,8 @@ export interface SteamProtos {
   CMsgCloseDevTools: CMsgCloseDevTools;
   CMsgCloudPendingRemoteOperations: CMsgCloudPendingRemoteOperations;
   CMsgComboNeedsPaint: CMsgComboNeedsPaint;
+  CMsgCompatManagerAlias: CMsgCompatManagerAlias;
+  CMsgCompatManagerTool: CMsgCompatManagerTool;
   CMsgCopy: CMsgCopy;
   CMsgCREGetUserPublishedItemVoteDetails: CMsgCREGetUserPublishedItemVoteDetails;
   CMsgCREGetUserPublishedItemVoteDetailsResponse: CMsgCREGetUserPublishedItemVoteDetailsResponse;
@@ -3440,9 +3652,6 @@ export interface SteamProtos {
   CMsgFileLoadDialogResponse: CMsgFileLoadDialogResponse;
   CMsgFind: CMsgFind;
   CMsgFinishedRequest: CMsgFinishedRequest;
-  CMsgFocusedNodeText: CMsgFocusedNodeText;
-  CMsgFocusedNodeTextResponse: CMsgFocusedNodeTextResponse;
-  CMsgForcePopupsToDirectHWND: CMsgForcePopupsToDirectHWND;
   CMsgFSEnumerateFollowingList: CMsgFSEnumerateFollowingList;
   CMsgFSEnumerateFollowingListResponse: CMsgFSEnumerateFollowingListResponse;
   CMsgFSGetFollowerCount: CMsgFSGetFollowerCount;
@@ -3487,6 +3696,7 @@ export interface SteamProtos {
   CMsgHistoryChanged: CMsgHistoryChanged;
   CMsgHorizontalScrollBarSize: CMsgHorizontalScrollBarSize;
   CMsgHorizontalScrollBarSizeResponse: CMsgHorizontalScrollBarSizeResponse;
+  CMsgHostAppInfo: CMsgHostAppInfo;
   CMsgHotkey: CMsgHotkey;
   CMsgICECandidate: CMsgICECandidate;
   CMsgICERendezvous: CMsgICERendezvous;
@@ -3494,6 +3704,7 @@ export interface SteamProtos {
   CMsgImeCommitText: CMsgImeCommitText;
   CMsgImeCompositionRangeChanged: CMsgImeCompositionRangeChanged;
   CMsgImeSetComposition: CMsgImeSetComposition;
+  CMsgInputBlocked: CMsgInputBlocked;
   CMsgInspectElement: CMsgInspectElement;
   CMsgIPAddress: CMsgIPAddress;
   CMsgIPAddressBucket: CMsgIPAddressBucket;
@@ -3521,7 +3732,6 @@ export interface SteamProtos {
   CMsgLoadedRequest: CMsgLoadedRequest;
   CMsgLoadError: CMsgLoadError;
   CMsgLoadingResource: CMsgLoadingResource;
-  CMsgLoadLocalization: CMsgLoadLocalization;
   CMsgMaximizeRestoreWindow: CMsgMaximizeRestoreWindow;
   CMsgMinimizeWindow: CMsgMinimizeWindow;
   CMsgMonitorInfo: CMsgMonitorInfo;
@@ -3533,7 +3743,6 @@ export interface SteamProtos {
   CMsgMouseWheel: CMsgMouseWheel;
   CMsgMulti: CMsgMulti;
   CMsgNeedsPaint: CMsgNeedsPaint;
-  CMsgNeedsSharedTexturePaint: CMsgNeedsSharedTexturePaint;
   CMsgNetworkDeviceConnect: CMsgNetworkDeviceConnect;
   CMsgNetworkDeviceIP4Address: CMsgNetworkDeviceIP4Address;
   CMsgNetworkDeviceIP4Config: CMsgNetworkDeviceIP4Config;
@@ -3552,28 +3761,45 @@ export interface SteamProtos {
   CMsgPersonaChangeResponse: CMsgPersonaChangeResponse;
   CMsgPopupCreated: CMsgPopupCreated;
   CMsgPopupHTMLWindow: CMsgPopupHTMLWindow;
-  CMsgPopupHTMLWindowResponse: CMsgPopupHTMLWindowResponse;
   CMsgPostURL: CMsgPostURL;
   CMsgProcessInfoNotification: CMsgProcessInfoNotification;
   CMsgProtoBufHeader: CMsgProtoBufHeader;
   CMsgProtobufWrapped: CMsgProtobufWrapped;
   CMsgReload: CMsgReload;
+  CMsgRemoteClientAcceptAllEULAs: CMsgRemoteClientAcceptAllEULAs;
   CMsgRemoteClientAcceptEULA: CMsgRemoteClientAcceptEULA;
   CMsgRemoteClientAppStatus: CMsgRemoteClientAppStatus;
+  CMsgRemoteClientAppUpdateInfoComplete: CMsgRemoteClientAppUpdateInfoComplete;
+  CMsgRemoteClientAppUpdateStopped: CMsgRemoteClientAppUpdateStopped;
   CMsgRemoteClientBroadcastClientIDDeconflict: CMsgRemoteClientBroadcastClientIDDeconflict;
+  CMsgRemoteClientBroadcastClientPairingExclusivity: CMsgRemoteClientBroadcastClientPairingExclusivity;
+  CMsgRemoteClientBroadcastClientPairingState: CMsgRemoteClientBroadcastClientPairingState;
   CMsgRemoteClientBroadcastDiscovery: CMsgRemoteClientBroadcastDiscovery;
   CMsgRemoteClientBroadcastHeader: CMsgRemoteClientBroadcastHeader;
   CMsgRemoteClientBroadcastStatus: CMsgRemoteClientBroadcastStatus;
+  CMsgRemoteClientDownloadingAppChanged: CMsgRemoteClientDownloadingAppChanged;
+  CMsgRemoteClientDownloadingAppID: CMsgRemoteClientDownloadingAppID;
+  CMsgRemoteClientDownloadScheduleChanged: CMsgRemoteClientDownloadScheduleChanged;
+  CMsgRemoteClientDownloadScheduleItemChanged: CMsgRemoteClientDownloadScheduleItemChanged;
+  CMsgRemoteClientDownloadsManagement: CMsgRemoteClientDownloadsManagement;
+  CMsgRemoteClientDownloadStatus: CMsgRemoteClientDownloadStatus;
   CMsgRemoteClientGetControllerConfig: CMsgRemoteClientGetControllerConfig;
   CMsgRemoteClientGetControllerConfigResponse: CMsgRemoteClientGetControllerConfigResponse;
+  CMsgRemoteClientInstallApp: CMsgRemoteClientInstallApp;
+  CMsgRemoteClientInstallAppResponse: CMsgRemoteClientInstallAppResponse;
   CMsgRemoteClientPairWifiAP: CMsgRemoteClientPairWifiAP;
   CMsgRemoteClientPairWifiAPResponse: CMsgRemoteClientPairWifiAPResponse;
+  CMsgRemoteClientPeerContentServerChanged: CMsgRemoteClientPeerContentServerChanged;
   CMsgRemoteClientPing: CMsgRemoteClientPing;
   CMsgRemoteClientPingResponse: CMsgRemoteClientPingResponse;
+  CMsgRemoteClientRestrictAutoUpdates: CMsgRemoteClientRestrictAutoUpdates;
   CMsgRemoteClientStartStream: CMsgRemoteClientStartStream;
   CMsgRemoteClientStartStreamResponse: CMsgRemoteClientStartStreamResponse;
   CMsgRemoteClientStatus: CMsgRemoteClientStatus;
   CMsgRemoteClientStreamingEnabled: CMsgRemoteClientStreamingEnabled;
+  CMsgRemoteClientSuspendLanPeerContent: CMsgRemoteClientSuspendLanPeerContent;
+  CMsgRemoteClientUpdateDownloadsController: CMsgRemoteClientUpdateDownloadsController;
+  CMsgRemoteClientUploadStatus: CMsgRemoteClientUploadStatus;
   CMsgRemoteClientWifiAPStatus: CMsgRemoteClientWifiAPStatus;
   CMsgRemoteDeviceAuthorizationCancelRequest: CMsgRemoteDeviceAuthorizationCancelRequest;
   CMsgRemoteDeviceAuthorizationConfirmed: CMsgRemoteDeviceAuthorizationConfirmed;
@@ -3590,16 +3816,15 @@ export interface SteamProtos {
   CMsgRequestFullScreen: CMsgRequestFullScreen;
   CMsgRequestProcessInfo: CMsgRequestProcessInfo;
   CMsgResizeGripChanged: CMsgResizeGripChanged;
-  CMsgRestartJSContext: CMsgRestartJSContext;
   CMsgSavePageToJPEG: CMsgSavePageToJPEG;
   CMsgSavePageToJPEGResponse: CMsgSavePageToJPEGResponse;
   CMsgScalePageToValue: CMsgScalePageToValue;
-  CMsgScalePageToValueResponse: CMsgScalePageToValueResponse;
   CMsgScreenDPI: CMsgScreenDPI;
   CMsgScreenInformationChanged: CMsgScreenInformationChanged;
   CMsgSearchResults: CMsgSearchResults;
   CMsgSelectOSBranchParams: CMsgSelectOSBranchParams;
   CMsgSetAccessibilitySettings: CMsgSetAccessibilitySettings;
+  CMsgSetBlockInput: CMsgSetBlockInput;
   CMsgSetBrowserViewDomainRequestMapping: CMsgSetBrowserViewDomainRequestMapping;
   CMsgSetCookie: CMsgSetCookie;
   CMsgSetCursor: CMsgSetCursor;
@@ -3613,6 +3838,7 @@ export interface SteamProtos {
   CMsgSetPIDShuttingDown: CMsgSetPIDShuttingDown;
   CMsgSetProtocolBlockList: CMsgSetProtocolBlockList;
   CMsgSetSharedPaintBuffers: CMsgSetSharedPaintBuffers;
+  CMsgSetSimulatedLatency: CMsgSetSimulatedLatency;
   CMsgSetSteamBetaName: CMsgSetSteamBetaName;
   CMsgSetSteamID: CMsgSetSteamID;
   CMsgSetTargetFrameRate: CMsgSetTargetFrameRate;
@@ -3634,9 +3860,11 @@ export interface SteamProtos {
   CMsgShowWindow: CMsgShowWindow;
   CMsgSizePopup: CMsgSizePopup;
   CMsgSleepManagerState: CMsgSleepManagerState;
+  CMsgSplashWindow: CMsgSplashWindow;
   CMsgStartDownload: CMsgStartDownload;
   CMsgStartRequest: CMsgStartRequest;
   CMsgStartRequestResponse: CMsgStartRequestResponse;
+  CMsgStartTracing: CMsgStartTracing;
   CMsgStatusText: CMsgStatusText;
   CMsgSteamAuthCookiesSet: CMsgSteamAuthCookiesSet;
   CMsgSteamAuthNeeded: CMsgSteamAuthNeeded;
@@ -3711,6 +3939,7 @@ export interface SteamProtos {
   CMsgSystemAudioManagerUpdateSomething: CMsgSystemAudioManagerUpdateSomething;
   CMsgSystemAudioVolume: CMsgSystemAudioVolume;
   CMsgSystemDisplay: CMsgSystemDisplay;
+  CMsgSystemDisplayManagerGameResolution: CMsgSystemDisplayManagerGameResolution;
   CMsgSystemDisplayManagerSetMode: CMsgSystemDisplayManagerSetMode;
   CMsgSystemDisplayManagerState: CMsgSystemDisplayManagerState;
   CMsgSystemDisplayMode: CMsgSystemDisplayMode;
@@ -3764,9 +3993,6 @@ export interface SteamProtos {
   CMsgWasHidden: CMsgWasHidden;
   CMsgWebUITransportFailure: CMsgWebUITransportFailure;
   CMsgWebUITransportInfo: CMsgWebUITransportInfo;
-  CMsgZoomToElementAtPosition: CMsgZoomToElementAtPosition;
-  CMsgZoomToElementAtPositionResponse: CMsgZoomToElementAtPositionResponse;
-  CMsgZoomToFocusedElement: CMsgZoomToFocusedElement;
   CNegotiatedConfig: CNegotiatedConfig;
   CNegotiationInitMsg: CNegotiationInitMsg;
   CNegotiationSetConfigMsg: CNegotiationSetConfigMsg;
@@ -3774,6 +4000,7 @@ export interface SteamProtos {
   COffline_GetOfflineLogonTicket_Response: COffline_GetOfflineLogonTicket_Response;
   COffline_GetUnsignedOfflineLogonTicket_Response: COffline_GetUnsignedOfflineLogonTicket_Response;
   COffline_OfflineLogonTicket: COffline_OfflineLogonTicket;
+  CommentClassification: CommentClassification;
   ContentDeltaChunks: ContentDeltaChunks;
   ContentManifestMetadata: ContentManifestMetadata;
   ContentManifestPayload: ContentManifestPayload;
@@ -3836,6 +4063,8 @@ export interface SteamProtos {
   CPartnerApps_GetDepotBuildResult_Response: CPartnerApps_GetDepotBuildResult_Response;
   CPartnerApps_RequestUploadToken_Request: CPartnerApps_RequestUploadToken_Request;
   CPartnerApps_RequestUploadToken_Response: CPartnerApps_RequestUploadToken_Response;
+  CPerAppEmailOptions: CPerAppEmailOptions;
+  CPerClanEmailOptions: CPerClanEmailOptions;
   CPhaseAttribute: CPhaseAttribute;
   CPlayer_AcceptSSA_Request: CPlayer_AcceptSSA_Request;
   CPlayer_AddFriend_Request: CPlayer_AddFriend_Request;
@@ -3865,10 +4094,14 @@ export interface SteamProtos {
   CPlayer_GetGameAchievements_Response: CPlayer_GetGameAchievements_Response;
   CPlayer_GetGameBadgeLevels_Request: CPlayer_GetGameBadgeLevels_Request;
   CPlayer_GetGameBadgeLevels_Response: CPlayer_GetGameBadgeLevels_Response;
+  CPlayer_GetGlobalAchievementPercentages_Request: CPlayer_GetGlobalAchievementPercentages_Request;
+  CPlayer_GetGlobalAchievementPercentages_Response: CPlayer_GetGlobalAchievementPercentages_Response;
   CPlayer_GetLastPlayedTimes_Request: CPlayer_GetLastPlayedTimes_Request;
   CPlayer_GetLastPlayedTimes_Response: CPlayer_GetLastPlayedTimes_Response;
   CPlayer_GetMiniProfileBackground_Request: CPlayer_GetMiniProfileBackground_Request;
   CPlayer_GetMiniProfileBackground_Response: CPlayer_GetMiniProfileBackground_Response;
+  CPlayer_GetMiniprofileData_Request: CPlayer_GetMiniprofileData_Request;
+  CPlayer_GetMiniprofileData_Response: CPlayer_GetMiniprofileData_Response;
   CPlayer_GetMutualFriendsForIncomingInvites_Response: CPlayer_GetMutualFriendsForIncomingInvites_Response;
   CPlayer_GetNewSteamAnnouncementState_Request: CPlayer_GetNewSteamAnnouncementState_Request;
   CPlayer_GetNewSteamAnnouncementState_Response: CPlayer_GetNewSteamAnnouncementState_Response;
@@ -3904,6 +4137,8 @@ export interface SteamProtos {
   CPlayer_GetTimeSSAAccepted_Response: CPlayer_GetTimeSSAAccepted_Response;
   CPlayer_GetTopAchievementsForGames_Request: CPlayer_GetTopAchievementsForGames_Request;
   CPlayer_GetTopAchievementsForGames_Response: CPlayer_GetTopAchievementsForGames_Response;
+  CPlayer_GetUserAchievements_Request: CPlayer_GetUserAchievements_Request;
+  CPlayer_GetUserAchievements_Response: CPlayer_GetUserAchievements_Response;
   CPlayer_GetUserStats_Request: CPlayer_GetUserStats_Request;
   CPlayer_GetUserStats_Response: CPlayer_GetUserStats_Response;
   CPlayer_IgnoreFriend_Request: CPlayer_IgnoreFriend_Request;
@@ -3932,6 +4167,7 @@ export interface SteamProtos {
   CPlayer_TextFilterWordsChanged_Notification: CPlayer_TextFilterWordsChanged_Notification;
   CPlayer_UpdateSteamAnnouncementLastRead_Request: CPlayer_UpdateSteamAnnouncementLastRead_Request;
   CPrivacySettings: CPrivacySettings;
+  CPublishedFile_AcquitPublishedFile_Request: CPublishedFile_AcquitPublishedFile_Request;
   CPublishedFile_AddAppRelationship_Request: CPublishedFile_AddAppRelationship_Request;
   CPublishedFile_AddChild_Request: CPublishedFile_AddChild_Request;
   CPublishedFile_AreFilesInSubscriptionList_Request: CPublishedFile_AreFilesInSubscriptionList_Request;
@@ -3971,6 +4207,8 @@ export interface SteamProtos {
   CPublishedFile_RefreshVotingQueue_Request: CPublishedFile_RefreshVotingQueue_Request;
   CPublishedFile_RemoveAppRelationship_Request: CPublishedFile_RemoveAppRelationship_Request;
   CPublishedFile_RemoveChild_Request: CPublishedFile_RemoveChild_Request;
+  CPublishedFile_SanctionPublishedFile_Request: CPublishedFile_SanctionPublishedFile_Request;
+  CPublishedFile_SanctionPublishedFile_Response: CPublishedFile_SanctionPublishedFile_Response;
   CPublishedFile_SetCollectionChildren_Request: CPublishedFile_SetCollectionChildren_Request;
   CPublishedFile_SetPlaytimeForControllerConfigs_Request: CPublishedFile_SetPlaytimeForControllerConfigs_Request;
   CPublishedFile_SetSubscriptionListFromCollection_Request: CPublishedFile_SetSubscriptionListFromCollection_Request;
@@ -3983,6 +4221,9 @@ export interface SteamProtos {
   CPublishedFile_UpdateContentDescriptors_Request: CPublishedFile_UpdateContentDescriptors_Request;
   CPublishedFile_UpdateContentDescriptors_Response: CPublishedFile_UpdateContentDescriptors_Response;
   CPublishedFile_Vote_Request: CPublishedFile_Vote_Request;
+  CQueryCache_GetDocument_Request: CQueryCache_GetDocument_Request;
+  CQueryCache_GetDocument_Response: CQueryCache_GetDocument_Response;
+  CQueryCache_SetDocument_Notification: CQueryCache_SetDocument_Notification;
   CQueuedMatchmaking_SearchForGame_Request: CQueuedMatchmaking_SearchForGame_Request;
   CQueuedMatchmaking_SearchForGame_Response: CQueuedMatchmaking_SearchForGame_Response;
   CQueuedMatchmakingGameHost_EndGame_Request: CQueuedMatchmakingGameHost_EndGame_Request;
@@ -4036,7 +4277,12 @@ export interface SteamProtos {
   CReservationPositionMessage: CReservationPositionMessage;
   CSaveTouchConfigLayoutMsg: CSaveTouchConfigLayoutMsg;
   CScreensaver_ActiveStateChanged_Notification: CScreensaver_ActiveStateChanged_Notification;
+  CScreensaver_ForceScreensaver_Request: CScreensaver_ForceScreensaver_Request;
   CScreensaver_GetActiveState_Response: CScreensaver_GetActiveState_Response;
+  CScreensaver_GetLocalScreensavers_Response: CScreensaver_GetLocalScreensavers_Response;
+  CSeasonPass: CSeasonPass;
+  CSeasonPassDateAndDisplay: CSeasonPassDateAndDisplay;
+  CSeasonPassMilestone: CSeasonPassMilestone;
   CServerHandshakeMsg: CServerHandshakeMsg;
   CSetActivityMsg: CSetActivityMsg;
   CSetBitrateOverrideMsg: CSetBitrateOverrideMsg;
@@ -4054,6 +4300,7 @@ export interface SteamProtos {
   CSetQualityOverrideMsg: CSetQualityOverrideMsg;
   CSetSpectatorModeMsg: CSetSpectatorModeMsg;
   CSetStreamingClientConfig: CSetStreamingClientConfig;
+  CSetSupportedColorspacesMsg: CSetSupportedColorspacesMsg;
   CSetTargetBitrateMsg: CSetTargetBitrateMsg;
   CSetTargetFramerateMsg: CSetTargetFramerateMsg;
   CSetTitleMsg: CSetTitleMsg;
@@ -4066,6 +4313,7 @@ export interface SteamProtos {
   CShader_GetStaleBucket_Response: CShader_GetStaleBucket_Response;
   CShader_RegisterShader_Request: CShader_RegisterShader_Request;
   CShader_RegisterShader_Response: CShader_RegisterShader_Response;
+  CShader_ReportBucketProcessingComplete_Request: CShader_ReportBucketProcessingComplete_Request;
   CShader_ReportExternalBuild_Request: CShader_ReportExternalBuild_Request;
   CShader_SendShader_Request: CShader_SendShader_Request;
   CSharedJSContext_GetDesiredSteamUIWindows_Response: CSharedJSContext_GetDesiredSteamUIWindows_Response;
@@ -4080,7 +4328,6 @@ export interface SteamProtos {
   CSiteLicense_LCSAuthenticate_Request: CSiteLicense_LCSAuthenticate_Request;
   CSiteLicense_LCSAuthenticate_Response: CSiteLicense_LCSAuthenticate_Response;
   CSiteManagerClient_IncomingClient_Request: CSiteManagerClient_IncomingClient_Request;
-  CSiteManagerClient_TrackedPayments_Notification: CSiteManagerClient_TrackedPayments_Notification;
   CSleepManager_GetState_Response: CSleepManager_GetState_Response;
   CSleepManager_RequestSuspend_Notification: CSleepManager_RequestSuspend_Notification;
   CSleepManager_SwitchToPowerState_Request: CSleepManager_SwitchToPowerState_Request;
@@ -4101,6 +4348,7 @@ export interface SteamProtos {
   CSteamEngine_UpdateTextFilterDictionary_Notification: CSteamEngine_UpdateTextFilterDictionary_Notification;
   CSteamInputService_ControllerAccessibilityStrings_Response: CSteamInputService_ControllerAccessibilityStrings_Response;
   CSteamInputService_ControllerAxesStateChange_Notification: CSteamInputService_ControllerAxesStateChange_Notification;
+  CSteamInputService_ControllerBatteryState_Notification: CSteamInputService_ControllerBatteryState_Notification;
   CSteamInputService_ControllerButtonStateChanged_Notification: CSteamInputService_ControllerButtonStateChanged_Notification;
   CSteamInputService_ControllerDisconnected_Notification: CSteamInputService_ControllerDisconnected_Notification;
   CSteamInputService_ControllerPairingChanged_Notification: CSteamInputService_ControllerPairingChanged_Notification;
@@ -4123,7 +4371,6 @@ export interface SteamProtos {
   CSteamInputService_GyroSoftwareCalibration_Request: CSteamInputService_GyroSoftwareCalibration_Request;
   CSteamInputService_GyroSpeedChanged_Notification: CSteamInputService_GyroSpeedChanged_Notification;
   CSteamInputService_PairDongleTritonConnected_Request: CSteamInputService_PairDongleTritonConnected_Request;
-  CSteamInputService_PairDongleTritonDocked_Request: CSteamInputService_PairDongleTritonDocked_Request;
   CSteamInputService_RawControllerDetailItem: CSteamInputService_RawControllerDetailItem;
   CSteamInputService_ShouldTritonPairInOobe_Response: CSteamInputService_ShouldTritonPairInOobe_Response;
   CSteamInputService_TritonQos_Notification: CSteamInputService_TritonQos_Notification;
@@ -4136,10 +4383,13 @@ export interface SteamProtos {
   CSteamOS_SetUserPassword_Request: CSteamOS_SetUserPassword_Request;
   CSteamOSManager_FactoryReset_Request: CSteamOSManager_FactoryReset_Request;
   CSteamOSManager_GetState_Response: CSteamOSManager_GetState_Response;
+  CSteamOSManager_GetSteamVRPaths_Response: CSteamOSManager_GetSteamVRPaths_Response;
   CSteamOSManager_IsTelemetryHelperAvailable_Request: CSteamOSManager_IsTelemetryHelperAvailable_Request;
   CSteamOSManager_IsTelemetryHelperAvailable_Response: CSteamOSManager_IsTelemetryHelperAvailable_Response;
   CSteamOSManager_PrepareFactoryImageTest_Request: CSteamOSManager_PrepareFactoryImageTest_Request;
   CSteamOSManager_SetDefaultDesktopSession_Request: CSteamOSManager_SetDefaultDesktopSession_Request;
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request: CSteamOSManager_SetDesktopAsDefaultLoginMode_Request;
+  CSteamOSManager_SetSteamVRPath_Request: CSteamOSManager_SetSteamVRPath_Request;
   CSteamOSManagerState: CSteamOSManagerState;
   CSteamOSSLS_GetState_Response: CSteamOSSLS_GetState_Response;
   CSteamOSSLS_SetEnabled_Request: CSteamOSSLS_SetEnabled_Request;
@@ -4212,6 +4462,7 @@ export interface SteamProtos {
   CSteamTV_SetSteamTVUserSettings_Request: CSteamTV_SetSteamTVUserSettings_Request;
   CSteamTV_SubscribeBroadcastChannel_Request: CSteamTV_SubscribeBroadcastChannel_Request;
   CSteamTV_SubscribeBroadcastChannel_Response: CSteamTV_SubscribeBroadcastChannel_Response;
+  CSteamVRPathRecord: CSteamVRPathRecord;
   CStorageDeviceManager_Adopt_Request: CStorageDeviceManager_Adopt_Request;
   CStorageDeviceManager_Eject_Request: CStorageDeviceManager_Eject_Request;
   CStorageDeviceManager_Format_Request: CStorageDeviceManager_Format_Request;
@@ -4287,11 +4538,16 @@ export interface SteamProtos {
   CStreamingServerConfig: CStreamingServerConfig;
   CStreamingServerHandshakeInfo: CStreamingServerHandshakeInfo;
   CStreamingSessionStats: CStreamingSessionStats;
+  CStreamPlayerConfig: CStreamPlayerConfig;
   CStreamVideoLimit: CStreamVideoLimit;
   CStreamVideoMode: CStreamVideoMode;
+  CStreamVideoOverflowMsg: CStreamVideoOverflowMsg;
   CSupportRefreshTokenAudit: CSupportRefreshTokenAudit;
   CSupportRefreshTokenDescription: CSupportRefreshTokenDescription;
   CSystemManager_WriteFile_Request: CSystemManager_WriteFile_Request;
+  CSystemReport_Generate_Response: CSystemReport_Generate_Response;
+  CSystemReport_SaveToDesktop_Request: CSystemReport_SaveToDesktop_Request;
+  CSystemReport_Submit_Request: CSystemReport_Submit_Request;
   CTimedTrial_GetTimeRemaining_Request: CTimedTrial_GetTimeRemaining_Request;
   CTimedTrial_GetTimeRemaining_Response: CTimedTrial_GetTimeRemaining_Response;
   CTimedTrial_RecordPlaytime_Request: CTimedTrial_RecordPlaytime_Request;
@@ -4344,6 +4600,9 @@ export interface SteamProtos {
   CTwoFactor_Time_Response: CTwoFactor_Time_Response;
   CTwoFactor_UpdateTokenVersion_Request: CTwoFactor_UpdateTokenVersion_Request;
   CTwoFactor_UsageEvent: CTwoFactor_UsageEvent;
+  CUIFontFilePackagePB: CUIFontFilePackagePB;
+  CUIFontFilePB: CUIFontFilePB;
+  CUser_GetCachedFriendData_Response: CUser_GetCachedFriendData_Response;
   CUser_GetSavedHardwareInfo_Response: CUser_GetSavedHardwareInfo_Response;
   CUser_SaveHardwareInfo_Request: CUser_SaveHardwareInfo_Request;
   CUser_SaveHardwareInfo_Response: CUser_SaveHardwareInfo_Response;
@@ -4355,12 +4614,15 @@ export interface SteamProtos {
   CUserAccount_GetAvailableValveDiscountPromotions_Response: CUserAccount_GetAvailableValveDiscountPromotions_Response;
   CUserAccount_GetClientWalletDetails_Request: CUserAccount_GetClientWalletDetails_Request;
   CUserAccount_GetFriendInviteTokens_Response: CUserAccount_GetFriendInviteTokens_Response;
+  CUserAccount_GetOptOutEmailOptions_Request: CUserAccount_GetOptOutEmailOptions_Request;
+  CUserAccount_GetOptOutEmailOptions_Response: CUserAccount_GetOptOutEmailOptions_Response;
   CUserAccount_GetUserCountry_Request: CUserAccount_GetUserCountry_Request;
   CUserAccount_GetUserCountry_Response: CUserAccount_GetUserCountry_Response;
   CUserAccount_GetWalletDetails_Response: CUserAccount_GetWalletDetails_Response;
   CUserAccount_RedeemFriendInviteToken_Request: CUserAccount_RedeemFriendInviteToken_Request;
   CUserAccount_RegisterCompatTool_Request: CUserAccount_RegisterCompatTool_Request;
   CUserAccount_RevokeFriendInviteToken_Request: CUserAccount_RevokeFriendInviteToken_Request;
+  CUserAccount_SetOptOutEmailOptions_Request: CUserAccount_SetOptOutEmailOptions_Request;
   CUserAccount_ViewFriendInviteToken_Request: CUserAccount_ViewFriendInviteToken_Request;
   CUserAccount_ViewFriendInviteToken_Response: CUserAccount_ViewFriendInviteToken_Response;
   CUserChatRoomGroupState: CUserChatRoomGroupState;
@@ -4383,7 +4645,7 @@ export interface SteamProtos {
   CVideo_UnlockedH264_Notification: CVideo_UnlockedH264_Notification;
   CVideoDecoderInfoMsg: CVideoDecoderInfoMsg;
   CVideoEncoderInfoMsg: CVideoEncoderInfoMsg;
-  CVideoFormat: CVideoFormat;
+  CVideoFrameHeader: CVideoFrameHeader;
   CVideoManagerClipID: CVideoManagerClipID;
   CVirtualControllerColor: CVirtualControllerColor;
   CVirtualControllerConfig: CVirtualControllerConfig;
@@ -4407,11 +4669,13 @@ export interface SteamProtos {
   FamilyGroupPendingInviteForUser: FamilyGroupPendingInviteForUser;
   GameListEntry: GameListEntry;
   GameNotificationSettings: GameNotificationSettings;
+  GamePerformanceSettings: GamePerformanceSettings;
   GameSearchParam: GameSearchParam;
   GameServerClient_QueryServerData_Response: GameServerClient_QueryServerData_Response;
   GetBroadcastChannelEntry: GetBroadcastChannelEntry;
   LobbyMatchmakingLegacy_GetLobbyStatus_Request: LobbyMatchmakingLegacy_GetLobbyStatus_Request;
   LobbyMatchmakingLegacy_GetLobbyStatus_Response: LobbyMatchmakingLegacy_GetLobbyStatus_Response;
+  MMSKeyValuePair: MMSKeyValuePair;
   Offline_Ticket: Offline_Ticket;
   ParentalApp: ParentalApp;
   ParentalFeatureRequest: ParentalFeatureRequest;
@@ -4445,6 +4709,8 @@ export interface SteamProtos {
   SiteServerUI_Quit_Request: SiteServerUI_Quit_Request;
   SiteServerUI_SetLanguage_Request: SiteServerUI_SetLanguage_Request;
   SiteServerUI_Status_Response: SiteServerUI_Status_Response;
+  SteamAward: SteamAward;
+  SteamAward_Localization: SteamAward_Localization;
   SteamMessagesClientIClientForcedEnumDependencies: SteamMessagesClientIClientForcedEnumDependencies;
   SteamNotificationData: SteamNotificationData;
   SteamNotificationPreference: SteamNotificationPreference;

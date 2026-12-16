@@ -105,12 +105,12 @@ await client.logonRequest({ access_token: refreshToken });
 
 All options are passed to the `SteamClient` constructor.
 
-| Option | Type | Required | Description |
-|---|---|---|---|
-| `steamCM.host` | `string` | Yes | CM server hostname |
-| `steamCM.port` | `number` | Yes | CM server port |
-| `timeout` | `number` | Yes | Connection timeout in milliseconds |
-| `proxy` | `ProxyConfiguration` | No | HTTP, HTTPS, or SOCKS5 proxy |
+| Option         | Type                 | Required | Description                        |
+| -------------- | -------------------- | -------- | ---------------------------------- |
+| `steamCM.host` | `string`             | Yes      | CM server hostname                 |
+| `steamCM.port` | `number`             | Yes      | CM server port                     |
+| `timeout`      | `number`             | Yes      | Connection timeout in milliseconds |
+| `proxy`        | `ProxyConfiguration` | No       | HTTP, HTTPS, or SOCKS5 proxy       |
 
 ### Proxy Example
 
@@ -124,30 +124,30 @@ const options: ConnectionOptions = {
     protocol: "socks5",
     host: "127.0.0.1",
     port: 1080,
-    username: "user",   // optional
-    password: "pass",   // optional
+    username: "user", // optional
+    password: "pass", // optional
   },
 };
 ```
 
 ## Client API
 
-| Method | Description |
-|---|---|
-| `client.connect()` | Connects to the Steam CM server |
-| `client.disconnect()` | Disconnects from the CM server |
-| `client.logonRequest(payload)` | Logs on using a refresh token |
-| `client.startPlaying(gameId)` | Reports a game as being played. Accepts `bigint`, `number`, `string`, or arrays of those values |
-| `client.stopPlaying(gameId)` | Stops reporting a game as being played. Accepts `bigint`, `number`, `string`, or arrays of those values |
+| Method                         | Description                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `client.connect()`             | Connects to the Steam CM server                                                                         |
+| `client.disconnect()`          | Disconnects from the CM server                                                                          |
+| `client.logonRequest(payload)` | Logs on using a refresh token                                                                           |
+| `client.startPlaying(gameId)`  | Reports a game as being played. Accepts `bigint`, `number`, `string`, or arrays of those values         |
+| `client.stopPlaying(gameId)`   | Stops reporting a game as being played. Accepts `bigint`, `number`, `string`, or arrays of those values |
 
 ## Services
 
 Services are available via `client.services`.
 
-| Service | Description |
-|---|---|
-| `client.services.authentication` | QR and credential login flows |
-| `client.services.player` | Player-related Steam service calls. `GetOwnedGames()` is implemented; many generated player methods are not implemented yet |
+| Service                          | Description                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `client.services.authentication` | QR and credential login flows                                                                                               |
+| `client.services.player`         | Player-related Steam service calls. `GetOwnedGames()` is implemented; many generated player methods are not implemented yet |
 
 At the moment, `client.services.player.GetOwnedGames()` is the main ready-to-use player helper:
 
@@ -160,12 +160,12 @@ console.log(ownedGames.games);
 
 Listen to events via `client.emitter`.
 
-| Event | Payload | Description |
-|---|---|---|
-| `disconnected` | `DisconnectMsg` | Fired when the connection drops |
-| `authentication-qr` | `{ challengeUrl: string }` | QR login URL ready to render |
+| Event                         | Payload                         | Description                             |
+| ----------------------------- | ------------------------------- | --------------------------------------- |
+| `disconnected`                | `DisconnectMsg`                 | Fired when the connection drops         |
+| `authentication-qr`           | `{ challengeUrl: string }`      | QR login URL ready to render            |
 | `authentication-2fa-required` | `{ guardType: SteamGuardType }` | Steam Guard code or confirmation needed |
-| `steam-auth-tokens` | `{ tokens: SteamAuthTokens }` | Auth tokens received after login |
+| `steam-auth-tokens`           | `{ tokens: SteamAuthTokens }`   | Auth tokens received after login        |
 
 ## Exports
 

@@ -92,14 +92,9 @@ export const ECsgoGCMsg = {
   k_EMsgGCCStrike15_v2_ClientPerfReport: 9202,
   k_EMsgGCCStrike15_v2_GetEventFavorites_Response: 9203,
   k_EMsgGCCStrike15_v2_ClientRequestSouvenir: 9204,
-  k_EMsgGCCStrike15_v2_ClientReportValidation: 9205,
-  k_EMsgGCCStrike15_v2_GC2ClientRefuseSecureMode: 9206,
-  k_EMsgGCCStrike15_v2_GC2ClientRequestValidation: 9207,
   k_EMsgGCCStrike15_v2_ClientRedeemMissionReward: 9209,
   k_EMsgGCCStrike15_ClientDeepStats: 9210,
   k_EMsgGCCStrike15_StartAgreementSessionInGame: 9211,
-  k_EMsgGCCStrike15_v2_GC2ClientInitSystem: 9212,
-  k_EMsgGCCStrike15_v2_GC2ClientInitSystem_Response: 9213,
   k_EMsgGCCStrike15_v2_PrivateQueues: 9214,
   k_EMsgGCCStrike15_v2_MatchListTournamentOperatorMgmt: 9215,
   k_EMsgGCCStrike15_v2_BetaEnrollment: 9217,
@@ -113,6 +108,8 @@ export const ECsgoGCMsg = {
   k_EMsgGCCStrike15_v2_RequestRecurringMissionSchedule: 9225,
   k_EMsgGCCStrike15_v2_RecurringMissionSchema: 9226,
   k_EMsgGCCStrike15_v2_VolatileItemClaimReward: 9227,
+  k_EMsgGCCStrike15_v2_VolatileShopSubscribe: 9228,
+  k_EMsgGCCStrike15_v2_SetClanId: 9229,
 } as const;
 
 export type ECsgoGCMsg = (typeof ECsgoGCMsg)[keyof typeof ECsgoGCMsg];
@@ -140,20 +137,6 @@ export const EClientReportingVersion = {
 
 export type EClientReportingVersion =
   (typeof EClientReportingVersion)[keyof typeof EClientReportingVersion];
-
-export const EInitSystemResult = {
-  k_EInitSystemResult_Invalid: 0,
-  k_EInitSystemResult_Success: 1,
-  k_EInitSystemResult_None: 2,
-  k_EInitSystemResult_NotFound: 3,
-  k_EInitSystemResult_Existing: 4,
-  k_EInitSystemResult_FailedOpen: 5,
-  k_EInitSystemResult_Mismatch: 6,
-  k_EInitSystemResult_FailedInit: 7,
-  k_EInitSystemResult_Max: 8,
-} as const;
-
-export type EInitSystemResult = (typeof EInitSystemResult)[keyof typeof EInitSystemResult];
 
 export interface GameServerPing {
   ping?: number;
@@ -574,6 +557,7 @@ export interface CMsgGCCStrike15_v2_MatchmakingGC2ServerReserve {
   socache_control?: number;
   teammate_colors?: number[];
   match_id_additional?: number;
+  clan_tags?: string[];
 }
 
 export interface CMsgGCCStrike15_v2_MatchmakingServerReservationResponse {
@@ -707,6 +691,7 @@ export interface CMsgGCCStrike15_v2_ServerNotificationForUserPenalty {
   reason?: number;
   seconds?: number;
   communication_cooldown?: boolean;
+  cheating_penalty_level?: number;
 }
 
 export interface CMsgGCCStrike15_v2_ClientReportPlayer {
@@ -797,6 +782,8 @@ export interface CMsgGCCstrike15_v2_ClientRedeemMissionReward {
   redeemable_balance?: number;
   expected_cost?: number;
   bid_control?: number;
+  volatile_shop?: bigint[];
+  souvenir_matchid?: bigint;
 }
 
 export interface CMsgGCCstrike15_v2_ClientRedeemFreeReward {
@@ -953,7 +940,7 @@ export interface CEconItemPreviewDataBlock {
   paintseed?: number;
   killeaterscoretype?: number;
   killeatervalue?: number;
-  customname?: string;
+  customnames?: string[];
   stickers?: CEconItemPreviewDataBlock.Sticker[];
   inventory?: number;
   origin?: number;
@@ -966,6 +953,8 @@ export interface CEconItemPreviewDataBlock {
   style?: number;
   variations?: CEconItemPreviewDataBlock.Sticker[];
   upgrade_level?: number;
+  pet_food_expiration_date?: number;
+  blobdata?: Buffer;
 }
 
 export namespace CEconItemPreviewDataBlock {
@@ -1239,6 +1228,14 @@ export interface CSOVolatileItemClaimedRewards {
   generation_time?: number[];
 }
 
+export interface CMsgGCCStrike15_v2_VolatileShopSubscribe {
+  defidx?: number;
+  psid?: bigint;
+  upnext?: number;
+  gctime?: number;
+  payload?: Buffer;
+}
+
 export interface CSOAccountKeychainRemoveToolCharges {
   charges?: number;
 }
@@ -1276,6 +1273,8 @@ export interface CSOPersonaDataPublic {
   elevated_state?: boolean;
   xp_trail_timestamp_refresh?: number;
   xp_trail_level?: number;
+  clan_id?: number;
+  clan_tag?: string;
 }
 
 export interface CSOAccountRecurringMission {
@@ -1472,6 +1471,10 @@ export interface CMsgGCCStrike15_v2_ClientAccountBalance {
   url?: string;
 }
 
+export interface CMsgGCCStrike15_v2_SetClanId {
+  clan_id?: number;
+}
+
 export interface CMsgGCCStrike15_v2_ClientPartyJoinRelay {
   accountid?: number;
   lobbyid?: bigint;
@@ -1523,71 +1526,6 @@ export interface CVDiagnostic {
   extended?: number;
   value?: bigint;
   string_value?: string;
-}
-
-export interface CMsgGCCStrike15_v2_ClientReportValidation {
-  file_report?: string;
-  command_line?: string;
-  total_files?: number;
-  internal_error?: number;
-  trust_time?: number;
-  count_pending?: number;
-  count_completed?: number;
-  process_id?: number;
-  osversion?: number;
-  clientreportversion?: number;
-  status_id?: number;
-  diagnostic1?: number;
-  diagnostic2?: bigint;
-  diagnostic3?: bigint;
-  last_launch_data?: string;
-  report_count?: number;
-  client_time?: bigint;
-  diagnostic4?: bigint;
-  diagnostic5?: bigint;
-  diagnostics?: CVDiagnostic[];
-}
-
-export interface CMsgGCCStrike15_v2_GC2ClientRefuseSecureMode {
-  file_report?: string;
-  offer_insecure_mode?: boolean;
-  offer_secure_mode?: boolean;
-  show_unsigned_ui?: boolean;
-  kick_user?: boolean;
-  show_trusted_ui?: boolean;
-  show_warning_not_trusted?: boolean;
-  show_warning_not_trusted_2?: boolean;
-  files_prevented_trusted?: string;
-}
-
-export interface CMsgGCCStrike15_v2_GC2ClientRequestValidation {
-  full_report?: boolean;
-  module?: string;
-}
-
-export interface CMsgGCCStrike15_v2_GC2ClientInitSystem {
-  load?: boolean;
-  name?: string;
-  outputname?: string;
-  key_data?: Buffer;
-  sha_hash?: Buffer;
-  cookie?: number;
-  manifest?: string;
-  system_package?: Buffer;
-  load_system?: boolean;
-}
-
-export interface CMsgGCCStrike15_v2_GC2ClientInitSystem_Response {
-  success?: boolean;
-  diagnostic?: string;
-  sha_hash?: Buffer;
-  response?: number;
-  error_code1?: number;
-  error_code2?: number;
-  handle?: bigint;
-  einit_result?: EInitSystemResult;
-  aux_system1?: number;
-  aux_system2?: number;
 }
 
 export interface CMsgGCCStrike15_v2_SetPlayerLeaderboardSafeName {

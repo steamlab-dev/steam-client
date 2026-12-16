@@ -54,7 +54,9 @@ export interface CGameRecording_ExportClip_Request {
   use_unique_filename?: boolean;
 }
 
-export type CGameRecording_ExportClip_Response = Record<string, never>;
+export interface CGameRecording_ExportClip_Response {
+  result?: number;
+}
 
 export interface CGameRecording_ExportClip_Settings {
   bitrate_kbps?: number;
@@ -73,12 +75,12 @@ export interface CGameRecording_ExportClipPreview_Request {
 export interface CGameRecording_ExportClipPreview_Response {
   estimated_size?: bigint;
   settings?: CGameRecording_ExportClip_Settings;
+  result?: number;
 }
 
 export interface CGameRecording_ExportProgress_Notification {
   progress?: number;
   clip_id?: string;
-  eresult?: number;
 }
 
 export interface CGameRecording_GetAndTrimPostGameHighlights_Request {
@@ -146,6 +148,12 @@ export interface CGameRecording_GetRecordingSize_Request {
 
 export interface CGameRecording_GetRecordingSize_Response {
   file_size?: bigint;
+}
+
+export type CGameRecording_GetState_Request = Record<string, never>;
+
+export interface CGameRecording_GetState_Response {
+  is_h265_enabled?: boolean;
 }
 
 export interface CGameRecording_GetTags_Request {
@@ -318,6 +326,8 @@ export interface CGameRecording_StartRecording_Request {
 
 export type CGameRecording_StartRecording_Response = Record<string, never>;
 
+export type CGameRecording_StateChanged_Notification = Record<string, never>;
+
 export interface CGameRecording_StopRecording_Request {
   game_id?: bigint;
 }
@@ -336,6 +346,7 @@ export interface CGameRecording_TakeScreenshot_Request {
   game_id?: bigint;
   timeline_id?: string;
   timeline_offset_ms?: bigint;
+  source_clip_id?: string;
 }
 
 export interface CGameRecording_TakeScreenshot_Response {
@@ -536,6 +547,9 @@ export abstract class GameRecordingService {
   abstract GetPlatformCapabilities(
     request: CGameRecording_GetPlatformCapabilities_Request,
   ): Promise<CGameRecording_GetPlatformCapabilities_Response>;
+  abstract GetState(
+    request: CGameRecording_GetState_Request,
+  ): Promise<CGameRecording_GetState_Response>;
   abstract GetTags(
     request: CGameRecording_GetTags_Request,
   ): Promise<CGameRecording_GetTags_Response>;
@@ -573,6 +587,7 @@ export abstract class GameRecordingService {
   abstract NotifyRecordingSessionChanged(
     request: CGameRecording_RecordingSessionChanged_Notification,
   ): Promise<void>;
+  abstract NotifyStateChanged(request: CGameRecording_StateChanged_Notification): Promise<void>;
   abstract NotifyTimelineChanged(
     request: CGameRecording_TimelineChanged_Notification,
   ): Promise<void>;

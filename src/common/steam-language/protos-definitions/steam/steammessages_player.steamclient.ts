@@ -11,6 +11,15 @@ import type {
   UserContentDescriptorPreferences,
 } from "./steammessages_base";
 
+export const EAchievementProgressType = {
+  k_EAchievementProgressType_Invalid: 0,
+  k_EAchievementProgressType_Int: 1,
+  k_EAchievementProgressType_Float: 2,
+} as const;
+
+export type EAchievementProgressType =
+  (typeof EAchievementProgressType)[keyof typeof EAchievementProgressType];
+
 export const EProfileCustomizationStyle = {
   k_EProfileCustomizationStyleDefault: 0,
   k_EProfileCustomizationStyleSelected: 1,
@@ -137,6 +146,8 @@ export interface CPlayer_GetOwnedGames_Request {
   skip_unvetted_apps?: boolean;
   language?: string;
   include_extended_appinfo?: boolean;
+  include_family_licenses?: boolean;
+  include_all_free_games?: boolean;
 }
 
 export interface CPlayer_GetOwnedGames_Response {
@@ -165,6 +176,7 @@ export namespace CPlayer_GetOwnedGames_Response {
     has_leaderboards?: boolean;
     content_descriptorids?: number[];
     playtime_disconnected?: number;
+    family_shared?: boolean;
   }
 }
 
@@ -180,6 +192,7 @@ export interface CPlayer_GetPlayNext_Response {
 
 export interface CPlayer_GetFriendsGameplayInfo_Request {
   appid?: number;
+  include_family_licenses?: boolean;
 }
 
 export interface CPlayer_GetFriendsGameplayInfo_Response {
@@ -444,16 +457,25 @@ export namespace CPlayer_GetAchievementsProgress_Response {
     all_unlocked?: boolean;
     cache_time?: number;
     vetted?: boolean;
+    groups_completed_base?: number;
+    groups_total_base?: number;
+    groups_completed_dlc?: number;
+    groups_total_dlc?: number;
+    base_game_total?: number;
   }
 }
 
 export interface CPlayer_GetGameAchievements_Request {
   appid?: number;
   language?: string;
+  hash_only?: boolean;
 }
 
 export interface CPlayer_GetGameAchievements_Response {
   achievements?: CPlayer_GetGameAchievements_Response.Achievement[];
+  schema_version?: number;
+  groups?: CPlayer_GetGameAchievements_Response.Group[];
+  schema_hash?: number;
 }
 
 export namespace CPlayer_GetGameAchievements_Response {
@@ -465,6 +487,77 @@ export namespace CPlayer_GetGameAchievements_Response {
     icon_gray?: string;
     hidden?: boolean;
     player_percent_unlocked?: string;
+    internal_key?: number;
+    min_progress_int?: number;
+    max_progress_int?: number;
+    groupid?: number;
+    archived?: boolean;
+    progress_type?: EAchievementProgressType;
+    min_progress_float?: number;
+    max_progress_float?: number;
+  }
+
+  export interface Group {
+    groupid?: number;
+    localized_name?: string;
+    dlcappid?: number;
+    archived?: boolean;
+    developeronly?: boolean;
+    order?: number;
+    ispublic?: boolean;
+    total_achievements?: number;
+    completion_achievements?: number;
+  }
+}
+
+export interface CPlayer_GetUserAchievements_Request {
+  steamid?: bigint;
+  appid?: number;
+}
+
+export interface CPlayer_GetUserAchievements_Response {
+  achievements?: CPlayer_GetUserAchievements_Response.Achievement[];
+  schema_version?: number;
+  schema_hash?: number;
+  groups?: CPlayer_GetUserAchievements_Response.Group[];
+}
+
+export namespace CPlayer_GetUserAchievements_Response {
+  export interface Achievement {
+    internal_key?: number;
+    unlocked?: boolean;
+    unlock_time?: number;
+    progress_int?: number;
+    progress_float?: number;
+  }
+
+  export interface Group {
+    groupid?: number;
+    is_achievable?: boolean;
+    completed_achievements?: number;
+    is_completed?: boolean;
+    time_completed?: number;
+  }
+}
+
+export interface CPlayer_GetGlobalAchievementPercentages_Request {
+  appid?: number;
+}
+
+export interface CPlayer_GetGlobalAchievementPercentages_Response {
+  achievements?: CPlayer_GetGlobalAchievementPercentages_Response.Achievement[];
+  groups?: CPlayer_GetGlobalAchievementPercentages_Response.Group[];
+}
+
+export namespace CPlayer_GetGlobalAchievementPercentages_Response {
+  export interface Achievement {
+    internal_key?: number;
+    player_percent_unlocked?: number;
+  }
+
+  export interface Group {
+    groupid?: number;
+    player_percent_completed?: number;
   }
 }
 
@@ -473,6 +566,8 @@ export interface CPlayer_GetUserStats_Request {
   appid?: number;
   sha_schema?: Buffer;
   crc_stats?: number;
+  crc_schema?: number;
+  app_running?: boolean;
 }
 
 export interface CPlayer_GetUserStats_Response {
@@ -480,6 +575,7 @@ export interface CPlayer_GetUserStats_Response {
   crc_stats?: number;
   schema?: Buffer;
   stats?: CPlayer_GetUserStats_Response.Stats[];
+  crc_schema?: number;
 }
 
 export namespace CPlayer_GetUserStats_Response {
@@ -862,6 +958,60 @@ export namespace CPlayer_RecordDisconnectedPlaytime_Request {
 
 export type CPlayer_RecordDisconnectedPlaytime_Response = Record<string, never>;
 
+export interface CPlayer_GetMiniprofileData_Request {
+  steamid?: bigint;
+  appid?: number;
+  language?: string;
+}
+
+export interface CPlayer_GetMiniprofileData_Response {
+  level?: number;
+  persona_name?: string;
+  avatar_hash?: string;
+  nickname?: string;
+  favorite_badge?: CPlayer_GetMiniprofileData_Response.FavoriteBadge;
+  playtime?: CPlayer_GetMiniprofileData_Response.Playtime;
+  in_game?: CPlayer_GetMiniprofileData_Response.InGame;
+  mini_profile_background?: ProfileItem;
+  avatar_frame?: ProfileItem;
+  animated_avatar?: ProfileItem;
+  golden_profile_appid?: number;
+}
+
+export namespace CPlayer_GetMiniprofileData_Response {
+  export interface FavoriteBadge {
+    badgeid?: number;
+    appid?: number;
+    border_color?: number;
+    level?: number;
+    xp?: number;
+    name?: string;
+    icon?: string;
+    game_name?: string;
+    completion_time?: number;
+  }
+
+  export interface Playtime {
+    playtime_2weeks?: number;
+    playtime_forever?: number;
+  }
+
+  export interface RichPresenceKey {
+    key?: string;
+    value?: string;
+  }
+
+  export interface InGame {
+    is_non_steam?: boolean;
+    name?: string;
+    appid?: number;
+    rich_presence?: CPlayer_GetMiniprofileData_Response.RichPresenceKey[];
+    os_type?: number;
+    gaming_device_type?: number;
+    device_name?: string;
+  }
+}
+
 export interface CPlayer_LastPlayedTimes_Notification {
   games?: CPlayer_GetLastPlayedTimes_Response.Game[];
 }
@@ -976,6 +1126,12 @@ export abstract class PlayerService {
   abstract GetGameAchievements(
     request: CPlayer_GetGameAchievements_Request,
   ): Promise<CPlayer_GetGameAchievements_Response>;
+  abstract GetUserAchievements(
+    request: CPlayer_GetUserAchievements_Request,
+  ): Promise<CPlayer_GetUserAchievements_Response>;
+  abstract GetGlobalAchievementPercentages(
+    request: CPlayer_GetGlobalAchievementPercentages_Request,
+  ): Promise<CPlayer_GetGlobalAchievementPercentages_Response>;
   abstract GetUserStats(
     request: CPlayer_GetUserStats_Request,
   ): Promise<CPlayer_GetUserStats_Response>;
@@ -1059,6 +1215,9 @@ export abstract class PlayerService {
   abstract RecordDisconnectedPlaytime(
     request: CPlayer_RecordDisconnectedPlaytime_Request,
   ): Promise<CPlayer_RecordDisconnectedPlaytime_Response>;
+  abstract GetMiniprofileData(
+    request: CPlayer_GetMiniprofileData_Request,
+  ): Promise<CPlayer_GetMiniprofileData_Response>;
 }
 
 export abstract class PlayerClientService {

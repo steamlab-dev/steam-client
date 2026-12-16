@@ -1,5 +1,6 @@
 import type { Socket } from "node:net";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
+import { destroySocketSafely } from "./common/socket-operations";
 import ConnectionError from "./error";
 import ConnectionFactory from "./factory";
 import type ConnectionPipeline from "./pipeline/pipeline";
@@ -20,22 +21,6 @@ type ConnEventsForConsumer = Omit<ConnectionEvents, "dataParseError">;
 
 /**
  * High-level transport lifecycle manager used by the Steam protocol layer.
- *
- * How it works:
- * - Builds a connection context and pipeline via `ConnectionFactory`.
- * - `connect()` executes pipeline steps in order (validate options, connect socket,
- *   apply transport, attach sender/parser, attach event manager).
- * - Parsed inbound payloads are emitted as `"data"` events.
- * - Transport/parser failures are normalized into a single `"disconnected"` event.
- * - Cleanup is centralized and idempotent (`disconnect()` or `"disconnected"` both
- *   end in `cleanUp()`), and tears down listeners, parser/sender hooks, and socket.
- *
- * Consumer usage (for example `src/steam-protocol/*`):
- * 1. Construct once with connection options.
- * 2. Subscribe to `"data"` and `"disconnected"` before or immediately after connect.
- * 3. Call `connect()` before calling `send(...)`.
- * 4. Treat `"disconnected"` as terminal for the instance.
- * 5. Call `disconnect()` for explicit shutdown.
  */
 export default class Connection
   extends TypedEventEmitter<ConnEventsForConsumer>
@@ -44,16 +29,14 @@ export default class Connection
   private pipeline?: ConnectionPipeline;
   private context?: ConnectionContext;
   private cleaningUp = false;
+  private connectInProgress = false;
   private readonly state: ConnectionStateManager;
   private eventsAttached = false;
 
-  constructor(
-    private options: ConnectionOptions,
-    private readonly implementations?: ConnectionContextImps,
-  ) {
+  constructor(options: ConnectionOptions, implementations?: ConnectionContextImps) {
     super();
-    this.context = ConnectionFactory.createConnection(this.options, {
-      ...this.implementations,
+    this.context = ConnectionFactory.createConnection(options, {
+      ...implementations,
       emitter: this.getEmitter(),
     });
     this.pipeline = ConnectionFactory.createPipeline();
@@ -66,16 +49,22 @@ export default class Connection
    * @throws {ConnectionError} If a connection is already active or if the pipeline execution fails.
    */
   async connect(): Promise<Socket> {
-    if (this.state.hasActiveConnection()) {
+    if (this.connectInProgress || this.state.hasActiveConnection()) {
       throw new ConnectionError("There's an active connection", "pipeline");
     }
 
     const context = this.requireContext();
     const pipeline = this.pipeline;
+    this.connectInProgress = true;
 
     try {
       if (pipeline) {
         await pipeline.execute(context);
+      }
+      // Guard against disconnect() having torn down the connection mid-pipeline.
+      if (this.context !== context) {
+        destroySocketSafely(context.socket);
+        throw new ConnectionError("Connection was disconnected while connecting", "pipeline");
       }
       this.handleEvents();
       if (!context.socket) {
@@ -83,11 +72,17 @@ export default class Connection
       }
       return context.socket;
     } catch (err) {
-      this.cleanUp();
+      if (this.context === context) {
+        this.cleanUp();
+      } else {
+        destroySocketSafely(context.socket);
+      }
       if (err instanceof ConnectionError) {
         throw err;
       }
       throw new ConnectionError("Failed to establish connection", "pipeline", err);
+    } finally {
+      this.connectInProgress = false;
     }
   }
 
@@ -103,7 +98,7 @@ export default class Connection
    * Checks if the connection is currently in an active or connecting state.
    */
   hasActiveConnection() {
-    return this.state.hasActiveConnection();
+    return this.connectInProgress || this.state.hasActiveConnection();
   }
 
   /**
@@ -154,12 +149,18 @@ export default class Connection
       // Reset state first so any in-flight logic observes disconnected status.
       this.state.setDisconnected();
       // Detach listeners and parser/sender hooks before closing the socket.
-      context.eventManager.cleanUp();
-      context.parser.cleanUp();
-      context.sender.cleanUp();
-
-      if (context.socket) {
-        context.socket.destroy();
+      try {
+        context.eventManager.cleanUp();
+      } finally {
+        try {
+          context.parser.cleanUp();
+        } finally {
+          try {
+            context.sender.cleanUp();
+          } finally {
+            destroySocketSafely(context.socket);
+          }
+        }
       }
     } finally {
       this.pipeline = undefined;

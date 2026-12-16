@@ -124,6 +124,6 @@ describe("ServiceCallMessenger", () => {
     const cleanupError = pendingRequest.cleanUp.mock.calls[0]?.[0] as ServiceCallMessengerError;
     expect(cleanupError).toBeInstanceOf(ServiceCallMessengerError);
     expect(cleanupError.subsystem).toBe("service-call-messenger");
-    expect(cleanupError.message).toContain("Cancelled by ServiceCallSender");
+    expect(cleanupError.message).toContain("Cancelled by ServiceCallMessenger");
   });
 });

@@ -32,7 +32,7 @@ export interface IEventManager {
  */
 export default class EventManager implements IEventManager {
   private disconnectedFired = false;
-  private context?: ConnectionContext;
+  private disconnectImmediate?: NodeJS.Immediate;
   private isAttached = false;
   private socket?: Socket;
   private errorHandler?: (error: Error) => void;
@@ -53,13 +53,12 @@ export default class EventManager implements IEventManager {
       );
     }
 
-    if (!context || !context.socket || !context.parser) {
+    if (!context?.socket || !context.parser) {
       throw new EventManagerError(
         "A valid ConnectionContext with a socket and parser is required.",
       );
     }
 
-    this.context = context;
     this.socket = context.socket;
     this.isAttached = true;
     this.disconnectedFired = false;
@@ -75,6 +74,11 @@ export default class EventManager implements IEventManager {
       return;
     }
 
+    if (this.disconnectImmediate) {
+      clearImmediate(this.disconnectImmediate);
+      this.disconnectImmediate = undefined;
+    }
+
     this.detachSocketEvents();
     this.detachDataParseErrorListener();
 
@@ -84,7 +88,6 @@ export default class EventManager implements IEventManager {
     this.timeoutHandler = undefined;
     this.dataParseErrorHandler = undefined;
     this.socket = undefined;
-    this.context = undefined;
     this.disconnectedFired = false;
     this.isAttached = false;
   }
@@ -97,8 +100,9 @@ export default class EventManager implements IEventManager {
       return;
     }
     this.disconnectedFired = true;
-    // don't emit disconnected right away so any listerns are able to catch any enroute messages
-    setImmediate(() => {
+    // Defer emission so listeners can still receive any en-route messages.
+    this.disconnectImmediate = setImmediate(() => {
+      this.disconnectImmediate = undefined;
       this.emitter.emit("disconnected", message);
     });
   }

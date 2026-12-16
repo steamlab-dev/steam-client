@@ -60,6 +60,7 @@ export const SVC_Messages = {
   svc_HltvFixupOperatorStatus: 75,
   svc_UserCmds: 76,
   svc_NextMsgPredicted: 77,
+  svc_EncryptedData: 78,
 } as const;
 
 export type SVC_Messages = (typeof SVC_Messages)[keyof typeof SVC_Messages];
@@ -124,20 +125,12 @@ export type SVC_Messages_LowFrequency =
 export const Bidirectional_Messages = {
   bi_RebroadcastGameEvent: 16,
   bi_RebroadcastSource: 17,
-  bi_GameEvent: 18,
+  bi_GameEvent_DEPRECATED: 18,
   bi_PredictionEvent: 19,
 } as const;
 
 export type Bidirectional_Messages =
   (typeof Bidirectional_Messages)[keyof typeof Bidirectional_Messages];
-
-export const Bidirectional_Messages_LowFrequency = {
-  bi_RelayInfo: 700,
-  bi_RelayPacket: 701,
-} as const;
-
-export type Bidirectional_Messages_LowFrequency =
-  (typeof Bidirectional_Messages_LowFrequency)[keyof typeof Bidirectional_Messages_LowFrequency];
 
 export const ReplayEventType_t = {
   REPLAY_EVENT_CANCEL: 0,
@@ -450,7 +443,6 @@ export interface CSVCMsg_CreateStringTable {
   user_data_size_bits?: number;
   flags?: number;
   string_data?: Buffer;
-  uncompressed_size?: number;
   data_compressed?: boolean;
   using_varint_bitcounts?: boolean;
 }
@@ -463,12 +455,19 @@ export interface CSVCMsg_UpdateStringTable {
 
 export interface CSVCMsg_VoiceData {
   audio?: CMsgVoiceAudio;
-  client?: number;
+  client_deprecated?: number;
   proximity?: boolean;
   xuid?: bigint;
   audible_mask?: number;
   tick?: number;
   passthrough?: number;
+  entity?: number;
+  caster?: boolean;
+}
+
+export interface CSVCMsg_EncryptedData {
+  encrypted?: Buffer;
+  key_type?: number;
 }
 
 export interface CSVCMsg_PacketReliable {
@@ -540,12 +539,17 @@ export interface ProtoFlattenedSerializerField_t {
   var_encoder_sym?: number;
   polymorphic_types?: ProtoFlattenedSerializerField_t.polymorphic_field_t[];
   var_serializer_sym?: number;
+  var_enum_info?: ProtoFlattenedSerializerField_t.proto_enum_info_t;
 }
 
 export namespace ProtoFlattenedSerializerField_t {
   export interface polymorphic_field_t {
     polymorphic_field_serializer_name_sym?: number;
     polymorphic_field_serializer_version?: number;
+  }
+
+  export interface proto_enum_info_t {
+    is_signed_enum?: boolean;
   }
 }
 
@@ -555,10 +559,20 @@ export interface ProtoFlattenedSerializer_t {
   fields_index?: number[];
 }
 
+export interface ProtoCoordSizeParams_t {
+  coord_integer_bits?: number;
+  coord_fractional_bits?: number;
+  coord_integer_bits_mp?: number;
+  coord_fractional_bits_mp?: number;
+  normal_fractional_bits?: number;
+  angle_bits?: number;
+}
+
 export interface CSVCMsg_FlattenedSerializer {
   serializers?: ProtoFlattenedSerializer_t[];
   symbols?: string[];
   fields?: ProtoFlattenedSerializerField_t[];
+  coord_size_params?: ProtoCoordSizeParams_t;
 }
 
 export interface CSVCMsg_StopSound {
@@ -683,6 +697,8 @@ export interface CMsgServerUserCmd {
   player_slot?: number;
   server_tick_executed?: number;
   client_tick?: number;
+  delta_data?: Buffer;
+  delta_processed?: boolean;
 }
 
 export interface CSVCMsg_UserCommands {

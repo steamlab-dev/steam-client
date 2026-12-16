@@ -29,11 +29,11 @@ export default class ConnectorFactory {
       return DirectConnector;
     }
 
-    const Connector = ConnectorFactory.PROXY_CONNECTOR_MAP[options.proxy.protocol];
-    if (!Connector) {
-      throw new ConnectorError(`Unsupported proxy protocol: ${options.proxy.protocol}`);
+    const protocol = options.proxy.protocol;
+    if (!Object.hasOwn(ConnectorFactory.PROXY_CONNECTOR_MAP, protocol)) {
+      throw new ConnectorError(`Unsupported proxy protocol: ${protocol}`);
     }
 
-    return Connector;
+    return ConnectorFactory.PROXY_CONNECTOR_MAP[protocol];
   }
 }

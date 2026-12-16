@@ -10,6 +10,16 @@ export interface CUserReviews_BackfillSavedHardware_Response {
   num_backfilled?: number;
 }
 
+export interface CUserReviews_CheckCanUserWriteReview_Request {
+  appid?: number;
+  country_code?: string;
+}
+
+export interface CUserReviews_CheckCanUserWriteReview_Response {
+  eligibility?: number;
+  playtime_minutes?: number;
+}
+
 export interface CUserReviews_GetFriendsRecommendedApp_Request {
   appid?: number;
 }
@@ -123,6 +133,9 @@ export abstract class UserReviewsService {
   abstract BackfillSavedHardware(
     request: CUserReviews_BackfillSavedHardware_Request,
   ): Promise<CUserReviews_BackfillSavedHardware_Response>;
+  abstract CheckCanUserWriteReview(
+    request: CUserReviews_CheckCanUserWriteReview_Request,
+  ): Promise<CUserReviews_CheckCanUserWriteReview_Response>;
   abstract GetFriendsRecommendedApp(
     request: CUserReviews_GetFriendsRecommendedApp_Request,
   ): Promise<CUserReviews_GetFriendsRecommendedApp_Response>;

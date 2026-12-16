@@ -83,9 +83,6 @@ export interface CMsgClientLogon {
   disable_partner_autogrants?: boolean;
   access_token?: string;
   is_chrome_os?: boolean;
-  is_steam_box_deprecated?: boolean;
-  is_steam_deck_deprecated?: boolean;
-  is_tesla_deprecated?: boolean;
   gaming_device_type?: number;
 }
 
@@ -117,6 +114,7 @@ export interface CMsgClientLogOnResponse {
   agreement_session_url?: string;
   token_id?: bigint;
   family_group_id?: bigint;
+  login_credential_type?: number;
 }
 
 export interface CMsgClientRequestWebAPIAuthenticateUserNonce {

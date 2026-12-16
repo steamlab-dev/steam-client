@@ -22,6 +22,11 @@ export interface CPackageReservationStatus {
   notificaton_token?: string;
   queue_head_position_at_reservation?: number;
   queue_head_position_now?: number;
+  position_is_waitlist?: boolean;
+  user_waitlist_token?: string;
+  queue_in_waitlist?: boolean;
+  queue_waitlist_token?: string;
+  collection_time_active?: number;
 }
 
 export interface CReservationPositionMessage {
@@ -349,7 +354,7 @@ export interface CStore_UpdatePackageReservations_Response {
 
 export interface CStore_UserPreferences {
   primary_language?: number;
-  secondary_languages?: number;
+  secondary_languages?: bigint;
   platform_windows?: boolean;
   platform_mac?: boolean;
   platform_linux?: boolean;

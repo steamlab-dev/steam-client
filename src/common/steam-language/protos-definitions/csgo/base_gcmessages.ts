@@ -197,21 +197,6 @@ export interface CMsgApplyStatTrakSwap {
   item_2_item_id?: bigint;
 }
 
-export interface CMsgApplyStrangePart {
-  strange_part_item_id?: bigint;
-  item_item_id?: bigint;
-}
-
-export interface CMsgApplyPennantUpgrade {
-  upgrade_item_id?: bigint;
-  pennant_item_id?: bigint;
-}
-
-export interface CMsgApplyEggEssence {
-  essence_item_id?: bigint;
-  egg_item_id?: bigint;
-}
-
 export interface CSOEconItemAttribute {
   def_index?: number;
   value?: number;
@@ -248,6 +233,22 @@ export interface CMsgSortItems {
   sort_type?: number;
 }
 
+export interface CMsgDeleteItem {
+  item_id?: bigint;
+}
+
+export interface CMsgModifyItemStringAttr {
+  tool_item_id?: bigint;
+  subject_item_id?: bigint;
+  attr_def?: number;
+  attr_value?: string;
+}
+
+export interface CMsgCraftItemsRequest {
+  recipe_def?: number;
+  craft_items?: bigint[];
+}
+
 export interface CSOEconClaimCode {
   account_id?: number;
   code_type?: number;
@@ -268,6 +269,21 @@ export interface CMsgStoreGetUserDataResponse {
   price_sheet?: Buffer;
 }
 
+export interface CMsgVolatileContainerPricesheet {
+  version?: number;
+  entries?: CMsgVolatileContainerPricesheet.Entry[];
+}
+
+export namespace CMsgVolatileContainerPricesheet {
+  export interface Entry {
+    key?: bigint;
+    cost?: number;
+    trend?: number;
+    low?: number;
+    high?: number;
+  }
+}
+
 export interface CMsgUpdateItemSchema {
   items_game?: Buffer;
   item_schema_version?: number;
@@ -280,20 +296,10 @@ export interface CMsgGCError {
 
 export type CMsgRequestInventoryRefresh = Record<string, never>;
 
-export interface CMsgConVarValue {
-  name?: string;
-  value?: string;
-}
-
-export interface CMsgReplicateConVars {
-  convars?: CMsgConVarValue[];
-}
-
 export interface CMsgUseItem {
   item_id?: bigint;
   target_steam_id?: bigint;
   gift__potential_targets?: number[];
-  duel__class_lock?: number;
   initiator_steam_id?: bigint;
 }
 
@@ -351,13 +357,6 @@ export interface CMsgGCNameItemNotification {
   item_name_custom?: string;
 }
 
-export interface CMsgGCClientDisplayNotification {
-  notification_title_localization_key?: string;
-  notification_body_localization_key?: string;
-  body_substring_keys?: string[];
-  body_substring_values?: string[];
-}
-
 export interface CMsgGCShowItemsPickedUp {
   player_steamid?: bigint;
 }
@@ -389,10 +388,6 @@ export interface CSOEconItemEventTicket {
   account_id?: number;
   event_id?: number;
   item_id?: bigint;
-}
-
-export interface CMsgGCItemPreviewItemBoughtNotification {
-  item_def_index?: number;
 }
 
 export interface CMsgGCStorePurchaseCancel {
@@ -453,11 +448,6 @@ export interface CMsgGCToGCDirtySDOCache {
 export interface CMsgGCToGCDirtyMultipleSDOCache {
   sdo_type?: number;
   key_uint64?: bigint[];
-}
-
-export interface CMsgGCCollectItem {
-  collection_item_id?: bigint;
-  subject_item_id?: bigint;
 }
 
 export type CMsgSDONoMemcached = Record<string, never>;

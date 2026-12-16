@@ -9,7 +9,6 @@ export const EBaseClientMessages = {
   CM_DevPaletteVisibilityChanged: 283,
   CM_WorldUIControllerHasPanelChanged: 284,
   CM_RotateAnchor: 285,
-  CM_ListenForResponseFound: 286,
   CM_MAX_BASE: 300,
 } as const;
 
@@ -54,8 +53,4 @@ export interface CClientMsg_WorldUIControllerHasPanelChangedEvent {
 
 export interface CClientMsg_RotateAnchor {
   angle?: number;
-}
-
-export interface CClientMsg_ListenForResponseFound {
-  player_slot?: number;
 }

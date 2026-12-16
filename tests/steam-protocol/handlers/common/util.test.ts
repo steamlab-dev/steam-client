@@ -19,10 +19,16 @@ describe("message-handler common util", () => {
     ).toBe(true);
     expect(
       isServiceCallMessage({
-        isProto: false,
+        isProto: true,
         eMsg: EMsg.k_EMsgServiceMethodResponse,
       } as never),
     ).toBe(true);
+    expect(
+      isServiceCallMessage({
+        isProto: false,
+        eMsg: EMsg.k_EMsgServiceMethodResponse,
+      } as never),
+    ).toBe(false);
     expect(
       isServiceCallMessage({
         isProto: true,

@@ -10,6 +10,8 @@ import type { DataSender } from "./types";
 export default class WebSocketDataSender implements DataSender {
   private socket: Socket | null = null;
   private drainHandler: (() => void) | null = null;
+  private drainAbortHandler: ((err?: Error) => void) | null = null;
+  private drainReject: ((err: DataSenderError) => void) | null = null;
 
   /**
    * Attaches a socket to the sender for future data transmission.
@@ -22,12 +24,27 @@ export default class WebSocketDataSender implements DataSender {
    * Detaches the socket and removes any event listeners to prevent memory leaks.
    */
   public cleanUp(): void {
-    if (this.socket && this.drainHandler) {
-      this.socket.off("drain", this.drainHandler);
+    const socket = this.socket;
+    const drainHandler = this.drainHandler;
+    const drainAbortHandler = this.drainAbortHandler;
+    const drainReject = this.drainReject;
+
+    if (socket && drainHandler) {
+      socket.off("drain", drainHandler);
+    }
+    if (socket && drainAbortHandler) {
+      socket.off("close", drainAbortHandler);
+      socket.off("error", drainAbortHandler);
     }
 
     this.drainHandler = null;
+    this.drainAbortHandler = null;
+    this.drainReject = null;
     this.socket = null;
+
+    if (drainReject) {
+      drainReject(new DataSenderError("Socket cleaned up while awaiting drain."));
+    }
   }
 
   /**
@@ -53,13 +70,33 @@ export default class WebSocketDataSender implements DataSender {
     const writeSuccessful = socket.write(frame);
 
     if (!writeSuccessful) {
-      await new Promise<void>((resolve) => {
-        this.drainHandler = () => {
+      await new Promise<void>((resolve, reject) => {
+        const clearDrainListeners = () => {
+          if (this.drainHandler) {
+            socket.off("drain", this.drainHandler);
+          }
+          if (this.drainAbortHandler) {
+            socket.off("close", this.drainAbortHandler);
+            socket.off("error", this.drainAbortHandler);
+          }
           this.drainHandler = null;
+          this.drainAbortHandler = null;
+          this.drainReject = null;
+        };
+
+        this.drainReject = reject;
+        this.drainHandler = () => {
+          clearDrainListeners();
           resolve();
+        };
+        this.drainAbortHandler = (err?: Error) => {
+          clearDrainListeners();
+          reject(new DataSenderError("Socket closed or errored while awaiting drain.", err));
         };
 
         socket.once("drain", this.drainHandler);
+        socket.once("close", this.drainAbortHandler);
+        socket.once("error", this.drainAbortHandler);
       });
     }
   }
@@ -78,7 +115,7 @@ export default class WebSocketDataSender implements DataSender {
     } else {
       headerLength = 14;
     }
-    const frame = Buffer.alloc(headerLength + payloadLength);
+    const frame = Buffer.allocUnsafe(headerLength + payloadLength);
     frame[0] = 0x82; // FIN bit set, binary frame
     if (payloadLength <= 125) {
       frame[1] = 0x80 | payloadLength; // MASK bit set
@@ -92,11 +129,16 @@ export default class WebSocketDataSender implements DataSender {
       offset += 8;
     }
     const maskingKey = randomBytes(4);
-    maskingKey.copy(frame, offset);
+    if (maskingKey.length >= 4) {
+      maskingKey.copy(frame, offset, 0, 4);
+    } else {
+      frame.fill(0, offset, offset + 4);
+      maskingKey.copy(frame, offset);
+    }
     offset += 4;
     for (let i = 0; i < payloadLength; i++) {
       const payloadByte = data[i] ?? 0;
-      const maskByte = maskingKey[i % 4] ?? 0;
+      const maskByte = maskingKey[i & 3] ?? 0;
       frame[offset + i] = payloadByte ^ maskByte;
     }
     return frame;

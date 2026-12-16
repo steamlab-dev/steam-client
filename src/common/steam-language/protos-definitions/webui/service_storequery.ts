@@ -29,6 +29,12 @@ export interface CStoreQuery_GetItemsByUserRecommendedTags_Request {
   filters?: CStorePageFilter;
   context?: StoreBrowseContext;
   sections?: CStoreQuery_GetItemsByUserRecommendedTags_Request_Section[];
+  recommended_tags?: CStoreQuery_GetItemsByUserRecommendedTags_Request_RecommendedTag[];
+}
+
+export interface CStoreQuery_GetItemsByUserRecommendedTags_Request_RecommendedTag {
+  tagid?: number;
+  name?: string;
 }
 
 export interface CStoreQuery_GetItemsByUserRecommendedTags_Request_Section {
@@ -37,6 +43,8 @@ export interface CStoreQuery_GetItemsByUserRecommendedTags_Request_Section {
   randomize?: boolean;
   include_packages?: boolean;
   include_bundles?: boolean;
+  include_dlc?: boolean;
+  min_discount_percent?: number;
 }
 
 export interface CStoreQuery_GetItemsByUserRecommendedTags_Response {
@@ -47,6 +55,36 @@ export interface CStoreQuery_GetItemsByUserRecommendedTags_Response_Section {
   tagid?: number;
   store_item_ids?: StoreItemID[];
   tag_name?: string;
+}
+
+export interface CStoreQuery_GetSaleBrowserItems_Request {
+  context?: StoreBrowseContext;
+  flavor?: number;
+  store_page_filter?: CStorePageFilter;
+  excluded_content_descriptors?: number[];
+  start?: number;
+  count?: number;
+  prioritize_discounts?: boolean;
+  allow_demos?: boolean;
+  request_facet_counts?: boolean;
+  search_term?: string;
+}
+
+export interface CStoreQuery_GetSaleBrowserItems_Response {
+  ids?: StoreItemID[];
+  total_matching?: number;
+  more_results_remaining?: boolean;
+  facet_fields?: CStoreQuery_GetSaleBrowserItems_Response_FacetField[];
+}
+
+export interface CStoreQuery_GetSaleBrowserItems_Response_FacetField {
+  field?: string;
+  values?: CStoreQuery_GetSaleBrowserItems_Response_FacetValue[];
+}
+
+export interface CStoreQuery_GetSaleBrowserItems_Response_FacetValue {
+  value?: string;
+  count?: number;
 }
 
 export interface CStoreQuery_MoreLikeThis_Request {
@@ -61,6 +99,8 @@ export interface CStoreQuery_MoreLikeThis_Request {
 
 export interface CStoreQuery_MoreLikeThis_Request_MoreLikeThisOptions {
   tag_weight?: number;
+  exclude_featured_creator_homes?: boolean;
+  apply_user_preferences?: boolean;
 }
 
 export interface CStoreQuery_MoreLikeThis_Response {
@@ -93,6 +133,7 @@ export interface CStoreQuery_SearchSuggestions_Request {
   use_spellcheck?: boolean;
   search_tags?: boolean;
   search_creators?: boolean;
+  use_name_match_scoring?: boolean;
 }
 
 export interface CStoreQuery_SearchSuggestions_Response {
@@ -110,14 +151,44 @@ export interface CStoreQueryFilters {
   tagids_must_match?: CStoreQueryFilters_TagFilter[];
   tagids_exclude?: number[];
   price_filters?: CStoreQueryFilters_PriceFilters;
+  release_date_filter?: CStoreQueryFilters_ReleaseDateFilter;
   content_descriptors_must_match?: number[];
   content_descriptors_excluded?: number[];
+  discounted_dates_filter?: CStoreQueryFilters_DiscountedDatesFilter;
+  compatibility_filter?: CStoreQueryFilters_CompatibilityFilter;
+  review_score_filter?: CStoreQueryFilters_ReviewScoreFilter;
+  discount_ends_within_hours?: number;
   regional_top_n_sellers?: number;
   global_top_n_sellers?: number;
   regional_long_term_top_n_sellers?: number;
   global_long_term_top_n_sellers?: number;
   store_page_filter?: CStorePageFilter;
   parent_appids?: number[];
+  creator_clan_account_ids_exclude?: number[];
+  platform_filter?: CStoreQueryFilters_PlatformFilter;
+  mod_for_engine_appids?: number[];
+  categoryids_must_match?: CStoreQueryFilters_CategoryFilter[];
+}
+
+export interface CStoreQueryFilters_CategoryFilter {
+  categoryids?: number[];
+}
+
+export interface CStoreQueryFilters_CompatibilityFilter {
+  device?: number;
+  categories?: number[];
+}
+
+export interface CStoreQueryFilters_DiscountedDatesFilter {
+  start_date?: number;
+  end_date?: number;
+  allow_partial_overlap?: boolean;
+}
+
+export interface CStoreQueryFilters_PlatformFilter {
+  include_windows?: boolean;
+  include_mac?: boolean;
+  include_linux?: boolean;
 }
 
 export interface CStoreQueryFilters_PredefinedFilter {
@@ -129,6 +200,17 @@ export interface CStoreQueryFilters_PriceFilters {
   only_free_items?: boolean;
   exclude_free_items?: boolean;
   min_discount_percent?: number;
+}
+
+export interface CStoreQueryFilters_ReleaseDateFilter {
+  release_date_type?: number;
+  start_date?: number;
+  end_date?: number;
+}
+
+export interface CStoreQueryFilters_ReviewScoreFilter {
+  min_score?: number;
+  allow_unreviewed?: boolean;
 }
 
 export interface CStoreQueryFilters_TagFilter {
@@ -179,6 +261,9 @@ export abstract class StoreQueryService {
   abstract GetItemsByUserRecommendedTags(
     request: CStoreQuery_GetItemsByUserRecommendedTags_Request,
   ): Promise<CStoreQuery_GetItemsByUserRecommendedTags_Response>;
+  abstract GetSaleBrowserItems(
+    request: CStoreQuery_GetSaleBrowserItems_Request,
+  ): Promise<CStoreQuery_GetSaleBrowserItems_Response>;
   abstract MoreLikeThis(
     request: CStoreQuery_MoreLikeThis_Request,
   ): Promise<CStoreQuery_MoreLikeThis_Response>;

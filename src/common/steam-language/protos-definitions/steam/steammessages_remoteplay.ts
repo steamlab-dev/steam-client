@@ -50,7 +50,7 @@ export const EStreamControlMessage = {
   k_EStreamControlSetCursorImage: 67,
   k_EStreamControlDeleteCursor: 68,
   k_EStreamControlSetTargetFramerate: 69,
-  k_EStreamControlInputLatencyTest: 70,
+  k_EStreamControlInputLatencyTest_OBSOLETE: 70,
   k_EStreamControlGamepadRumble_OBSOLETE: 71,
   k_EStreamControlOverlayEnabled: 74,
   k_EStreamControlInputControllerAttached_OBSOLETE: 75,
@@ -119,6 +119,9 @@ export const EStreamControlMessage = {
   k_EStreamControlResumeControllerInput: 144,
   k_EStreamControlVRConnectionReady: 145,
   k_EStreamControlSetCursorScale: 146,
+  k_EStreamControlCaptureFailed: 147,
+  k_EStreamControlVideoOverflow: 148,
+  k_EStreamControlSetSupportedColorspaces: 149,
 } as const;
 
 export type EStreamControlMessage =
@@ -145,13 +148,10 @@ export type EStreamAudioCodec = (typeof EStreamAudioCodec)[keyof typeof EStreamA
 export const EStreamVideoCodec = {
   k_EStreamVideoCodecNone: 0,
   k_EStreamVideoCodecRaw: 1,
-  k_EStreamVideoCodecVP8: 2,
-  k_EStreamVideoCodecVP9: 3,
   k_EStreamVideoCodecH264: 4,
   k_EStreamVideoCodecHEVC: 5,
-  k_EStreamVideoCodecORBX1: 6,
-  k_EStreamVideoCodecORBX2: 7,
   k_EStreamVideoCodecAV1: 8,
+  k_EStreamVideoCodecPyrowave: 9,
 } as const;
 
 export type EStreamVideoCodec = (typeof EStreamVideoCodec)[keyof typeof EStreamVideoCodec];
@@ -191,6 +191,22 @@ export const EStreamP2PScope = {
 } as const;
 
 export type EStreamP2PScope = (typeof EStreamP2PScope)[keyof typeof EStreamP2PScope];
+
+export const EDisplayStyle = {
+  k_EDisplayStyleLetterbox: 0,
+  k_EDisplayStyleStretch: 1,
+  k_EDisplayStyleZoom: 2,
+} as const;
+
+export type EDisplayStyle = (typeof EDisplayStyle)[keyof typeof EDisplayStyle];
+
+export const EStreamHDRMode = {
+  k_EStreamHDRModeAuto: 0,
+  k_EStreamHDRModeOn: 1,
+  k_EStreamHDRModeOff: 2,
+} as const;
+
+export type EStreamHDRMode = (typeof EStreamHDRMode)[keyof typeof EStreamHDRMode];
 
 export const EStreamHostPlayAudioPreference = {
   k_EStreamHostPlayAudioDefault: 0,
@@ -261,6 +277,16 @@ export const EStreamActivity = {
 
 export type EStreamActivity = (typeof EStreamActivity)[keyof typeof EStreamActivity];
 
+export const ECaptureFailedReason = {
+  k_ECaptureFailedReasonNone: 0,
+  k_ECaptureFailedReasonUnknown: 1,
+  k_ECaptureFailedReasonPipewireRequired: 2,
+  k_ECaptureFailedReasonPipewirePermissions: 3,
+  k_ECaptureFailedReasonMacOSPermissions: 4,
+} as const;
+
+export type ECaptureFailedReason = (typeof ECaptureFailedReason)[keyof typeof ECaptureFailedReason];
+
 export const EStreamDataMessage = {
   k_EStreamDataPacket: 1,
   k_EStreamDataLost: 2,
@@ -275,14 +301,6 @@ export const EAudioFormat = {
 } as const;
 
 export type EAudioFormat = (typeof EAudioFormat)[keyof typeof EAudioFormat];
-
-export const EVideoFormat = {
-  k_EVideoFormatNone: 0,
-  k_EVideoFormatYV12: 1,
-  k_EVideoFormatAccel: 2,
-} as const;
-
-export type EVideoFormat = (typeof EVideoFormat)[keyof typeof EVideoFormat];
 
 export const EStreamStatsMessage = {
   k_EStreamStatsFrameEvents: 1,
@@ -464,6 +482,8 @@ export interface CStreamingClientCaps {
   supported_colorspaces?: EStreamColorspace[];
   supported_audio_codecs?: EStreamAudioCodec[];
   supported_video_codecs?: EStreamVideoCodec[];
+  can_toggle_fullscreen?: boolean;
+  supports_video_frame_header?: boolean;
 }
 
 export interface CStreamingClientConfig {
@@ -492,6 +512,22 @@ export interface CStreamingClientConfig {
   decoder_limit?: CStreamVideoLimit[];
   enable_unreliable_fec?: boolean;
   enable_video_av1?: boolean;
+  windowed?: boolean;
+  window_pixel_density?: number;
+  window_width?: number;
+  window_height?: number;
+  window_position_x?: number;
+  window_position_y?: number;
+  window_frame_offset_x?: number;
+  window_frame_offset_y?: number;
+  enable_video_pyrowave?: boolean;
+  pyrowave_custom_bitrate_OBSOLETE?: boolean;
+  pyrowave_custom_bitrate_kbps_OBSOLETE?: number;
+  pyrowave_quality_modifier?: number;
+  pyrowave_yuv444?: boolean;
+  pyrowave_bitrate_kbps?: number;
+  display_style?: EDisplayStyle;
+  hdr_mode?: EStreamHDRMode;
 }
 
 export interface CStreamingServerConfig {
@@ -528,6 +564,7 @@ export interface CNegotiationInitMsg {
   supports_touch_input?: boolean;
   os_type?: number;
   gaming_device_type?: number;
+  steamvr_controller_report_version?: number;
 }
 
 export interface CNegotiationSetConfigMsg {
@@ -554,6 +591,8 @@ export interface CStartVideoDataMsg {
   codec_data?: Buffer;
   width?: number;
   height?: number;
+  colorspace?: EStreamColorspace;
+  video_frame_headers?: boolean;
 }
 
 export type CStopVideoDataMsg = Record<string, never>;
@@ -577,11 +616,6 @@ export interface CRecordedInput {
 
 export interface CRecordedInputStream {
   entries?: CRecordedInput[];
-}
-
-export interface CInputLatencyTestMsg {
-  input_mark?: number;
-  color?: number;
 }
 
 export interface CInputTouchFingerDownMsg {
@@ -905,6 +939,19 @@ export interface CVRConnectionReady {
   connect_params?: string;
 }
 
+export interface CCaptureFailedMsg {
+  reason?: ECaptureFailedReason;
+}
+
+export interface CStreamVideoOverflowMsg {
+  first_frame_id?: number;
+  last_frame_id?: number;
+}
+
+export interface CSetSupportedColorspacesMsg {
+  supported_colorspaces?: EStreamColorspace[];
+}
+
 export interface CStreamDataLostMsg {
   packets?: number[];
 }
@@ -915,10 +962,20 @@ export interface CAudioFormat {
   channels?: number;
 }
 
-export interface CVideoFormat {
-  format?: EVideoFormat;
+export interface CVideoFrameHeader {
+  frame_id?: number;
+  timestamp?: number;
+  codec?: EStreamVideoCodec;
+  pixel_bits?: number;
+  yuv420?: boolean;
+  yuv444?: boolean;
+  colorspace?: EStreamColorspace;
+  min_luminance?: number;
+  max_luminance?: number;
+  sdr_luminance?: number;
   width?: number;
   height?: number;
+  cursor_captured?: boolean;
 }
 
 export interface CFrameEvent {

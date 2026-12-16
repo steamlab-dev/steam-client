@@ -37,6 +37,7 @@ export interface CNews_GetNewsFeedByRepublishClan_Response {
 export interface CNews_PreviewPartnerEvents_Request {
   rss_url?: string;
   lang?: number;
+  clan_account_id?: number;
 }
 
 export interface CNews_PreviewPartnerEvents_Response {

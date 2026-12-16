@@ -17,10 +17,15 @@ export default class LogOnResponseHandler implements MsgHandler {
     const body = message.body as SteamProtos["CMsgClientLogOnResponse"];
 
     if (body.eresult === EResult.OK) {
-      this.session.setLoggedIn(true);
-      this.heartBeat.start(25);
       this.session.setClientId(message.header.client_sessionid);
       this.session.setSteamId(message.header.steamid);
+      this.session.setLoggedIn(true);
+      const rawHeartbeat = body.heartbeat_seconds;
+      const heartbeatSeconds =
+        typeof rawHeartbeat === "number" && Number.isFinite(rawHeartbeat)
+          ? Math.min(30, Math.max(10, rawHeartbeat))
+          : 25;
+      this.heartBeat.start(heartbeatSeconds);
     }
     return undefined;
   }

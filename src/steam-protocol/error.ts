@@ -14,7 +14,7 @@ export type SteamProtocolSubsystem =
 
 export class SteamProtocolError extends GenericError {
   constructor(
-    messageOrCause: string | unknown,
+    messageOrCause: unknown,
     public readonly subsystem: SteamProtocolSubsystem,
     cause?: unknown,
   ) {
@@ -22,14 +22,12 @@ export class SteamProtocolError extends GenericError {
   }
 }
 
-export const resolveEResultName = (code: number): string => {
-  for (const [name, value] of Object.entries(EResult)) {
-    if (value === code) {
-      return name;
-    }
-  }
+const ERESULT_NAME_MAP = new Map<number, string>(
+  Object.entries(EResult).map(([name, value]) => [value, name]),
+);
 
-  return "Unknown";
+export const resolveEResultName = (code: number): string => {
+  return ERESULT_NAME_MAP.get(code) ?? "Unknown";
 };
 
 type SteamProtocolEResultErrorParams = {

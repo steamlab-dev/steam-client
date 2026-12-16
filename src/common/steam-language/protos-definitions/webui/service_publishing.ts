@@ -12,6 +12,8 @@ export interface COptInDef {
   opt_in_id?: number;
   last_modified_time?: number;
   last_modifier_accountid?: number;
+  is_next_fest?: boolean;
+  next_fest_out_of_sync?: boolean;
 }
 
 export interface CPartnerAppOptInData {

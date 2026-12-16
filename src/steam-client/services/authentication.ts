@@ -113,28 +113,8 @@ export default class AuthenticationService implements IAuthenticationService {
         request_id,
       });
 
-      // 4. Get steamid from refresh_token and set it to the session
-      if (!pollingRes.refresh_token || !pollingRes.access_token) {
-        throw new SteamClientError("Polling response missing refresh/access token", "validation");
-      }
-
-      this.emitter.emit("steam-auth-tokens", {
-        tokens: {
-          refreshToken: pollingRes.refresh_token,
-          accessToken: pollingRes.access_token,
-        },
-      });
-
-      const token = jwtToJson(pollingRes.refresh_token);
-      const steamId = BigInt(token.payload.sub);
-      this.steamProtocol.setSteamId(steamId);
-
-      // 5. attempt login
-      return this.logonRequest({
-        machine_name: device_details.device_friendly_name,
-        machine_id: device_details.machine_id,
-        access_token: pollingRes.refresh_token,
-      });
+      // 4 & 5. Emit tokens, set steamId, and perform logon while holding the lock.
+      return await this.completeAuthenticationLogon(pollingRes, device_details);
     } catch (error) {
       this.wrapServiceError("Failed to login via QR", error);
     } finally {
@@ -155,19 +135,23 @@ export default class AuthenticationService implements IAuthenticationService {
     };
 
     try {
+      if (!req.account_name?.trim() || !req.password) {
+        throw new SteamClientError("account_name and password are required", "validation");
+      }
+
       // 1. Get RSA mod and key
-      const rsAKeyRes = await this.GetPasswordRSAPublicKey({
+      const rsaKeyRes = await this.GetPasswordRSAPublicKey({
         account_name: req.account_name,
       });
 
       // 2. Encrypt password
-      const encrypted_password = await encryptRsaPassword(req.password, rsAKeyRes);
+      const encrypted_password = await encryptRsaPassword(req.password, rsaKeyRes);
 
       // 3. Begin auth via credentials
       const res = await this.BeginAuthSessionViaCredentials({
         account_name: req.account_name,
         encrypted_password,
-        encryption_timestamp: rsAKeyRes.timestamp,
+        encryption_timestamp: rsaKeyRes.timestamp,
         device_details,
       });
 
@@ -180,38 +164,54 @@ export default class AuthenticationService implements IAuthenticationService {
       );
 
       // 5. Start polling for user login confirmation
+      if (!res.client_id || !res.request_id) {
+        throw new SteamClientError(
+          "Missing client_id or request_id from BeginAuthSessionViaCredentials",
+          "validation",
+        );
+      }
+
       const pollingRes = await this.PollAuthSessionStatus({
         client_id: res.client_id,
         request_id: res.request_id,
       });
 
-      // 6. Get steamid from refresh_token and set it to the session
-      if (!pollingRes.refresh_token || !pollingRes.access_token) {
-        throw new SteamClientError("Polling response missing refresh/access token", "validation");
-      }
-
-      this.emitter.emit("steam-auth-tokens", {
-        tokens: {
-          refreshToken: pollingRes.refresh_token,
-          accessToken: pollingRes.access_token,
-        },
-      });
-
-      const token = jwtToJson(pollingRes.refresh_token);
-      const steamId = BigInt(token.payload.sub);
-      this.steamProtocol.setSteamId(steamId);
-
-      // 7. attempt login
-      return this.logonRequest({
-        machine_name: device_details.device_friendly_name,
-        machine_id: device_details.machine_id,
-        access_token: pollingRes.refresh_token,
-      });
+      // 6 & 7. Emit tokens, set steamId, and perform logon while holding the lock.
+      return await this.completeAuthenticationLogon(pollingRes, device_details);
     } catch (error) {
       this.wrapServiceError("Failed to login via credentials", error);
     } finally {
       this.releaseLock();
     }
+  }
+
+  private async completeAuthenticationLogon(
+    pollingRes: CAuthentication_PollAuthSessionStatus_Response,
+    device_details: CAuthentication_DeviceDetails,
+  ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
+    if (!pollingRes.refresh_token || !pollingRes.access_token) {
+      throw new SteamClientError("Polling response missing refresh/access token", "validation");
+    }
+
+    this.emitter.emit("steam-auth-tokens", {
+      tokens: {
+        refreshToken: pollingRes.refresh_token,
+        accessToken: pollingRes.access_token,
+      },
+    });
+
+    const token = jwtToJson(pollingRes.refresh_token);
+    if (typeof token.payload.sub !== "string" || !/^\d+$/.test(token.payload.sub)) {
+      throw new SteamClientError("Invalid refresh token subject (sub)", "validation");
+    }
+    const steamId = BigInt(token.payload.sub);
+    this.steamProtocol.setSteamId(steamId);
+
+    return await this.logonRequest({
+      machine_name: device_details.device_friendly_name,
+      machine_id: device_details.machine_id,
+      access_token: pollingRes.refresh_token,
+    });
   }
 
   private async handleLoginConfirmations(
@@ -221,17 +221,6 @@ export default class AuthenticationService implements IAuthenticationService {
     onSteamGuardRequired: Promise<string>,
   ): Promise<void> {
     const GuardType = EAuthSessionGuardType;
-
-    // Check for unsupported authentication methods
-    if (
-      hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_LegacyMachineAuth) ||
-      hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_MachineToken)
-    ) {
-      throw new SteamClientError(
-        "Machine token authentication is not supported yet.",
-        "validation",
-      );
-    }
 
     // Device or email confirmation (no code required, just notification)
     if (hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_DeviceConfirmation)) {
@@ -263,12 +252,19 @@ export default class AuthenticationService implements IAuthenticationService {
         ? GuardType.k_EAuthSessionGuardType_DeviceCode
         : GuardType.k_EAuthSessionGuardType_EmailCode;
 
+      if (client_id === undefined || steamid === undefined) {
+        throw new SteamClientError(
+          "Missing client_id or steamid required to submit Steam Guard code",
+          "validation",
+        );
+      }
+
       // Emit event to notify that Steam Guard code is needed
       this.emitter.emit("authentication-2fa-required", {
         guardType: mapSteamGuardToString(guardType),
       });
 
-      // Call callback to get the code
+      // Await the caller-provided code
       const code = await onSteamGuardRequired;
       await this.UpdateAuthSessionWithSteamGuardCode({
         code,
@@ -276,6 +272,18 @@ export default class AuthenticationService implements IAuthenticationService {
         client_id,
         steamid,
       });
+      return;
+    }
+
+    // Only reject machine-token methods when no supported confirmation method is available.
+    if (
+      hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_LegacyMachineAuth) ||
+      hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_MachineToken)
+    ) {
+      throw new SteamClientError(
+        "Machine token authentication is not supported yet.",
+        "validation",
+      );
     }
   }
 
@@ -285,7 +293,6 @@ export default class AuthenticationService implements IAuthenticationService {
     return this.steamProtocol.sendWithResponse({
       eMsg: EMsg.k_EMsgClientLogon,
       payload: {
-        ...req,
         protocol_version: SteamProtoConstants.ProtocolVersion,
         cell_id: 4294967295,
         client_package_version: 1751405894,
@@ -295,6 +302,7 @@ export default class AuthenticationService implements IAuthenticationService {
         qos_level: 2,
         supports_rate_limit_response: true,
         priority_reason: 11,
+        ...req,
       },
     });
   }
@@ -319,11 +327,12 @@ export default class AuthenticationService implements IAuthenticationService {
       return await this.steamProtocol.sendServiceCallWithRes({
         message: "CAuthentication_BeginAuthSessionViaQR_Request",
         payload: {
+          ..._request,
           device_details: {
-            ...(_request.device_details ?? {}),
             platform_type: EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
             os_type: SteamProtoConstants.Win11,
             gaming_device_type: 1,
+            ...(_request.device_details ?? {}),
           },
         },
       });
@@ -336,15 +345,15 @@ export default class AuthenticationService implements IAuthenticationService {
     _request: CAuthentication_BeginAuthSessionViaCredentials_Request,
   ): Promise<CAuthentication_BeginAuthSessionViaCredentials_Response> {
     const req: CAuthentication_BeginAuthSessionViaCredentials_Request = {
-      ..._request,
       remember_login: true,
       persistence: ESessionPersistence.k_ESessionPersistence_Persistent,
       website_id: "unknown",
+      ..._request,
       device_details: {
-        ...(_request.device_details ?? {}),
         platform_type: EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
         os_type: SteamProtoConstants.Win11,
         gaming_device_type: 1,
+        ...(_request.device_details ?? {}),
       },
     };
 
@@ -362,21 +371,27 @@ export default class AuthenticationService implements IAuthenticationService {
     _request: CAuthentication_PollAuthSessionStatus_Request,
   ): Promise<CAuthentication_PollAuthSessionStatus_Response> {
     const pollInterval = 5_000; // 5 seconds
-    const maxDuration = 120_000; // 2 minute
+    const maxDuration = 120_000; // 2 minutes
 
     // This signal will be automatically aborted after `maxDuration`.
     const signal = AbortSignal.timeout(maxDuration);
+    const pollRequest: CAuthentication_PollAuthSessionStatus_Request = { ..._request };
 
     while (!signal.aborted) {
       try {
         const response = await this.steamProtocol.sendServiceCallWithRes({
           message: "CAuthentication_PollAuthSessionStatus_Request",
-          payload: _request,
+          payload: pollRequest,
         });
 
         // Check if we have both tokens - authentication is complete
         if (response.refresh_token && response.access_token) {
           return response;
+        }
+
+        // Update client_id when Steam rotates the QR challenge.
+        if (response.new_client_id) {
+          pollRequest.client_id = response.new_client_id;
         }
 
         if (response.new_challenge_url) {
@@ -395,6 +410,7 @@ export default class AuthenticationService implements IAuthenticationService {
           throw new SteamClientError(
             `Polling timed out after ${maxDuration / 1000} seconds.`,
             "session",
+            error,
           );
         }
 
@@ -403,8 +419,7 @@ export default class AuthenticationService implements IAuthenticationService {
       }
     }
 
-    // 3. This code is now only reachable if the loop was exited due to the signal aborting.
-    // We throw an explicit error to make the timeout failure clear to the caller.
+    // Reachable if the loop exited because the signal aborted.
     throw new SteamClientError(`Polling timed out after ${maxDuration / 1000} seconds.`, "session");
   }
 
@@ -513,7 +528,9 @@ export default class AuthenticationService implements IAuthenticationService {
     throw new SteamClientError(message, subsystem, err);
   }
 
-  private notImplemented(methodName: string): never {
-    throw new SteamClientError(`Method not implemented: ${methodName}`, "services");
+  private notImplemented(methodName: string): Promise<never> {
+    return Promise.reject(
+      new SteamClientError(`Method not implemented: ${methodName}`, "services"),
+    );
   }
 }

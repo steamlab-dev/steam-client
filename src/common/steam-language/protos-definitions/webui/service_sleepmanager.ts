@@ -19,6 +19,7 @@ export type CSleepManager_RequestSleep_Response = Record<string, never>;
 
 export interface CSleepManager_RequestSuspend_Notification {
   optionally_transition_to_low_power_downloads?: boolean;
+  suppress_actual_suspend?: boolean;
 }
 
 export type CSleepManager_ResumeFromSuspend_Notification = Record<string, never>;

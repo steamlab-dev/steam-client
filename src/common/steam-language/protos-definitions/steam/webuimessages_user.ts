@@ -19,6 +19,23 @@ export interface CUser_GetSavedHardwareInfo_Response {
   system_info?: UserSystemInformation;
 }
 
+export type CUser_GetCachedFriendData_Request = Record<string, never>;
+
+export interface CUser_GetCachedFriendData_Response {
+  players?: CUser_GetCachedFriendData_Response.Player[];
+}
+
+export namespace CUser_GetCachedFriendData_Response {
+  export interface Player {
+    accountid?: number;
+    persona_name?: string;
+    avatar_hash?: string;
+    nickname?: string;
+    is_friend?: boolean;
+    is_family?: boolean;
+  }
+}
+
 export abstract class UserService {
   abstract SaveHardwareInfo(
     request: CUser_SaveHardwareInfo_Request,
@@ -26,4 +43,7 @@ export abstract class UserService {
   abstract GetSavedHardwareInfo(
     request: CUser_GetSavedHardwareInfo_Request,
   ): Promise<CUser_GetSavedHardwareInfo_Response>;
+  abstract GetCachedFriendData(
+    request: CUser_GetCachedFriendData_Request,
+  ): Promise<CUser_GetCachedFriendData_Response>;
 }

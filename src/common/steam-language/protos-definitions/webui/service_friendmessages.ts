@@ -12,6 +12,14 @@ export interface CFriendMessages_DismissSessionNotice_Notification {
   notice_type?: number;
 }
 
+export interface CFriendMessages_GetPartnerSharedChatGroup_Request {
+  steamid?: bigint;
+}
+
+export interface CFriendMessages_GetPartnerSharedChatGroup_Response {
+  chat_group_id?: bigint;
+}
+
 export interface CFriendMessages_GetRecentMessages_Request {
   steamid1?: bigint;
   steamid2?: bigint;
@@ -94,6 +102,7 @@ export interface CFriendMessages_ResolveReport_Request {
   resolution?: number;
   reason?: number;
   skip_lock?: boolean;
+  reported_content_id?: bigint;
 }
 
 export type CFriendMessages_ResolveReport_Response = Record<string, never>;
@@ -160,6 +169,9 @@ export abstract class FriendMessagesService {
   abstract GetActiveMessageSessions(
     request: CFriendsMessages_GetActiveMessageSessions_Request,
   ): Promise<CFriendsMessages_GetActiveMessageSessions_Response>;
+  abstract GetPartnerSharedChatGroup(
+    request: CFriendMessages_GetPartnerSharedChatGroup_Request,
+  ): Promise<CFriendMessages_GetPartnerSharedChatGroup_Response>;
   abstract GetRecentMessages(
     request: CFriendMessages_GetRecentMessages_Request,
   ): Promise<CFriendMessages_GetRecentMessages_Response>;

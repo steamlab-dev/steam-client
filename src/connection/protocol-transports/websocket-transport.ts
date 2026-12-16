@@ -1,11 +1,22 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Socket } from "node:net";
-import { type ConnectionOptions as TlsConnectionOptions, connect as tlsConnect } from "node:tls";
-import { waitForTlsSecureConnect } from "../common/socket-operations";
+import {
+  type TLSSocket,
+  type ConnectionOptions as TlsConnectionOptions,
+  connect as tlsConnect,
+} from "node:tls";
+import {
+  destroySocketSafely,
+  formatHostPort,
+  isIpLiteral,
+  waitForTlsSecureConnect,
+} from "../common/socket-operations";
 import socketRace from "../common/socket-race";
 import type { ConnectionOptions } from "../types";
 import TransportError from "./error";
 import type { Transport } from "./types";
+
+const HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
 
 /**
  * A static utility class to handle WebSocket connections over a given socket.
@@ -17,6 +28,7 @@ const WebSocketTransport: Transport = class WebSocketTransport {
   private static readonly DEFAULT_WS_VERSION = "13";
   private static readonly DEFAULT_WS_PROTOCOL = "steam";
   private static readonly HTTP_SWITCHING_PROTOCOLS = 101;
+  private static readonly MAX_HEADER_SIZE = 16384;
 
   private constructor() {}
 
@@ -27,28 +39,38 @@ const WebSocketTransport: Transport = class WebSocketTransport {
    */
   public static async setupTransport(socket: Socket, options: ConnectionOptions): Promise<Socket> {
     const { host, port } = options.steamCM;
-    const wsUrl = new URL(`wss://${host}:${port}/cmsocket/`);
-    let tlsSocket: Socket | undefined;
+    const wsUrl = new URL(`wss://${formatHostPort(host, port)}/cmsocket/`);
+    const deadline = Date.now() + options.timeout;
+    let tlsSocket: TLSSocket | undefined;
 
     try {
-      tlsSocket = await socketRace({
+      const servername = isIpLiteral(host) ? undefined : host;
+      const tlsOptions: TlsConnectionOptions = {
         socket,
-        operation: WebSocketTransport.performTlsUpgrade(socket, wsUrl),
+        host,
+        port,
+        servername,
+        minVersion: "TLSv1.2",
+        maxVersion: "TLSv1.3",
+        rejectUnauthorized: true,
+      };
+
+      tlsSocket = tlsConnect(tlsOptions);
+      await socketRace({
+        socket,
+        operation: waitForTlsSecureConnect(tlsSocket),
         timeoutMs: options.timeout,
       });
+
+      const remainingTimeout = Math.max(1, deadline - Date.now());
       await socketRace({
         socket: tlsSocket,
         operation: WebSocketTransport.performWebSocketHandshake(tlsSocket, wsUrl),
-        timeoutMs: options.timeout,
+        timeoutMs: remainingTimeout,
       });
     } catch (error) {
-      if (tlsSocket && !tlsSocket.destroyed) {
-        tlsSocket.destroy();
-      }
-
-      if (!socket.destroyed) {
-        socket.destroy();
-      }
+      destroySocketSafely(tlsSocket);
+      destroySocketSafely(socket);
 
       throw new TransportError(
         `Failed to establish websocket transport to ${options.steamCM.host}:${options.steamCM.port}`,
@@ -59,20 +81,6 @@ const WebSocketTransport: Transport = class WebSocketTransport {
     return tlsSocket;
   }
 
-  private static async performTlsUpgrade(socket: Socket, wsUrl: URL): Promise<Socket> {
-    const tlsOptions: TlsConnectionOptions = {
-      socket,
-      host: wsUrl.hostname,
-      port: Number(wsUrl.port),
-      servername: wsUrl.hostname,
-      minVersion: "TLSv1.2",
-      maxVersion: "TLSv1.3",
-      rejectUnauthorized: true,
-    };
-
-    return waitForTlsSecureConnect(tlsConnect(tlsOptions));
-  }
-
   /**
    * Executes the WebSocket opening handshake over a secure socket.
    * @throws {TransportError} If the handshake fails, is rejected by the server, or times out.
@@ -81,7 +89,8 @@ const WebSocketTransport: Transport = class WebSocketTransport {
     return new Promise<void>((resolve, reject) => {
       const handshakeKey = WebSocketTransport.generateHandshakeKey();
       const expectedAccept = WebSocketTransport.calculateExpectedAccept(handshakeKey);
-      let responseBuffer = Buffer.alloc(0);
+      const chunks: Buffer[] = [];
+      let totalLength = 0;
       let cleanedUp = false;
 
       const cleanup = () => {
@@ -94,15 +103,35 @@ const WebSocketTransport: Transport = class WebSocketTransport {
       };
 
       const handleData = (data: Buffer) => {
-        responseBuffer = Buffer.concat([responseBuffer, data]);
-        const headerEnd = responseBuffer.indexOf("\r\n\r\n");
+        chunks.push(data);
+        totalLength += data.length;
+
+        if (totalLength > WebSocketTransport.MAX_HEADER_SIZE) {
+          cleanup();
+          reject(new TransportError("WebSocket handshake response headers too large"));
+          return;
+        }
+
+        const responseBuffer =
+          chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
+        const headerEnd = responseBuffer.indexOf(HEADER_TERMINATOR);
 
         if (headerEnd !== -1) {
           cleanup();
 
           try {
-            const headersOnly = responseBuffer.subarray(0, headerEnd + 4);
+            const headerByteLength = headerEnd + HEADER_TERMINATOR.length;
+            const headersOnly = responseBuffer.subarray(0, headerByteLength);
             WebSocketTransport.validateHandshakeResponse(headersOnly, expectedAccept);
+
+            // Pause before resolving so data arriving before parser attachment is buffered,
+            // and push back any trailing WebSocket frame bytes received in the same TLS record.
+            if (typeof socket.pause === "function") {
+              socket.pause();
+            }
+            if (headerByteLength < responseBuffer.length && typeof socket.unshift === "function") {
+              socket.unshift(responseBuffer.subarray(headerByteLength));
+            }
             resolve();
           } catch (error) {
             reject(error);
@@ -171,20 +200,16 @@ const WebSocketTransport: Transport = class WebSocketTransport {
   private static validateHandshakeResponse(responseBuffer: Buffer, expectedAccept: string): void {
     const responseStr = responseBuffer.toString("utf8");
     const [statusLine = "", ...headerLines] = responseStr.split("\r\n");
-    const safeStatusLine = statusLine;
 
-    const statusMatch = safeStatusLine.match(/^HTTP\/1\.1 (\d{3})/);
-    if (!statusMatch) {
-      throw new TransportError("Invalid HTTP response during WebSocket handshake");
-    }
-
-    const statusText = statusMatch.at(1);
+    const statusMatch = statusLine.match(/^HTTP\/1\.1 (\d{3})/);
+    const statusText = statusMatch?.[1];
     if (!statusText) {
       throw new TransportError("Invalid HTTP response during WebSocket handshake");
     }
-    const statusCode = parseInt(statusText, 10);
+
+    const statusCode = Number.parseInt(statusText, 10);
     if (statusCode !== WebSocketTransport.HTTP_SWITCHING_PROTOCOLS) {
-      throw new TransportError(`WebSocket handshake failed with status: ${safeStatusLine}`);
+      throw new TransportError(`WebSocket handshake failed with status: ${statusLine}`);
     }
 
     const headers = WebSocketTransport.parseHeaders(headerLines);
@@ -192,7 +217,8 @@ const WebSocketTransport: Transport = class WebSocketTransport {
   }
 
   /**
-   * Parses an array of HTTP header strings into a case-insensitive map.
+   * Parses an array of HTTP header strings into a case-insensitive map,
+   * joining duplicate header lines with `, ` per RFC 9110 §5.3.
    */
   private static parseHeaders(headerLines: string[]): Map<string, string> {
     const headers = new Map<string, string>();
@@ -205,7 +231,8 @@ const WebSocketTransport: Transport = class WebSocketTransport {
 
       const key = line.substring(0, separatorIndex).trim().toLowerCase();
       const value = line.substring(separatorIndex + 1).trim();
-      headers.set(key, value);
+      const existing = headers.get(key);
+      headers.set(key, existing !== undefined ? `${existing}, ${value}` : value);
     }
 
     return headers;
@@ -236,7 +263,10 @@ const WebSocketTransport: Transport = class WebSocketTransport {
     }
 
     const connectionHeader = headers.get("connection");
-    if (!connectionHeader?.toLowerCase().includes("upgrade")) {
+    const hasUpgradeToken =
+      connectionHeader?.split(",").some((token) => token.trim().toLowerCase() === "upgrade") ??
+      false;
+    if (!hasUpgradeToken) {
       throw new TransportError("Invalid or missing Connection header");
     }
 

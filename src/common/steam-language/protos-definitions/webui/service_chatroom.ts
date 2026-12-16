@@ -57,6 +57,13 @@ export interface CChatRoom_ChatRoomHeaderState_Notification {
   header_state?: CChatRoomGroupHeaderState;
 }
 
+export interface CChatRoom_ChatRoomNotice_Notification {
+  chat_group_id?: bigint;
+  steamid_sender?: bigint;
+  notice_type?: number;
+  active?: boolean;
+}
+
 export interface CChatRoom_CreateChatRoom_Request {
   chat_group_id?: bigint;
   name?: string;
@@ -143,6 +150,12 @@ export interface CChatRoom_DeleteRoleFromUser_Request {
 }
 
 export type CChatRoom_DeleteRoleFromUser_Response = Record<string, never>;
+
+export interface CChatRoom_DismissChatRoomNotice_Notification {
+  chat_group_id?: bigint;
+  steamid_sender?: bigint;
+  notice_type?: number;
+}
 
 export interface CChatRoom_EndMiniGameForChatRoomGroup_Request {
   chat_group_id?: bigint;
@@ -480,6 +493,7 @@ export interface CChatRoom_ResolveReport_Request {
   chat_group_id?: bigint;
   kick_expiration_time?: number;
   skip_lock?: boolean;
+  reported_content_id?: bigint;
 }
 
 export type CChatRoom_ResolveReport_Response = Record<string, never>;
@@ -575,6 +589,7 @@ export interface CChatRoom_SetSessionActiveChatRoomGroups_Request {
 export interface CChatRoom_SetSessionActiveChatRoomGroups_Response {
   chat_states?: CChatRoomGroupState[];
   virtualize_members_chat_group_ids?: bigint[];
+  chat_group_notices?: CChatRoomGroupMemberNotices[];
 }
 
 export interface CChatRoom_SetUserBanState_Request {
@@ -673,6 +688,11 @@ export interface CChatRoomGroupInvite {
   time_invited?: number;
 }
 
+export interface CChatRoomGroupMemberNotices {
+  chat_group_id?: bigint;
+  member_notices?: CChatRoomMemberNotice[];
+}
+
 export interface CChatRoomGroupState {
   header_state?: CChatRoomGroupHeaderState;
   members?: CChatRoomMember[];
@@ -695,6 +715,11 @@ export interface CChatRoomMemberListView {
   total_count?: number;
   client_changenumber?: number;
   server_changenumber?: number;
+}
+
+export interface CChatRoomMemberNotice {
+  accountid?: number;
+  notice_type?: number;
 }
 
 export interface CChatRoomMemberSummaryCounts {
@@ -779,6 +804,9 @@ export abstract class ChatRoomService {
   abstract DeleteRoleFromUser(
     request: CChatRoom_DeleteRoleFromUser_Request,
   ): Promise<CChatRoom_DeleteRoleFromUser_Response>;
+  abstract DismissChatRoomNotice(
+    request: CChatRoom_DismissChatRoomNotice_Notification,
+  ): Promise<void>;
   abstract EndMiniGameForChatRoomGroup(
     request: CChatRoom_EndMiniGameForChatRoomGroup_Request,
   ): Promise<CChatRoom_EndMiniGameForChatRoomGroup_Response>;
@@ -925,6 +953,7 @@ export abstract class ChatRoomClientService {
   abstract NotifyChatRoomHeaderStateChange(
     request: CChatRoom_ChatRoomHeaderState_Notification,
   ): Promise<void>;
+  abstract NotifyChatRoomNotice(request: CChatRoom_ChatRoomNotice_Notification): Promise<void>;
   abstract NotifyIncomingChatMessage(
     request: CChatRoom_IncomingChatMessage_Notification,
   ): Promise<void>;

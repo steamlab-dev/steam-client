@@ -91,6 +91,8 @@ export interface CMsgPlayerInfo {
   steamid?: bigint;
   fakeplayer?: boolean;
   ishltv?: boolean;
+  clan_member?: boolean;
+  clan_officer?: boolean;
 }
 
 export interface CEntityMsg {
@@ -220,6 +222,15 @@ export interface CNETMsg_SpawnGroup_LoadCompleted {
   spawngrouphandle?: number;
 }
 
+export interface QuantizedFloatEncoderAlias_t {
+  name?: string;
+  bit_count?: number;
+  encode_flags?: number;
+  min_value?: number;
+  max_value?: number;
+  validate?: boolean;
+}
+
 export interface CSVCMsg_GameSessionConfiguration {
   is_multiplayer?: boolean;
   is_loadsavegame?: boolean;
@@ -240,6 +251,8 @@ export interface CSVCMsg_GameSessionConfiguration {
   is_transition?: boolean;
   previouslevel?: string;
   landmarkname?: string;
+  quantized_float_encoder_aliases?: QuantizedFloatEncoderAlias_t[];
+  max_coord?: number;
 }
 
 export interface CNETMsg_DebugOverlay {

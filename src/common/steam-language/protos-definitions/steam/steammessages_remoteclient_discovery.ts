@@ -18,6 +18,8 @@ export const ERemoteClientBroadcastMsg = {
   k_ERemoteDeviceStreamTransportSignal: 12,
   k_ERemoteDeviceStreamingProgress: 13,
   k_ERemoteDeviceAuthorizationConfirmed: 14,
+  k_ERemoteClientBroadcastMsgPairingState: 15,
+  k_ERemoteClientBroadcastMsgPairingExclusivity: 16,
 } as const;
 
 export type ERemoteClientBroadcastMsg =
@@ -30,6 +32,9 @@ export const ERemoteClientService = {
   k_ERemoteClientServiceSiteLicense: 4,
   k_ERemoteClientServiceContentCache: 8,
   k_ERemoteClientServiceContentServer: 16,
+  k_ERemoteClientServiceManageDownloads: 32,
+  k_ERemoteClientServiceRemoteInstallWithoutPin: 64,
+  k_ERemoteClientServiceMultipleConnections: 128,
 } as const;
 
 export type ERemoteClientService = (typeof ERemoteClientService)[keyof typeof ERemoteClientService];
@@ -149,7 +154,10 @@ export interface CMsgRemoteClientBroadcastStatus {
   vr_link_caps?: EVRLinkCaps;
   vr_link_invite_client_id?: bigint;
   connected_paired_network_hash?: bigint;
+  connecting_paired_network_hash?: bigint;
   wifi_dongle_present?: boolean;
+  is_low_spec_hardware?: boolean;
+  gaming_device_type?: number;
 }
 
 export namespace CMsgRemoteClientBroadcastStatus {
@@ -207,6 +215,17 @@ export interface CMsgRemoteDeviceAuthorizationResponse {
 
 export interface CMsgRemoteDeviceAuthorizationConfirmed {
   result?: ERemoteDeviceAuthorizationResult;
+}
+
+export interface CMsgRemoteClientBroadcastClientPairingState {
+  my_paired_network_hash?: bigint;
+  my_pairing_time?: number;
+}
+
+export interface CMsgRemoteClientBroadcastClientPairingExclusivity {
+  if_paired_network_hash_is?: bigint;
+  unpair_unless_you_are_client_id?: bigint;
+  last_known_pairing_time?: number;
 }
 
 export interface CMsgRemoteDeviceStreamingRequest {

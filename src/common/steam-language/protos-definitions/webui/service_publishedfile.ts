@@ -2,6 +2,13 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 
+export interface CPublishedFile_AcquitPublishedFile_Request {
+  publishedfileid?: bigint;
+  resolved_by_automation?: number;
+}
+
+export type CPublishedFile_AcquitPublishedFile_Response = Record<string, never>;
+
 export interface CPublishedFile_AddAppRelationship_Request {
   publishedfileid?: bigint;
   appid?: number;
@@ -195,11 +202,13 @@ export interface CPublishedFile_GetItemChanges_Request {
   last_time_updated?: number;
   num_items_max?: number;
   desired_revision?: number;
+  include_legacy_items?: boolean;
 }
 
 export interface CPublishedFile_GetItemChanges_Response {
   update_time?: number;
   workshop_items?: CPublishedFile_GetItemChanges_Response_WorkshopItemInfo[];
+  banned_items?: bigint[];
 }
 
 export interface CPublishedFile_GetItemChanges_Response_WorkshopItemInfo {
@@ -207,6 +216,7 @@ export interface CPublishedFile_GetItemChanges_Response_WorkshopItemInfo {
   time_updated?: number;
   manifest_id?: bigint;
   author_snapshots?: PublishedFileAuthorSnapshot[];
+  flags?: number;
 }
 
 export interface CPublishedFile_GetItemInfo_Request {
@@ -214,6 +224,7 @@ export interface CPublishedFile_GetItemInfo_Request {
   last_time_updated?: number;
   workshop_items?: CPublishedFile_GetItemInfo_Request_WorkshopItem[];
   desired_revision?: number;
+  full_reconcile?: boolean;
 }
 
 export interface CPublishedFile_GetItemInfo_Request_WorkshopItem {
@@ -226,6 +237,7 @@ export interface CPublishedFile_GetItemInfo_Response {
   update_time?: number;
   workshop_items?: CPublishedFile_GetItemInfo_Response_WorkshopItemInfo[];
   private_items?: bigint[];
+  banned_items?: bigint[];
 }
 
 export interface CPublishedFile_GetItemInfo_Response_WorkshopItemInfo {
@@ -284,6 +296,14 @@ export interface CPublishedFile_GetUserFiles_Request {
   return_apps?: boolean;
   excluded_content_descriptors?: number[];
   admin_query?: boolean;
+  date_range_created?: CPublishedFile_GetUserFiles_Request_DateRange;
+  date_range_updated?: CPublishedFile_GetUserFiles_Request_DateRange;
+  excluded_apps_with_content_descriptors?: number[];
+}
+
+export interface CPublishedFile_GetUserFiles_Request_DateRange {
+  timestamp_start?: number;
+  timestamp_end?: number;
 }
 
 export interface CPublishedFile_GetUserFiles_Request_KVTag {
@@ -322,6 +342,7 @@ export interface CPublishedFile_GetUserVoteSummary_Response_VoteSummary {
   vote_for?: boolean;
   vote_against?: boolean;
   reported?: boolean;
+  vote_later?: boolean;
 }
 
 export interface CPublishedFile_Publish_Request {
@@ -341,6 +362,7 @@ export interface CPublishedFile_Publish_Request {
   collection_type?: string;
   game_type?: string;
   url?: string;
+  language?: number;
 }
 
 export interface CPublishedFile_Publish_Response {
@@ -388,6 +410,10 @@ export interface CPublishedFile_QueryFiles_Request {
   date_range_updated?: CPublishedFile_QueryFiles_Request_DateRange;
   excluded_content_descriptors?: number[];
   admin_query?: boolean;
+  special_filter?: number;
+  appids_required_for_use?: number[];
+  search_text_target?: number;
+  excluded_appids_required_for_use?: number[];
 }
 
 export interface CPublishedFile_QueryFiles_Request_DateRange {
@@ -436,6 +462,24 @@ export interface CPublishedFile_RemoveChild_Request {
 }
 
 export type CPublishedFile_RemoveChild_Response = Record<string, never>;
+
+export interface CPublishedFile_SanctionPublishedFile_Request {
+  publishedfileid?: bigint;
+  reason?: number;
+  note?: string;
+  resolved_by_automation?: number;
+  sanctions?: CPublishedFile_SanctionPublishedFile_Request_Sanction[];
+}
+
+export interface CPublishedFile_SanctionPublishedFile_Request_Sanction {
+  sanction?: number;
+  days?: number;
+  escalate_to?: number;
+}
+
+export interface CPublishedFile_SanctionPublishedFile_Response {
+  force_unbanned?: boolean;
+}
 
 export interface CPublishedFile_SetCollectionChildren_Request {
   appid?: number;
@@ -515,9 +559,11 @@ export interface CPublishedFile_Update_Request {
   filename?: string;
   preview_filename?: string;
   spoiler_tag?: boolean;
+  collectiontype?: string;
   image_width?: number;
   image_height?: number;
   language?: number;
+  update_tags?: boolean;
 }
 
 export type CPublishedFile_Update_Response = Record<string, never>;
@@ -686,6 +732,9 @@ export interface PublishedFileSubSection {
 }
 
 export abstract class PublishedFileService {
+  abstract AcquitPublishedFile(
+    request: CPublishedFile_AcquitPublishedFile_Request,
+  ): Promise<CPublishedFile_AcquitPublishedFile_Response>;
   abstract AddAppRelationship(
     request: CPublishedFile_AddAppRelationship_Request,
   ): Promise<CPublishedFile_AddAppRelationship_Response>;
@@ -750,6 +799,9 @@ export abstract class PublishedFileService {
   abstract RemoveChild(
     request: CPublishedFile_RemoveChild_Request,
   ): Promise<CPublishedFile_RemoveChild_Response>;
+  abstract SanctionPublishedFile(
+    request: CPublishedFile_SanctionPublishedFile_Request,
+  ): Promise<CPublishedFile_SanctionPublishedFile_Response>;
   abstract SetCollectionChildren(
     request: CPublishedFile_SetCollectionChildren_Request,
   ): Promise<CPublishedFile_SetCollectionChildren_Response>;

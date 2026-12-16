@@ -27,10 +27,14 @@ import type {
   CPlayer_GetGameAchievements_Response,
   CPlayer_GetGameBadgeLevels_Request,
   CPlayer_GetGameBadgeLevels_Response,
+  CPlayer_GetGlobalAchievementPercentages_Request,
+  CPlayer_GetGlobalAchievementPercentages_Response,
   CPlayer_GetLastPlayedTimes_Request,
   CPlayer_GetLastPlayedTimes_Response,
   CPlayer_GetMiniProfileBackground_Request,
   CPlayer_GetMiniProfileBackground_Response,
+  CPlayer_GetMiniprofileData_Request,
+  CPlayer_GetMiniprofileData_Response,
   CPlayer_GetMutualFriendsForIncomingInvites_Request,
   CPlayer_GetMutualFriendsForIncomingInvites_Response,
   CPlayer_GetNewSteamAnnouncementState_Request,
@@ -73,6 +77,8 @@ import type {
   CPlayer_GetTimeSSAAccepted_Response,
   CPlayer_GetTopAchievementsForGames_Request,
   CPlayer_GetTopAchievementsForGames_Response,
+  CPlayer_GetUserAchievements_Request,
+  CPlayer_GetUserAchievements_Response,
   CPlayer_GetUserStats_Request,
   CPlayer_GetUserStats_Response,
   CPlayer_IgnoreFriend_Request,
@@ -114,8 +120,23 @@ import type SteamProtocol from "@/steam-protocol/steam-protocol";
 
 export default class PlayerService implements IPlayerService {
   constructor(private readonly steamProtocol: SteamProtocol) {}
+  GetUserAchievements(
+    _request: CPlayer_GetUserAchievements_Request,
+  ): Promise<CPlayer_GetUserAchievements_Response> {
+    return this.notImplemented();
+  }
+  GetGlobalAchievementPercentages(
+    _request: CPlayer_GetGlobalAchievementPercentages_Request,
+  ): Promise<CPlayer_GetGlobalAchievementPercentages_Response> {
+    return this.notImplemented();
+  }
+  GetMiniprofileData(
+    _request: CPlayer_GetMiniprofileData_Request,
+  ): Promise<CPlayer_GetMiniprofileData_Response> {
+    return this.notImplemented();
+  }
   GetUserStats(_request: CPlayer_GetUserStats_Request): Promise<CPlayer_GetUserStats_Response> {
-    throw new Error("Method not implemented.");
+    return this.notImplemented();
   }
 
   GetRecentPlaytimeSessionsForChild(
@@ -392,7 +413,7 @@ export default class PlayerService implements IPlayerService {
     return this.notImplemented();
   }
 
-  private notImplemented(): never {
-    throw new SteamClientError("Method not implemented.", "services");
+  private notImplemented(): Promise<never> {
+    return Promise.reject(new SteamClientError("Method not implemented.", "services"));
   }
 }

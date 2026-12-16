@@ -26,6 +26,10 @@ export type CSteamOSManager_ApplyMandatoryUpdate_Request = Record<string, never>
 
 export type CSteamOSManager_ApplyMandatoryUpdate_Response = Record<string, never>;
 
+export type CSteamOSManager_CECWakeAndSetActive_Request = Record<string, never>;
+
+export type CSteamOSManager_CECWakeAndSetActive_Response = Record<string, never>;
+
 export interface CSteamOSManager_FactoryReset_Request {
   reset_os?: boolean;
   reset_user_data?: boolean;
@@ -37,6 +41,16 @@ export type CSteamOSManager_GetState_Request = Record<string, never>;
 
 export interface CSteamOSManager_GetState_Response {
   state?: CSteamOSManagerState;
+}
+
+export type CSteamOSManager_GetSteamVRPaths_Request = Record<string, never>;
+
+export interface CSteamOSManager_GetSteamVRPaths_Response {
+  active_path?: string;
+  default_path?: CSteamVRPathRecord;
+  steam_steamvr_main_path?: CSteamVRPathRecord;
+  steam_steamvr_rel_path?: CSteamVRPathRecord;
+  sideloaded_paths?: CSteamVRPathRecord[];
 }
 
 export type CSteamOSManager_OptOutOfSideloadedClient_Request = Record<string, never>;
@@ -59,6 +73,18 @@ export interface CSteamOSManager_SetDefaultDesktopSession_Request {
 
 export type CSteamOSManager_SetDefaultDesktopSession_Response = Record<string, never>;
 
+export interface CSteamOSManager_SetDesktopAsDefaultLoginMode_Request {
+  is_desktop_default?: boolean;
+}
+
+export type CSteamOSManager_SetDesktopAsDefaultLoginMode_Response = Record<string, never>;
+
+export interface CSteamOSManager_SetSteamVRPath_Request {
+  path?: string;
+}
+
+export type CSteamOSManager_SetSteamVRPath_Response = Record<string, never>;
+
 export type CSteamOSManager_StateChanged_Notification = Record<string, never>;
 
 export type CSteamOSManager_SwitchToDesktop_Request = Record<string, never>;
@@ -69,13 +95,11 @@ export interface CSteamOSManagerState {
   is_service_available?: boolean;
   os_version?: string;
   is_mandatory_update_available?: boolean;
-  startup_movie_variant?: number;
   is_status_led_control_available?: boolean;
   factory_reset_state?: CMsgFactoryResetState;
   is_tdp_limit_available?: boolean;
   tdp_limit_min?: number;
   tdp_limit_max?: number;
-  is_cec_available?: boolean;
   is_wifi_debug_supported?: boolean;
   is_wifi_debug_force_disabled?: boolean;
   is_wifi_force_wpa_supplicant_supported?: boolean;
@@ -98,18 +122,34 @@ export interface CSteamOSManagerState {
   is_session_management_supported?: boolean;
   desktop_sessions_available?: string[];
   desktop_session_default?: string;
+  is_desktop_default_login_mode?: boolean;
+  is_extended_cec_available?: boolean;
+  is_extended_cec_wake_device_supported?: boolean;
+  is_ec_logging_available?: boolean;
+  is_wifi_power_management_available?: boolean;
+}
+
+export interface CSteamVRPathRecord {
+  path?: string;
+  version?: string;
 }
 
 export abstract class SteamOSManagerService {
   abstract ApplyMandatoryUpdate(
     request: CSteamOSManager_ApplyMandatoryUpdate_Request,
   ): Promise<CSteamOSManager_ApplyMandatoryUpdate_Response>;
+  abstract CECWakeAndSetActive(
+    request: CSteamOSManager_CECWakeAndSetActive_Request,
+  ): Promise<CSteamOSManager_CECWakeAndSetActive_Response>;
   abstract FactoryReset(
     request: CSteamOSManager_FactoryReset_Request,
   ): Promise<CSteamOSManager_FactoryReset_Response>;
   abstract GetState(
     request: CSteamOSManager_GetState_Request,
   ): Promise<CSteamOSManager_GetState_Response>;
+  abstract GetSteamVRPaths(
+    request: CSteamOSManager_GetSteamVRPaths_Request,
+  ): Promise<CSteamOSManager_GetSteamVRPaths_Response>;
   abstract GetUserHasPassword(
     request: CSteamOS_GetUserHasPassword_Request,
   ): Promise<CSteamOS_GetUserHasPassword_Response>;
@@ -126,6 +166,12 @@ export abstract class SteamOSManagerService {
   abstract SetDefaultDesktopSession(
     request: CSteamOSManager_SetDefaultDesktopSession_Request,
   ): Promise<CSteamOSManager_SetDefaultDesktopSession_Response>;
+  abstract SetDesktopAsDefaultLoginMode(
+    request: CSteamOSManager_SetDesktopAsDefaultLoginMode_Request,
+  ): Promise<CSteamOSManager_SetDesktopAsDefaultLoginMode_Response>;
+  abstract SetSteamVRPath(
+    request: CSteamOSManager_SetSteamVRPath_Request,
+  ): Promise<CSteamOSManager_SetSteamVRPath_Response>;
   abstract SetUserPassword(
     request: CSteamOS_SetUserPassword_Request,
   ): Promise<CSteamOS_SetUserPassword_Response>;

@@ -116,6 +116,14 @@ export interface CMsgProtoBufHeader {
   admin_request_spoofing_steamid?: bigint;
   is_valveds?: boolean;
   trace_tag?: bigint;
+  wg_msg_trace_flags?: number;
+  wg_msg_trace_instance?: number;
+  wg_msg_trace_gid?: number;
+  wg_msg_trace_token?: string;
+  wg_msg_trace_steamid?: bigint;
+  wg_msg_trace_status?: string;
+  trace_flags?: number;
+  browserapi_site?: string;
   ip_addr?: { ip: number } | { ip_v6: Buffer };
 }
 
@@ -205,7 +213,6 @@ export interface CMsgAppRights {
 }
 
 export interface CCuratorPreferences {
-  supported_languages?: number;
   platform_windows?: boolean;
   platform_mac?: boolean;
   platform_linux?: boolean;
@@ -298,6 +305,7 @@ export interface CClanEventData {
   build_id?: number;
   build_branch?: string;
   unlisted?: boolean;
+  rtime_created?: number;
 }
 
 export interface CBilling_Address {
@@ -326,6 +334,11 @@ export interface CPackageReservationStatus {
   notificaton_token?: string;
   queue_head_position_at_reservation?: number;
   queue_head_position_now?: number;
+  position_is_waitlist?: boolean;
+  user_waitlist_token?: string;
+  queue_in_waitlist?: boolean;
+  queue_waitlist_token?: string;
+  collection_time_active?: number;
 }
 
 export interface CMsgKeyValuePair {
@@ -365,4 +378,28 @@ export interface UserSystemInformation {
   driver_version?: string;
   driver_date?: string;
   vram_size?: number;
+  screen_width?: number;
+  screen_height?: number;
+  precise_frame_rate?: boolean;
+  screen_refresh_rate?: number;
+}
+
+export interface GamePerformanceSettings {
+  setting?: GamePerformanceSettings.EGamePerformanceSetting;
+  game_resolution_width?: number;
+  game_resolution_height?: number;
+}
+
+export namespace GamePerformanceSettings {
+  export const EGamePerformanceSetting = {
+    k_EGamePerformanceSetting_NotSet: 0,
+    k_EGamePerformanceSetting_Low: 1,
+    k_EGamePerformanceSetting_Medium: 2,
+    k_EGamePerformanceSetting_High: 3,
+    k_EGamePerformanceSetting_Ultra: 4,
+    k_EGamePerformanceSetting_Custom: 5,
+  } as const;
+
+  export type EGamePerformanceSetting =
+    (typeof EGamePerformanceSetting)[keyof typeof EGamePerformanceSetting];
 }

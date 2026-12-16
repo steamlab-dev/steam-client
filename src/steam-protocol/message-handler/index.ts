@@ -12,7 +12,7 @@ import ProtoResponseHandler from "./handlers/proto-handler";
 import ServiceMethodResponseHandler from "./handlers/service-call-handler";
 import MessageHandler from "./message-handler";
 import MessageParser from "./parser";
-import type { MsgHandler } from "./types";
+import type { MessageHandlerEvents, MsgHandler } from "./types";
 
 function MessageHandlerFactory({
   connection,
@@ -25,7 +25,7 @@ function MessageHandlerFactory({
   messageParser = new MessageParser(protos),
 }: {
   connection: Connection;
-  emitter: TypedEventEmitter<unknown>;
+  emitter: TypedEventEmitter<MessageHandlerEvents>;
   protos: ProtoManager;
   messageParser?: MessageParser;
   protoMessenger: ProtoMessenger;

@@ -17,6 +17,9 @@ export interface CDisplayMarketingMessage {
   associated_name?: string;
   template_type?: string;
   template_vars_json?: string;
+  recommended_items?: StoreItemID[];
+  sale_item_count?: number;
+  recommended_items_include_dlc?: boolean;
 }
 
 export interface CMarketingMessage_GetMarketingMessagesForApps_Request {
@@ -111,6 +114,7 @@ export interface CMarketingMessages_FindMarketingMessages_Request {
   message_type?: number;
   gidlist?: bigint[];
   title?: string;
+  associated_id?: number;
 }
 
 export interface CMarketingMessages_FindMarketingMessages_Response {

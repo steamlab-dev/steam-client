@@ -27,6 +27,7 @@ export interface CWishlist_AddWishlistItemCategory_Response {
   categoryid?: bigint;
   name?: string;
   item_count?: number;
+  notification_opt_in?: boolean;
 }
 
 export interface CWishlist_GetItemCategories_Request {
@@ -127,10 +128,42 @@ export interface CWishlist_RemoveWishlistItemCategory_Request {
 
 export type CWishlist_RemoveWishlistItemCategory_Response = Record<string, never>;
 
+export interface CWishlist_RenameWishlistCategory_Request {
+  categoryid?: bigint;
+  name?: string;
+}
+
+export type CWishlist_RenameWishlistCategory_Response = Record<string, never>;
+
+export interface CWishlist_SetWishlistCategoryNotifications_Request {
+  categories?: CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings[];
+}
+
+export interface CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings {
+  categoryid?: bigint;
+  notification_opt_in?: boolean;
+}
+
+export type CWishlist_SetWishlistCategoryNotifications_Response = Record<string, never>;
+
+export interface CWishlist_SetWishlistItemCategoryBulk_Request {
+  appids?: number[];
+  categoryid?: bigint;
+  category_name?: string;
+  remove?: boolean;
+}
+
+export interface CWishlist_SetWishlistItemCategoryBulk_Response {
+  category?: CWishlistCategory;
+  appids_updated?: number[];
+  appids_failed?: number[];
+}
+
 export interface CWishlistCategory {
   categoryid?: bigint;
   name?: string;
   item_count?: number;
+  notification_opt_in?: boolean;
 }
 
 export interface CWishlistFilters {
@@ -147,6 +180,7 @@ export interface CWishlistFilters {
   tagids_must_match?: number[];
   excluded_content_descriptors?: number[];
   category_ids?: bigint[];
+  has_demo?: boolean;
 }
 
 export interface CWishlistFilters_ExcludeTypeFilters {
@@ -194,4 +228,13 @@ export abstract class WishlistService {
   abstract RemoveWishlistItemCategory(
     request: CWishlist_RemoveWishlistItemCategory_Request,
   ): Promise<CWishlist_RemoveWishlistItemCategory_Response>;
+  abstract RenameWishlistCategory(
+    request: CWishlist_RenameWishlistCategory_Request,
+  ): Promise<CWishlist_RenameWishlistCategory_Response>;
+  abstract SetWishlistCategoryNotifications(
+    request: CWishlist_SetWishlistCategoryNotifications_Request,
+  ): Promise<CWishlist_SetWishlistCategoryNotifications_Response>;
+  abstract SetWishlistItemCategoryBulk(
+    request: CWishlist_SetWishlistItemCategoryBulk_Request,
+  ): Promise<CWishlist_SetWishlistItemCategoryBulk_Response>;
 }

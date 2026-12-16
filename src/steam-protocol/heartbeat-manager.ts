@@ -3,7 +3,7 @@ import { SteamProtocolError } from "./error";
 import type ProtoMessenger from "./senders/proto-messenger";
 
 export class HeartbeatError extends SteamProtocolError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
+  constructor(messageOrCause: unknown, cause?: unknown) {
     super(messageOrCause, "heartbeat", cause);
   }
 }
@@ -15,8 +15,8 @@ export default class HeartBeatManager {
   private interval?: NodeJS.Timeout;
 
   /**
-   * Creates an instance of HeartbeatManager.
-   * @param protoSender The sender instance used to dispatch heartbeat messages.
+   * Creates an instance of HeartBeatManager.
+   * @param protoMessenger The messenger instance used to dispatch heartbeat messages.
    */
   constructor(private readonly protoMessenger: ProtoMessenger) {}
 
@@ -24,20 +24,25 @@ export default class HeartBeatManager {
    * Starts sending heartbeats at a specified interval. If a heartbeat process is
    * already running, it will be stopped and replaced by the new one.
    * @param delay The interval in seconds between heartbeats. Must be between 10 and 30.
-   * @throws {Error} If the provided delay is outside the acceptable range.
+   * @throws {HeartbeatError} If the provided delay is outside the acceptable range.
    */
   public start(delay: SteamProtos["CMsgClientLogOnResponse"]["heartbeat_seconds"] = 10): void {
-    if (delay < 10 || delay > 30) {
+    if (typeof delay !== "number" || !Number.isFinite(delay) || delay < 10 || delay > 30) {
       throw new HeartbeatError("Delay must be between 10 and 30 seconds");
     }
 
     this.cleanUp();
     this.interval = setInterval(() => {
-      this.protoMessenger.send({
-        eMsg: EMsg.k_EMsgClientHeartBeat,
-        payload: {},
-      });
+      try {
+        this.protoMessenger.send({
+          eMsg: EMsg.k_EMsgClientHeartBeat,
+          payload: {},
+        });
+      } catch {
+        // Ignore send errors on a closing/disconnected socket; disconnect handling cleans up.
+      }
     }, delay * 1000);
+    this.interval?.unref?.();
   }
 
   /**

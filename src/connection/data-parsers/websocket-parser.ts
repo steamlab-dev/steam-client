@@ -21,13 +21,15 @@ const PAYLOAD_LEN_MASK = 0x7f;
 
 const TWO_BYTE_PAYLOAD_LEN = 126;
 const EIGHT_BYTE_PAYLOAD_LEN = 127;
+const MAX_FRAME_PAYLOAD_SIZE = 64 * 1024 * 1024; // 64 MiB safety cap against OOM DoS
+const MAX_BUFFER_SIZE = MAX_FRAME_PAYLOAD_SIZE + 16;
 
 /**
  * Parses raw data from a socket into discrete WebSocket message payloads.
  * It handles frame validation and extracts the payload from server-to-client frames.
  */
 export default class WebSocketDataParser implements DataParser {
-  private buffer = Buffer.alloc(0);
+  private buffer: Buffer = Buffer.alloc(0);
   private socket: Socket | null = null;
   private dataHandler: ((data: Buffer) => void) | null = null;
   private isAttached = false;
@@ -83,6 +85,7 @@ export default class WebSocketDataParser implements DataParser {
           this.emitter.emit("data", payload);
         }
       } catch (error) {
+        this.buffer = Buffer.alloc(0);
         this.emitter.emit(
           "dataParseError",
           new ParserError("Failed to parse WebSocket frame", error),
@@ -102,7 +105,11 @@ export default class WebSocketDataParser implements DataParser {
       return [];
     }
 
-    this.buffer = Buffer.concat([this.buffer, data]);
+    if (this.buffer.length + data.length > MAX_BUFFER_SIZE) {
+      throw new ParserError(`WebSocket buffer exceeded maximum size of ${MAX_BUFFER_SIZE} bytes`);
+    }
+
+    this.buffer = this.buffer.length === 0 ? data : Buffer.concat([this.buffer, data]);
     const payloads: Buffer[] = [];
 
     while (this.buffer.length >= 2) {
@@ -151,7 +158,7 @@ export default class WebSocketDataParser implements DataParser {
     // It does not support fragmented frames (isFinal=false) or text frames.
     if (!isFinal || opcode !== WebSocketOpcode.BINARY) {
       throw new ParserError(
-        `Unsupported WebSocket frame received. FIN: ${isFinal}, Opcode: 0x${opcode}`,
+        `Unsupported WebSocket frame received. FIN: ${isFinal}, Opcode: 0x${opcode.toString(16)}`,
       );
     }
 
@@ -188,6 +195,12 @@ export default class WebSocketDataParser implements DataParser {
       headerSize = 10;
     }
 
+    if (payloadLength > MAX_FRAME_PAYLOAD_SIZE) {
+      throw new ParserError(
+        `Frame payload length ${payloadLength} exceeds maximum allowed size of ${MAX_FRAME_PAYLOAD_SIZE} bytes`,
+      );
+    }
+
     // --- Extract Payload ---
     const totalFrameSize = headerSize + payloadLength;
     if (this.buffer.length < totalFrameSize) {
@@ -195,10 +208,13 @@ export default class WebSocketDataParser implements DataParser {
       return null;
     }
 
-    const payload = this.buffer.subarray(headerSize, totalFrameSize);
+    const payload = Buffer.from(this.buffer.subarray(headerSize, totalFrameSize));
 
-    // Advance the buffer past the parsed frame.
-    this.buffer = this.buffer.subarray(totalFrameSize);
+    // Advance the buffer past the parsed frame without retaining old backing slabs when empty.
+    this.buffer =
+      totalFrameSize === this.buffer.length
+        ? Buffer.alloc(0)
+        : this.buffer.subarray(totalFrameSize);
 
     return payload;
   }

@@ -23,7 +23,7 @@ export default class SteamClient {
   readonly services: Services;
 
   constructor(
-    private options: ConnectionOptions,
+    options: ConnectionOptions,
     context?: {
       protos?: ProtoManager;
       emitter?: TypedEventEmitter<SteamClientEvents>;
@@ -40,6 +40,9 @@ export default class SteamClient {
     this.gamesPlayedTracker = new GamesPlayedTracker();
     this.session = new SessionManager();
 
+    this.emitter.on("disconnected", () => {
+      this.resetClientState();
+    });
     this.addDefaultMsgHandlers();
   }
 
@@ -62,18 +65,21 @@ export default class SteamClient {
         throw err;
       }
       throw new SteamClientError("Failed to disconnect", "client", err);
+    } finally {
+      this.resetClientState();
     }
   }
 
   async startPlaying(
     gameId: bigint | number | string | (bigint | number | string)[],
   ): Promise<string[]> {
+    let tracked = false;
     try {
       // 1. kick other playing sessions
       if (this.session.playingBlocked) {
         await this.steamProtocol.sendWithResponse({
           eMsg: EMsg.k_EMsgClientKickPlayingSession,
-          eMsgRes: EMsg.k_EMsgClientConcurrentSessionsBase, // wait for this message
+          eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
           payload: { only_stop_game: false },
         });
       }
@@ -82,6 +88,7 @@ export default class SteamClient {
         gameId,
         this.steamProtocol.getSession().steamId,
       );
+      tracked = true;
 
       const payload: SteamProtos["CMsgClientGamesPlayed"] = {
         games_played,
@@ -94,6 +101,9 @@ export default class SteamClient {
 
       return games_played.map((game) => String(game.game_id));
     } catch (err) {
+      if (tracked) {
+        this.gamesPlayedTracker.untrack(gameId);
+      }
       if (err instanceof SteamClientError) {
         throw err;
       }
@@ -102,8 +112,11 @@ export default class SteamClient {
   }
 
   stopPlaying(gameId: bigint | number | string | (bigint | number | string)[]): string[] {
+    const previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
+    let untracked = false;
     try {
       const games_played = this.gamesPlayedTracker.untrack(gameId);
+      untracked = true;
 
       const payload: SteamProtos["CMsgClientGamesPlayed"] = {
         games_played: games_played.length > 0 ? games_played : undefined,
@@ -119,6 +132,9 @@ export default class SteamClient {
 
       return games_played.map((game) => String(game.game_id));
     } catch (err) {
+      if (untracked) {
+        this.gamesPlayedTracker.restore(previousSnapshot);
+      }
       if (err instanceof SteamClientError) {
         throw err;
       }
@@ -135,13 +151,15 @@ export default class SteamClient {
 
     try {
       const token = jwtToJson(req.access_token);
+      if (typeof token.payload.sub !== "string" || !/^\d+$/.test(token.payload.sub)) {
+        throw new SteamClientError("Invalid access_token subject (sub)", "validation");
+      }
       const steamId = BigInt(token.payload.sub);
       this.steamProtocol.setSteamId(steamId);
 
       const res = await this.steamProtocol.sendWithResponse({
         eMsg: EMsg.k_EMsgClientLogon,
         payload: {
-          ...req,
           protocol_version: SteamProtoConstants.ProtocolVersion,
           cell_id: 4294967295,
           client_package_version: 1751405894,
@@ -151,6 +169,7 @@ export default class SteamClient {
           qos_level: 2,
           supports_rate_limit_response: true,
           priority_reason: 11,
+          ...req,
         },
       });
 
@@ -192,5 +211,11 @@ export default class SteamClient {
 
   private addDefaultMsgHandlers() {
     this.addMsgHandler(new ClientPlayingSessionState(this.session));
+  }
+
+  private resetClientState() {
+    this.gamesPlayedTracker.clear();
+    this.session.playingBlocked = true;
+    this.recentReauthentication = true;
   }
 }

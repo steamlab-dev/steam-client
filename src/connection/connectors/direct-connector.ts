@@ -1,4 +1,5 @@
 import { Socket } from "node:net";
+import { connectSocket, destroySocketSafely } from "../common/socket-operations";
 import socketRace from "../common/socket-race";
 import type { ConnectionOptions } from "../types";
 import ConnectorError from "./error";
@@ -19,22 +20,14 @@ const DirectConnector: Connector = class DirectConnector {
     const socket = new Socket();
     const { host, port } = options.steamCM;
 
-    const promise = new Promise<Socket>((resolve) => {
-      socket.connect(port, host, () => {
-        resolve(socket);
-      });
-    });
-
     try {
       await socketRace({
         socket,
-        operation: promise,
+        operation: connectSocket(socket, host, port),
         timeoutMs: options.timeout,
       });
     } catch (error) {
-      if (!socket.destroyed) {
-        socket.destroy();
-      }
+      destroySocketSafely(socket);
 
       throw new ConnectorError(
         `Failed to connect directly to ${options.steamCM.host}:${options.steamCM.port}`,

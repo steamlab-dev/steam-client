@@ -1,10 +1,6 @@
-import { glob } from "node:fs";
-import { access, constants } from "node:fs/promises";
+import { access, constants, readdir } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { SteamJWT } from "@/steam-protocol/types";
-
-const globAsync = promisify(glob);
 
 /**
  * Normalize a path to an absolute, POSIX-style string (forward slashes).
@@ -13,6 +9,10 @@ const globAsync = promisify(glob);
  */
 const normalize = (p: string): string => {
   return path.resolve(p).replace(/\\/g, "/");
+};
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 };
 
 /**
@@ -45,18 +45,26 @@ const findFilesRecursive = async (
 ): Promise<string[]> => {
   try {
     const ext = fileExtension.startsWith(".") ? fileExtension : `.${fileExtension}`;
-    const pattern = path.join(dirPath, "**", `*${ext}`).replace(/\\/g, "/");
-    const files = (await globAsync(pattern)) as string[];
+    const ignoredDirs = new Set(ignoreDirs.map(normalize));
+    const entries = await readdir(dirPath, { withFileTypes: true, recursive: true });
 
-    const ignoredDirs = ignoreDirs.map(normalize);
+    const files: string[] = [];
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith(ext)) {
+        continue;
+      }
+      const fullPath = normalize(path.join(entry.parentPath, entry.name));
+      if (!ignoredDirs.has(path.posix.dirname(fullPath))) {
+        files.push(fullPath);
+      }
+    }
 
-    return files.map(normalize).filter((filePath) => {
-      const fileParent = path.posix.dirname(filePath);
-      return !ignoredDirs.includes(fileParent);
-    });
+    return files;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     throw new Error(
-      `Failed to get files in '${dirPath}' with extension '${fileExtension}': ${(error as Error).message}`,
+      `Failed to get files in '${dirPath}' with extension '${fileExtension}': ${message}`,
+      { cause: error },
     );
   }
 };
@@ -69,41 +77,70 @@ const findFilesRecursive = async (
  */
 const listSubdirectories = async (dirPath: string): Promise<string[]> => {
   try {
-    const pattern = path.join(dirPath, "*/").replace(/\\/g, "/");
-    const dirs = (await globAsync(pattern)) as string[];
-
-    return dirs
-      .map((dir) => dir.replace(/\/$/, "")) // Remove trailing slash
-      .map((dir) => path.basename(dir)); // Return just the folder name
+    const entries = await readdir(dirPath, { withFileTypes: true });
+    return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   } catch (error) {
-    throw new Error(`Failed to get subdirectories in '${dirPath}': ${(error as Error).message}`);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to get subdirectories in '${dirPath}': ${message}`, { cause: error });
   }
 };
 
 const jwtToJson = (token: string): SteamJWT => {
-  const [header, payload] = token.split(".");
-  if (!header || !payload) {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+    throw new Error("Invalid JWT format");
+  }
+
+  let header: unknown;
+  let payload: unknown;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+  } catch (error) {
+    throw new Error("Invalid JWT format", { cause: error });
+  }
+
+  if (!isPlainObject(header) || !isPlainObject(payload)) {
     throw new Error("Invalid JWT format");
   }
 
   return {
-    header: JSON.parse(atob(header.replace(/-/g, "+").replace(/_/g, "/"))),
-    payload: JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))),
+    header: header as SteamJWT["header"],
+    payload: payload as SteamJWT["payload"],
   };
 };
 
+/**
+ * Checks structural claims and expiration of a Steam refresh token (does not verify cryptographic signature).
+ */
 const isValidRefreshToken = (jwt: SteamJWT | string): boolean => {
   const now = Math.floor(Date.now() / 1000);
 
+  let parsed: SteamJWT;
   if (typeof jwt === "string") {
-    jwt = jwtToJson(jwt);
+    try {
+      parsed = jwtToJson(jwt);
+    } catch {
+      return false;
+    }
+  } else {
+    parsed = jwt;
+  }
+
+  const payload = parsed?.payload;
+  if (!isPlainObject(payload)) {
+    return false;
   }
 
   return (
-    jwt.payload.iss === "steam" &&
-    jwt.payload.per === 1 &&
-    jwt.payload.exp > now &&
-    jwt.payload.nbf <= now
+    payload.iss === "steam" &&
+    payload.per === 1 &&
+    typeof payload.exp === "number" &&
+    Number.isFinite(payload.exp) &&
+    typeof payload.nbf === "number" &&
+    Number.isFinite(payload.nbf) &&
+    payload.exp > now &&
+    payload.nbf <= now
   );
 };
 

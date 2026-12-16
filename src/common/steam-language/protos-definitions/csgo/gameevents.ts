@@ -17,6 +17,8 @@ export const EBaseGameEvents = {
   GE_SosSetSoundEventParams: 210,
   GE_SosSetLibraryStackFields: 211,
   GE_SosStopSoundEventHash: 212,
+  GE_ClothStiffenAnimEvent: 213,
+  GE_ClothEffectAnimEvent: 214,
 } as const;
 
 export type EBaseGameEvents = (typeof EBaseGameEvents)[keyof typeof EBaseGameEvents];
@@ -40,6 +42,8 @@ export interface CMsgPlaceDecalEvent {
   entityhandle?: number;
   material_id?: bigint;
   sequence_name?: number;
+  position_objectspace?: CMsgVector;
+  normal_objectspace?: CMsgVector;
 }
 
 export interface CMsgClearWorldDecalsEvent {
@@ -124,4 +128,22 @@ export interface CMsgSosSetSoundEventParams {
 export interface CMsgSosSetLibraryStackFields {
   stack_hash?: number;
   packed_fields?: Buffer;
+}
+
+export interface CMsgClothStiffenAnimEvent {
+  source_entity_index?: number;
+  vertex_set_hash?: number;
+  intensity?: number;
+  length?: number;
+  speed_in?: number;
+  speed_out?: number;
+}
+
+export interface CMsgClothEffectAnimEvent {
+  source_entity_index?: number;
+  effect_name_hash?: number;
+  operation?: number;
+  flags?: number;
+  tags?: string;
+  pte?: CMsgVector;
 }
