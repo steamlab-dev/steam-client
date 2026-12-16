@@ -167,4 +167,45 @@ describe("ServiceMethodResponseHandler", () => {
     expect(() => handler.handle(message as never)).toThrow(decodeErr);
     expect(serviceCallMessenger.rejectRequest).toHaveBeenCalledWith(100n, decodeErr);
   });
+
+  it("resolves non-1:1 response and notification proto names from ServiceReqtoResMap", () => {
+    const protos = { decode: vi.fn().mockReturnValue({}) };
+    const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    handler.handle({
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.from([1]),
+      header: {
+        target_job_name: "Authentication.RevokeToken#1",
+        jobid_target: 55n,
+        eresult: EResult.OK,
+      },
+    } as never);
+
+    expect(protos.decode).toHaveBeenCalledWith(
+      "CAuthentication_Token_Revoke_Response",
+      Buffer.from([1]),
+    );
+
+    handler.handle({
+      eMsg: EMsg.k_EMsgServiceMethod,
+      isProto: true,
+      msgName: "ServiceMethod",
+      rawBody: Buffer.from([2]),
+      header: {
+        target_job_name: "ChatRoomClient.NotifyIncomingChatMessage#1",
+      },
+    } as never);
+
+    expect(protos.decode).toHaveBeenCalledWith(
+      "CChatRoom_IncomingChatMessage_Notification",
+      Buffer.from([2]),
+    );
+  });
 });

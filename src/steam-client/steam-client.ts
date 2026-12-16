@@ -24,12 +24,11 @@ import type { SteamClientEvents, SteamClientOptions } from "./types";
  */
 export interface SteamClientContext {
   /**
-   * Shared protobuf registry/cache.
+   * Optional protobuf registry override.
    *
-   * When omitted, each `SteamClient` creates its own `new ProtoManager("steam")` and
-   * instantiates the pre-compiled protobuf descriptors. Pass a single shared `ProtoManager`
-   * across all clients in multi-account processes to avoid duplicating the protobuf
-   * registry and caches in memory.
+   * Parsed protobuf schemas are cached and shared across `ProtoManager` instances per
+   * namespace automatically. Pass a shared `ProtoManager` if you also want to share the
+   * manager wrapper and its `MessageParser` instance (or pass a custom one for tests).
    */
   protos?: ProtoManager;
 

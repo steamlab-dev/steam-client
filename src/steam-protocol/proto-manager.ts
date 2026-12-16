@@ -5,6 +5,15 @@ import { SteamProtocolError } from "./error";
 type Namespaces = "steam" | "csgo";
 type Proto64BitIntegerType = "int64" | "uint64" | "sint64" | "fixed64" | "sfixed64";
 
+interface NamespaceRegistry {
+  protoCache: Map<string, protobuf.Type>;
+  shortNameCache: Map<string, protobuf.Type>;
+}
+
+const SHARED_NAMESPACE_CACHE = new Map<Namespaces, NamespaceRegistry>();
+const IN_FLIGHT_NAMESPACE_LOADS = new Map<Namespaces, Promise<NamespaceRegistry>>();
+const SHARED_HAS_64_BIT_FIELD_CACHE = new WeakMap<protobuf.Type, boolean>();
+
 const NAMESPACE_DESCRIPTORS: Record<Namespaces, () => Promise<{ default: protobuf.INamespace }>> = {
   steam: () => import("@/common/steam-language/steam/protoDescriptor.json"),
   csgo: () => import("@/common/steam-language/csgo/protoDescriptor.json"),
@@ -43,10 +52,16 @@ const formatBufferPreview = (buffer: Uint8Array): string => {
 export default class ProtoManager {
   private protoCache: Map<string, protobuf.Type> = new Map();
   private shortNameCache: Map<string, protobuf.Type> = new Map();
-  private readonly has64BitFieldCache = new WeakMap<protobuf.Type, boolean>();
   private loaded = false;
   private loadingPromise?: Promise<ProtoManager>;
   private readonly namespace?: Namespaces;
+
+  /**
+   * Clears the process-wide cached protobuf registries (primarily for tests).
+   */
+  public static clearCache(): void {
+    SHARED_NAMESPACE_CACHE.clear();
+  }
 
   /**
    * Creates a new SteamProtoManager instance.
@@ -89,31 +104,86 @@ export default class ProtoManager {
     try {
       const namespaces: Namespaces[] = this.namespace ? [this.namespace] : ["steam", "csgo"];
 
-      for (const ns of namespaces) {
-        const loader = NAMESPACE_DESCRIPTORS[ns];
-        if (!loader) {
-          throw new SteamProtoError(`Unknown proto namespace '${ns}'`);
+      if (namespaces.length === 1) {
+        const ns = namespaces[0] as Namespaces;
+        const registry = await this.loadNamespaceRegistry(ns);
+        this.protoCache = registry.protoCache;
+        this.shortNameCache = registry.shortNameCache;
+      } else {
+        const registries = await Promise.all(
+          namespaces.map((ns) => this.loadNamespaceRegistry(ns)),
+        );
+        const mergedProtoCache = new Map<string, protobuf.Type>();
+        const mergedShortNameCache = new Map<string, protobuf.Type>();
+
+        for (const registry of registries) {
+          for (const [key, value] of registry.protoCache) {
+            if (!mergedProtoCache.has(key)) {
+              mergedProtoCache.set(key, value);
+            }
+          }
+          for (const [key, value] of registry.shortNameCache) {
+            if (!mergedShortNameCache.has(key)) {
+              mergedShortNameCache.set(key, value);
+            }
+          }
         }
 
-        try {
-          const mod = await loader();
-          const root = protobuf.Root.fromJSON(mod.default);
-          root.resolveAll();
-          this.cacheProtoNamespace(root, ns);
-        } catch (error) {
-          if (error instanceof SteamProtoError) {
-            throw error;
-          }
-          throw new SteamProtoError(`Failed loading proto namespace '${ns}'`, error);
-        }
+        this.protoCache = mergedProtoCache;
+        this.shortNameCache = mergedShortNameCache;
       }
 
       this.loaded = true;
       return this;
     } catch (error) {
-      this.protoCache.clear();
-      this.shortNameCache.clear();
+      this.protoCache = new Map();
+      this.shortNameCache = new Map();
       throw error;
+    }
+  }
+
+  private async loadNamespaceRegistry(ns: Namespaces): Promise<NamespaceRegistry> {
+    const cached = SHARED_NAMESPACE_CACHE.get(ns);
+    if (cached) {
+      return cached;
+    }
+
+    const inFlight = IN_FLIGHT_NAMESPACE_LOADS.get(ns);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const loader = NAMESPACE_DESCRIPTORS[ns];
+    if (!loader) {
+      throw new SteamProtoError(`Unknown proto namespace '${ns}'`);
+    }
+
+    const loadPromise = (async (): Promise<NamespaceRegistry> => {
+      try {
+        const mod = await loader();
+        const root = protobuf.Root.fromJSON(mod.default);
+        root.resolveAll();
+
+        const registry: NamespaceRegistry = {
+          protoCache: new Map(),
+          shortNameCache: new Map(),
+        };
+        this.cacheProtoNamespace(root, ns, registry);
+        SHARED_NAMESPACE_CACHE.set(ns, registry);
+        return registry;
+      } catch (error) {
+        if (error instanceof SteamProtoError) {
+          throw error;
+        }
+        throw new SteamProtoError(`Failed loading proto namespace '${ns}'`, error);
+      }
+    })();
+
+    IN_FLIGHT_NAMESPACE_LOADS.set(ns, loadPromise);
+    try {
+      return await loadPromise;
+    } finally {
+      IN_FLIGHT_NAMESPACE_LOADS.delete(ns);
     }
   }
 
@@ -274,6 +344,7 @@ export default class ProtoManager {
   private cacheProtoNamespace(
     obj: ReflectionObject,
     namespace: Namespaces,
+    registry: NamespaceRegistry,
     parentTypePath = "",
   ): void {
     if ("nested" in obj && obj.nested) {
@@ -288,11 +359,11 @@ export default class ProtoManager {
           nextParentPath = qualifiedName;
 
           const fullName = `${namespace}.${qualifiedName}`;
-          if (!this.protoCache.has(fullName)) {
-            this.protoCache.set(fullName, nested);
+          if (!registry.protoCache.has(fullName)) {
+            registry.protoCache.set(fullName, nested);
           }
-          if (!parentTypePath && !this.shortNameCache.has(name)) {
-            this.shortNameCache.set(name, nested);
+          if (!parentTypePath && !registry.shortNameCache.has(name)) {
+            registry.shortNameCache.set(name, nested);
           }
         }
 
@@ -301,6 +372,7 @@ export default class ProtoManager {
           this.cacheProtoNamespace(
             nested as unknown as ReflectionObject,
             namespace,
+            registry,
             nextParentPath,
           );
         }
@@ -309,7 +381,7 @@ export default class ProtoManager {
   }
 
   private typeHas64BitFields(type: protobuf.Type, visiting = new Set<protobuf.Type>()): boolean {
-    const cached = this.has64BitFieldCache.get(type);
+    const cached = SHARED_HAS_64_BIT_FIELD_CACHE.get(type);
     if (cached !== undefined) {
       return cached;
     }
@@ -338,7 +410,7 @@ export default class ProtoManager {
     }
     visiting.delete(type);
 
-    this.has64BitFieldCache.set(type, has64);
+    SHARED_HAS_64_BIT_FIELD_CACHE.set(type, has64);
     return has64;
   }
 

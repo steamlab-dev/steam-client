@@ -10,6 +10,8 @@ export default async function generateServiceMaps(
 ): Promise<void> {
   const mappings = new Map<string, string>();
   const targetJobNames = new Map<string, { targetJobName: string; isClientService: boolean }>();
+  const resProtoByTargetJobName = new Map<string, string>();
+  const notifProtoByTargetJobName = new Map<string, string>();
   const requestsWithoutResponse = new Set<string>();
 
   for (const service of steamAst.services) {
@@ -27,8 +29,16 @@ export default async function generateServiceMaps(
 
       if (resType === "NoResponse") {
         requestsWithoutResponse.add(reqType);
-      } else if (!mappings.has(reqType)) {
-        mappings.set(reqType, resType);
+        if (!notifProtoByTargetJobName.has(targetJobName)) {
+          notifProtoByTargetJobName.set(targetJobName, reqType);
+        }
+      } else {
+        if (!mappings.has(reqType)) {
+          mappings.set(reqType, resType);
+        }
+        if (!resProtoByTargetJobName.has(targetJobName)) {
+          resProtoByTargetJobName.set(targetJobName, resType);
+        }
       }
     }
   }
@@ -40,6 +50,18 @@ export default async function generateServiceMaps(
   lines.push("} as const;", "", "export const ServiceCallTargetJobNameMap = {");
   for (const [req, info] of [...targetJobNames.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     lines.push(`  "${req}": "${info.targetJobName}",`);
+  }
+  lines.push("} as const;", "", "export const ServiceCallResProtoByTargetJobName = {");
+  for (const [jobName, res] of [...resProtoByTargetJobName.entries()].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    lines.push(`  "${jobName}": "${res}",`);
+  }
+  lines.push("} as const;", "", "export const ServiceCallNotifProtoByTargetJobName = {");
+  for (const [jobName, notif] of [...notifProtoByTargetJobName.entries()].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    lines.push(`  "${jobName}": "${notif}",`);
   }
   lines.push("} as const;", "");
 

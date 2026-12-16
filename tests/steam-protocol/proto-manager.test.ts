@@ -4,6 +4,7 @@ import ProtoManager, { SteamProtoError } from "@/steam-protocol/proto-manager";
 
 describe("ProtoManager", () => {
   afterEach(() => {
+    ProtoManager.clearCache();
     vi.restoreAllMocks();
   });
 
@@ -143,10 +144,10 @@ describe("ProtoManager", () => {
       message SteamOnly {}
     `).root;
 
-    const fromJsonSpy = vi
-      .spyOn(protobuf.Root, "fromJSON")
-      .mockReturnValueOnce(steamRoot)
-      .mockReturnValueOnce(fakeRoot);
+    const fromJsonSpy = vi.spyOn(protobuf.Root, "fromJSON").mockImplementation((json) => {
+      const nested = (json as { nested?: Record<string, unknown> }).nested;
+      return nested?.CMsgClientLogon ? steamRoot : fakeRoot;
+    });
 
     await manager.loadProtos();
 
@@ -275,5 +276,25 @@ describe("ProtoManager", () => {
     manager.protoCache = new Map([["steam.Example", exampleType]]);
 
     expect(manager.decode("Example", Buffer.from([0x01]))).toEqual({ id: 123n });
+  });
+
+  it("reuses parsed namespace registry across ProtoManager instances and concurrent loads", async () => {
+    const steamRoot = protobuf.parse(`
+      syntax = "proto3";
+      message SharedMsg {}
+    `).root;
+
+    const fromJsonSpy = vi.spyOn(protobuf.Root, "fromJSON").mockReturnValue(steamRoot);
+
+    const first = new ProtoManager("steam");
+    const second = new ProtoManager("steam");
+    await Promise.all([first.loadProtos(), second.loadProtos()]);
+
+    const third = new ProtoManager("steam");
+    await third.loadProtos();
+
+    expect(fromJsonSpy).toHaveBeenCalledTimes(1);
+    expect(first.getProtoNames()).toEqual(["steam.SharedMsg"]);
+    expect(third.getProtoNames()).toEqual(["steam.SharedMsg"]);
   });
 });

@@ -1,4 +1,10 @@
-import { EMsg, EResult, type SteamProtos } from "@/common/steam-language";
+import {
+  EMsg,
+  EResult,
+  ServiceCallNotifProtoByTargetJobName,
+  ServiceCallResProtoByTargetJobName,
+  type SteamProtos,
+} from "@/common/steam-language";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
 import type ProtoManager from "@/steam-protocol/proto-manager";
 import type ServiceCallMessenger from "@/steam-protocol/senders/service-call-messenger";
@@ -97,6 +103,13 @@ export default class ServiceMethodResponseHandler implements MsgHandler {
     targetJobName: NonNullable<SteamProtos["CMsgProtoBufHeader"]["target_job_name"]>,
     isNotification: boolean,
   ): string {
+    const lookupMap = isNotification
+      ? ServiceCallNotifProtoByTargetJobName
+      : ServiceCallResProtoByTargetJobName;
+    if (Object.hasOwn(lookupMap, targetJobName)) {
+      return lookupMap[targetJobName as keyof typeof lookupMap];
+    }
+
     const cacheKey = isNotification ? `N:${targetJobName}` : `R:${targetJobName}`;
     const cached = SERVICE_PROTO_NAME_CACHE.get(cacheKey);
     if (cached !== undefined) {
