@@ -177,7 +177,7 @@ export default class SteamProtocol {
   }
 
   isLoggedIn(): boolean {
-    return this.session.getSession().isLoggedIn;
+    return this.session.isLoggedIn();
   }
 
   disconnect(): void {

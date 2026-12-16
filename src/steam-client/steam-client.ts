@@ -1,7 +1,9 @@
-import { EMsg, type SteamProtos } from "@/common/steam-language";
+import { EMsg, EResult, type SteamProtos } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { jwtToJson } from "@/common/utils";
 import type { ConnectionOptions } from "@/connection/types";
+import type CMServerDiscovery from "@/steam-client/cm-discovery";
+import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
 import initiateServices, { type Services } from "@/steam-client/services";
 import SteamProtoConstants from "@/steam-protocol/constants";
 import ProtoManager from "@/steam-protocol/proto-manager";
@@ -11,27 +13,40 @@ import SteamClientError from "./error";
 import GamesPlayedTracker from "./games-played-tracker";
 import ClientPlayingSessionState from "./message-handlers/ClientPlayingSessionState";
 import SessionManager from "./session-manager";
-import type { SteamClientEvents } from "./types";
+import type { SteamClientEvents, SteamClientOptions } from "./types";
 
 export default class SteamClient {
   private readonly gamesPlayedTracker: GamesPlayedTracker;
   private readonly protos: ProtoManager;
   private readonly steamProtocol: SteamProtocol;
   private readonly session: SessionManager;
+  private readonly cmDiscovery: CMServerDiscovery;
+  private readonly options: SteamClientOptions;
+  private readonly resolvedConnectionOptions: ConnectionOptions;
   private recentReauthentication = true;
+  private readonly onDisconnected = () => {
+    this.resetClientState();
+  };
   readonly emitter: TypedEventEmitter<SteamClientEvents>;
   readonly services: Services;
 
   constructor(
-    options: ConnectionOptions,
+    options: SteamClientOptions,
     context?: {
       protos?: ProtoManager;
       emitter?: TypedEventEmitter<SteamClientEvents>;
+      cmDiscovery?: CMServerDiscovery;
     },
   ) {
+    this.options = options;
+    this.cmDiscovery = context?.cmDiscovery ?? defaultCMDiscovery;
+    this.resolvedConnectionOptions = {
+      ...options,
+      steamCM: options.steamCM ?? { host: "", port: 0 },
+    };
     this.protos = context?.protos ?? new ProtoManager("steam");
     this.emitter = context?.emitter ?? new TypedEventEmitter<SteamClientEvents>();
-    this.steamProtocol = new SteamProtocol(options, {
+    this.steamProtocol = new SteamProtocol(this.resolvedConnectionOptions, {
       emitter: this.emitter,
       protos: this.protos,
     });
@@ -44,14 +59,18 @@ export default class SteamClient {
     this.gamesPlayedTracker = new GamesPlayedTracker();
     this.session = new SessionManager();
 
-    this.emitter.on("disconnected", () => {
-      this.resetClientState();
-    });
+    this.emitter.once("disconnected", this.onDisconnected);
     this.addDefaultMsgHandlers();
   }
 
   async connect() {
     try {
+      if (!this.options.steamCM) {
+        this.resolvedConnectionOptions.steamCM = await this.cmDiscovery.resolve({
+          proxy: this.options.proxy,
+          timeout: this.options.timeout,
+        });
+      }
       return await this.steamProtocol.connect();
     } catch (err) {
       if (err instanceof SteamClientError) {
@@ -70,6 +89,7 @@ export default class SteamClient {
       }
       throw new SteamClientError("Failed to disconnect", "client", err);
     } finally {
+      this.emitter.off("disconnected", this.onDisconnected);
       this.resetClientState();
     }
   }
@@ -201,6 +221,19 @@ export default class SteamClient {
         };
         this.steamProtocol.send({ eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob, payload });
         this.recentReauthentication = false;
+      }
+
+      // Refresh top-5 CM cache in the background after a successful logon when using CM discovery.
+      if (!this.options.steamCM && (res.eresult === undefined || res.eresult === EResult.OK)) {
+        void this.cmDiscovery
+          .refresh({
+            proxy: this.options.proxy,
+            timeout: this.options.timeout,
+            cellId: res.cell_id,
+          })
+          .catch(() => {
+            // Best-effort refresh; never fail logon on transient directory errors.
+          });
       }
 
       return res;

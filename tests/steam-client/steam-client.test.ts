@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
+import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
 import SteamClientError from "@/steam-client/error";
 import SteamClient from "@/steam-client/steam-client";
 import type { SteamClientEvents } from "@/steam-client/types";
@@ -67,6 +68,7 @@ describe("SteamClient", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(defaultCMDiscovery, "refresh").mockResolvedValue([]);
     session.playingBlocked = false;
     vi.mocked(SteamProtocol).mockImplementation(function SteamProtocolMock() {
       return steamProtocol as never;
@@ -429,5 +431,34 @@ describe("SteamClient", () => {
     });
     expect(() => client.stopPlaying(730)).toThrow("Failed to stop playing");
     expect(tracker.restore).toHaveBeenCalled();
+  });
+
+  it("discovers CM server on connect when steamCM is omitted and refreshes cache after logon", async () => {
+    const discoveredCM = { host: "discovered.steam.net", port: 27019 };
+    const cmDiscovery = {
+      resolve: vi.fn().mockResolvedValue(discoveredCM),
+      refresh: vi.fn().mockResolvedValue([discoveredCM]),
+    };
+
+    const client = new SteamClient(
+      { timeout: 5000, proxy: { protocol: "socks5", host: "127.0.0.1", port: 1080 } },
+      { cmDiscovery: cmDiscovery as never },
+    );
+
+    await client.connect();
+    expect(cmDiscovery.resolve).toHaveBeenCalledWith({
+      proxy: { protocol: "socks5", host: "127.0.0.1", port: 1080 },
+      timeout: 5000,
+    });
+    expect(steamProtocol.connect).toHaveBeenCalledOnce();
+
+    steamProtocol.sendWithResponse.mockResolvedValueOnce({ eresult: 1, cell_id: 99 });
+    await client.logonRequest({ access_token: "token" });
+
+    expect(cmDiscovery.refresh).toHaveBeenCalledWith({
+      proxy: { protocol: "socks5", host: "127.0.0.1", port: 1080 },
+      timeout: 5000,
+      cellId: 99,
+    });
   });
 });

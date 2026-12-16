@@ -63,9 +63,10 @@ export default class Connection
       }
       // Guard against disconnect() having torn down the connection mid-pipeline.
       if (this.context !== context) {
-        destroySocketSafely(context.socket);
+        this.cleanUpContext(context);
         throw new ConnectionError("Connection was disconnected while connecting", "pipeline");
       }
+      this.pipeline = undefined;
       this.handleEvents();
       if (!context.socket) {
         throw new ConnectionError("Connection socket is undefined", "pipeline");
@@ -75,7 +76,7 @@ export default class Connection
       if (this.context === context) {
         this.cleanUp();
       } else {
-        destroySocketSafely(context.socket);
+        this.cleanUpContext(context);
       }
       if (err instanceof ConnectionError) {
         throw err;
@@ -112,8 +113,11 @@ export default class Connection
    * Sends a data buffer over the active connection.
    * @throws {ConnectionError} If the connection context is not available.
    */
-  async send(data: Buffer): Promise<void> {
-    const context = this.requireContext();
+  send(data: Buffer): Promise<void> {
+    const context = this.context;
+    if (!context) {
+      return Promise.reject(new ConnectionError("Connection context is undefined", "pipeline"));
+    }
     return context.sender.send(data);
   }
 
@@ -148,24 +152,28 @@ export default class Connection
     try {
       // Reset state first so any in-flight logic observes disconnected status.
       this.state.setDisconnected();
-      // Detach listeners and parser/sender hooks before closing the socket.
-      try {
-        context.eventManager.cleanUp();
-      } finally {
-        try {
-          context.parser.cleanUp();
-        } finally {
-          try {
-            context.sender.cleanUp();
-          } finally {
-            destroySocketSafely(context.socket);
-          }
-        }
-      }
+      this.cleanUpContext(context);
     } finally {
       this.pipeline = undefined;
       this.context = undefined;
       this.cleaningUp = false;
+    }
+  }
+
+  private cleanUpContext(context: ConnectionContext): void {
+    // Detach listeners and parser/sender hooks before closing the socket.
+    try {
+      context.eventManager.cleanUp();
+    } finally {
+      try {
+        context.parser.cleanUp();
+      } finally {
+        try {
+          context.sender.cleanUp();
+        } finally {
+          destroySocketSafely(context.socket);
+        }
+      }
     }
   }
 

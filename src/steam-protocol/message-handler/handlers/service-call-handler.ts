@@ -11,6 +11,8 @@ import type {
 } from "../types";
 import { extractEResult, isServiceCallMessage } from "./common/util";
 
+const SERVICE_PROTO_NAME_CACHE = new Map<string, string>();
+
 /**
  * Handler that decodes and routes service method calls and responses.
  */
@@ -95,7 +97,15 @@ export default class ServiceMethodResponseHandler implements MsgHandler {
     targetJobName: NonNullable<SteamProtos["CMsgProtoBufHeader"]["target_job_name"]>,
     isNotification: boolean,
   ): string {
+    const cacheKey = isNotification ? `N:${targetJobName}` : `R:${targetJobName}`;
+    const cached = SERVICE_PROTO_NAME_CACHE.get(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     const suffix = isNotification ? "_Notification" : "_Response";
-    return `C${targetJobName.replace(".", "_").replace(/#\d+$/, suffix)}`;
+    const resolved = `C${targetJobName.replace(".", "_").replace(/#\d+$/, suffix)}`;
+    SERVICE_PROTO_NAME_CACHE.set(cacheKey, resolved);
+    return resolved;
   }
 }

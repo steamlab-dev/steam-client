@@ -435,27 +435,35 @@ describe("AuthenticationService", () => {
 
   it("PollAuthSessionStatus throws timeout when signal aborts inside wait", async () => {
     const { service, steamProtocol } = createService();
-    const controller = new AbortController();
-    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
-    vi.mocked(delay).mockImplementation(async () => {
-      controller.abort();
-      throw new Error("aborted");
-    });
-    steamProtocol.sendServiceCallWithRes.mockResolvedValue({});
+    vi.useFakeTimers();
+    try {
+      vi.mocked(delay).mockImplementation(async (_ms, _val, opts) => {
+        vi.advanceTimersByTime(120_000);
+        if (opts?.signal?.aborted) {
+          throw new Error("aborted");
+        }
+      });
+      steamProtocol.sendServiceCallWithRes.mockResolvedValue({});
 
-    await expect(
-      service.PollAuthSessionStatus({
-        client_id: 1n,
-        request_id: Buffer.from("r"),
-      } as never),
-    ).rejects.toThrow("Polling timed out after 120 seconds.");
-
-    timeoutSpy.mockRestore();
+      await expect(
+        service.PollAuthSessionStatus({
+          client_id: 1n,
+          request_id: Buffer.from("r"),
+        } as never),
+      ).rejects.toThrow("Polling timed out after 120 seconds.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("PollAuthSessionStatus throws timeout when signal is already aborted", async () => {
     const { service, steamProtocol } = createService();
-    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+      fn: () => void,
+    ) => {
+      fn();
+      return 0 as unknown as ReturnType<typeof globalThis.setTimeout>;
+    }) as typeof globalThis.setTimeout);
 
     await expect(
       service.PollAuthSessionStatus({
@@ -465,7 +473,7 @@ describe("AuthenticationService", () => {
     ).rejects.toThrow("Polling timed out after 120 seconds.");
     expect(steamProtocol.sendServiceCallWithRes).not.toHaveBeenCalled();
 
-    timeoutSpy.mockRestore();
+    setTimeoutSpy.mockRestore();
   });
 
   it("service-call wrappers send expected messages/payloads", async () => {

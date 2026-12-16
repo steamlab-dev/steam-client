@@ -8,6 +8,8 @@ describe("ProtoHeaderBuilder", () => {
     const encodedHeader = Buffer.from([0x10, 0x20, 0x30]);
     const protos = { encode: vi.fn().mockReturnValue(encodedHeader) };
     const session = {
+      getSteamId: vi.fn().mockReturnValue(76561197960265728n),
+      getClientId: vi.fn().mockReturnValue(1234),
       getSession: vi.fn().mockReturnValue({
         steamId: 76561197960265728n,
         clientId: 1234,

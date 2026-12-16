@@ -54,16 +54,18 @@ export default class ConnectionFactory {
     return context;
   }
 
+  private static readonly sharedPipeline: ConnectionPipeline = new ConnectionPipeline()
+    .addStep(new ConnectionOptionsValidatorStep())
+    .addStep(new ConnectorStep())
+    .addStep(new TransportStep())
+    .addStep(new AttachDataSenderStep())
+    .addStep(new AttachDataParserStep())
+    .addStep(new EventManagerStep());
+
   /**
-   * Creates and configures a ConnectionPipeline with a default set of processing steps.
+   * Returns the shared stateless ConnectionPipeline configured with the default processing steps.
    */
   static createPipeline(): ConnectionPipeline {
-    return new ConnectionPipeline()
-      .addStep(new ConnectionOptionsValidatorStep())
-      .addStep(new ConnectorStep())
-      .addStep(new TransportStep())
-      .addStep(new AttachDataSenderStep())
-      .addStep(new AttachDataParserStep())
-      .addStep(new EventManagerStep());
+    return ConnectionFactory.sharedPipeline;
   }
 }

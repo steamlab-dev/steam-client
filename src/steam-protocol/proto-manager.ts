@@ -45,6 +45,7 @@ const formatBufferPreview = (buffer: Uint8Array): string => {
 export default class ProtoManager {
   private protoCache: Map<string, protobuf.Type> = new Map();
   private shortNameCache: Map<string, protobuf.Type> = new Map();
+  private readonly has64BitFieldCache = new WeakMap<protobuf.Type, boolean>();
   private loaded = false;
   private loadingPromise?: Promise<ProtoManager>;
   private readonly namespace?: Namespaces;
@@ -201,8 +202,10 @@ export default class ProtoManager {
     }
 
     try {
-      const message = proto.create(body);
-      return Buffer.from(proto.encode(message).finish());
+      const encoded = proto.encode(body).finish();
+      return Buffer.isBuffer(encoded)
+        ? encoded
+        : Buffer.from(encoded.buffer, encoded.byteOffset, encoded.byteLength);
     } catch (error) {
       throw new SteamProtoError(
         `Encoding failed for ${protoName}, data: ${this.formatValueForError(body)}`,
@@ -219,13 +222,14 @@ export default class ProtoManager {
    */
   public encode(protoName: string, body: Record<string, unknown>): Buffer {
     const proto = this.getProtoType(protoName);
-    const normalizedBody = this.normalizeForEncode(proto, body, new Set<object>()) as Record<
-      string,
-      unknown
-    >;
+    const normalizedBody = this.typeHas64BitFields(proto)
+      ? (this.normalizeForEncode(proto, body, new Set<object>()) as Record<string, unknown>)
+      : body;
     try {
-      const message = proto.create(normalizedBody);
-      return Buffer.from(proto.encode(message).finish());
+      const encoded = proto.encode(normalizedBody).finish();
+      return Buffer.isBuffer(encoded)
+        ? encoded
+        : Buffer.from(encoded.buffer, encoded.byteOffset, encoded.byteLength);
     } catch (error) {
       throw new SteamProtoError(
         `Encoding failed for ${protoName}, data: ${this.formatValueForError(body)}`,
@@ -263,7 +267,11 @@ export default class ProtoManager {
     const proto = this.getProtoType(protoName);
     try {
       const message = proto.decode(buffer);
-      return this.normalizeForDecode(proto, proto.toObject(message)) as Record<string, unknown>;
+      const obj = proto.toObject(message) as Record<string, unknown>;
+      if (!this.typeHas64BitFields(proto)) {
+        return obj;
+      }
+      return this.normalizeForDecodeInPlace(proto, obj) as Record<string, unknown>;
     } catch (error) {
       throw new SteamProtoError(
         `Decoding failed for ${protoName}, data [${formatBufferPreview(buffer)}]`,
@@ -296,7 +304,7 @@ export default class ProtoManager {
       throw new SteamProtoError("Proto type cannot be undefined.");
     }
 
-    let proto = this.protoCache.get(protoName) ?? this.shortNameCache.get(protoName);
+    let proto = this.shortNameCache.get(protoName) ?? this.protoCache.get(protoName);
     // Fallback for direct cache entries without populated shortNameCache
     if (!proto) {
       const suffix = `.${protoName}`;
@@ -310,7 +318,13 @@ export default class ProtoManager {
     }
 
     if (!proto) {
-      const known = Array.from(this.protoCache.keys()).slice(0, 50);
+      const known: string[] = [];
+      for (const key of this.protoCache.keys()) {
+        known.push(key);
+        if (known.length >= 50) {
+          break;
+        }
+      }
       throw new SteamProtoError(
         `Protocol buffer type ${protoName} not found — known: ${known.join(", ")}`,
       );
@@ -406,6 +420,40 @@ export default class ProtoManager {
     return protoPaths.map(normalize).filter((file) => !imported.has(file));
   }
 
+  private typeHas64BitFields(type: protobuf.Type, visiting = new Set<protobuf.Type>()): boolean {
+    const cached = this.has64BitFieldCache.get(type);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    if (!type.fields || visiting.has(type)) {
+      return false;
+    }
+
+    visiting.add(type);
+    let has64 = false;
+    for (const key in type.fields) {
+      const field = type.fields[key];
+      if (!field) {
+        continue;
+      }
+      if (this.is64BitIntegerField(field)) {
+        has64 = true;
+        break;
+      }
+      if (field.resolvedType instanceof protobuf.Type) {
+        if (this.typeHas64BitFields(field.resolvedType, visiting)) {
+          has64 = true;
+          break;
+        }
+      }
+    }
+    visiting.delete(type);
+
+    this.has64BitFieldCache.set(type, has64);
+    return has64;
+  }
+
   private normalizeForEncode(type: protobuf.Type, input: unknown, active: Set<object>): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;
@@ -417,22 +465,31 @@ export default class ProtoManager {
 
     active.add(input);
     try {
-      const out = { ...(input as Record<string, unknown>) };
+      const source = input as Record<string, unknown>;
+      let out: Record<string, unknown> | null = null;
 
-      for (const [key, value] of Object.entries(out)) {
-        if (value == null) {
+      for (const key in source) {
+        if (!Object.hasOwn(source, key)) {
           continue;
         }
-
-        if (Object.hasOwn(type.fields, key)) {
-          const field = type.fields[key];
-          if (field) {
-            out[key] = this.encodeField(field, value, active);
+        const value = source[key];
+        if (value == null || !Object.hasOwn(type.fields, key)) {
+          continue;
+        }
+        const field = type.fields[key];
+        if (!field) {
+          continue;
+        }
+        const encoded = this.encodeField(field, value, active);
+        if (encoded !== value) {
+          if (out === null) {
+            out = { ...source };
           }
+          out[key] = encoded;
         }
       }
 
-      return out;
+      return out ?? source;
     } finally {
       active.delete(input);
     }
@@ -440,13 +497,36 @@ export default class ProtoManager {
 
   private encodeField(field: protobuf.Field, value: unknown, active: Set<object>): unknown {
     if (field.repeated && Array.isArray(value)) {
-      return value.map((item) => this.encodeSingle(field, item, active));
+      let copy: unknown[] | null = null;
+      for (let i = 0; i < value.length; i++) {
+        const item = value[i];
+        const encoded = this.encodeSingle(field, item, active);
+        if (encoded !== item) {
+          if (copy === null) {
+            copy = value.slice();
+          }
+          copy[i] = encoded;
+        }
+      }
+      return copy ?? value;
     }
 
     if (field.map && this.isPlainObject(value)) {
-      return Object.fromEntries(
-        Object.entries(value).map(([key, entry]) => [key, this.encodeSingle(field, entry, active)]),
-      );
+      let copy: Record<string, unknown> | null = null;
+      for (const key in value) {
+        if (!Object.hasOwn(value, key)) {
+          continue;
+        }
+        const entry = value[key];
+        const encoded = this.encodeSingle(field, entry, active);
+        if (encoded !== entry) {
+          if (copy === null) {
+            copy = { ...value };
+          }
+          copy[key] = encoded;
+        }
+      }
+      return copy ?? value;
     }
 
     return this.encodeSingle(field, value, active);
@@ -458,6 +538,9 @@ export default class ProtoManager {
     }
 
     if (field.resolvedType instanceof protobuf.Type) {
+      if (!this.typeHas64BitFields(field.resolvedType)) {
+        return value;
+      }
       return this.normalizeForEncode(field.resolvedType, value, active);
     }
 
@@ -468,38 +551,44 @@ export default class ProtoManager {
     return value;
   }
 
-  private normalizeForDecode(type: protobuf.Type, input: unknown): unknown {
+  private normalizeForDecodeInPlace(type: protobuf.Type, input: unknown): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;
     }
 
-    const out = { ...(input as Record<string, unknown>) };
-
-    for (const [key, value] of Object.entries(out)) {
+    const out = input as Record<string, unknown>;
+    for (const key in out) {
+      if (!Object.hasOwn(out, key) || !Object.hasOwn(type.fields, key)) {
+        continue;
+      }
+      const value = out[key];
       if (value == null) {
         continue;
       }
-
-      if (Object.hasOwn(type.fields, key)) {
-        const field = type.fields[key];
-        if (field) {
-          out[key] = this.decodeField(field, value);
-        }
+      const field = type.fields[key];
+      if (field) {
+        out[key] = this.decodeFieldInPlace(field, value);
       }
     }
 
     return out;
   }
 
-  private decodeField(field: protobuf.Field, value: unknown): unknown {
+  private decodeFieldInPlace(field: protobuf.Field, value: unknown): unknown {
     if (field.repeated && Array.isArray(value)) {
-      return value.map((item) => this.decodeSingle(field, item));
+      for (let i = 0; i < value.length; i++) {
+        value[i] = this.decodeSingle(field, value[i]);
+      }
+      return value;
     }
 
     if (field.map && this.isPlainObject(value)) {
-      return Object.fromEntries(
-        Object.entries(value).map(([key, entry]) => [key, this.decodeSingle(field, entry)]),
-      );
+      for (const key in value) {
+        if (Object.hasOwn(value, key)) {
+          value[key] = this.decodeSingle(field, value[key]);
+        }
+      }
+      return value;
     }
 
     return this.decodeSingle(field, value);
@@ -511,11 +600,23 @@ export default class ProtoManager {
     }
 
     if (field.resolvedType instanceof protobuf.Type) {
-      return this.normalizeForDecode(field.resolvedType, value);
+      if (!this.typeHas64BitFields(field.resolvedType)) {
+        return value;
+      }
+      return this.normalizeForDecodeInPlace(field.resolvedType, value);
     }
 
     if (!this.is64BitIntegerField(field)) {
       return value;
+    }
+
+    if (typeof value === "object") {
+      const maybeLong = value as { low?: unknown; high?: unknown; unsigned?: unknown };
+      if (typeof maybeLong.low === "number" && typeof maybeLong.high === "number") {
+        const low = BigInt(maybeLong.low >>> 0);
+        const high = maybeLong.unsigned ? BigInt(maybeLong.high >>> 0) : BigInt(maybeLong.high | 0);
+        return (high << 32n) | low;
+      }
     }
 
     if (typeof value === "string") {

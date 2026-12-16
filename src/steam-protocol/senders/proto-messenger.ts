@@ -1,5 +1,6 @@
 import { EMsg, EMsgMapToProtoName, EMsgMapToResponse } from "@/common/steam-language";
 import type Connection from "@/connection/connection";
+import SteamProtoConstants from "@/steam-protocol/constants";
 import type SteamProtoManager from "@/steam-protocol/proto-manager";
 import { SteamProtocolError } from "../error";
 import PendingRequestMap from "./common/pending-request-map";
@@ -17,7 +18,7 @@ const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoMessenger";
 
 export default class ProtoMessenger implements Messenger {
   private lastJobId = 0n;
-  private readonly pendingByJobId = new PendingRequestMap<string, Record<string, unknown>>(
+  private readonly pendingByJobId = new PendingRequestMap<bigint, Record<string, unknown>>(
     PENDING_REQUEST_TIMEOUT_MS,
   );
 
@@ -38,8 +39,7 @@ export default class ProtoMessenger implements Messenger {
     const jobIdSource = this.nextJobId();
     const packet = this.encodeProtoPacket(req.eMsg, req.payload, jobIdSource);
 
-    const jobKey = jobIdSource.toString();
-    const byJobPromise = this.pendingByJobId.add(jobKey);
+    const byJobPromise = this.pendingByJobId.add(jobIdSource);
 
     let byEMsgPromise: Promise<Record<string, unknown>> | undefined;
     try {
@@ -48,29 +48,34 @@ export default class ProtoMessenger implements Messenger {
       // Concurrent request for the same eMsgRes: correlate via jobid_target.
     }
 
+    const ownsEMsgEntry = byEMsgPromise !== undefined;
     const resultPromise = byEMsgPromise
       ? Promise.race([
           byJobPromise.finally(() => {
             this.pendingRequest.resolve(eMsgRes, {});
           }),
           byEMsgPromise.finally(() => {
-            this.pendingByJobId.resolve(jobKey, {});
+            this.pendingByJobId.resolve(jobIdSource, {});
           }),
         ])
       : byJobPromise;
 
-    try {
-      Promise.resolve(this.connection.send(packet)).catch((err) => {
-        const sendErr =
-          err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err);
-        this.pendingByJobId.reject(jobKey, sendErr);
-        this.pendingRequest.reject(eMsgRes, sendErr);
-      });
-    } catch (err) {
+    const failPending = (err: unknown) => {
       const sendErr =
         err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err);
-      this.pendingByJobId.reject(jobKey, sendErr);
-      this.pendingRequest.reject(eMsgRes, sendErr);
+      this.pendingByJobId.reject(jobIdSource, sendErr);
+      if (ownsEMsgEntry) {
+        this.pendingRequest.reject(eMsgRes, sendErr);
+      }
+    };
+
+    try {
+      const sendResult = this.connection.send(packet);
+      if (sendResult && typeof sendResult.catch === "function") {
+        sendResult.catch(failPending);
+      }
+    } catch (err) {
+      failPending(err);
     }
 
     return resultPromise as Promise<ProtoResponseMessage<K, T>>;
@@ -78,9 +83,12 @@ export default class ProtoMessenger implements Messenger {
 
   public send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
     const packet = this.encodeProtoPacket(req.eMsg, req.payload);
-    Promise.resolve(this.connection.send(packet)).catch(() => {
-      // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
-    });
+    const sendResult = this.connection.send(packet);
+    if (sendResult && typeof sendResult.catch === "function") {
+      sendResult.catch(() => {
+        // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
+      });
+    }
   }
 
   public resolveRequest(
@@ -89,9 +97,10 @@ export default class ProtoMessenger implements Messenger {
     jobIdTarget?: bigint,
   ): boolean {
     if (
-      jobIdTarget &&
+      jobIdTarget !== undefined &&
       jobIdTarget > 0n &&
-      this.pendingByJobId.resolve(jobIdTarget.toString(), payload)
+      jobIdTarget !== SteamProtoConstants.JobNone &&
+      this.pendingByJobId.resolve(jobIdTarget, payload)
     ) {
       return true;
     }
@@ -100,9 +109,10 @@ export default class ProtoMessenger implements Messenger {
 
   public rejectRequest(eMsg: EMsg, error: Error, jobIdTarget?: bigint): boolean {
     if (
-      jobIdTarget &&
+      jobIdTarget !== undefined &&
       jobIdTarget > 0n &&
-      this.pendingByJobId.reject(jobIdTarget.toString(), error)
+      jobIdTarget !== SteamProtoConstants.JobNone &&
+      this.pendingByJobId.reject(jobIdTarget, error)
     ) {
       return true;
     }
@@ -116,10 +126,14 @@ export default class ProtoMessenger implements Messenger {
   }
 
   private encodeProtoPacket(eMsg: EMsg, payload: unknown, jobIdSource?: bigint): Buffer {
-    const header = this.headerBuilder.build(eMsg, jobIdSource ? { jobid_source: jobIdSource } : {});
     const protoName = this.getProtoName(eMsg);
     const body = this.protos.encode(protoName, payload as Record<string, unknown>);
-    return Buffer.concat([header, body]);
+    const header = jobIdSource ? { jobid_source: jobIdSource } : undefined;
+    if (typeof this.headerBuilder.buildPacket === "function") {
+      return this.headerBuilder.buildPacket(eMsg, body, header);
+    }
+    const builtHeader = this.headerBuilder.build(eMsg, header ?? {});
+    return Buffer.concat([builtHeader, body]);
   }
 
   private nextJobId(): bigint {

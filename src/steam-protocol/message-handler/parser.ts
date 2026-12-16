@@ -1,16 +1,6 @@
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { EMsg, EMsgMapToProtoName, type SteamProtos } from "@/common/steam-language";
-import {
-  type BufferReadResult,
-  ensureBytesAvailable,
-  readBigUInt64LE,
-  readBytes,
-  readInt32LE,
-  readUInt8,
-  readUInt16LE,
-  readUInt32LE,
-} from "../common/buffer-read";
 import SteamProtoConstants from "../constants";
 import { SteamProtocolError } from "../error";
 import type SteamProtoManager from "../proto-manager";
@@ -24,11 +14,6 @@ export class MessageParserError extends SteamProtocolError {
   }
 }
 
-interface RawMessageEnvelope {
-  eMsg: EMsg;
-  isProto: boolean;
-}
-
 type PacketParseResult =
   { multiPayload: Buffer; message?: never } | { multiPayload?: never; message: ParsedMessage };
 
@@ -36,7 +21,23 @@ const NON_PROTO_HEADER_LENGTH = 32;
 const MAX_UNZIPPED_SIZE = 64 * 1024 * 1024; // 64 MiB zip-bomb protection
 const MAX_MULTI_DEPTH = 5;
 const MAX_MULTI_MESSAGES = 10_000;
-const createParserError = (message: string) => new MessageParserError(message);
+const DETACH_MIN_BACKING_SLAB = 16_384;
+const MSG_NAME_CACHE = new Map<EMsg, string>();
+
+/**
+ * Detaches a small subarray from a much larger backing ArrayBuffer (e.g. a decompressed CMsgMulti slab)
+ * so retaining any decoded message or error cannot pin megabytes of unrelated buffer memory.
+ */
+function detachIfOversizedSlab(view: Buffer): Buffer {
+  if (
+    view.byteLength > 0 &&
+    view.buffer.byteLength >= DETACH_MIN_BACKING_SLAB &&
+    view.buffer.byteLength > view.byteLength * 2
+  ) {
+    return Buffer.from(view);
+  }
+  return view;
+}
 
 /**
  * Parses raw binary data from Steam into structured, manageable message objects.
@@ -47,156 +48,123 @@ export default class MessageParser {
   /**
    * Parses a raw buffer from a Steam message into one or more structured ParsedMessage objects.
    */
-  public async parse(data: Buffer): Promise<ParsedMessage[]> {
-    const packetResult = this.parsePacket(data);
-
-    if (packetResult.multiPayload) {
-      return this.parseMulti(packetResult.multiPayload, 0, { count: 0 });
+  public parse(data: Buffer): Promise<ParsedMessage[]> {
+    try {
+      const packetResult = this.parsePacket(data);
+      if (packetResult.multiPayload) {
+        return this.parseMulti(packetResult.multiPayload, 0, { count: 0 });
+      }
+      return Promise.resolve([packetResult.message]);
+    } catch (error) {
+      return Promise.reject(error);
     }
-
-    return [packetResult.message];
   }
 
   private parsePacket(data: Buffer): PacketParseResult {
-    let offset = 0;
-    const envelopeResult = this.readRawMessageEnvelope(data, offset);
-    const envelope = envelopeResult.value;
-    offset = envelopeResult.offset;
+    if (data.length < 4) {
+      throw new MessageParserError(
+        `Unexpected end of buffer while reading raw eMsg: needed 4 bytes at offset 0, but buffer length is ${data.length}`,
+      );
+    }
 
-    if (envelope.eMsg === EMsg.k_EMsgMulti) {
-      if (envelope.isProto) {
-        const headerResult = this.parseProtoHeader(data, offset);
-        offset = headerResult.offset;
+    const rawEMsg = data.readUInt32LE(0);
+    const isProto = (rawEMsg & SteamProtoConstants.ProtoMask) !== 0;
+    const eMsg = this.normalizeEMsg((rawEMsg & ~SteamProtoConstants.ProtoMask) as EMsg);
+    let offset = 4;
+
+    if (eMsg === EMsg.k_EMsgMulti) {
+      if (isProto) {
+        offset = this.skipProtoHeader(data, offset);
       }
       return { multiPayload: data.subarray(offset) };
     }
 
-    const msgName = this.getMsgName(envelope.eMsg);
+    const msgName = this.getMsgName(eMsg);
 
-    if (envelope.isProto) {
-      const headerResult = this.parseProtoHeader(data, offset);
-      const message: ParsedMessage = {
-        eMsg: envelope.eMsg,
-        msgName,
-        isProto: true,
-        header: headerResult.value,
-        rawBody: data.subarray(headerResult.offset),
+    if (isProto) {
+      if (data.length - offset < 4) {
+        throw new MessageParserError(
+          `Unexpected end of buffer while reading proto header length: needed 4 bytes at offset ${offset}, but buffer length is ${data.length}`,
+        );
+      }
+      const headerLength = data.readUInt32LE(offset);
+      offset += 4;
+      if (data.length - offset < headerLength) {
+        throw new MessageParserError(
+          `Malformed message: expected ${headerLength} bytes for proto header but only ${data.length - offset} available`,
+        );
+      }
+      const header = this.protos.decode(
+        "CMsgProtoBufHeader",
+        data.subarray(offset, offset + headerLength),
+      ) as SteamProtos["CMsgProtoBufHeader"];
+      offset += headerLength;
+
+      return {
+        message: {
+          eMsg,
+          msgName,
+          isProto: true,
+          header,
+          rawBody: detachIfOversizedSlab(data.subarray(offset)),
+        },
       };
-      return { message };
     }
 
-    const headerResult = this.parseNonProtoHeader(data, offset);
-    const message: ParsedMessage = {
-      eMsg: envelope.eMsg,
-      msgName,
-      isProto: false,
-      header: headerResult.value,
-      rawBody: data.subarray(headerResult.offset),
-    };
-    return { message };
-  }
-
-  private readRawMessageEnvelope(
-    buffer: Buffer,
-    offset: number,
-  ): BufferReadResult<RawMessageEnvelope> {
-    const rawEMsgResult = readUInt32LE(buffer, offset, "raw eMsg", createParserError);
-    const rawEMsg = rawEMsgResult.value;
-    const isProto = (rawEMsg & SteamProtoConstants.ProtoMask) !== 0;
-    const eMsg = this.normalizeEMsg((rawEMsg & ~SteamProtoConstants.ProtoMask) as EMsg);
-
-    return { value: { eMsg, isProto }, offset: rawEMsgResult.offset };
-  }
-
-  private parseProtoHeader(
-    buffer: Buffer,
-    offset: number,
-  ): BufferReadResult<SteamProtos["CMsgProtoBufHeader"]> {
-    const headerLengthResult = readUInt32LE(
-      buffer,
-      offset,
-      "proto header length",
-      createParserError,
-    );
-    const protoHeaderBufferResult = readBytes(
-      buffer,
-      headerLengthResult.offset,
-      headerLengthResult.value,
-      "proto header",
-      createParserError,
-    );
+    const header = this.parseNonProtoHeader(data, offset);
+    offset += NON_PROTO_HEADER_LENGTH;
 
     return {
-      value: this.protos.decode(
-        "CMsgProtoBufHeader",
-        protoHeaderBufferResult.value,
-      ) as SteamProtos["CMsgProtoBufHeader"],
-      offset: protoHeaderBufferResult.offset,
-    };
-  }
-
-  private parseNonProtoHeader(buffer: Buffer, offset: number): BufferReadResult<NonProtoHeader> {
-    ensureBytesAvailable(
-      buffer,
-      offset,
-      NON_PROTO_HEADER_LENGTH,
-      "non-proto header",
-      createParserError,
-    );
-
-    const headerSizeResult = readUInt8(buffer, offset, "non-proto header size", createParserError);
-    const headerVersionResult = readUInt16LE(
-      buffer,
-      headerSizeResult.offset,
-      "non-proto header version",
-      createParserError,
-    );
-    const targetJobIdResult = readBigUInt64LE(
-      buffer,
-      headerVersionResult.offset,
-      "non-proto target job id",
-      createParserError,
-    );
-    const sourceJobIdResult = readBigUInt64LE(
-      buffer,
-      targetJobIdResult.offset,
-      "non-proto source job id",
-      createParserError,
-    );
-    const headerCanaryResult = readUInt8(
-      buffer,
-      sourceJobIdResult.offset,
-      "non-proto header canary",
-      createParserError,
-    );
-    const steamIdResult = readBigUInt64LE(
-      buffer,
-      headerCanaryResult.offset,
-      "non-proto steam id",
-      createParserError,
-    );
-    const sessionIdResult = readInt32LE(
-      buffer,
-      steamIdResult.offset,
-      "non-proto client session id",
-      createParserError,
-    );
-
-    return {
-      value: {
-        headerSize: headerSizeResult.value,
-        headerVersion: headerVersionResult.value,
-        targetJobId: targetJobIdResult.value,
-        sourceJobId: sourceJobIdResult.value,
-        headerCanary: headerCanaryResult.value,
-        steamid: steamIdResult.value,
-        client_sessionid: sessionIdResult.value,
+      message: {
+        eMsg,
+        msgName,
+        isProto: false,
+        header,
+        rawBody: detachIfOversizedSlab(data.subarray(offset)),
       },
-      offset: sessionIdResult.offset,
+    };
+  }
+
+  private skipProtoHeader(buffer: Buffer, offset: number): number {
+    if (buffer.length - offset < 4) {
+      throw new MessageParserError(
+        `Unexpected end of buffer while reading proto header length: needed 4 bytes at offset ${offset}, but buffer length is ${buffer.length}`,
+      );
+    }
+    const headerLength = buffer.readUInt32LE(offset);
+    offset += 4;
+    if (buffer.length - offset < headerLength) {
+      throw new MessageParserError(
+        `Malformed message: expected ${headerLength} bytes for proto header but only ${buffer.length - offset} available`,
+      );
+    }
+    return offset + headerLength;
+  }
+
+  private parseNonProtoHeader(buffer: Buffer, offset: number): NonProtoHeader {
+    if (buffer.length - offset < NON_PROTO_HEADER_LENGTH) {
+      throw new MessageParserError(
+        `Malformed message: expected ${NON_PROTO_HEADER_LENGTH} bytes for non-proto header but only ${buffer.length - offset} available`,
+      );
+    }
+
+    return {
+      headerSize: buffer.readUInt8(offset),
+      headerVersion: buffer.readUInt16LE(offset + 1),
+      targetJobId: buffer.readBigUInt64LE(offset + 3),
+      sourceJobId: buffer.readBigUInt64LE(offset + 11),
+      headerCanary: buffer.readUInt8(offset + 19),
+      steamid: buffer.readBigUInt64LE(offset + 20),
+      client_sessionid: buffer.readInt32LE(offset + 28),
     };
   }
 
   private getMsgName(eMsg: EMsg): string {
+    const cached = MSG_NAME_CACHE.get(eMsg);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     let msg: string = EMsgMapToProtoName[eMsg as keyof typeof EMsgMapToProtoName];
 
     if (!msg) {
@@ -214,6 +182,7 @@ export default class MessageParser {
 
     if (msg) {
       msg = msg.replace("CMsg", "");
+      MSG_NAME_CACHE.set(eMsg, msg);
     }
 
     return msg;
@@ -291,22 +260,17 @@ export default class MessageParser {
         );
       }
 
-      const subSizeResult = readUInt32LE(
-        body,
-        offset,
-        "multi-message chunk size",
-        createParserError,
-      );
-      offset = subSizeResult.offset;
+      const subSize = body.readUInt32LE(offset);
+      offset += 4;
 
-      if (body.length - offset < subSizeResult.value) {
+      if (body.length - offset < subSize) {
         throw new MessageParserError(
-          `Malformed multi-message chunk: expected ${subSizeResult.value} bytes but only ${body.length - offset} available`,
+          `Malformed multi-message chunk: expected ${subSize} bytes but only ${body.length - offset} available`,
         );
       }
 
-      const subPacket = body.subarray(offset, offset + subSizeResult.value);
-      offset += subSizeResult.value;
+      const subPacket = body.subarray(offset, offset + subSize);
+      offset += subSize;
       const packetResult = this.parsePacket(subPacket);
 
       if (packetResult.multiPayload) {

@@ -413,7 +413,11 @@ export default class AuthenticationService implements IAuthenticationService {
     const pollInterval = options?.intervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     const maxDuration = 120_000; // 2 minutes
 
-    const timeoutSignal = AbortSignal.timeout(maxDuration);
+    const timeoutController = new AbortController();
+    const timeoutTimer = globalThis.setTimeout(() => {
+      timeoutController.abort();
+    }, maxDuration);
+    timeoutTimer.unref?.();
     const disconnectController = new AbortController();
     const onDisconnected = () => {
       disconnectController.abort(
@@ -426,7 +430,7 @@ export default class AuthenticationService implements IAuthenticationService {
     >;
     emitterWithLifecycle.once?.("disconnected", onDisconnected);
 
-    const signals: AbortSignal[] = [timeoutSignal, disconnectController.signal];
+    const signals: AbortSignal[] = [timeoutController.signal, disconnectController.signal];
     if (options?.signal) {
       signals.push(options.signal);
     }
@@ -471,7 +475,7 @@ export default class AuthenticationService implements IAuthenticationService {
             throw new SteamClientError("Polling cancelled", "session", error);
           }
 
-          if (timeoutSignal.aborted || signal.aborted) {
+          if (timeoutController.signal.aborted || signal.aborted) {
             throw new SteamClientError(
               `Polling timed out after ${maxDuration / 1000} seconds.`,
               "session",
@@ -496,6 +500,7 @@ export default class AuthenticationService implements IAuthenticationService {
         "session",
       );
     } finally {
+      globalThis.clearTimeout(timeoutTimer);
       emitterWithLifecycle.off?.("disconnected", onDisconnected);
     }
   }

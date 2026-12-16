@@ -1,0 +1,251 @@
+import { EventEmitter } from "node:events";
+import type { Socket } from "node:net";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ConnectorFactory from "@/connection/connectors/factory";
+import type { ProxyConfiguration } from "@/connection/types";
+import CMServerDiscovery, {
+  buildCMDirectoryUrl,
+  CMServerCache,
+  fetchSteamCMServers,
+  parseCMDirectoryResponse,
+  parseEndpoint,
+} from "@/steam-client/cm-discovery";
+
+describe("CMServerDiscovery & helpers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe("buildCMDirectoryUrl & parseEndpoint", () => {
+    it("builds websockets directory URL with cellid", () => {
+      const url = buildCMDirectoryUrl(undefined, 42);
+      expect(url.hostname).toBe("api.steampowered.com");
+      expect(url.searchParams.get("cmtype")).toBe("websockets");
+      expect(url.searchParams.get("cellid")).toBe("42");
+    });
+
+    it("parses IPv4, hostname, and bracketed IPv6 endpoints and rejects invalid ones", () => {
+      expect(parseEndpoint("ext1-ord1.steamserver.net:27019")).toEqual({
+        host: "ext1-ord1.steamserver.net",
+        port: 27019,
+      });
+      expect(parseEndpoint("155.133.248.36:443")).toEqual({
+        host: "155.133.248.36",
+        port: 443,
+      });
+      expect(parseEndpoint("[2001:db8::1]:27019")).toEqual({
+        host: "2001:db8::1",
+        port: 27019,
+      });
+
+      expect(parseEndpoint("")).toBeNull();
+      expect(parseEndpoint("no-port")).toBeNull();
+      expect(parseEndpoint("host:abc")).toBeNull();
+      expect(parseEndpoint("host:70000")).toBeNull();
+      expect(parseEndpoint("[2001:db8::1]")).toBeNull();
+      expect(parseEndpoint("[]:443")).toBeNull();
+    });
+  });
+
+  describe("parseCMDirectoryResponse", () => {
+    it("filters to websockets entries and sorts by lowest wtd_load/load", () => {
+      const servers = parseCMDirectoryResponse({
+        response: {
+          serverlist: [
+            { endpoint: "tcp-only.steam:27017", type: "netfilter", wtd_load: 1 },
+            { endpoint: "slow.steam:27019", type: "websockets", wtd_load: 80, load: 50 },
+            { endpoint: "fast.steam:27019", type: "websockets", wtd_load: 12, load: 20 },
+            { endpoint: "fallback-load.steam:27019", type: "websockets", load: 30 },
+            { endpoint: "no-load.steam:27019", type: "websockets" },
+            { endpoint: "invalid-endpoint", type: "websockets", wtd_load: 1 },
+          ],
+        },
+      });
+
+      expect(servers).toEqual([
+        { host: "fast.steam", port: 27019 },
+        { host: "fallback-load.steam", port: 27019 },
+        { host: "slow.steam", port: 27019 },
+        { host: "no-load.steam", port: 27019 },
+      ]);
+      expect(parseCMDirectoryResponse({})).toEqual([]);
+    });
+  });
+
+  describe("CMServerCache", () => {
+    it("caches only the first 5 unique valid servers per proxy scope and picks uniformly", () => {
+      const cache = new CMServerCache();
+      const proxy: ProxyConfiguration = {
+        protocol: "socks5",
+        host: "127.0.0.1",
+        port: 1080,
+      };
+
+      const servers = Array.from({ length: 8 }, (_, i) => ({
+        host: `cm${i + 1}.steam.net`,
+        port: 27019,
+      }));
+      // Include duplicate and invalid entries
+      const stored = cache.update(
+        [{ host: "", port: 27019 }, { host: "cm1.steam.net", port: 27019 }, ...servers],
+        undefined,
+      );
+
+      expect(stored).toHaveLength(5);
+      expect(cache.getServers()).toEqual(servers.slice(0, 5));
+      expect(cache.hasServers()).toBe(true);
+      expect(cache.hasServers(proxy)).toBe(false);
+      expect(cache.getServers(proxy)).toEqual([]);
+      expect(cache.pickRandom(proxy)).toBeUndefined();
+
+      cache.update([{ host: "regional-proxy.steam.net", port: 443 }], proxy);
+      expect(cache.pickRandom(proxy)).toEqual({ host: "regional-proxy.steam.net", port: 443 });
+
+      const picked = cache.pickRandom();
+      expect(picked).toBeDefined();
+      expect(servers.slice(0, 5)).toContainEqual(picked);
+
+      cache.clear(proxy);
+      expect(cache.hasServers(proxy)).toBe(false);
+      expect(cache.hasServers()).toBe(true);
+
+      cache.clear();
+      expect(cache.hasServers()).toBe(false);
+    });
+
+    it("evicts least-recently-used proxy scopes when maxScopes is exceeded", () => {
+      const cache = new CMServerCache(2);
+      const p1: ProxyConfiguration = { protocol: "socks5", host: "10.0.0.1", port: 1080 };
+      const p2: ProxyConfiguration = { protocol: "socks5", host: "10.0.0.2", port: 1080 };
+      const p3: ProxyConfiguration = { protocol: "socks5", host: "10.0.0.3", port: 1080 };
+
+      cache.update([{ host: "cm1.steam.net", port: 27019 }], p1);
+      cache.update([{ host: "cm2.steam.net", port: 27019 }], p2);
+      // Touch p1 so p2 becomes least-recently-used
+      expect(cache.getServers(p1)).toHaveLength(1);
+      cache.update([{ host: "cm3.steam.net", port: 27019 }], p3);
+
+      expect(cache.hasServers(p1)).toBe(true);
+      expect(cache.hasServers(p2)).toBe(false);
+      expect(cache.hasServers(p3)).toBe(true);
+    });
+  });
+
+  describe("fetchSteamCMServers", () => {
+    it("fetches and ranks WebSocket CMs directly when no proxy is configured", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            response: {
+              serverlist: [
+                { endpoint: "b.steam:27019", type: "websockets", wtd_load: 40 },
+                { endpoint: "a.steam:27019", type: "websockets", wtd_load: 10 },
+              ],
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+
+      const servers = await fetchSteamCMServers({ timeout: 5_000 });
+      expect(servers).toEqual([
+        { host: "a.steam", port: 27019 },
+        { host: "b.steam", port: 27019 },
+      ]);
+    });
+
+    it("throws on non-2xx HTTP status or empty WebSocket serverlist", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("err", { status: 503 }));
+      await expect(fetchSteamCMServers({ timeout: 5_000 })).rejects.toThrow("HTTP 503");
+
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(JSON.stringify({ response: { serverlist: [] } }), { status: 200 }),
+      );
+      await expect(fetchSteamCMServers({ timeout: 5_000 })).rejects.toThrow(
+        "returned no WebSocket servers",
+      );
+    });
+
+    it("routes directory request through ConnectorFactory when proxy is configured (including chunked responses)", async () => {
+      const jsonBody = JSON.stringify({
+        response: {
+          serverlist: [{ endpoint: "proxied-cm.steam:27019", type: "websockets", wtd_load: 5 }],
+        },
+      });
+      const chunkHex = Buffer.byteLength(jsonBody, "utf8").toString(16);
+      const rawHttp = [
+        "HTTP/1.1 200 OK",
+        "Transfer-Encoding: chunked",
+        "Content-Type: application/json",
+        "",
+        `${chunkHex}\r\n${jsonBody}\r\n0\r\n\r\n`,
+      ].join("\r\n");
+
+      const mockSocket = Object.assign(new EventEmitter(), {
+        destroyed: false,
+        destroy: vi.fn(),
+        write: vi.fn((_req: string, cb?: (err?: Error) => void) => {
+          cb?.();
+          queueMicrotask(() => {
+            mockSocket.emit("data", Buffer.from(rawHttp, "utf8"));
+            mockSocket.emit("end");
+          });
+        }),
+      }) as unknown as Socket & EventEmitter;
+
+      const connectMock = vi.fn().mockResolvedValue(mockSocket);
+      vi.spyOn(ConnectorFactory, "create").mockReturnValue({ connect: connectMock });
+
+      const proxy: ProxyConfiguration = {
+        protocol: "http",
+        host: "127.0.0.1",
+        port: 8080,
+      };
+
+      const servers = await fetchSteamCMServers({
+        proxy,
+        timeout: 5_000,
+        apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+      });
+
+      expect(connectMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          steamCM: { host: "api.steampowered.com", port: 80 },
+          proxy,
+        }),
+      );
+      expect(servers).toEqual([{ host: "proxied-cm.steam", port: 27019 }]);
+    });
+  });
+
+  describe("CMServerDiscovery", () => {
+    it("fetches once, caches top 5, serves random cached CM on subsequent resolves, and updates on refresh", async () => {
+      const initialList = Array.from({ length: 7 }, (_, i) => ({
+        host: `initial-${i}.steam`,
+        port: 27019,
+      }));
+      const refreshedList = Array.from({ length: 6 }, (_, i) => ({
+        host: `fresh-${i}.steam`,
+        port: 27019,
+      }));
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(initialList)
+        .mockResolvedValueOnce(refreshedList);
+
+      const discovery = new CMServerDiscovery(new CMServerCache(), fetcher);
+
+      const first = await discovery.resolve({ timeout: 5_000 });
+      const second = await discovery.resolve({ timeout: 5_000 });
+
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(initialList.slice(0, 5)).toContainEqual(first);
+      expect(initialList.slice(0, 5)).toContainEqual(second);
+      expect(discovery.getCachedServers()).toEqual(initialList.slice(0, 5));
+
+      await discovery.refresh({ timeout: 5_000, cellId: 7 });
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(discovery.getCachedServers()).toEqual(refreshedList.slice(0, 5));
+    });
+  });
+});

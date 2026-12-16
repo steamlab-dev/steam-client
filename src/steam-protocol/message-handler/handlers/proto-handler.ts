@@ -10,6 +10,18 @@ import {
   isRegularProtoMessage,
 } from "./common/util";
 
+const STRIPPED_PROTO_NAME_CACHE = new Map<string, string>();
+
+function stripCMsgPrefix(protoName: string): string {
+  const cached = STRIPPED_PROTO_NAME_CACHE.get(protoName);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const stripped = protoName.startsWith("CMsg") ? protoName.slice(4) : protoName;
+  STRIPPED_PROTO_NAME_CACHE.set(protoName, stripped);
+  return stripped;
+}
+
 export default class ProtoResponseHandler implements MsgHandler {
   constructor(
     private readonly protos: ProtoManager,
@@ -32,7 +44,7 @@ export default class ProtoResponseHandler implements MsgHandler {
 
     const decodedMessage = {
       ...message,
-      msgName: protoName.replace(/^CMsg/, ""),
+      msgName: stripCMsgPrefix(protoName),
       body: this.protos.decode(protoName, message.rawBody),
     } as DecodedProtoMessage;
 

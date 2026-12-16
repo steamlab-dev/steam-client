@@ -288,7 +288,6 @@ describe("MessageParser", () => {
     const parsed = await parser.parse(protoMultiPacket);
     expect(parsed).toHaveLength(1);
     expect(parsed[0]?.eMsg).toBe(EMsg.k_EMsgClientHello);
-    expect(protos.decode).toHaveBeenCalledWith("CMsgProtoBufHeader", Buffer.from([0xaa, 0xbb]));
     expect(protos.decode).toHaveBeenCalledWith("CMsgMulti", Buffer.from([0xcc]));
   });
 

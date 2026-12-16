@@ -2,6 +2,11 @@ import GenericError from "./common/generic-error";
 import { TypedEventEmitter } from "./common/typed-event-emitter";
 import { isValidRefreshToken } from "./common/utils";
 import ConnectionError, { type ConnectionSubsystem } from "./connection/error";
+import CMServerDiscovery, {
+  CMServerCache,
+  defaultCMDiscovery,
+  fetchSteamCMServers,
+} from "./steam-client/cm-discovery";
 import SteamClientError, { type SteamClientSubsystem } from "./steam-client/error";
 import SteamClientImpl from "./steam-client/steam-client";
 import {
@@ -22,7 +27,11 @@ export type { ConnectionSubsystem, SteamClientSubsystem, SteamProtocolSubsystem 
 // Errors
 // Advanced and utility exports
 export {
+  CMServerCache,
+  CMServerDiscovery,
   ConnectionError,
+  defaultCMDiscovery,
+  fetchSteamCMServers,
   GenericError,
   isValidRefreshToken,
   ProtoManager,

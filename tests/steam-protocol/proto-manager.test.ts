@@ -96,10 +96,10 @@ describe("ProtoManager", () => {
     const fakeType = {
       fields: {},
       verify: vi.fn().mockReturnValue(null),
-      create: vi.fn(() => {
+      create: vi.fn((body: Record<string, unknown>) => body),
+      encode: vi.fn(() => {
         throw new Error("encode exploded");
       }),
-      encode: vi.fn(),
       decode: vi.fn(() => {
         throw new Error("decode exploded");
       }),
@@ -289,10 +289,10 @@ describe("ProtoManager", () => {
         id: { type: "uint64" },
       },
       verify: vi.fn().mockReturnValue(null),
-      create: vi.fn(() => {
+      create: vi.fn((body: Record<string, unknown>) => body),
+      encode: vi.fn(() => {
         throw new Error("encode exploded");
       }),
-      encode: vi.fn(),
     };
 
     manager.loaded = true;

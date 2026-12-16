@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomFillSync } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
@@ -35,12 +35,18 @@ const createMockSocket = (writable = true): MockSocket => {
 
 // --- MOCKS ---
 
-vi.mock("crypto", () => ({
-  randomBytes: vi.fn(),
+vi.mock("node:crypto", () => ({
+  randomFillSync: vi.fn(),
 }));
 
-// Explicitly type the mocked randomBytes so TS knows it returns Buffer
-const mockRandomBytes = vi.mocked(randomBytes) as unknown as Mock<(size: number) => Buffer>;
+const mockRandomFillSync = vi.mocked(randomFillSync) as unknown as Mock<(buf: Buffer) => Buffer>;
+
+function fillWithPattern(buf: Buffer, pattern: Buffer): Buffer {
+  for (let i = 0; i < buf.length; i++) {
+    buf[i] = pattern[i % pattern.length] ?? 0;
+  }
+  return buf;
+}
 
 // --- TESTS ---
 
@@ -51,7 +57,9 @@ describe("WebSocketDataSender", () => {
   beforeEach(() => {
     mockSocket = createMockSocket();
     sender = new WebSocketDataSender();
-    mockRandomBytes.mockReturnValue(Buffer.from([0x12, 0x34, 0x56, 0x78]));
+    mockRandomFillSync.mockImplementation((buf: Buffer) =>
+      fillWithPattern(buf, Buffer.from([0x12, 0x34, 0x56, 0x78])),
+    );
   });
 
   afterEach(() => {
@@ -294,48 +302,48 @@ describe("WebSocketDataSender", () => {
 
     it("should apply masking correctly", async () => {
       const testData = Buffer.from([0x00, 0x01, 0x02, 0x03, 0x04]);
-      const maskKey = Buffer.from([0xaa, 0xbb, 0xcc, 0xdd]);
-      mockRandomBytes.mockReturnValue(maskKey);
 
       await sender.send(testData);
 
       const writtenFrame = getWrittenFrame();
+      const mask = writtenFrame.subarray(2, 6);
       const maskedPayload = writtenFrame.subarray(6);
 
-      // Verify each byte is properly masked
-      expect(maskedPayload[0]).toBe(0x00 ^ 0xaa);
-      expect(maskedPayload[1]).toBe(0x01 ^ 0xbb);
-      expect(maskedPayload[2]).toBe(0x02 ^ 0xcc);
-      expect(maskedPayload[3]).toBe(0x03 ^ 0xdd);
-      expect(maskedPayload[4]).toBe(0x04 ^ 0xaa); // Wraps around to first mask byte
+      // Verify each byte is properly masked with the 4-byte frame mask key
+      for (let i = 0; i < testData.length; i++) {
+        expect(maskedPayload[i]).toBe((testData[i] ?? 0) ^ (mask[i & 3] ?? 0));
+      }
     });
 
     it("should generate different masking keys for different calls", async () => {
       const testData = Buffer.from("test");
+      vi.resetModules();
+      mockRandomFillSync.mockImplementation((buf: Buffer) => {
+        for (let i = 0; i < buf.length; i++) {
+          buf[i] = (i * 17 + 1) & 0xff;
+        }
+        return buf;
+      });
+      const { default: FreshSender } = await import("@/connection/data-senders/websocket-sender");
+      const freshSender = new FreshSender();
+      freshSender.attach(mockSocket);
 
-      // First call with one mask
-      mockRandomBytes.mockReturnValueOnce(Buffer.from([0x11, 0x22, 0x33, 0x44]));
-      await sender.send(testData);
+      await freshSender.send(testData);
       const firstFrame = getWrittenFrame(0);
 
-      // Second call with different mask
-      mockRandomBytes.mockReturnValueOnce(Buffer.from([0x55, 0x66, 0x77, 0x88]));
-      await sender.send(testData);
+      await freshSender.send(testData);
       const secondFrame = getWrittenFrame(1);
 
-      // Frames should be different due to different masks
       expect(firstFrame).not.toEqual(secondFrame);
-      expect(firstFrame.subarray(2, 6)).toEqual(Buffer.from([0x11, 0x22, 0x33, 0x44]));
-      expect(secondFrame.subarray(2, 6)).toEqual(Buffer.from([0x55, 0x66, 0x77, 0x88]));
+      expect(firstFrame.subarray(2, 6)).not.toEqual(secondFrame.subarray(2, 6));
     });
 
-    it("falls back to zero for missing payload and mask bytes", async () => {
-      mockRandomBytes.mockReturnValue(Buffer.alloc(0));
-
+    it("falls back to zero for missing payload bytes", async () => {
       await sender.send({ length: 2 } as unknown as Buffer);
 
       const writtenFrame = getWrittenFrame();
-      expect(writtenFrame.subarray(6, 8)).toEqual(Buffer.from([0x00, 0x00]));
+      const mask = writtenFrame.subarray(2, 6);
+      expect(writtenFrame.subarray(6, 8)).toEqual(Buffer.from([mask[0] ?? 0, mask[1] ?? 0]));
     });
   });
 

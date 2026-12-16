@@ -44,6 +44,7 @@ export default class MessageHandler {
   public cleanUp() {
     this.cleanedUp = true;
     this.connection.off("data", this.handleIncomingData);
+    this.handlers.length = 0;
   }
 
   private handleIncomingData(data: Buffer): Promise<void> {
@@ -93,22 +94,43 @@ export default class MessageHandler {
     const batches: SteamMessages[] = [];
     let currentBatch = Object.create(null) as SteamMessages;
 
-    for (const message of messages) {
-      if (this.isFiltered(message)) {
+    for (let i = 0; i < messages.length; i++) {
+      const message = messages[i];
+      if (!message || this.isFiltered(message)) {
         continue;
       }
 
-      this.runHandlersForMessage(message, (decodedMessage) => {
-        if (this.isPublicMessage(decodedMessage)) {
-          const msgName = decodedMessage.msgName as SteamMessageName;
-          // Flush current batch before overwriting an existing msgName so no messages are lost.
-          if (msgName in currentBatch) {
-            batches.push(currentBatch);
-            currentBatch = Object.create(null) as SteamMessages;
-          }
-          this.setMessage(currentBatch, decodedMessage);
+      let currentMessage: ParsedMessage = message;
+      for (let h = 0; h < this.handlers.length; h++) {
+        const handler = this.handlers[h];
+        if (!handler?.canHandle(currentMessage)) {
+          continue;
         }
-      });
+
+        try {
+          const decoded = handler.handle(currentMessage);
+          if (!decoded) {
+            continue;
+          }
+          currentMessage = decoded;
+          if (this.isPublicMessage(decoded)) {
+            const msgName = decoded.msgName as SteamMessageName;
+            // Flush current batch before overwriting an existing msgName so no messages are lost.
+            if (msgName in currentBatch) {
+              batches.push(currentBatch);
+              currentBatch = Object.create(null) as SteamMessages;
+            }
+            this.setMessage(currentBatch, decoded);
+          }
+        } catch (error) {
+          const handlerError =
+            error instanceof MessageHandlerError
+              ? error
+              : new MessageHandlerError("Failed to process steam message", message, error);
+          this.emitter.emit("steam-message-error", handlerError);
+          break;
+        }
+      }
     }
 
     if (this.hasMessages(currentBatch)) {
@@ -116,39 +138,6 @@ export default class MessageHandler {
     }
 
     return batches;
-  }
-
-  /**
-   * Executes handler chain for a single parsed message.
-   * Stops at the first handler error and emits "steam-message-error".
-   */
-  private runHandlersForMessage(
-    message: ParsedMessage,
-    onDecodedMessage: (decodedMessage: SteamMessage) => void,
-  ): void {
-    let currentMessage: ParsedMessage = message;
-
-    for (const handler of this.handlers) {
-      if (!handler.canHandle(currentMessage)) {
-        continue;
-      }
-
-      try {
-        const decoded = handler.handle(currentMessage);
-        if (!decoded) {
-          continue;
-        }
-        currentMessage = decoded;
-        onDecodedMessage(decoded);
-      } catch (error) {
-        const handlerError =
-          error instanceof MessageHandlerError
-            ? error
-            : new MessageHandlerError("Failed to process steam message", message, error);
-        this.emitter.emit("steam-message-error", handlerError);
-        break;
-      }
-    }
   }
 
   /**

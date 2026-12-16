@@ -9,22 +9,52 @@ export default class ProtoHeaderBuilder {
     private readonly session: SessionManager,
   ) {}
 
-  public build(eMsg: EMsg, header: Partial<SteamProtos["CMsgProtoBufHeader"]>): Buffer {
-    const session = this.session.getSession();
-
-    const message: SteamProtos["CMsgProtoBufHeader"] = {
-      steamid: session.steamId,
-      client_sessionid: session.clientId,
-      ...header,
-    };
-
-    const encodedHeader = this.protos.encode("CMsgProtoBufHeader", message);
-    const buffer = Buffer.allocUnsafe(4 + 4 + encodedHeader.length);
+  public build(eMsg: EMsg, header?: Partial<SteamProtos["CMsgProtoBufHeader"]>): Buffer {
+    const encodedHeader = this.encodeHeader(header);
+    const buffer = Buffer.allocUnsafe(8 + encodedHeader.length);
 
     buffer.writeUInt32LE((eMsg | SteamProtoConstants.ProtoMask) >>> 0, 0);
     buffer.writeUInt32LE(encodedHeader.length, 4);
     encodedHeader.copy(buffer, 8);
 
     return buffer;
+  }
+
+  /**
+   * Builds a complete framed Steam proto packet (8-byte prefix + header + body)
+   * in a single Buffer allocation instead of building the header and concatenating.
+   */
+  public buildPacket(
+    eMsg: EMsg,
+    body: Buffer,
+    header?: Partial<SteamProtos["CMsgProtoBufHeader"]>,
+  ): Buffer {
+    const encodedHeader = this.encodeHeader(header);
+    const headerLength = encodedHeader.length;
+    const buffer = Buffer.allocUnsafe(8 + headerLength + body.length);
+
+    buffer.writeUInt32LE((eMsg | SteamProtoConstants.ProtoMask) >>> 0, 0);
+    buffer.writeUInt32LE(headerLength, 4);
+    encodedHeader.copy(buffer, 8);
+    if (body.length > 0) {
+      body.copy(buffer, 8 + headerLength);
+    }
+
+    return buffer;
+  }
+
+  private encodeHeader(header?: Partial<SteamProtos["CMsgProtoBufHeader"]>): Buffer {
+    const message: SteamProtos["CMsgProtoBufHeader"] = header
+      ? {
+          steamid: this.session.getSteamId(),
+          client_sessionid: this.session.getClientId(),
+          ...header,
+        }
+      : {
+          steamid: this.session.getSteamId(),
+          client_sessionid: this.session.getClientId(),
+        };
+
+    return this.protos.encode("CMsgProtoBufHeader", message);
   }
 }
