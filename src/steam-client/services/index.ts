@@ -2,10 +2,12 @@ import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
 import Authentication, { type AuthenticationEvents, type LogonRequester } from "./authentication";
 import PlayerService from "./player";
+import StoreService from "./store";
 
 export interface Services {
   authentication: Authentication;
   player: PlayerService;
+  store: StoreService;
 }
 
 const initiateServices = (
@@ -16,6 +18,7 @@ const initiateServices = (
   return {
     authentication: new Authentication(steamProtocol, emitter, performLogon),
     player: new PlayerService(steamProtocol),
+    store: new StoreService(steamProtocol),
   };
 };
 

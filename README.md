@@ -1,14 +1,14 @@
 # @steamlab/steam-client
 
-A lean TypeScript Steam client for Node.js. It handles the low-level CM connection, authentication, and message framing — giving you a clean foundation to build Steam integrations on top of.
+A lightweight TypeScript Steam client for Node.js. It handles WebSocket CM connections (direct or proxied), automatic CM server discovery, Steam authentication, protobuf framing, and session heartbeats—giving you a typed foundation to build Steam tools on top of.
 
 ## Features
 
-- Full TypeScript API with typed Steam protos
-- QR code and credential login flows (with Steam Guard support)
-- Logon via refresh token
-- WebSocket transport to Steam CM servers
+- Typed Steam protobuf definitions, enums, and service interfaces
+- Automatic WebSocket CM discovery with top-5 per-proxy caching (or bring your own CM)
+- QR code, credential + Steam Guard, and refresh-token login flows
 - HTTP, HTTPS, and SOCKS5 proxy support
+- Typed event emitter for incoming Steam messages, auth events, and disconnects
 
 ## Requirements
 
@@ -23,16 +23,14 @@ npm install @steamlab/steam-client
 
 ## Quick Start
 
+`steamCM` is optional—if you leave it out, the client queries Steam's directory API (through your proxy, if configured) and picks one of the top 5 WebSocket CM servers.
+
 ```ts
 import { SteamClient } from "@steamlab/steam-client";
-import type { ConnectionOptions } from "@steamlab/steam-client";
 
-const options: ConnectionOptions = {
-  steamCM: { host: "cmp1-iad1.steamserver.net", port: 27018 },
+const client = new SteamClient({
   timeout: 15_000,
-};
-
-const client = new SteamClient(options);
+});
 
 client.emitter.on("disconnected", (msg) => {
   console.log("Disconnected:", msg);
@@ -45,17 +43,16 @@ await client.connect();
 
 ### QR Login
 
-The `authentication-qr` event fires with a `challengeUrl`. Render the QR code however you like — the client polls Steam in the background and resolves once the user scans it.
+Listen for `"authentication-qr"` to get the challenge URL, render it however you want, and await `loginViaQr()`. The client polls Steam in the background and logs on once the QR is approved.
 
 ```ts
 client.emitter.once("authentication-qr", ({ challengeUrl }) => {
-  // Render challengeUrl as a QR code in your UI
-  console.log(challengeUrl);
+  console.log("Scan this QR URL:", challengeUrl);
 });
 
 client.emitter.once("steam-auth-tokens", ({ tokens }) => {
+  // Save tokens.refreshToken for future sessions
   console.log("Refresh token:", tokens.refreshToken);
-  console.log("Access token:", tokens.accessToken);
 });
 
 await client.services.authentication.loginViaQr();
@@ -63,62 +60,50 @@ await client.services.authentication.loginViaQr();
 
 ### Credential Login
 
-Credential login is a two-step flow. Pass a `Promise<string>` as the second argument so the client can await a Steam Guard code if Steam requests one during sign-in. Resolve it with the device or email code when it becomes available.
+Pass a callback as the second argument to `loginViaCredentials`. It is only invoked if Steam asks for a device or email Steam Guard code (`"device_code"` or `"email_code"`). If Steam asks for a push/email approval instead (`"device_confirmation"` or `"email_confirmation"`), `"authentication-2fa-required"` still fires and the client polls until you approve it.
 
 ```ts
-// Listen for the type of guard required
 client.emitter.on("authentication-2fa-required", ({ guardType }) => {
-  // guardType: "device_code" | "email_code" | "device_confirmation" | "email_confirmation"
-  console.log("Steam Guard required:", guardType);
+  console.log("Steam Guard requested:", guardType);
 });
 
 client.emitter.once("steam-auth-tokens", ({ tokens }) => {
   console.log("Refresh token:", tokens.refreshToken);
-  console.log("Access token:", tokens.accessToken);
 });
 
-// Use a promise to bridge the guard code from wherever it arrives
-const { promise: codePromise, resolve: resolveCode } = Promise.withResolvers<string>();
-
-const logonPromise = client.services.authentication.loginViaCredentials(
+await client.services.authentication.loginViaCredentials(
   { account_name: "your-username", password: "your-password" },
-  codePromise,
+  async (guardType) => {
+    // Prompt your user or fetch a 2FA code for `guardType`
+    return "AB123";
+  },
 );
-
-// Supply the code when it arrives (e.g. from user input or your own service)
-resolveCode("AB123");
-
-await logonPromise;
 ```
 
-Device and email **confirmation** types do not require a code — just approve the sign-in notification when it arrives in the Steam app or email.
+### Reusing a Refresh Token
 
-### Logon with Refresh Token
-
-If you already have a valid refresh token from a previous session, you can skip the full auth flow:
+If you already saved a refresh token from an earlier login, you can check its validity locally and log straight in:
 
 ```ts
-await client.logonRequest({ access_token: refreshToken });
+import { isValidRefreshToken } from "@steamlab/steam-client";
+
+if (isValidRefreshToken(refreshToken)) {
+  await client.logonRequest({ access_token: refreshToken });
+}
 ```
 
-## Connection Options
+## Options & Proxies
 
-All options are passed to the `SteamClient` constructor.
+Pass `SteamClientOptions` to `new SteamClient(options, context?)`:
 
-| Option         | Type                 | Required | Description                        |
-| -------------- | -------------------- | -------- | ---------------------------------- |
-| `steamCM.host` | `string`             | Yes      | CM server hostname                 |
-| `steamCM.port` | `number`             | Yes      | CM server port                     |
-| `timeout`      | `number`             | Yes      | Connection timeout in milliseconds |
-| `proxy`        | `ProxyConfiguration` | No       | HTTP, HTTPS, or SOCKS5 proxy       |
-
-### Proxy Example
+| Option    | Type                 | Required | Description                                                                   |
+| --------- | -------------------- | -------- | ----------------------------------------------------------------------------- |
+| `timeout` | `number`             | Yes      | Connection and directory lookup timeout in milliseconds                       |
+| `steamCM` | `SteamCMServer`      | No       | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted |
+| `proxy`   | `ProxyConfiguration` | No       | HTTP, HTTPS, or SOCKS5 proxy configuration                                    |
 
 ```ts
-import type { ConnectionOptions } from "@steamlab/steam-client";
-
-const options: ConnectionOptions = {
-  steamCM: { host: "cmp1-iad1.steamserver.net", port: 27018 },
+const client = new SteamClient({
   timeout: 10_000,
   proxy: {
     protocol: "socks5",
@@ -127,67 +112,43 @@ const options: ConnectionOptions = {
     username: "user", // optional
     password: "pass", // optional
   },
-};
+});
 ```
+
+You can also pass an optional second `context` argument (`{ protos, emitter, cmDiscovery }`) to inject a custom `TypedEventEmitter`, isolate `CMServerDiscovery` caches, or share a `ProtoManager` instance across multiple clients.
 
 ## Client API
 
-| Method                         | Description                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `client.connect()`             | Connects to the Steam CM server                                                                         |
-| `client.disconnect()`          | Disconnects from the CM server                                                                          |
-| `client.logonRequest(payload)` | Logs on using a refresh token                                                                           |
-| `client.startPlaying(gameId)`  | Reports a game as being played. Accepts `bigint`, `number`, `string`, or arrays of those values         |
-| `client.stopPlaying(gameId)`   | Stops reporting a game as being played. Accepts `bigint`, `number`, `string`, or arrays of those values |
+| Method                              | Description                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `client.connect()`                  | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`   |
+| `client.disconnect()`               | Disconnects and resets local client state                                            |
+| `client.logonRequest(payload)`      | Logs onto Steam with a refresh/access token and sets persona state to online         |
+| `client.startPlaying(gameId)`       | Marks one or more AppIDs (`bigint \| number \| string` or array) as currently played |
+| `client.stopPlaying(gameId)`        | Stops reporting one or more AppIDs as played                                         |
+| `client.addMsgHandler(...handlers)` | Attaches custom protocol `MsgHandler`s to the incoming message pipeline              |
 
 ## Services
 
-Services are available via `client.services`.
+Available on `client.services`:
 
-| Service                          | Description                                                                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `client.services.authentication` | QR and credential login flows                                                                                               |
-| `client.services.player`         | Player-related Steam service calls. `GetOwnedGames()` is implemented; many generated player methods are not implemented yet |
-
-At the moment, `client.services.player.GetOwnedGames()` is the main ready-to-use player helper:
-
-```ts
-const ownedGames = await client.services.player.GetOwnedGames();
-console.log(ownedGames.games);
-```
+- `client.services.authentication` — `loginViaQr()`, `loginViaCredentials()`, `RevokeToken()`, `NotifyRiskQuizResults()`, `GetAuthSessionInfo()`, and session/polling helpers
+- `client.services.player` — `GetOwnedGames()`
+- `client.services.store` — `RegisterCDKey()`
 
 ## Events
 
-Listen to events via `client.emitter`.
+Listen on `client.emitter`:
 
-| Event                         | Payload                         | Description                             |
-| ----------------------------- | ------------------------------- | --------------------------------------- |
-| `disconnected`                | `DisconnectMsg`                 | Fired when the connection drops         |
-| `authentication-qr`           | `{ challengeUrl: string }`      | QR login URL ready to render            |
-| `authentication-2fa-required` | `{ guardType: SteamGuardType }` | Steam Guard code or confirmation needed |
-| `steam-auth-tokens`           | `{ tokens: SteamAuthTokens }`   | Auth tokens received after login        |
-
-## Exports
-
-```ts
-import {
-  SteamClient,
-  ProtoManager,
-  EMsg,
-  EResult,
-  SteamEnums,
-  ConnectionError,
-  SteamClientError,
-  SteamProtocolError,
-  SteamProtocolEResultError,
-} from "@steamlab/steam-client";
-```
+| Event                         | Payload                         | Description                                                    |
+| ----------------------------- | ------------------------------- | -------------------------------------------------------------- |
+| `steam-messages`              | `SteamMessages`                 | Decoded incoming Steam protocol messages keyed by message name |
+| `steam-message-error`         | `MessageHandlerError`           | Emitted when parsing or handling an incoming message fails     |
+| `disconnected`                | `DisconnectMsg`                 | Emitted when the connection drops                              |
+| `authentication-qr`           | `{ challengeUrl: string }`      | QR login URL is ready to display                               |
+| `authentication-2fa-required` | `{ guardType: SteamGuardType }` | Steam Guard code or confirmation is required                   |
+| `steam-auth-tokens`           | `{ tokens: SteamAuthTokens }`   | Refresh and access tokens received after login                 |
 
 ## License
 
 [ISC](https://opensource.org/licenses/ISC) — © steamlab-dev
-
-## Links
-
-- [GitHub](https://github.com/steamlab-dev/steam-client)
-- [npm Package](https://www.npmjs.com/package/@steamlab/steam-client)

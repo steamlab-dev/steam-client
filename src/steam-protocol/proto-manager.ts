@@ -414,6 +414,11 @@ export default class ProtoManager {
     return has64;
   }
 
+  /**
+   * Converts JS `bigint` values in 64-bit integer fields to decimal strings before
+   * passing to `protobufjs`, which otherwise cannot serialize native `bigint`s.
+   * Uses copy-on-write so callers' objects are never mutated.
+   */
   private normalizeForEncode(type: protobuf.Type, input: unknown, active: Set<object>): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;

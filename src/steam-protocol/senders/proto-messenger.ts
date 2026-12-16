@@ -39,6 +39,9 @@ export default class ProtoMessenger {
     const jobIdSource = this.nextJobId();
     const packet = this.encodeProtoPacket(req.eMsg, req.payload, jobIdSource);
 
+    // Steam echoes `jobid_target` on some proto responses and omits it on others (correlating
+    // only by response EMsg). Racing both maps resolves on whichever key matches first and
+    // cleans up the sibling entry so no pending timer leaks.
     const byJobPromise = this.pendingByJobId.add(jobIdSource);
 
     let byEMsgPromise: Promise<Record<string, unknown>> | undefined;

@@ -47,6 +47,10 @@ export default class MessageHandler {
     this.handlers.length = 0;
   }
 
+  /**
+   * Serializes incoming WebSocket frames through the async gunzip/parse pipeline so
+   * multi-packet bursts are always processed and emitted in wire order.
+   */
   private handleIncomingData(data: Buffer): Promise<void> {
     const task = this.processingQueue.then(() => this.processIncomingData(data));
     // Keep the queue alive even if a task rejects unexpectedly.
@@ -96,7 +100,7 @@ export default class MessageHandler {
 
     for (let i = 0; i < messages.length; i++) {
       const message = messages[i];
-      if (!message || this.isFiltered(message)) {
+      if (!message) {
         continue;
       }
 
@@ -140,13 +144,7 @@ export default class MessageHandler {
     return batches;
   }
 
-  /**
-   * Check if message should be filtered from event emission
-   */
-  private isFiltered(_message: ParsedMessage): boolean {
-    return false;
-  }
-
+  // Service calls are resolved directly on their pending RPC promises by ServiceCallMessenger.
   private isPublicMessage(message: SteamMessage): message is PublicSteamMessage {
     return (
       message.eMsg !== EMsg.k_EMsgServiceMethod && message.eMsg !== EMsg.k_EMsgServiceMethodResponse
