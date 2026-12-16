@@ -48,6 +48,7 @@ export default class ProtoResponseHandler implements MsgHandler {
           eresultCode: eresult,
           eMsg: message.eMsg,
         }),
+        message.header.jobid_target,
       );
       return decodedMessage;
     }
@@ -56,6 +57,7 @@ export default class ProtoResponseHandler implements MsgHandler {
     this.protoMessenger.resolveRequest(
       message.eMsg,
       decodedMessage.body as Record<string, unknown>,
+      message.header.jobid_target,
     );
 
     return decodedMessage;

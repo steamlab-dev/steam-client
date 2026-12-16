@@ -16,6 +16,11 @@ const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoMessenger";
 
 export default class ProtoMessenger implements Messenger {
+  private lastJobId = 0n;
+  private readonly pendingByJobId = new PendingRequestMap<string, Record<string, unknown>>(
+    PENDING_REQUEST_TIMEOUT_MS,
+  );
+
   constructor(
     private readonly protos: SteamProtoManager,
     private readonly connection: Connection,
@@ -30,24 +35,45 @@ export default class ProtoMessenger implements Messenger {
     req: ProtoRequestMessage<K, T>,
   ): Promise<ProtoResponseMessage<K, T>> {
     const eMsgRes = this.resolveResponseEMsg(req);
-    const packet = this.encodeProtoPacket(req.eMsg, req.payload);
-    const promise = this.pendingRequest.add(eMsgRes);
+    const jobIdSource = this.nextJobId();
+    const packet = this.encodeProtoPacket(req.eMsg, req.payload, jobIdSource);
+
+    const jobKey = jobIdSource.toString();
+    const byJobPromise = this.pendingByJobId.add(jobKey);
+
+    let byEMsgPromise: Promise<Record<string, unknown>> | undefined;
+    try {
+      byEMsgPromise = this.pendingRequest.add(eMsgRes);
+    } catch {
+      // Concurrent request for the same eMsgRes: correlate via jobid_target.
+    }
+
+    const resultPromise = byEMsgPromise
+      ? Promise.race([
+          byJobPromise.finally(() => {
+            this.pendingRequest.resolve(eMsgRes, {});
+          }),
+          byEMsgPromise.finally(() => {
+            this.pendingByJobId.resolve(jobKey, {});
+          }),
+        ])
+      : byJobPromise;
 
     try {
       Promise.resolve(this.connection.send(packet)).catch((err) => {
-        this.pendingRequest.reject(
-          eMsgRes,
-          err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err),
-        );
+        const sendErr =
+          err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err);
+        this.pendingByJobId.reject(jobKey, sendErr);
+        this.pendingRequest.reject(eMsgRes, sendErr);
       });
     } catch (err) {
-      this.pendingRequest.reject(
-        eMsgRes,
-        err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err),
-      );
+      const sendErr =
+        err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err);
+      this.pendingByJobId.reject(jobKey, sendErr);
+      this.pendingRequest.reject(eMsgRes, sendErr);
     }
 
-    return promise as Promise<ProtoResponseMessage<K, T>>;
+    return resultPromise as Promise<ProtoResponseMessage<K, T>>;
   }
 
   public send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
@@ -57,23 +83,48 @@ export default class ProtoMessenger implements Messenger {
     });
   }
 
-  public resolveRequest(eMsg: EMsg, payload: Record<string, unknown>): boolean {
+  public resolveRequest(
+    eMsg: EMsg,
+    payload: Record<string, unknown>,
+    jobIdTarget?: bigint,
+  ): boolean {
+    if (
+      jobIdTarget &&
+      jobIdTarget > 0n &&
+      this.pendingByJobId.resolve(jobIdTarget.toString(), payload)
+    ) {
+      return true;
+    }
     return this.pendingRequest.resolve(eMsg, payload);
   }
 
-  public rejectRequest(eMsg: EMsg, error: Error): boolean {
+  public rejectRequest(eMsg: EMsg, error: Error, jobIdTarget?: bigint): boolean {
+    if (
+      jobIdTarget &&
+      jobIdTarget > 0n &&
+      this.pendingByJobId.reject(jobIdTarget.toString(), error)
+    ) {
+      return true;
+    }
     return this.pendingRequest.reject(eMsg, error);
   }
 
   public cleanUp(): void {
-    this.pendingRequest.cleanUp(new ProtoMessengerError(CLEANUP_ERROR_MESSAGE));
+    const err = new ProtoMessengerError(CLEANUP_ERROR_MESSAGE);
+    this.pendingByJobId.cleanUp(err);
+    this.pendingRequest.cleanUp(err);
   }
 
-  private encodeProtoPacket(eMsg: EMsg, payload: unknown): Buffer {
-    const header = this.headerBuilder.build(eMsg, {});
+  private encodeProtoPacket(eMsg: EMsg, payload: unknown, jobIdSource?: bigint): Buffer {
+    const header = this.headerBuilder.build(eMsg, jobIdSource ? { jobid_source: jobIdSource } : {});
     const protoName = this.getProtoName(eMsg);
     const body = this.protos.encode(protoName, payload as Record<string, unknown>);
     return Buffer.concat([header, body]);
+  }
+
+  private nextJobId(): bigint {
+    this.lastJobId += 1n;
+    return this.lastJobId;
   }
 
   private resolveResponseEMsg<K extends EMsg, T extends EMsg | undefined>(

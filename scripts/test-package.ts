@@ -75,4 +75,7 @@ async function runTests() {
   }
 }
 
-runTests();
+runTests().catch((error) => {
+  console.error("❌ Package tests failed:", error);
+  process.exit(1);
+});

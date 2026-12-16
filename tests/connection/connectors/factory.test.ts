@@ -4,7 +4,7 @@ import ConnectorError from "@/connection/connectors/error";
 import ConnectorFactory from "@/connection/connectors/factory";
 import HttpProxyConnector from "@/connection/connectors/http-proxy-connector";
 import HttpsProxyConnector from "@/connection/connectors/https-proxy-connector";
-import Socks5ProxyConnector from "@/connection/connectors/Socks5-proxy-connector";
+import Socks5ProxyConnector from "@/connection/connectors/socks5-proxy-connector";
 import ConnectionError from "@/connection/error";
 import type { ConnectionOptions } from "@/connection/types";
 

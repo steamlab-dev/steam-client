@@ -5,6 +5,22 @@ import EconService from "@/steam-client/services/econ";
 import StoreService from "@/steam-client/services/store";
 
 describe("Store/Credentials/Econ services", () => {
+  it("StoreService.RegisterCDKey rejects empty activation_code and sends valid requests", async () => {
+    const steamProtocol = {
+      sendServiceCallWithRes: vi.fn().mockResolvedValue({ purchase_result_details: 0 }),
+    };
+    const service = new StoreService(steamProtocol as never);
+
+    await expect(service.RegisterCDKey({ activation_code: "   " } as never)).rejects.toMatchObject({
+      message: "activation_code is required",
+      subsystem: "validation",
+    });
+
+    await expect(service.RegisterCDKey({ activation_code: "ABC-123" } as never)).resolves.toEqual({
+      purchase_result_details: 0,
+    });
+  });
+
   it("StoreService.RegisterCDKey wraps failures as SteamClientError with services subsystem", async () => {
     const cause = new Error("store unavailable");
     const steamProtocol = {

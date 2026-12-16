@@ -50,6 +50,7 @@ describe("SteamClient", () => {
     sendWithResponse: vi.fn(),
     send: vi.fn(),
     getSession: vi.fn(() => ({ steamId: 76561197960265729n })),
+    isLoggedIn: vi.fn(() => true),
     setSteamId: vi.fn(),
     addMessageHandler: vi.fn(),
   };
@@ -394,5 +395,39 @@ describe("SteamClient", () => {
     } catch (err) {
       expect(err).toBe(original);
     }
+  });
+
+  it("rejects startPlaying when not logged in or when session remains blocked after kick", async () => {
+    steamProtocol.isLoggedIn.mockReturnValueOnce(false);
+    const client = new SteamClient(options as never);
+
+    await expect(client.startPlaying(730)).rejects.toMatchObject({
+      message: "Not logged in",
+      subsystem: "session",
+    });
+
+    session.playingBlocked = true;
+    steamProtocol.sendWithResponse.mockResolvedValueOnce({ playing_blocked: true });
+    await expect(client.startPlaying(730)).rejects.toMatchObject({
+      message: "Playing session is still blocked by another client",
+      subsystem: "gameplay",
+    });
+  });
+
+  it("rolls back tracker state when startPlaying or stopPlaying send fails", async () => {
+    session.playingBlocked = false;
+    steamProtocol.send.mockImplementationOnce(() => {
+      throw new Error("send failed");
+    });
+    const client = new SteamClient(options as never);
+
+    await expect(client.startPlaying(730)).rejects.toThrow("Failed to start playing");
+    expect(tracker.untrack).toHaveBeenCalledWith(730);
+
+    steamProtocol.send.mockImplementationOnce(() => {
+      throw new Error("send failed");
+    });
+    expect(() => client.stopPlaying(730)).toThrow("Failed to stop playing");
+    expect(tracker.restore).toHaveBeenCalled();
   });
 });

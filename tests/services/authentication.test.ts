@@ -188,7 +188,7 @@ describe("AuthenticationService", () => {
       refresh_token: "refresh-token",
       access_token: "access-token",
     } as never);
-    const onSteamGuardRequired = Promise.resolve("123456");
+    const onSteamGuardRequired = vi.fn(async () => "123456");
 
     await service.loginViaCredentials(
       { account_name: "alice", password: "password" },
@@ -233,7 +233,7 @@ describe("AuthenticationService", () => {
     await expect(
       service.loginViaCredentials(
         { account_name: "alice", password: "password" },
-        Promise.resolve("123456"),
+        async () => "123456",
       ),
     ).rejects.toThrow("Polling response missing refresh/access token");
   });
@@ -257,7 +257,7 @@ describe("AuthenticationService", () => {
     await expect(
       service.loginViaCredentials(
         { account_name: "alice", password: "password" },
-        Promise.resolve("123456"),
+        async () => "123456",
       ),
     ).rejects.toThrow("Machine token authentication is not supported yet.");
   });
@@ -274,7 +274,7 @@ describe("AuthenticationService", () => {
       access_token: "access",
     } as never);
 
-    const onSteamGuardRequired = Promise.resolve("123456");
+    const onSteamGuardRequired = vi.fn(async () => "123456");
 
     vi.spyOn(service, "BeginAuthSessionViaCredentials").mockResolvedValue({
       allowed_confirmations: [
@@ -333,7 +333,7 @@ describe("AuthenticationService", () => {
 
     await service.loginViaCredentials(
       { account_name: "alice", password: "password" },
-      Promise.resolve("MAIL-CODE"),
+      async () => "MAIL-CODE",
     );
 
     expect(service.UpdateAuthSessionWithSteamGuardCode).toHaveBeenCalledWith(
@@ -529,6 +529,35 @@ describe("AuthenticationService", () => {
     expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(6, {
       message: "CAuthentication_Token_Revoke_Request",
       payload: { token: "t" },
+    });
+  });
+
+  it("PollAuthSessionStatus updates client_id on QR rotation and cancels on AbortSignal", async () => {
+    const { service, steamProtocol } = createService();
+    steamProtocol.sendServiceCallWithRes
+      .mockResolvedValueOnce({ new_challenge_url: "https://new", new_client_id: 999n })
+      .mockResolvedValueOnce({ refresh_token: "refresh", access_token: "access" });
+
+    const result = await service.PollAuthSessionStatus(
+      { client_id: 1n, request_id: Buffer.from("r") } as never,
+      { intervalMs: 2_000 },
+    );
+
+    expect(result).toEqual({ refresh_token: "refresh", access_token: "access" });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(2, {
+      message: "CAuthentication_PollAuthSessionStatus_Request",
+      payload: expect.objectContaining({ client_id: 999n }),
+    });
+
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      service.PollAuthSessionStatus({ client_id: 1n, request_id: Buffer.from("r") } as never, {
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({
+      message: "Polling cancelled",
+      subsystem: "session",
     });
   });
 });

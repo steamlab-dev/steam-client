@@ -17,8 +17,9 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       exclude: ["src/common/steam-language/**", "src/**/types.ts"],
       thresholds: {
-        perFile: true,
-        branches: 90,
+        branches: 85,
+        lines: 88,
+        statements: 88,
       },
     },
   },

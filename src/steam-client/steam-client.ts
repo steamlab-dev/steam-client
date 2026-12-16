@@ -36,7 +36,11 @@ export default class SteamClient {
       protos: this.protos,
     });
 
-    this.services = initiateServices(this.steamProtocol, this.emitter);
+    this.services = initiateServices(
+      this.steamProtocol,
+      this.emitter,
+      this.logonRequest.bind(this),
+    );
     this.gamesPlayedTracker = new GamesPlayedTracker();
     this.session = new SessionManager();
 
@@ -75,13 +79,23 @@ export default class SteamClient {
   ): Promise<string[]> {
     let tracked = false;
     try {
+      if (!this.steamProtocol.isLoggedIn()) {
+        throw new SteamClientError("Not logged in", "session");
+      }
+
       // 1. kick other playing sessions
       if (this.session.playingBlocked) {
-        await this.steamProtocol.sendWithResponse({
+        const kickRes = await this.steamProtocol.sendWithResponse({
           eMsg: EMsg.k_EMsgClientKickPlayingSession,
           eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
           payload: { only_stop_game: false },
         });
+        if (kickRes?.playing_blocked) {
+          throw new SteamClientError(
+            "Playing session is still blocked by another client",
+            "gameplay",
+          );
+        }
       }
 
       const games_played = this.gamesPlayedTracker.track(

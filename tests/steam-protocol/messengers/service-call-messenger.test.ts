@@ -126,4 +126,58 @@ describe("ServiceCallMessenger", () => {
     expect(cleanupError.subsystem).toBe("service-call-messenger");
     expect(cleanupError.message).toContain("Cancelled by ServiceCallMessenger");
   });
+
+  it("uses explicit RPC name overrides for non-1:1 Steam service methods", async () => {
+    const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
+    const connection = { send: vi.fn().mockResolvedValue(undefined) };
+    const session = { isLoggedIn: vi.fn().mockReturnValue(true) };
+    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const pendingRequest = {
+      add: vi.fn().mockReturnValue(Promise.resolve({})),
+      resolve: vi.fn(),
+      reject: vi.fn(),
+      cleanUp: vi.fn(),
+    };
+
+    const messenger = new ServiceCallMessenger(
+      protos as never,
+      connection as never,
+      session as never,
+      headerBuilder as never,
+      pendingRequest as never,
+    );
+
+    await messenger.sendWithResponse({
+      message: "CAuthentication_Token_Revoke_Request",
+      payload: {} as never,
+    });
+
+    expect(headerBuilder.build).toHaveBeenCalledWith(
+      EMsg.k_EMsgServiceMethodCallFromClient,
+      expect.objectContaining({
+        target_job_name: "Authentication.RevokeToken#1",
+      }),
+    );
+  });
+
+  it("rejects pending service call when connection.send rejects asynchronously", async () => {
+    const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
+    const connection = { send: vi.fn().mockRejectedValue(new Error("socket closed")) };
+    const session = { isLoggedIn: vi.fn().mockReturnValue(true) };
+    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+
+    const messenger = new ServiceCallMessenger(
+      protos as never,
+      connection as never,
+      session as never,
+      headerBuilder as never,
+    );
+
+    await expect(
+      messenger.sendWithResponse({
+        message: "CAuthentication_Token_Revoke_Request",
+        payload: {} as never,
+      }),
+    ).rejects.toThrow("socket closed");
+  });
 });

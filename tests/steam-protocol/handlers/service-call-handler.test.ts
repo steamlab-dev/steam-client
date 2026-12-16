@@ -82,4 +82,89 @@ describe("ServiceMethodResponseHandler", () => {
     expect((rejectedError as Error).message).toContain("EResult.Fail=2");
     expect(serviceCallMessenger.resolveRequest).not.toHaveBeenCalled();
   });
+
+  it("handles k_EMsgServiceMethod notifications with _Notification suffix", () => {
+    const protos = { decode: vi.fn().mockReturnValue({ state: 1 }) };
+    const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    const message = {
+      eMsg: EMsg.k_EMsgServiceMethod,
+      isProto: true,
+      msgName: "ServiceMethod",
+      rawBody: Buffer.from([1]),
+      header: { target_job_name: "ChatRoom.IncomingChatMessage#1" },
+    };
+
+    expect(handler.canHandle(message as never)).toBe(true);
+    handler.handle(message as never);
+    expect(protos.decode).toHaveBeenCalledWith(
+      "CChatRoom_IncomingChatMessage_Notification",
+      Buffer.from([1]),
+    );
+  });
+
+  it("rejects with SteamProtocolEResultError when decode fails on non-OK header eresult", () => {
+    const protos = {
+      decode: vi.fn().mockImplementation(() => {
+        throw new Error("corrupt body");
+      }),
+    };
+    const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    const message = {
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.from([0xff]),
+      header: {
+        target_job_name: "Authentication.BeginAuthSessionViaQR#1",
+        jobid_target: 99n,
+        eresult: EResult.AccessDenied,
+      },
+    };
+
+    const result = handler.handle(message as never);
+    expect(result.msgName).toBe("CAuthentication_BeginAuthSessionViaQR_Response");
+    expect(serviceCallMessenger.rejectRequest).toHaveBeenCalledWith(
+      99n,
+      expect.any(SteamProtocolEResultError),
+    );
+  });
+
+  it("rejects pending request and rethrows when decode fails on OK header eresult", () => {
+    const decodeErr = new Error("bad proto");
+    const protos = {
+      decode: vi.fn().mockImplementation(() => {
+        throw decodeErr;
+      }),
+    };
+    const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    const message = {
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.from([0xff]),
+      header: {
+        target_job_name: "Authentication.BeginAuthSessionViaQR#1",
+        jobid_target: 100n,
+        eresult: EResult.OK,
+      },
+    };
+
+    expect(() => handler.handle(message as never)).toThrow(decodeErr);
+    expect(serviceCallMessenger.rejectRequest).toHaveBeenCalledWith(100n, decodeErr);
+  });
 });

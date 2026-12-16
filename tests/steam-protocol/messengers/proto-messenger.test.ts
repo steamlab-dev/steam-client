@@ -92,4 +92,48 @@ describe("ProtoMessenger", () => {
       }),
     ).toThrow(/Missing response mapping/);
   });
+
+  it("correlates concurrent sendWithResponse calls by jobid_target", async () => {
+    const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
+    const connection = { send: vi.fn().mockResolvedValue(undefined) };
+    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const messenger = new ProtoMessenger(
+      protos as never,
+      connection as never,
+      headerBuilder as never,
+    );
+
+    const p1 = messenger.sendWithResponse({
+      eMsg: EMsg.k_EMsgClientLogon,
+      payload: {} as never,
+    });
+    const p2 = messenger.sendWithResponse({
+      eMsg: EMsg.k_EMsgClientLogon,
+      payload: {} as never,
+    });
+
+    expect(messenger.resolveRequest(EMsg.k_EMsgClientLogOnResponse, { req: 2 }, 2n)).toBe(true);
+    expect(messenger.resolveRequest(EMsg.k_EMsgClientLogOnResponse, { req: 1 }, 1n)).toBe(true);
+
+    await expect(p1).resolves.toEqual({ req: 1 });
+    await expect(p2).resolves.toEqual({ req: 2 });
+  });
+
+  it("rejects pending request when connection.send rejects asynchronously", async () => {
+    const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
+    const connection = { send: vi.fn().mockRejectedValue(new Error("write failed")) };
+    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const messenger = new ProtoMessenger(
+      protos as never,
+      connection as never,
+      headerBuilder as never,
+    );
+
+    await expect(
+      messenger.sendWithResponse({
+        eMsg: EMsg.k_EMsgClientLogon,
+        payload: {} as never,
+      }),
+    ).rejects.toThrow("write failed");
+  });
 });

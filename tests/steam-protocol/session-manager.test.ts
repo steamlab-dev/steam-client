@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import SessionManager from "@/steam-protocol/session-manager";
 
 describe("steam-protocol SessionManager", () => {
-  it("writes steamId only once and ignores zero/undefined", () => {
+  it("allows updating steamId before login and locks it once logged in", () => {
     const session = new SessionManager();
 
     expect(session.getSteamId()).toEqual(0n);
@@ -15,8 +15,14 @@ describe("steam-protocol SessionManager", () => {
     session.setSteamId(76561197960265729n);
     expect(session.getSteamId().toString()).toBe("76561197960265729");
 
+    // Pre-login update is permitted (e.g., retrying after a failed logon)
     session.setSteamId(76561197960265730n);
-    expect(session.getSteamId().toString()).toBe("76561197960265729");
+    expect(session.getSteamId().toString()).toBe("76561197960265730");
+
+    // Once logged in, steamId is immutable
+    session.setLoggedIn(true);
+    session.setSteamId(76561197960265731n);
+    expect(session.getSteamId().toString()).toBe("76561197960265730");
   });
 
   it("accepts decoded bigint steamId values", () => {

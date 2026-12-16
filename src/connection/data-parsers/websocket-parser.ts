@@ -113,11 +113,13 @@ export default class WebSocketDataParser implements DataParser {
     const payloads: Buffer[] = [];
 
     while (this.buffer.length >= 2) {
-      const payload = this.parseNextFrame();
-      if (payload === null) {
+      const frame = this.parseNextFrame();
+      if (frame === null) {
         break;
       }
-      payloads.push(payload);
+      if (frame !== "control") {
+        payloads.push(frame);
+      }
     }
 
     return payloads;
@@ -125,9 +127,10 @@ export default class WebSocketDataParser implements DataParser {
 
   /**
    * Attempts to parse a single, complete WebSocket frame from the internal buffer.
+   * Returns `"control"` when a Ping/Pong control frame is cleanly consumed.
    * @throws {ParserError} If a protocol violation is detected (e.g., masked frame, invalid opcode).
    */
-  private parseNextFrame(): Buffer | null {
+  private parseNextFrame(): Buffer | "control" | null {
     // A frame header is at least 2 bytes long.
     if (this.buffer.length < 2) {
       return null;
@@ -153,10 +156,11 @@ export default class WebSocketDataParser implements DataParser {
       throw new ParserError("Steam closed the connection.");
     }
 
+    const isControlFrame = opcode === WebSocketOpcode.PING || opcode === WebSocketOpcode.PONG;
+
     // --- Apply Strict Rules for Data Frames ---
-    // This implementation specifically requires single, complete binary frames.
-    // It does not support fragmented frames (isFinal=false) or text frames.
-    if (!isFinal || opcode !== WebSocketOpcode.BINARY) {
+    // This implementation specifically requires single, complete binary frames (plus Ping/Pong control frames).
+    if (!isFinal || (!isControlFrame && opcode !== WebSocketOpcode.BINARY)) {
       throw new ParserError(
         `Unsupported WebSocket frame received. FIN: ${isFinal}, Opcode: 0x${opcode.toString(16)}`,
       );
@@ -171,6 +175,10 @@ export default class WebSocketDataParser implements DataParser {
 
     let payloadLength = secondByte & PAYLOAD_LEN_MASK;
     let headerSize = 2; // Initial header size is 2 bytes
+
+    if (isControlFrame && payloadLength > 125) {
+      throw new ParserError("WebSocket control frame payload length cannot exceed 125 bytes");
+    }
 
     if (payloadLength === TWO_BYTE_PAYLOAD_LEN) {
       // Payload length is in the next 2 bytes. Total header is 4 bytes.
@@ -208,7 +216,9 @@ export default class WebSocketDataParser implements DataParser {
       return null;
     }
 
-    const payload = Buffer.from(this.buffer.subarray(headerSize, totalFrameSize));
+    const payload = isControlFrame
+      ? "control"
+      : Buffer.from(this.buffer.subarray(headerSize, totalFrameSize));
 
     // Advance the buffer past the parsed frame without retaining old backing slabs when empty.
     this.buffer =

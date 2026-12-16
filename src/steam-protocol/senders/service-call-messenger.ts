@@ -22,6 +22,17 @@ export class ServiceCallMessengerError extends SteamProtocolError {
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallMessenger";
 
+/**
+ * Explicit RPC target_job_name overrides for Steam service calls whose
+ * proto request name does not map 1:1 to `Service.Method#1`.
+ */
+const SERVICE_RPC_NAME_OVERRIDES: Readonly<Record<string, string>> = {
+  CAuthentication_Token_Revoke_Request: "Authentication.RevokeToken#1",
+  CAuthentication_AccessToken_GenerateForApp_Request: "Authentication.GenerateAccessTokenForApp#1",
+  CAuthentication_RefreshToken_Enumerate_Request: "Authentication.EnumerateTokens#1",
+  CAuthentication_RefreshToken_Revoke_Request: "Authentication.RevokeRefreshToken#1",
+};
+
 export default class ServiceCallMessenger implements Messenger {
   private lastGeneratedId = 0n;
 
@@ -117,6 +128,9 @@ export default class ServiceCallMessenger implements Messenger {
   }
 
   private buildTargetJobName(protoMessageName: string): string {
+    if (Object.hasOwn(SERVICE_RPC_NAME_OVERRIDES, protoMessageName)) {
+      return SERVICE_RPC_NAME_OVERRIDES[protoMessageName] as string;
+    }
     const { service, method } = this.splitServiceAndMethod(protoMessageName);
     return `${service}.${method}#1`;
   }

@@ -425,6 +425,50 @@ describe("WebSocketDataParser", () => {
         expect(payloads[0]?.length).toBe(300);
         expect(payloads[1]?.length).toBe(70000);
       });
+
+      it("consumes PING and PONG control frames without disconnecting", async () => {
+        const pingFrame = Buffer.from([0x89, 0x02, 0x68, 0x69]);
+        const pongFrame = Buffer.from([0x8a, 0x00]);
+        const dataPayload = Buffer.from("after-control");
+        const binaryFrame = createWebSocketFrame(dataPayload);
+
+        const dataPromise = new Promise<Buffer>((resolve) => {
+          emitter.on("data", resolve);
+        });
+        const errorSpy = vi.fn();
+        emitter.on("dataParseError", errorSpy);
+
+        mockSocket.emit("data", Buffer.concat([pingFrame, pongFrame, binaryFrame]));
+        const received = await dataPromise;
+
+        expect(received.equals(dataPayload)).toBe(true);
+        expect(errorSpy).not.toHaveBeenCalled();
+      });
+
+      it("emits dataParseError when control frame payload exceeds 125 bytes", async () => {
+        const badPing = Buffer.from([0x89, 0x7e, 0x00, 0x80]);
+        const errorPromise = new Promise<ParserError>((resolve) => {
+          emitter.on("dataParseError", resolve);
+        });
+
+        mockSocket.emit("data", badPing);
+        const error = await errorPromise;
+        expect(error.message).toContain("control frame payload length cannot exceed 125 bytes");
+      });
+
+      it("emits dataParseError when frame payload exceeds 64 MiB safety cap", async () => {
+        const header = Buffer.alloc(10);
+        header[0] = 0x82;
+        header[1] = 127;
+        header.writeBigUInt64BE(BigInt(65 * 1024 * 1024), 2);
+        const errorPromise = new Promise<ParserError>((resolve) => {
+          emitter.on("dataParseError", resolve);
+        });
+
+        mockSocket.emit("data", header);
+        const error = await errorPromise;
+        expect(error.message).toContain("exceeds maximum allowed size");
+      });
     });
   });
 });

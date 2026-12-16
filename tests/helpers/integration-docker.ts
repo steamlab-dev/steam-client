@@ -49,7 +49,37 @@ const toOutputText = (value: string | Buffer | undefined): string => {
 };
 
 const resolveStateFile = (): string => {
-  return process.env.VITEST_DOCKER_STATE_FILE ?? DEFAULT_STATE_FILE;
+  return process.env.VITEST_PODMAN_STATE_FILE ?? DEFAULT_STATE_FILE;
+};
+
+const hasLocalImage = (image: string): boolean => {
+  try {
+    execFileSync("podman", ["image", "exists", image], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const restartProxyContainer = async (name: keyof typeof PROXY_CONTAINERS): Promise<void> => {
+  const containerName = PROXY_CONTAINERS[name];
+  runCommand("podman", ["restart", containerName]);
+
+  if (name === "socks5") {
+    await waitForTcpPort("127.0.0.1", SOCKS5_PROXY_PORT, 30_000);
+  } else if (name === "squid") {
+    await waitForTcpPort("127.0.0.1", HTTP_PROXY_PORT, 30_000);
+    await waitForHttpProxyReady("127.0.0.1", HTTP_PROXY_PORT, 30_000);
+  } else {
+    await waitForTcpPort("127.0.0.1", HTTP_PROXY_AUTH_PORT, 30_000);
+    await waitForHttpProxyReady(
+      "127.0.0.1",
+      HTTP_PROXY_AUTH_PORT,
+      30_000,
+      [407],
+      "CONNECT 0.0.0.1:1 HTTP/1.1\r\nHost: 0.0.0.1:1\r\nConnection: close\r\n\r\n",
+    );
+  }
 };
 
 const runCommand = (command: string, args: string[]): void => {
@@ -242,8 +272,12 @@ const acquireProxyService = async (state: IntegrationDockerState): Promise<void>
   }
 
   if (!state.proxyImagesPulled) {
-    runCommand("podman", ["pull", SOCKS5_IMAGE]);
-    runCommand("podman", ["pull", SQUID_IMAGE]);
+    if (!hasLocalImage(SOCKS5_IMAGE)) {
+      runCommand("podman", ["pull", SOCKS5_IMAGE]);
+    }
+    if (!hasLocalImage(SQUID_IMAGE)) {
+      runCommand("podman", ["pull", SQUID_IMAGE]);
+    }
     state.proxyImagesPulled = true;
   }
 

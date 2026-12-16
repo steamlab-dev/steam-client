@@ -77,15 +77,21 @@ export default class MessageHandler {
       return;
     }
 
-    const steamMessages = this.collectPublicMessages(parsedMessages);
+    const batches = this.collectPublicMessageBatches(parsedMessages);
 
-    if (!this.cleanedUp && this.hasMessages(steamMessages)) {
-      this.emitter.emit("steam-messages", steamMessages);
+    for (const steamMessages of batches) {
+      if (this.cleanedUp) {
+        return;
+      }
+      if (this.hasMessages(steamMessages)) {
+        this.emitter.emit("steam-messages", steamMessages);
+      }
     }
   }
 
-  private collectPublicMessages(messages: ParsedMessage[]): SteamMessages {
-    const publicMessages = Object.create(null) as SteamMessages;
+  private collectPublicMessageBatches(messages: ParsedMessage[]): SteamMessages[] {
+    const batches: SteamMessages[] = [];
+    let currentBatch = Object.create(null) as SteamMessages;
 
     for (const message of messages) {
       if (this.isFiltered(message)) {
@@ -94,12 +100,22 @@ export default class MessageHandler {
 
       this.runHandlersForMessage(message, (decodedMessage) => {
         if (this.isPublicMessage(decodedMessage)) {
-          this.setMessage(publicMessages, decodedMessage);
+          const msgName = decodedMessage.msgName as SteamMessageName;
+          // Flush current batch before overwriting an existing msgName so no messages are lost.
+          if (msgName in currentBatch) {
+            batches.push(currentBatch);
+            currentBatch = Object.create(null) as SteamMessages;
+          }
+          this.setMessage(currentBatch, decodedMessage);
         }
       });
     }
 
-    return publicMessages;
+    if (this.hasMessages(currentBatch)) {
+      batches.push(currentBatch);
+    }
+
+    return batches;
   }
 
   /**

@@ -114,5 +114,13 @@ describe("common/utils", () => {
         payload: { ...valid.payload, nbf: now + 100 },
       } as never),
     ).toBe(false);
+
+    // Malformed strings return false instead of throwing
+    expect(isValidRefreshToken("not-a-jwt")).toBe(false);
+    expect(isValidRefreshToken("only.two")).toBe(false);
+    expect(() => jwtToJson("only.two")).toThrow("Invalid JWT format");
+    expect(() => jwtToJson(`${toBase64Url("123")}.${toBase64Url("456")}.sig`)).toThrow(
+      "Invalid JWT format",
+    );
   });
 });

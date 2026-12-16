@@ -188,7 +188,7 @@ describe("MessageHandler", () => {
     expect(emitter.emit).not.toHaveBeenCalledWith("steam-messages", expect.anything());
   });
 
-  it("keeps only one message per msgName", async () => {
+  it("delivers all messages in order without overwriting duplicate msgNames", async () => {
     const { emitter, parser, handler, onData } = createBase();
     const batchSize = 5_000;
     let sequence = 0;
@@ -220,15 +220,20 @@ describe("MessageHandler", () => {
 
     await onData?.(Buffer.from([0x03]));
 
-    const steamMessages = emitter.emit.mock.calls.find(
+    const steamMessageCalls = emitter.emit.mock.calls.filter(
       (call) => call[0] === "steam-messages",
-    )?.[1] as
-      | {
-          ClientLogOnResponse?: { body: { sequence: number } };
-        }
+    );
+    expect(steamMessageCalls).toHaveLength(batchSize);
+
+    const firstBatch = steamMessageCalls[0]?.[1] as
+      | { ClientLogOnResponse?: { body: { sequence: number } } }
+      | undefined;
+    const lastBatch = steamMessageCalls[batchSize - 1]?.[1] as
+      | { ClientLogOnResponse?: { body: { sequence: number } } }
       | undefined;
 
-    expect(steamMessages?.ClientLogOnResponse?.body.sequence).toBe(batchSize - 1);
+    expect(firstBatch?.ClientLogOnResponse?.body.sequence).toBe(0);
+    expect(lastBatch?.ClientLogOnResponse?.body.sequence).toBe(batchSize - 1);
     expect(decodeHandler.handle).toHaveBeenCalledTimes(batchSize);
   });
 });

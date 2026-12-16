@@ -23,9 +23,11 @@ describe("ProtoResponseHandler", () => {
     const decoded = handler.handle(message as never);
 
     expect(decoded.body).toEqual({ eresult: EResult.OK });
-    expect(protoMessenger.resolveRequest).toHaveBeenCalledWith(EMsg.k_EMsgClientLogOnResponse, {
-      eresult: EResult.OK,
-    });
+    expect(protoMessenger.resolveRequest).toHaveBeenCalledWith(
+      EMsg.k_EMsgClientLogOnResponse,
+      { eresult: EResult.OK },
+      undefined,
+    );
     expect(protoMessenger.rejectRequest).not.toHaveBeenCalled();
   });
 
@@ -50,6 +52,7 @@ describe("ProtoResponseHandler", () => {
     expect(protoMessenger.rejectRequest).toHaveBeenCalledWith(
       EMsg.k_EMsgClientLogOnResponse,
       expect.any(SteamProtocolEResultError),
+      undefined,
     );
     const rejectedError = protoMessenger.rejectRequest.mock.calls[0]?.[1];
     expect(rejectedError).toBeInstanceOf(SteamProtocolEResultError);

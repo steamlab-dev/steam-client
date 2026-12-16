@@ -26,11 +26,14 @@ export default class SessionManager {
   }
 
   /**
-   * Sets the user's SteamID for the session. This can only be done once
-   * per session, when the current SteamID is the default unset value.
+   * Sets the user's SteamID for the session. Can be updated before login completes
+   * (so a failed logon does not permanently lock the session), and becomes immutable
+   * once logged in.
    */
   public setSteamId(steamId?: bigint): void {
-    if (this.steamId === 0n && steamId !== undefined && steamId > 0n) {
+    if (!this.isLoggedInState && steamId !== undefined && steamId > 0n) {
+      this.steamId = steamId;
+    } else if (this.steamId === 0n && steamId !== undefined && steamId > 0n) {
       this.steamId = steamId;
     }
   }

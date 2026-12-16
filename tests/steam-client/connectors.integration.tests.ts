@@ -2,7 +2,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { SteamClient } from "@/.";
 import type { ConnectionOptions } from "@/connection/types";
 import { type HttpsProxyHarness, startHttpsProxyHarness } from "../helpers/https-proxy-harness";
-import { acquireIntegrationDockerServices } from "../helpers/integration-docker";
+import {
+  acquireIntegrationDockerServices,
+  restartProxyContainer,
+} from "../helpers/integration-docker";
 import {
   type SecureSteamCmServer,
   startSecureSteamCmServer,
@@ -63,22 +66,29 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     }
   });
 
-  const connectAndAssertHandshake = async (options: ConnectionOptions): Promise<void> => {
+  const connectAndAssertHandshake = async (options: ConnectionOptions): Promise<SteamClient> => {
     if (!secureCmServer) {
       throw new Error("Secure CM test server is not initialized");
     }
 
-    const before = secureCmServer.getStats().successfulHandshakes;
+    const beforeHandshakes = secureCmServer.getStats().successfulHandshakes;
+    const beforeFrames = secureCmServer.getStats().receivedFrames;
     const client = new SteamClient(options);
     activeClients.push(client);
 
     await client.connect();
+    await secureCmServer.waitForFrames(beforeFrames + 1);
 
-    const after = secureCmServer.getStats().successfulHandshakes;
-    expect(after).toBe(before + 1);
+    const after = secureCmServer.getStats();
+    expect(after.successfulHandshakes).toBe(beforeHandshakes + 1);
+    expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 1);
+    return client;
   };
 
-  const connectAndAssertFailure = async (options: ConnectionOptions): Promise<void> => {
+  const connectAndAssertFailure = async (
+    options: ConnectionOptions,
+    expectedError?: RegExp,
+  ): Promise<void> => {
     if (!secureCmServer) {
       throw new Error("Secure CM test server is not initialized");
     }
@@ -87,7 +97,7 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     const client = new SteamClient(options);
     activeClients.push(client);
 
-    await expect(client.connect()).rejects.toThrow();
+    await expect(client.connect()).rejects.toThrow(expectedError ?? /Failed to connect/);
 
     const after = secureCmServer.getStats().successfulHandshakes;
     expect(after).toBe(before);
@@ -246,6 +256,99 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
       },
     };
 
-    await connectAndAssertFailure(options);
+    await connectAndAssertFailure(options, /407|authentication failed/i);
+  });
+
+  it("fails through containerized SOCKS5 proxy when credentials are wrong", async () => {
+    const cmServer = requireSecureCmServer();
+    const options: ConnectionOptions = {
+      steamCM: { host: CM_HOST_DOCKER, port: cmServer.port },
+      timeout: 15_000,
+      proxy: {
+        protocol: "socks5",
+        host: "127.0.0.1",
+        port: SOCKS5_PROXY_PORT,
+        username: PROXY_USERNAME,
+        password: "wrong_password",
+      },
+    };
+
+    await connectAndAssertFailure(options, /SOCKS5 authentication failed/i);
+  });
+
+  it("fails through containerized HTTP auth proxy when credentials are wrong", async () => {
+    const cmServer = requireSecureCmServer();
+    const options: ConnectionOptions = {
+      steamCM: { host: CM_HOST_DOCKER, port: cmServer.port },
+      timeout: 15_000,
+      proxy: {
+        protocol: "http",
+        host: "127.0.0.1",
+        port: HTTP_PROXY_AUTH_PORT,
+        username: PROXY_USERNAME,
+        password: "wrong_password",
+      },
+    };
+
+    await connectAndAssertFailure(options, /407|authentication failed/i);
+  });
+
+  it("supports concurrent SteamClient connections through containerized SOCKS5 and HTTP proxies", async () => {
+    const cmServer = requireSecureCmServer();
+    const beforeHandshakes = cmServer.getStats().successfulHandshakes;
+    const beforeFrames = cmServer.getStats().receivedFrames;
+
+    const socksClient = new SteamClient({
+      steamCM: { host: CM_HOST_DOCKER, port: cmServer.port },
+      timeout: 15_000,
+      proxy: {
+        protocol: "socks5",
+        host: "127.0.0.1",
+        port: SOCKS5_PROXY_PORT,
+        username: PROXY_USERNAME,
+        password: PROXY_PASSWORD,
+      },
+    });
+    const httpClient = new SteamClient({
+      steamCM: { host: CM_HOST_DOCKER, port: cmServer.port },
+      timeout: 15_000,
+      proxy: {
+        protocol: "http",
+        host: "127.0.0.1",
+        port: HTTP_PROXY_PORT,
+      },
+    });
+    activeClients.push(socksClient, httpClient);
+
+    await Promise.all([socksClient.connect(), httpClient.connect()]);
+    await cmServer.waitForFrames(beforeFrames + 2);
+
+    const after = cmServer.getStats();
+    expect(after.successfulHandshakes).toBe(beforeHandshakes + 2);
+    expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 2);
+  });
+
+  it("emits disconnected when containerized HTTP proxy restarts mid-session and reconnects cleanly", async () => {
+    const cmServer = requireSecureCmServer();
+    const options: ConnectionOptions = {
+      steamCM: { host: CM_HOST_DOCKER, port: cmServer.port },
+      timeout: 15_000,
+      proxy: {
+        protocol: "http",
+        host: "127.0.0.1",
+        port: HTTP_PROXY_PORT,
+      },
+    };
+
+    const client = await connectAndAssertHandshake(options);
+    const disconnectedPromise = new Promise<void>((resolve) => {
+      client.emitter.once("disconnected", () => resolve());
+    });
+
+    await restartProxyContainer("squid");
+    await disconnectedPromise;
+
+    // A fresh client reconnects cleanly after the proxy container recovers
+    await connectAndAssertHandshake(options);
   });
 });

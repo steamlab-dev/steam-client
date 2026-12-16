@@ -10,10 +10,18 @@ export default class LogOnResponseHandler implements MsgHandler {
   ) {}
 
   canHandle(message: DecodedProtoMessage): boolean {
-    return message.eMsg === EMsg.k_EMsgClientLogOnResponse;
+    return (
+      message.eMsg === EMsg.k_EMsgClientLogOnResponse || message.eMsg === EMsg.k_EMsgClientLoggedOff
+    );
   }
 
   handle(message: DecodedProtoMessage): undefined | SteamMessage {
+    if (message.eMsg === EMsg.k_EMsgClientLoggedOff) {
+      this.session.setLoggedIn(false);
+      this.heartBeat.cleanUp();
+      return undefined;
+    }
+
     const body = message.body as SteamProtos["CMsgClientLogOnResponse"];
 
     if (body.eresult === EResult.OK) {

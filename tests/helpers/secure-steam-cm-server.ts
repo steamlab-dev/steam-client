@@ -15,6 +15,7 @@ export type SecureSteamCmServerStats = {
   tcpConnections: number;
   handshakeRequests: number;
   successfulHandshakes: number;
+  receivedFrames: number;
 };
 
 export type SecureSteamCmServer = {
@@ -23,6 +24,7 @@ export type SecureSteamCmServer = {
   readonly certPath: string;
   readonly keyPath: string;
   getStats: () => Readonly<SecureSteamCmServerStats>;
+  waitForFrames: (expectedCount: number, timeoutMs?: number) => Promise<void>;
   close: () => Promise<void>;
 };
 
@@ -123,6 +125,45 @@ export const startSecureSteamCmServer = async (
     tcpConnections: 0,
     handshakeRequests: 0,
     successfulHandshakes: 0,
+    receivedFrames: 0,
+  };
+  const frameWaiters = new Set<() => void>();
+
+  const notifyFrameWaiters = (): void => {
+    for (const notify of frameWaiters) {
+      notify();
+    }
+  };
+
+  const countClientFrames = (buf: Buffer): Buffer => {
+    let remaining = buf;
+    while (remaining.length >= 2) {
+      const secondByte = remaining[1] ?? 0;
+      const isMasked = (secondByte & 0x80) !== 0;
+      let payloadLen = secondByte & 0x7f;
+      let offset = 2;
+      if (payloadLen === 126) {
+        if (remaining.length < 4) {
+          break;
+        }
+        payloadLen = remaining.readUInt16BE(2);
+        offset = 4;
+      } else if (payloadLen === 127) {
+        if (remaining.length < 10) {
+          break;
+        }
+        payloadLen = Number(remaining.readBigUInt64BE(2));
+        offset = 10;
+      }
+      const totalLen = offset + (isMasked ? 4 : 0) + payloadLen;
+      if (remaining.length < totalLen) {
+        break;
+      }
+      stats.receivedFrames += 1;
+      notifyFrameWaiters();
+      remaining = remaining.subarray(totalLen);
+    }
+    return remaining;
   };
 
   const server = createServer(
@@ -137,6 +178,7 @@ export const startSecureSteamCmServer = async (
       sockets.add(socket);
 
       let handshakeBuffer = Buffer.alloc(0);
+      let frameBuffer: Buffer = Buffer.alloc(0);
       let handshakeCompleted = false;
 
       socket.once("close", () => {
@@ -149,6 +191,9 @@ export const startSecureSteamCmServer = async (
 
       socket.on("data", (chunk: Buffer) => {
         if (handshakeCompleted) {
+          frameBuffer = countClientFrames(
+            frameBuffer.length === 0 ? chunk : Buffer.concat([frameBuffer, chunk]),
+          );
           return;
         }
 
@@ -162,6 +207,7 @@ export const startSecureSteamCmServer = async (
         stats.handshakeRequests += 1;
 
         const rawRequest = handshakeBuffer.subarray(0, headerEnd + 4).toString("utf8");
+        const trailing = handshakeBuffer.subarray(headerEnd + 4);
 
         try {
           const websocketKey = validateWebSocketUpgradeRequest(rawRequest);
@@ -170,6 +216,9 @@ export const startSecureSteamCmServer = async (
           handshakeCompleted = true;
           stats.successfulHandshakes += 1;
           socket.write(response);
+          if (trailing.length > 0) {
+            frameBuffer = countClientFrames(trailing);
+          }
         } catch {
           socket.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
           socket.end();
@@ -196,6 +245,29 @@ export const startSecureSteamCmServer = async (
     certPath,
     keyPath,
     getStats: () => ({ ...stats }),
+    waitForFrames: async (expectedCount: number, timeoutMs = 5_000): Promise<void> => {
+      if (stats.receivedFrames >= expectedCount) {
+        return;
+      }
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          frameWaiters.delete(check);
+          reject(
+            new Error(
+              `Timed out waiting for ${expectedCount} WebSocket frames (got ${stats.receivedFrames})`,
+            ),
+          );
+        }, timeoutMs);
+        const check = () => {
+          if (stats.receivedFrames >= expectedCount) {
+            clearTimeout(timer);
+            frameWaiters.delete(check);
+            resolve();
+          }
+        };
+        frameWaiters.add(check);
+      });
+    },
     close: async () => {
       for (const socket of sockets) {
         socket.destroy();

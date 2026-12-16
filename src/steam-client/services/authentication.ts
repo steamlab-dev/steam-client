@@ -59,11 +59,33 @@ export interface SteamAuthTokens {
   accessToken: string;
 }
 
+const DEFAULT_POLL_INTERVAL_MS = 5_000;
+const MIN_POLL_INTERVAL_MS = 2_000;
+const MAX_POLL_INTERVAL_MS = 10_000;
+
+const resolvePollIntervalMs = (intervalSeconds?: number): number => {
+  if (typeof intervalSeconds !== "number" || !Number.isFinite(intervalSeconds)) {
+    return DEFAULT_POLL_INTERVAL_MS;
+  }
+  return Math.min(MAX_POLL_INTERVAL_MS, Math.max(MIN_POLL_INTERVAL_MS, intervalSeconds * 1000));
+};
+
+export interface PollAuthSessionOptions {
+  intervalMs?: number;
+  signal?: AbortSignal;
+}
+
 export interface AuthenticationEvents {
   "authentication-qr": (body: { challengeUrl: string }) => void;
   "authentication-2fa-required": (body: { guardType: SteamGuardType }) => void;
   "steam-auth-tokens": (body: { tokens: SteamAuthTokens }) => void;
+  disconnected?: (body: unknown) => void;
 }
+
+export type SteamGuardCodeProvider = (guardType: SteamGuardType) => Promise<string>;
+export type LogonRequester = (
+  req: SteamProtos["CMsgClientLogon"],
+) => Promise<SteamProtos["CMsgClientLogOnResponse"]>;
 
 export default class AuthenticationService implements IAuthenticationService {
   private lock = false;
@@ -71,6 +93,7 @@ export default class AuthenticationService implements IAuthenticationService {
   constructor(
     private readonly steamProtocol: SteamProtocol,
     private readonly emitter: TypedEventEmitter<AuthenticationEvents>,
+    private readonly performLogon?: LogonRequester,
   ) {}
 
   async loginViaQr(
@@ -108,10 +131,13 @@ export default class AuthenticationService implements IAuthenticationService {
           "validation",
         );
       }
-      const pollingRes = await this.PollAuthSessionStatus({
-        client_id,
-        request_id,
-      });
+      const pollingRes = await this.PollAuthSessionStatus(
+        {
+          client_id,
+          request_id,
+        },
+        { intervalMs: resolvePollIntervalMs(beginAuthRes.interval) },
+      );
 
       // 4 & 5. Emit tokens, set steamId, and perform logon while holding the lock.
       return await this.completeAuthenticationLogon(pollingRes, device_details);
@@ -124,7 +150,7 @@ export default class AuthenticationService implements IAuthenticationService {
 
   async loginViaCredentials(
     req: LoginViaCredentialsReq,
-    onSteamGuardRequired: Promise<string>,
+    onSteamGuardRequired: SteamGuardCodeProvider,
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
     this.acquireLock();
 
@@ -171,10 +197,13 @@ export default class AuthenticationService implements IAuthenticationService {
         );
       }
 
-      const pollingRes = await this.PollAuthSessionStatus({
-        client_id: res.client_id,
-        request_id: res.request_id,
-      });
+      const pollingRes = await this.PollAuthSessionStatus(
+        {
+          client_id: res.client_id,
+          request_id: res.request_id,
+        },
+        { intervalMs: resolvePollIntervalMs(res.interval) },
+      );
 
       // 6 & 7. Emit tokens, set steamId, and perform logon while holding the lock.
       return await this.completeAuthenticationLogon(pollingRes, device_details);
@@ -207,6 +236,14 @@ export default class AuthenticationService implements IAuthenticationService {
     const steamId = BigInt(token.payload.sub);
     this.steamProtocol.setSteamId(steamId);
 
+    if (this.performLogon) {
+      return await this.performLogon({
+        machine_name: device_details.device_friendly_name,
+        machine_id: device_details.machine_id,
+        access_token: pollingRes.refresh_token,
+      });
+    }
+
     return await this.logonRequest({
       machine_name: device_details.device_friendly_name,
       machine_id: device_details.machine_id,
@@ -218,7 +255,7 @@ export default class AuthenticationService implements IAuthenticationService {
     confirmations: SteamProtos["CAuthentication_AllowedConfirmation"][],
     client_id: bigint | undefined,
     steamid: bigint | undefined,
-    onSteamGuardRequired: Promise<string>,
+    onSteamGuardRequired: SteamGuardCodeProvider,
   ): Promise<void> {
     const GuardType = EAuthSessionGuardType;
 
@@ -259,13 +296,15 @@ export default class AuthenticationService implements IAuthenticationService {
         );
       }
 
+      const guardTypeName = mapSteamGuardToString(guardType);
+
       // Emit event to notify that Steam Guard code is needed
       this.emitter.emit("authentication-2fa-required", {
-        guardType: mapSteamGuardToString(guardType),
+        guardType: guardTypeName,
       });
 
-      // Await the caller-provided code
-      const code = await onSteamGuardRequired;
+      // Invoke callback lazily only when a Steam Guard code is actually required
+      const code = await onSteamGuardRequired(guardTypeName);
       await this.UpdateAuthSessionWithSteamGuardCode({
         code,
         code_type: guardType,
@@ -369,58 +408,96 @@ export default class AuthenticationService implements IAuthenticationService {
 
   async PollAuthSessionStatus(
     _request: CAuthentication_PollAuthSessionStatus_Request,
+    options?: PollAuthSessionOptions,
   ): Promise<CAuthentication_PollAuthSessionStatus_Response> {
-    const pollInterval = 5_000; // 5 seconds
+    const pollInterval = options?.intervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     const maxDuration = 120_000; // 2 minutes
 
-    // This signal will be automatically aborted after `maxDuration`.
-    const signal = AbortSignal.timeout(maxDuration);
+    const timeoutSignal = AbortSignal.timeout(maxDuration);
+    const disconnectController = new AbortController();
+    const onDisconnected = () => {
+      disconnectController.abort(
+        new SteamClientError("Disconnected while polling auth status", "session"),
+      );
+    };
+
+    const emitterWithLifecycle = this.emitter as Partial<
+      Pick<TypedEventEmitter<AuthenticationEvents>, "once" | "off">
+    >;
+    emitterWithLifecycle.once?.("disconnected", onDisconnected);
+
+    const signals: AbortSignal[] = [timeoutSignal, disconnectController.signal];
+    if (options?.signal) {
+      signals.push(options.signal);
+    }
+    const signal = AbortSignal.any(signals);
     const pollRequest: CAuthentication_PollAuthSessionStatus_Request = { ..._request };
 
-    while (!signal.aborted) {
-      try {
-        const response = await this.steamProtocol.sendServiceCallWithRes({
-          message: "CAuthentication_PollAuthSessionStatus_Request",
-          payload: pollRequest,
-        });
-
-        // Check if we have both tokens - authentication is complete
-        if (response.refresh_token && response.access_token) {
-          return response;
-        }
-
-        // Update client_id when Steam rotates the QR challenge.
-        if (response.new_client_id) {
-          pollRequest.client_id = response.new_client_id;
-        }
-
-        if (response.new_challenge_url) {
-          const url = response.new_challenge_url;
-          this.emitter.emit("authentication-qr", {
-            challengeUrl: url,
+    try {
+      while (!signal.aborted) {
+        try {
+          const response = await this.steamProtocol.sendServiceCallWithRes({
+            message: "CAuthentication_PollAuthSessionStatus_Request",
+            payload: pollRequest,
           });
-        }
 
-        // Use the promise-based setTimeout, which also respects the AbortSignal.
-        // If the main signal is aborted, this delay will immediately throw an error.
-        await setTimeout(pollInterval, undefined, { signal });
-      } catch (error) {
-        // If the error was caused by the signal aborting (e.g., from setTimeout),
-        if (signal.aborted) {
-          throw new SteamClientError(
-            `Polling timed out after ${maxDuration / 1000} seconds.`,
-            "session",
-            error,
-          );
-        }
+          // Check if we have both tokens - authentication is complete
+          if (response.refresh_token && response.access_token) {
+            return response;
+          }
 
-        // Otherwise, re-throw the original error (e.g., a network failure).
-        this.wrapServiceError("Failed to poll auth session status", error);
+          // Update client_id when Steam rotates the QR challenge.
+          if (response.new_client_id) {
+            pollRequest.client_id = response.new_client_id;
+          }
+
+          if (response.new_challenge_url) {
+            const url = response.new_challenge_url;
+            this.emitter.emit("authentication-qr", {
+              challengeUrl: url,
+            });
+          }
+
+          // Use the promise-based setTimeout, which respects the combined AbortSignal.
+          await setTimeout(pollInterval, undefined, { signal });
+        } catch (error) {
+          if (disconnectController.signal.aborted) {
+            throw disconnectController.signal.reason instanceof SteamClientError
+              ? disconnectController.signal.reason
+              : new SteamClientError("Disconnected while polling auth status", "session", error);
+          }
+
+          if (options?.signal?.aborted) {
+            throw new SteamClientError("Polling cancelled", "session", error);
+          }
+
+          if (timeoutSignal.aborted || signal.aborted) {
+            throw new SteamClientError(
+              `Polling timed out after ${maxDuration / 1000} seconds.`,
+              "session",
+              error,
+            );
+          }
+
+          // Otherwise, re-throw the original error (e.g., a network failure).
+          this.wrapServiceError("Failed to poll auth session status", error);
+        }
       }
-    }
 
-    // Reachable if the loop exited because the signal aborted.
-    throw new SteamClientError(`Polling timed out after ${maxDuration / 1000} seconds.`, "session");
+      if (disconnectController.signal.aborted) {
+        throw new SteamClientError("Disconnected while polling auth status", "session");
+      }
+      if (options?.signal?.aborted) {
+        throw new SteamClientError("Polling cancelled", "session");
+      }
+
+      throw new SteamClientError(
+        `Polling timed out after ${maxDuration / 1000} seconds.`,
+        "session",
+      );
+    } finally {
+      emitterWithLifecycle.off?.("disconnected", onDisconnected);
+    }
   }
 
   async UpdateAuthSessionWithSteamGuardCode(

@@ -1,7 +1,7 @@
 import { Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type ConnectorError from "@/connection/connectors/error";
-import Socks5ProxyConnector from "@/connection/connectors/Socks5-proxy-connector";
+import Socks5ProxyConnector from "@/connection/connectors/socks5-proxy-connector";
 import type { ConnectionOptions } from "@/connection/types";
 import {
   createEventEmitterSocket,

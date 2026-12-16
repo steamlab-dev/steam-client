@@ -34,8 +34,9 @@ npm init -y > /dev/null
 echo "📥 Installing packed package..."
 npm install "$ROOT_DIR/$TARBALL" --ignore-scripts
 
-echo -e "✅ Running package tests..."
+echo -e "✅ Running package tests (CJS + ESM)..."
 cp "$ROOT_DIR/scripts/test-package.ts" ./test.ts
 "$ROOT_DIR/node_modules/.bin/tsx" test.ts
+node --input-type=module -e 'import { SteamClient, ProtoManager } from "@steamlab/steam-client"; if (typeof SteamClient !== "function" || typeof ProtoManager !== "function") { console.error("❌ ESM export check failed"); process.exit(1); } console.log("✅ Native ESM import verified");'
 echo -e "🎉 All package tests passed!"
 echo "✨ Package test complete!"

@@ -3,7 +3,7 @@ import DirectConnector from "./direct-connector";
 import ConnectorError from "./error";
 import HttpProxyConnector from "./http-proxy-connector";
 import HttpsProxyConnector from "./https-proxy-connector";
-import Socks5ProxyConnector from "./Socks5-proxy-connector";
+import Socks5ProxyConnector from "./socks5-proxy-connector";
 import type { Connector } from "./types";
 
 /**

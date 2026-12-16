@@ -328,9 +328,10 @@ export default class ProtoManager {
   /**
    * @private Recursively traverses a loaded protobuf.Root and caches all message types.
    */
-  private cacheProtoNamespace(obj: ReflectionObject): void {
+  private cacheProtoNamespace(obj: ReflectionObject, parentTypePath = ""): void {
     if ("nested" in obj && obj.nested) {
       for (const [name, nested] of Object.entries(obj.nested)) {
+        let nextParentPath = parentTypePath;
         if (nested instanceof protobuf.Type) {
           const filePath = nested.filename;
           if (!filePath) {
@@ -342,18 +343,21 @@ export default class ProtoManager {
             continue;
           }
 
-          const fullName = `${namespaceDirName}.${name}`;
+          const qualifiedName = parentTypePath ? `${parentTypePath}.${name}` : name;
+          nextParentPath = qualifiedName;
+
+          const fullName = `${namespaceDirName}.${qualifiedName}`;
           if (!this.protoCache.has(fullName)) {
             this.protoCache.set(fullName, nested);
           }
-          if (!this.shortNameCache.has(name)) {
+          if (!parentTypePath && !this.shortNameCache.has(name)) {
             this.shortNameCache.set(name, nested);
           }
         }
 
         if (nested && typeof nested === "object" && "nested" in nested) {
           // Structural runtime check for nested namespaces / objects
-          this.cacheProtoNamespace(nested as unknown as ReflectionObject);
+          this.cacheProtoNamespace(nested as unknown as ReflectionObject, nextParentPath);
         }
       }
     }

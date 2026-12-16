@@ -258,4 +258,58 @@ describe("MessageParser", () => {
 
     await expect(parser.parse(topPacket)).rejects.toThrow("Multi message missing body");
   });
+
+  it("parses proto-framed CMsgMulti header before decoding CMsgMulti body", async () => {
+    const subPacket = buildProtoPacket(
+      EMsg.k_EMsgClientHello,
+      Buffer.from([0x01]),
+      Buffer.from([0x02]),
+    );
+    const multiBody = Buffer.alloc(4 + subPacket.length);
+    multiBody.writeUInt32LE(subPacket.length, 0);
+    subPacket.copy(multiBody, 4);
+
+    const protos = {
+      decode: vi.fn((name: string) => {
+        if (name === "CMsgMulti") {
+          return { message_body: multiBody, size_unzipped: 0 };
+        }
+        return {};
+      }),
+    };
+
+    const parser = new MessageParser(protos as never);
+    const protoMultiPacket = buildProtoPacket(
+      EMsg.k_EMsgMulti,
+      Buffer.from([0xaa, 0xbb]),
+      Buffer.from([0xcc]),
+    );
+
+    const parsed = await parser.parse(protoMultiPacket);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]?.eMsg).toBe(EMsg.k_EMsgClientHello);
+    expect(protos.decode).toHaveBeenCalledWith("CMsgProtoBufHeader", Buffer.from([0xaa, 0xbb]));
+    expect(protos.decode).toHaveBeenCalledWith("CMsgMulti", Buffer.from([0xcc]));
+  });
+
+  it("rejects oversized or mismatched size_unzipped in CMsgMulti", async () => {
+    const protosOversized = {
+      decode: vi.fn().mockReturnValue({
+        message_body: Buffer.from([0x01]),
+        size_unzipped: 100 * 1024 * 1024,
+      }),
+    };
+    const parserOversized = new MessageParser(protosOversized as never);
+    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0x01])]);
+    await expect(parserOversized.parse(topPacket)).rejects.toThrow("exceeds maximum allowed size");
+
+    const protosMismatch = {
+      decode: vi.fn().mockReturnValue({
+        message_body: gzipSync(Buffer.from("hello")),
+        size_unzipped: 999,
+      }),
+    };
+    const parserMismatch = new MessageParser(protosMismatch as never);
+    await expect(parserMismatch.parse(topPacket)).rejects.toThrow("unzipped length mismatch");
+  });
 });

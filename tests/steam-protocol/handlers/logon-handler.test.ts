@@ -70,4 +70,41 @@ describe("LogOnResponseHandler", () => {
     expect(session.setSteamId).not.toHaveBeenCalled();
     expect(heartBeat.start).not.toHaveBeenCalled();
   });
+
+  it("clamps server-supplied heartbeat_seconds between 10 and 30", () => {
+    const session = { setLoggedIn: vi.fn(), setClientId: vi.fn(), setSteamId: vi.fn() };
+    const heartBeat = { start: vi.fn() };
+    const handler = new LogOnResponseHandler(session as never, heartBeat as never);
+
+    handler.handle({
+      ...baseMessage,
+      body: { eresult: EResult.OK, heartbeat_seconds: 5 },
+    } as never);
+    expect(heartBeat.start).toHaveBeenLastCalledWith(10);
+
+    handler.handle({
+      ...baseMessage,
+      body: { eresult: EResult.OK, heartbeat_seconds: 60 },
+    } as never);
+    expect(heartBeat.start).toHaveBeenLastCalledWith(30);
+
+    handler.handle({
+      ...baseMessage,
+      body: { eresult: EResult.OK, heartbeat_seconds: 15 },
+    } as never);
+    expect(heartBeat.start).toHaveBeenLastCalledWith(15);
+  });
+
+  it("handles k_EMsgClientLoggedOff by clearing login state and stopping heartbeat", () => {
+    const session = { setLoggedIn: vi.fn(), setClientId: vi.fn(), setSteamId: vi.fn() };
+    const heartBeat = { start: vi.fn(), cleanUp: vi.fn() };
+    const handler = new LogOnResponseHandler(session as never, heartBeat as never);
+
+    const loggedOffMsg = { ...baseMessage, eMsg: EMsg.k_EMsgClientLoggedOff };
+    expect(handler.canHandle(loggedOffMsg as never)).toBe(true);
+    handler.handle(loggedOffMsg as never);
+
+    expect(session.setLoggedIn).toHaveBeenCalledWith(false);
+    expect(heartBeat.cleanUp).toHaveBeenCalledOnce();
+  });
 });
