@@ -8,7 +8,7 @@ import CMServerDiscovery, {
   fetchSteamCMServers,
 } from "./steam-client/cm-discovery";
 import SteamClientError, { type SteamClientSubsystem } from "./steam-client/error";
-import SteamClientImpl from "./steam-client/steam-client";
+import SteamClientImpl, { type SteamClientContext } from "./steam-client/steam-client";
 import {
   SteamProtocolEResultError,
   SteamProtocolError,
@@ -47,7 +47,12 @@ export type {
   SteamMessages,
   SteamProtocolEvents,
 } from "./steam-protocol/types";
-export type { ConnectionSubsystem, SteamClientSubsystem, SteamProtocolSubsystem };
+export type {
+  ConnectionSubsystem,
+  SteamClientContext,
+  SteamClientSubsystem,
+  SteamProtocolSubsystem,
+};
 
 // Runtime exports
 export {

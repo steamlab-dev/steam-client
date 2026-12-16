@@ -15,6 +15,49 @@ import ClientPlayingSessionState from "./message-handlers/ClientPlayingSessionSt
 import SessionManager from "./session-manager";
 import type { SteamClientEvents, SteamClientOptions } from "./types";
 
+/**
+ * Optional dependency overrides injected into a {@link SteamClient} instance.
+ *
+ * Primarily used to share heavyweight or stateful resources across multiple client
+ * instances (e.g. a bot farm running many accounts in one process) or to inject
+ * custom/mocked dependencies in tests.
+ */
+export interface SteamClientContext {
+  /**
+   * Shared protobuf registry/cache.
+   *
+   * When omitted, each `SteamClient` creates its own `new ProtoManager("steam")` and
+   * loads/parses all `.proto` definitions from disk. Pass a single shared `ProtoManager`
+   * across all clients in multi-account processes to avoid duplicating the protobuf AST
+   * and cache in memory.
+   */
+  protos?: ProtoManager;
+
+  /**
+   * Event emitter for client, protocol, and authentication lifecycle events
+   * (`"steam-messages"`, `"steam-message-error"`, `"disconnected"`, `"authentication-qr"`,
+   * `"authentication-2fa-required"`).
+   *
+   * When omitted, a dedicated `TypedEventEmitter` is created for this client. Pass an
+   * external emitter if you want to attach listeners before construction or route events
+   * through a shared bus.
+   */
+  emitter?: TypedEventEmitter<SteamClientEvents>;
+
+  /**
+   * CM server discovery coordinator used when `options.steamCM` is omitted.
+   *
+   * Defaults to the process-wide `defaultCMDiscovery` singleton (which caches the top-5
+   * WebSocket CMs per direct/proxy scope and deduplicates concurrent refreshes). Pass a
+   * custom instance to isolate CM caches, customize cache size, or inject a custom fetcher.
+   */
+  cmDiscovery?: CMServerDiscovery;
+}
+
+/**
+ * High-level Steam client managing connection lifecycle, CM server discovery,
+ * authentication, logon, game-playing state, and Steam protocol services.
+ */
 export default class SteamClient {
   private readonly gamesPlayedTracker: GamesPlayedTracker;
   private readonly protos: ProtoManager;
@@ -27,17 +70,20 @@ export default class SteamClient {
   private readonly onDisconnected = () => {
     this.resetClientState();
   };
+  /** Typed event emitter for protocol, session, and authentication events. */
   readonly emitter: TypedEventEmitter<SteamClientEvents>;
+  /** Steam RPC service wrappers (e.g. `authentication`, `player`). */
   readonly services: Services;
 
-  constructor(
-    options: SteamClientOptions,
-    context?: {
-      protos?: ProtoManager;
-      emitter?: TypedEventEmitter<SteamClientEvents>;
-      cmDiscovery?: CMServerDiscovery;
-    },
-  ) {
+  /**
+   * Creates a new `SteamClient`.
+   *
+   * @param options Connection and proxy configuration. If `options.steamCM` is omitted,
+   * a WebSocket CM server is discovered automatically on {@link connect}.
+   * @param context Optional injected dependencies (`protos`, `emitter`, `cmDiscovery`)
+   * for sharing resources across multiple clients or customizing behavior.
+   */
+  constructor(options: SteamClientOptions, context?: SteamClientContext) {
     this.options = options;
     this.cmDiscovery = context?.cmDiscovery ?? defaultCMDiscovery;
     this.resolvedConnectionOptions = {
@@ -63,6 +109,14 @@ export default class SteamClient {
     this.addDefaultMsgHandlers();
   }
 
+  /**
+   * Connects to a Steam CM server.
+   *
+   * If `options.steamCM` was not provided, resolves a random server from the cached
+   * top-5 CM list (fetching via `options.proxy` when configured) before connecting.
+   *
+   * @throws {SteamClientError} If CM discovery or the protocol connection fails.
+   */
   async connect() {
     try {
       if (!this.options.steamCM) {
@@ -80,6 +134,11 @@ export default class SteamClient {
     }
   }
 
+  /**
+   * Disconnects from Steam, detaches the internal disconnect listener, and resets client state.
+   *
+   * @throws {SteamClientError} If disconnecting the underlying protocol fails.
+   */
   disconnect() {
     try {
       this.steamProtocol.disconnect();
@@ -94,6 +153,16 @@ export default class SteamClient {
     }
   }
 
+  /**
+   * Marks one or more Steam AppIDs as currently being played.
+   *
+   * If another client is currently blocking gameplay on this account, kicks the other
+   * playing session first before sending `CMsgClientGamesPlayedWithDataBlob`.
+   *
+   * @param gameId Single AppID or array of AppIDs to start playing.
+   * @returns List of all currently tracked AppIDs as strings.
+   * @throws {SteamClientError} If not logged in, session remains blocked, or tracking/sending fails.
+   */
   async startPlaying(
     gameId: bigint | number | string | (bigint | number | string)[],
   ): Promise<string[]> {
@@ -145,6 +214,14 @@ export default class SteamClient {
     }
   }
 
+  /**
+   * Stops playing one or more tracked Steam AppIDs and updates Steam with the remaining list.
+   * Restores the previous tracked state if sending fails.
+   *
+   * @param gameId Single AppID or array of AppIDs to stop playing.
+   * @returns List of remaining tracked AppIDs as strings.
+   * @throws {SteamClientError} If untracking or sending fails.
+   */
   stopPlaying(gameId: bigint | number | string | (bigint | number | string)[]): string[] {
     const previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
     let untracked = false;
@@ -176,6 +253,14 @@ export default class SteamClient {
     }
   }
 
+  /**
+   * Logs onto Steam using a refresh/access JWT (`req.access_token`), sets persona state to
+   * online, and triggers a best-effort background CM cache refresh when using CM discovery.
+   *
+   * @param req Logon request payload (must include `access_token`).
+   * @returns Steam's `CMsgClientLogOnResponse`.
+   * @throws {SteamClientError} If `access_token` is missing/invalid or the logon RPC fails.
+   */
   async logonRequest(
     req: SteamProtos["CMsgClientLogon"],
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
@@ -245,6 +330,11 @@ export default class SteamClient {
     }
   }
 
+  /**
+   * Registers one or more custom Steam protocol message handlers on the active protocol pipeline.
+   *
+   * @throws {SteamClientError} If registering the handler(s) fails.
+   */
   addMsgHandler(...msgHandler: MsgHandler[]) {
     try {
       this.steamProtocol.addMessageHandler(...msgHandler);
