@@ -15,12 +15,7 @@ export default defineConfig({
     ],
     coverage: {
       include: ["src/**/*.ts"],
-      exclude: [
-        "src/common/steam-language/**",
-        "src/**/types.ts",
-        "src/steam-protocol/hearbeat-manager.ts",
-        "src/steam-protocol/message-handler/handlers/non-proto.ts",
-      ],
+      exclude: ["src/common/steam-language/**", "src/**/types.ts"],
       thresholds: {
         perFile: true,
         branches: 90,
@@ -29,7 +24,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });
