@@ -83,9 +83,6 @@ message CMsgClientLogon {
 	optional bool disable_partner_autogrants = 106;
 	optional string access_token = 108;
 	optional bool is_chrome_os = 109;
-	optional bool is_steam_box_deprecated = 99;
-	optional bool is_steam_deck_deprecated = 107;
-	optional bool is_tesla_deprecated = 110;
 	optional uint32 gaming_device_type = 111;
 }
 
@@ -117,6 +114,7 @@ message CMsgClientLogOnResponse {
 	optional string agreement_session_url = 29;
 	optional uint64 token_id = 30;
 	optional uint64 family_group_id = 31;
+	optional int32 login_credential_type = 32;
 }
 
 message CMsgClientRequestWebAPIAuthenticateUserNonce {

@@ -32,7 +32,7 @@ message CCheckout_GetFriendOwnershipForGifting_Response_OwnershipInfo {
 }
 
 message CCheckout_ValidateCart_Request {
-	optional int64 gidshoppingcart = 1;
+	optional uint64 gidshoppingcart = 1;
 	optional .StoreBrowseContext context = 2;
 	optional .StoreBrowseItemDataRequest data_request = 3;
 	optional .CartGiftInfo gift_info = 4;
@@ -77,6 +77,7 @@ message CCheckout_ValidateCart_Response_CartItem_Errors {
 	repeated int32 missing_must_own_appids = 11;
 	optional bool adult_content_restricted = 12;
 	optional bool commercial_license_restricted = 13;
+	optional bool gift_not_valid_for_recipient_region = 14;
 }
 
 message CCheckout_ValidateCart_Response_CartItem_Warnings {
@@ -85,6 +86,7 @@ message CCheckout_ValidateCart_Response_CartItem_Warnings {
 	repeated .CCheckout_ValidateCart_Response_CartItem_Warnings_AppInMasterSub appids_in_mastersub = 3;
 	optional bool price_has_changed = 4;
 	optional bool non_refundable = 5;
+	optional bool gift_recipient_higher_price = 6;
 }
 
 message CCheckout_ValidateCart_Response_CartItem_Warnings_AppInMasterSub {
@@ -100,11 +102,11 @@ message CCheckout_ValidateCart_Response_EstimatedTotals {
 }
 
 service Checkout {
-	// ePrivilege=1
+	// ePrivilege=1, rgBrowserAPISites=[community]
 	rpc AddFreeLicense (.CCheckout_AddFreeLicense_Request) returns (.CCheckout_AddFreeLicense_Response);
 	// bConstMethod=true, ePrivilege=1
 	rpc GetFriendOwnershipForGifting (.CCheckout_GetFriendOwnershipForGifting_Request) returns (.CCheckout_GetFriendOwnershipForGifting_Response);
-	// bConstMethod=true, ePrivilege=2, eWebAPIKeyRequirement=1
+	// bConstMethod=true, ePrivilege=2, eWebAPIKeyRequirement=1, rgBrowserAPISites=[community]
 	rpc ValidateCart (.CCheckout_ValidateCart_Request) returns (.CCheckout_ValidateCart_Response);
 }
 

@@ -20,6 +20,7 @@ message CWishlist_AddWishlistItemCategory_Response {
 	optional uint64 categoryid = 1;
 	optional string name = 2;
 	optional int32 item_count = 3;
+	optional bool notification_opt_in = 4;
 }
 
 message CWishlist_GetItemCategories_Request {
@@ -122,10 +123,44 @@ message CWishlist_RemoveWishlistItemCategory_Request {
 message CWishlist_RemoveWishlistItemCategory_Response {
 }
 
+message CWishlist_RenameWishlistCategory_Request {
+	optional uint64 categoryid = 1;
+	optional string name = 2;
+}
+
+message CWishlist_RenameWishlistCategory_Response {
+}
+
+message CWishlist_SetWishlistCategoryNotifications_Request {
+	repeated .CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings categories = 1;
+}
+
+message CWishlist_SetWishlistCategoryNotifications_Request_CategorySettings {
+	optional uint64 categoryid = 1;
+	optional bool notification_opt_in = 2;
+}
+
+message CWishlist_SetWishlistCategoryNotifications_Response {
+}
+
+message CWishlist_SetWishlistItemCategoryBulk_Request {
+	repeated uint32 appids = 1;
+	optional uint64 categoryid = 2;
+	optional string category_name = 3;
+	optional bool remove = 4;
+}
+
+message CWishlist_SetWishlistItemCategoryBulk_Response {
+	optional .CWishlistCategory category = 1;
+	repeated uint32 appids_updated = 2;
+	repeated uint32 appids_failed = 3;
+}
+
 message CWishlistCategory {
 	optional uint64 categoryid = 1;
 	optional string name = 2;
 	optional int32 item_count = 3;
+	optional bool notification_opt_in = 4;
 }
 
 message CWishlistFilters {
@@ -142,6 +177,7 @@ message CWishlistFilters {
 	repeated int32 tagids_must_match = 24;
 	repeated int32 excluded_content_descriptors = 25 [(.description) = "enum"];
 	repeated uint64 category_ids = 26;
+	optional bool has_demo = 27;
 }
 
 message CWishlistFilters_ExcludeTypeFilters {
@@ -178,5 +214,11 @@ service Wishlist {
 	rpc RemoveFromWishlist (.CWishlist_RemoveFromWishlist_Request) returns (.CWishlist_RemoveFromWishlist_Response);
 	// ePrivilege=1
 	rpc RemoveWishlistItemCategory (.CWishlist_RemoveWishlistItemCategory_Request) returns (.CWishlist_RemoveWishlistItemCategory_Response);
+	// ePrivilege=1
+	rpc RenameWishlistCategory (.CWishlist_RenameWishlistCategory_Request) returns (.CWishlist_RenameWishlistCategory_Response);
+	// ePrivilege=1
+	rpc SetWishlistCategoryNotifications (.CWishlist_SetWishlistCategoryNotifications_Request) returns (.CWishlist_SetWishlistCategoryNotifications_Response);
+	// ePrivilege=1
+	rpc SetWishlistItemCategoryBulk (.CWishlist_SetWishlistItemCategoryBulk_Request) returns (.CWishlist_SetWishlistItemCategoryBulk_Response);
 }
 

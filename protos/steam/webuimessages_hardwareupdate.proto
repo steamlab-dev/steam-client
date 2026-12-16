@@ -5,6 +5,23 @@ import "webuimessages_base.proto";
 option optimize_for = SPEED;
 option cc_generic_services = true;
 
+enum EHardwareUpdateDeviceType {
+	Triton_BL = 0;
+	Proteus_BL = 1;
+	Triton_USB = 2;
+	Triton_BLE = 3;
+	Triton_ESB = 4;
+	Proteus_USB = 5;
+	Nereid_USB = 6;
+}
+
+enum EHardwareUpdatePriority {
+	Low = 0;
+	Normal = 1;
+	Suggested = 2;
+	Required = 3;
+}
+
 message CHardwareUpdate_GetState_Request {
 }
 
@@ -20,11 +37,12 @@ message CHardwareUpdate_CheckForUpdates_Request {
 }
 
 message CMsgAvailableHardwareUpdate {
-	optional uint32 etype = 1;
-	optional uint32 hardware_id = 2;
+	optional .EHardwareUpdateDeviceType etype = 1 [default = Triton_BL];
 	optional string serial_number = 3;
-	optional string current_ts = 4;
-	optional string update_ts = 5;
+	optional uint64 current_ts = 4;
+	optional uint64 update_ts = 5;
+	optional .EHardwareUpdatePriority priority = 6 [default = Low];
+	optional bool is_downgrade = 7;
 }
 
 message CHardwareUpdate_CheckForUpdates_Response {
@@ -33,6 +51,7 @@ message CHardwareUpdate_CheckForUpdates_Response {
 
 message CHardwareUpdate_Update_Request {
 	optional string serial_number = 1;
+	optional bool update_all = 2;
 }
 
 message CHardwareUpdate_Update_Response {
@@ -52,11 +71,25 @@ message CHardwareUpdate_PrepForUpdate_Request {
 message CHardwareUpdate_PrepForUpdate_Response {
 }
 
+message CHardwareUpdate_EnumerateDevices_Request {
+}
+
+message CHardwareUpdate_EnumerateDevices_Response {
+	message Device {
+		optional .EHardwareUpdateDeviceType etype = 1 [default = Triton_BL];
+		optional string serial_number = 2;
+		optional uint64 current_ts = 3;
+	}
+
+	repeated .CHardwareUpdate_EnumerateDevices_Response.Device devices = 1;
+}
+
 service HardwareUpdate {
 	option (webui_service_execution_site) = k_EClientExecutionSiteSteamUI;
 
 	rpc GetState (.CHardwareUpdate_GetState_Request) returns (.CHardwareUpdate_GetState_Response);
 	rpc NotifyStateChanged (.CHardwareUpdate_StateChanged_Notification) returns (.WebUINoResponse);
+	rpc EnumerateDevices (.CHardwareUpdate_EnumerateDevices_Request) returns (.CHardwareUpdate_EnumerateDevices_Response);
 	rpc CheckForUpdates (.CHardwareUpdate_CheckForUpdates_Request) returns (.CHardwareUpdate_CheckForUpdates_Response);
 	rpc PrepForUpdate (.CHardwareUpdate_PrepForUpdate_Request) returns (.CHardwareUpdate_PrepForUpdate_Response);
 	rpc Update (.CHardwareUpdate_Update_Request) returns (.CHardwareUpdate_Update_Response);

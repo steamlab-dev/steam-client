@@ -38,6 +38,7 @@ message CTwoFactor_AddAuthenticator_Response {
 	optional int32 status = 10;
 	optional string phone_number_hint = 11;
 	optional int32 confirm_type = 12;
+	optional int32 next_step = 13 [(.description) = "enum"];
 }
 
 message CTwoFactor_FinalizeAddAuthenticator_Request {
@@ -53,6 +54,7 @@ message CTwoFactor_FinalizeAddAuthenticator_Response {
 	optional bool success = 1;
 	optional uint64 server_time = 3;
 	optional int32 status = 4;
+	optional int32 next_step = 5 [(.description) = "enum"];
 }
 
 message CTwoFactor_RemoveAuthenticator_Request {
@@ -72,6 +74,8 @@ message CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request {
 	optional string sms_code = 1;
 	optional bool generate_new_token = 2;
 	optional uint32 version = 3 [default = 1];
+	optional uint32 caller_version = 4;
+	optional string device_identifier = 5;
 }
 
 message CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Response {
@@ -149,7 +153,7 @@ service TwoFactor {
 	rpc FinalizeAddAuthenticator (.CTwoFactor_FinalizeAddAuthenticator_Request) returns (.CTwoFactor_FinalizeAddAuthenticator_Response);
 	// ePrivilege=1
 	rpc QueryStatus (.CTwoFactor_Status_Request) returns (.CTwoFactor_Status_Response);
-	// ePrivilege=0, eWebAPIKeyRequirement=1
+	// ePrivilege=0, eWebAPIKeyRequirement=1, rgBrowserAPISites=[help]
 	rpc QueryTime (.CTwoFactor_Time_Request) returns (.CTwoFactor_Time_Response);
 	// ePrivilege=9
 	rpc RemoveAuthenticator (.CTwoFactor_RemoveAuthenticator_Request) returns (.CTwoFactor_RemoveAuthenticator_Response);

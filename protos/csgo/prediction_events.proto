@@ -1,4 +1,8 @@
 import "networkbasetypes.proto";
+import "google/protobuf/descriptor.proto";
+
+option additional_includes = "basetypes.h";
+option additional_includes = "entityhandle.h";
 
 enum EBasePredictionEvents {
 	BPE_StringCommand = 128;
@@ -10,6 +14,7 @@ message CPredictionEvent_Teleport {
 	optional .CMsgVector origin = 1;
 	optional .CMsgQAngle angles = 2;
 	optional float drop_to_ground_range = 3;
+	optional .CMsgVector velocity = 4;
 }
 
 message CPredictionEvent_StringCommand {

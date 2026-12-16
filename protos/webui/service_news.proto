@@ -35,6 +35,7 @@ message CNews_GetNewsFeedByRepublishClan_Response {
 message CNews_PreviewPartnerEvents_Request {
 	optional string rss_url = 1;
 	optional uint32 lang = 2;
+	optional uint32 clan_account_id = 3;
 }
 
 message CNews_PreviewPartnerEvents_Response {
@@ -103,13 +104,13 @@ message CNewsPartnerEventPreview {
 service News {
 	// bConstMethod=true, ePrivilege=0, eWebAPIKeyRequirement=1
 	rpc ConvertHTMLToBBCode (.CNews_ConvertHTMLToBBCode_Request) returns (.CNews_ConvertHTMLToBBCode_Response);
-	// bConstMethod=true, ePrivilege=1
+	// bConstMethod=true, ePrivilege=1, rgBrowserAPISites=[store]
 	rpc GetBatchPublishedPartnerEvent (.CNews_GetBatchPublishedPartnerEvent_Request) returns (.CNews_GetBatchPublishedPartnerEvent_Response);
 	// bConstMethod=true, ePrivilege=1
 	rpc GetNewsFeedByRepublishClan (.CNews_GetNewsFeedByRepublishClan_Request) returns (.CNews_GetNewsFeedByRepublishClan_Response);
-	// bConstMethod=true, ePrivilege=1
+	// bConstMethod=true, ePrivilege=1, rgBrowserAPISites=[store]
 	rpc PreviewPartnerEvents (.CNews_PreviewPartnerEvents_Request) returns (.CNews_PreviewPartnerEvents_Response);
-	// ePrivilege=1
+	// ePrivilege=1, rgBrowserAPISites=[store]
 	rpc PublishPartnerEvent (.CNews_PublishPartnerEvent_Request) returns (.CNews_PublishPartnerEvent_Response);
 }
 

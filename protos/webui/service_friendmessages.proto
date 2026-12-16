@@ -10,6 +10,14 @@ message CFriendMessages_DismissSessionNotice_Notification {
 	optional int32 notice_type = 2 [(.description) = "enum"];
 }
 
+message CFriendMessages_GetPartnerSharedChatGroup_Request {
+	optional fixed64 steamid = 1;
+}
+
+message CFriendMessages_GetPartnerSharedChatGroup_Response {
+	optional uint64 chat_group_id = 1;
+}
+
 message CFriendMessages_GetRecentMessages_Request {
 	optional fixed64 steamid1 = 1;
 	optional fixed64 steamid2 = 2;
@@ -93,6 +101,7 @@ message CFriendMessages_ResolveReport_Request {
 	optional int32 resolution = 5 [(.description) = "enum"];
 	optional int32 reason = 6 [(.description) = "enum"];
 	optional bool skip_lock = 7;
+	optional uint64 reported_content_id = 8;
 }
 
 message CFriendMessages_ResolveReport_Response {
@@ -159,11 +168,13 @@ service FriendMessages {
 	rpc DismissSessionNotice (.CFriendMessages_DismissSessionNotice_Notification) returns (.NoResponse);
 	// bConstMethod=true, ePrivilege=1
 	rpc GetActiveMessageSessions (.CFriendsMessages_GetActiveMessageSessions_Request) returns (.CFriendsMessages_GetActiveMessageSessions_Response);
+	// ePrivilege=1
+	rpc GetPartnerSharedChatGroup (.CFriendMessages_GetPartnerSharedChatGroup_Request) returns (.CFriendMessages_GetPartnerSharedChatGroup_Response);
 	// bConstMethod=true, ePrivilege=1
 	rpc GetRecentMessages (.CFriendMessages_GetRecentMessages_Request) returns (.CFriendMessages_GetRecentMessages_Response);
 	// ePrivilege=1
 	rpc IsInFriendsUIBeta (.CFriendMessages_IsInFriendsUIBeta_Request) returns (.CFriendMessages_IsInFriendsUIBeta_Response);
-	// ePrivilege=1
+	// ePrivilege=1, rgBrowserAPISites=[community]
 	rpc ReportMessage (.CFriendMessages_ReportMessage_Request) returns (.CFriendMessages_ReportMessage_Response);
 	// ePrivilege=1, eWebAPIKeyRequirement=2
 	rpc ResolveReport (.CFriendMessages_ResolveReport_Request) returns (.CFriendMessages_ResolveReport_Response);

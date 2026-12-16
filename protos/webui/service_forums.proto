@@ -1,30 +1,5 @@
 import "common_base.proto";
 
-message CForums_DeleteModeratedComment_Request {
-	optional fixed64 steamid = 1;
-	optional int32 comment_thread_type = 2 [(.description) = "enum"];
-	optional uint64 gidfeature = 3;
-	optional uint64 gidfeature2 = 4;
-	optional uint64 gidcomment = 5;
-	optional int32 reason = 6 [(.description) = "enum"];
-	optional int32 resolution = 7 [(.description) = "enum"];
-}
-
-message CForums_DeleteModeratedComment_Response {
-}
-
-message CForums_DeleteModeratedTopic_Request {
-	optional fixed64 steamid = 1;
-	optional int32 comment_thread_type = 2 [(.description) = "enum"];
-	optional uint64 gidfeature = 3;
-	optional uint64 gidfeature2 = 4;
-	optional int32 reason = 5 [(.description) = "enum"];
-	optional int32 resolution = 6 [(.description) = "enum"];
-}
-
-message CForums_DeleteModeratedTopic_Response {
-}
-
 message CForums_GetForumDetails_Response {
 	optional uint64 gidforum = 1;
 	optional uint32 clanidowner = 2;
@@ -98,15 +73,24 @@ message CForums_ResolveReportedPosts_Response {
 	optional uint32 resolved_count = 1;
 }
 
-message CForums_SetTopicLocked_Request {
-	optional fixed64 steamid = 1;
-	optional uint64 gidforum = 2;
-	optional uint64 gidtopic = 3;
-	optional bool locked = 4;
-	optional string audit_note = 5;
+message CForums_SanctionReportedPost_Request {
+	optional uint64 steamid = 1;
+	optional uint64 gidforum = 3;
+	optional uint64 gidtopic = 4;
+	optional uint64 gidpost = 5;
+	optional int32 reason = 7 [(.description) = "enum"];
+	repeated .CForums_SanctionReportedPost_Request_Sanction sanctions = 8;
+	optional string note = 9;
+	optional bool skip_lock = 10;
 }
 
-message CForums_SetTopicLocked_Response {
+message CForums_SanctionReportedPost_Request_Sanction {
+	optional int32 sanction = 1 [(.description) = "enum"];
+	optional int32 days = 2;
+	optional int32 escalate_to = 3 [(.description) = "enum"];
+}
+
+message CForums_SanctionReportedPost_Response {
 }
 
 message CForums_Topic {
@@ -133,6 +117,7 @@ message CForums_Topic {
 	repeated .CForums_Topic_Reaction reactions = 21;
 	optional string full_text = 22;
 	optional int32 delete_reason = 23 [(.description) = "enum"];
+	optional .CForums_Topic_TopicMoved topic_moved = 24;
 }
 
 message CForums_Topic_Reaction {
@@ -140,25 +125,10 @@ message CForums_Topic_Reaction {
 	optional uint32 count = 2;
 }
 
-message CForums_UndeleteDisputedComment_Request {
-	optional fixed64 steamid = 1;
-	optional int32 comment_thread_type = 2 [(.description) = "enum"];
-	optional uint64 gidfeature = 3;
-	optional uint64 gidfeature2 = 4;
-	optional uint64 gidcomment = 5;
-}
-
-message CForums_UndeleteDisputedComment_Response {
-}
-
-message CForums_UndeleteDisputedTopic_Request {
-	optional fixed64 steamid = 1;
-	optional int32 comment_thread_type = 2 [(.description) = "enum"];
-	optional uint64 gidfeature = 3;
-	optional uint64 gidfeature2 = 4;
-}
-
-message CForums_UndeleteDisputedTopic_Response {
+message CForums_Topic_TopicMoved {
+	optional uint64 gidtopic = 1;
+	optional uint64 gidcomment = 2;
+	optional .CForums_GetForumDetails_Response forum = 3;
 }
 
 message CForums_UserBan {
@@ -180,23 +150,15 @@ message CForums_UserPermissions {
 }
 
 service Forums {
-	// ePrivilege=1
-	rpc DeleteModeratedComment (.CForums_DeleteModeratedComment_Request) returns (.CForums_DeleteModeratedComment_Response);
-	// ePrivilege=1
-	rpc DeleteModeratedTopic (.CForums_DeleteModeratedTopic_Request) returns (.CForums_DeleteModeratedTopic_Response);
 	// bConstMethod=true, ePrivilege=2, eWebAPIKeyRequirement=1
 	rpc GetTopicDetails (.CForums_GetTopicDetails_Request) returns (.CForums_GetTopicDetails_Response);
-	// ePrivilege=1, eWebAPIKeyRequirement=2
+	// ePrivilege=1, eWebAPIKeyRequirement=2, rgBrowserAPISites=[community]
 	rpc ReportPost (.CForums_ReportPost_Request) returns (.CForums_ReportPost_Response);
-	// ePrivilege=1, eWebAPIKeyRequirement=2
+	// ePrivilege=1, eWebAPIKeyRequirement=2, rgBrowserAPISites=[community]
 	rpc ResolveReportedPost (.CForums_ResolveReportedPost_Request) returns (.CForums_ResolveReportedPost_Response);
 	// ePrivilege=1, eWebAPIKeyRequirement=2
 	rpc ResolveReportedPosts (.CForums_ResolveReportedPosts_Request) returns (.CForums_ResolveReportedPosts_Response);
-	// ePrivilege=1
-	rpc SetTopicLocked (.CForums_SetTopicLocked_Request) returns (.CForums_SetTopicLocked_Response);
-	// ePrivilege=1
-	rpc UndeleteDisputedComment (.CForums_UndeleteDisputedComment_Request) returns (.CForums_UndeleteDisputedComment_Response);
-	// ePrivilege=1
-	rpc UndeleteDisputedTopic (.CForums_UndeleteDisputedTopic_Request) returns (.CForums_UndeleteDisputedTopic_Response);
+	// ePrivilege=1, eWebAPIKeyRequirement=2, rgBrowserAPISites=[community]
+	rpc SanctionReportedPost (.CForums_SanctionReportedPost_Request) returns (.CForums_SanctionReportedPost_Response);
 }
 

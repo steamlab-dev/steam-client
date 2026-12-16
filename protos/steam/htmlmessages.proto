@@ -107,11 +107,19 @@ message CMsgBrowserRemove {
 }
 
 message CMsgSetLocalFileRequestMapping {
+	message ClientAssetRoute {
+		optional int32 type = 1;
+		optional string remote_base_url = 2;
+		optional string fallback_local_path = 3;
+		optional bool mark_used_when_read = 4;
+	}
+
 	message AdditionalRoute {
 		optional string relative_url = 1;
 		optional string local_path = 2;
 		optional string allowed_extensions = 3;
 		optional bool url_rewrite = 4;
+		optional .CMsgSetLocalFileRequestMapping.ClientAssetRoute client_asset = 5;
 	}
 
 	optional uint32 browser_handle = 1;
@@ -334,8 +342,8 @@ message CHTMLHeader {
 message CHTMLPageSecurityInfo {
 	optional bool bIsSecure = 1 [default = false];
 	optional bool bHasCertError = 2 [default = false];
-	optional string issuerName = 3;
-	optional string certName = 4;
+	optional string issuerName = 3 [default = ""];
+	optional string certName = 4 [default = ""];
 	optional int32 certExpiry = 5 [default = 0];
 	optional int32 nCertBits = 6 [default = 0];
 	optional bool bIsEVCert = 7 [default = false];
@@ -417,11 +425,6 @@ message CMsgPopupHTMLWindow {
 	optional uint64 hwnd = 10;
 	optional uint32 parent_popup_index = 11;
 	optional uint32 creation_flags = 12;
-}
-
-message CMsgPopupHTMLWindowResponse {
-	optional uint32 browser_handle = 1;
-	optional bool bAllow = 2;
 }
 
 message CMsgSetHTMLTitle {
@@ -529,6 +532,8 @@ message CMsgSetSharedPaintBuffers {
 	optional uint64 source_pid = 4;
 	optional uint64 source_handle = 5;
 	optional uint64 handle = 6;
+	repeated uint64 texture_handles = 7;
+	optional uint64 adapter_luid = 9;
 }
 
 message CMsgAckSharedPaintBuffers {
@@ -555,17 +560,6 @@ message CMsgComboNeedsPaint {
 	optional uint64 shared_memory_size = 7 [default = 0];
 }
 
-message CMsgNeedsSharedTexturePaint {
-	optional uint32 browser_handle = 1;
-	optional uint32 share_handle = 2;
-	optional uint32 width = 3;
-	optional uint32 height = 4;
-	optional uint32 scrollx = 5;
-	optional uint32 scrolly = 6;
-	optional float pagescale = 7;
-	optional uint32 pageserial = 8;
-}
-
 message CMsgGetZoom {
 	optional uint32 browser_handle = 1;
 }
@@ -590,33 +584,11 @@ message CMsgLinkAtPositionResponse {
 	optional bool binput = 6;
 }
 
-message CMsgZoomToElementAtPosition {
-	optional uint32 browser_handle = 1;
-	optional uint32 x = 2;
-	optional uint32 y = 3;
-}
-
-message CMsgZoomToElementAtPositionResponse {
-	optional uint32 browser_handle = 1;
-	optional float scale = 2;
-	optional float duration = 3;
-}
-
 message CMsgScalePageToValue {
 	optional uint32 browser_handle = 1;
 	optional float scale = 2;
 	optional float x = 3;
 	optional float y = 4;
-}
-
-message CMsgForcePopupsToDirectHWND {
-	optional uint32 browser_handle = 1;
-	optional bool force_direct_hwnd_popups = 2;
-}
-
-message CMsgScalePageToValueResponse {
-	optional uint32 browser_handle = 1;
-	optional float zoom = 2;
 }
 
 message CMsgSavePageToJPEG {
@@ -737,19 +709,6 @@ message CMsgNodeHasFocus {
 	optional bool bIsMainFrame = 8;
 }
 
-message CMsgZoomToFocusedElement {
-	optional uint32 browser_handle = 1;
-}
-
-message CMsgFocusedNodeText {
-	optional uint32 browser_handle = 1;
-}
-
-message CMsgFocusedNodeTextResponse {
-	optional uint32 browser_handle = 1;
-	optional string value = 2;
-}
-
 message CMsgBuildID {
 	optional uint64 build_id = 1;
 }
@@ -780,6 +739,10 @@ message CMsgClearAllCookies {
 message CMsgScreenDPI {
 	optional uint32 browser_handle = 1;
 	optional float dpi_scaling = 2;
+}
+
+message CMsgSplashWindow {
+	optional uint64 window = 1;
 }
 
 message CMsgAckScreenDPI {
@@ -857,18 +820,16 @@ message CMsgJSRaiseException {
 	optional string exception = 3;
 }
 
-message CMsgLoadLocalization {
-	optional uint32 browser_handle = 1;
-	optional string localization_path = 2;
-	optional string language = 3;
-}
-
 message CMsgNotifyUserActivation {
 	optional uint32 browser_handle = 1;
 }
 
 message CMsgSetNetFakeLocalSystemState {
 	optional uint32 state = 1;
+}
+
+message CMsgSetSimulatedLatency {
+	optional uint32 latency_ms = 1;
 }
 
 message CMsgDraggableRegionsChanged {
@@ -968,6 +929,15 @@ message CMsgSetTouchGesturesToCancel {
 	repeated uint32 gestures = 2;
 }
 
+message CMsgSetBlockInput {
+	optional uint32 browser_handle = 1;
+	optional bool enabled = 2;
+}
+
+message CMsgInputBlocked {
+	optional uint32 browser_handle = 1;
+}
+
 message CMsgImeSetComposition {
 	optional uint32 browser_handle = 1;
 	optional string text = 2;
@@ -1002,6 +972,12 @@ message CMsgDisableF5 {
 message CMsgStartDownload {
 	optional uint32 browser_handle = 1;
 	optional string url = 2;
+}
+
+message CMsgStartTracing {
+	optional string categories = 1;
+	optional string file = 2;
+	optional uint32 duration_ms = 3;
 }
 
 message CMsgSetWindowStackingOrder {
@@ -1059,9 +1035,6 @@ message CMsgPopupCreated {
 message CMsgSetVRKeyboardVisibility {
 	optional uint32 browser_handle = 1;
 	optional bool visible = 2;
-}
-
-message CMsgRestartJSContext {
 }
 
 message CMsgSetAccessibilitySettings {

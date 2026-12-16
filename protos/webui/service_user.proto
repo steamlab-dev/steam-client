@@ -1,5 +1,21 @@
 import "common.proto";
 
+message CUser_GetCachedFriendData_Request {
+}
+
+message CUser_GetCachedFriendData_Response {
+	repeated .CUser_GetCachedFriendData_Response_Player players = 1;
+}
+
+message CUser_GetCachedFriendData_Response_Player {
+	optional uint32 accountid = 1;
+	optional string persona_name = 2;
+	optional string avatar_hash = 3;
+	optional string nickname = 4;
+	optional bool is_friend = 5;
+	optional bool is_family = 6;
+}
+
 message CUser_GetSavedHardwareInfo_Request {
 }
 
@@ -18,6 +34,8 @@ message CUser_SaveHardwareInfo_Response {
 }
 
 service User {
+	// ePrivilege=1, eClientExecutionSite=2
+	rpc GetCachedFriendData (.CUser_GetCachedFriendData_Request) returns (.CUser_GetCachedFriendData_Response);
 	// ePrivilege=1, eClientExecutionSite=2
 	rpc GetSavedHardwareInfo (.CUser_GetSavedHardwareInfo_Request) returns (.CUser_GetSavedHardwareInfo_Response);
 	// ePrivilege=1, eClientExecutionSite=2
