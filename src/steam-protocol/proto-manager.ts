@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ReflectionObject } from "protobufjs";
 import protobuf from "protobufjs";
 import { SteamProtocolError } from "./error";
@@ -12,12 +15,12 @@ interface NamespaceRegistry {
 
 const SHARED_NAMESPACE_CACHE = new Map<Namespaces, NamespaceRegistry>();
 const IN_FLIGHT_NAMESPACE_LOADS = new Map<Namespaces, Promise<NamespaceRegistry>>();
-const SHARED_HAS_64_BIT_FIELD_CACHE = new WeakMap<protobuf.Type, boolean>();
+let sharedCombinedRegistry: NamespaceRegistry | undefined;
 
-const NAMESPACE_DESCRIPTORS: Record<Namespaces, () => Promise<{ default: protobuf.INamespace }>> = {
-  steam: () => import("@/common/steam-language/steam/protoDescriptor.json"),
-  csgo: () => import("@/common/steam-language/csgo/protoDescriptor.json"),
-};
+const SHARED_HAS_64_BIT_FIELD_CACHE = new WeakMap<protobuf.Type, boolean>();
+const SHARED_64_BIT_FIELDS_CACHE = new WeakMap<protobuf.Type, Map<string, protobuf.Field> | null>();
+const SHARED_ACTIVE_OBJECTS = new Set<object>();
+let sharedActiveObjectsInUse = false;
 
 const PROTO_64_BIT_INTEGER_TYPES = new Set<Proto64BitIntegerType>([
   "int64",
@@ -26,6 +29,64 @@ const PROTO_64_BIT_INTEGER_TYPES = new Set<Proto64BitIntegerType>([
   "fixed64",
   "sfixed64",
 ]);
+
+const KNOWN_NAMESPACES = new Set<Namespaces>(["steam", "csgo"]);
+
+const resolveBaseDir = (): string =>
+  typeof import.meta?.url === "string" ? path.dirname(fileURLToPath(import.meta.url)) : __dirname;
+
+async function loadNamespaceDescriptorJson(ns: Namespaces): Promise<protobuf.INamespace> {
+  const baseDir = resolveBaseDir();
+  const distPath = path.join(baseDir, "protos", ns, "protoDescriptor.json");
+  let raw: string;
+  try {
+    raw = await readFile(distPath, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
+      throw err;
+    }
+    const srcPath = path.resolve(
+      baseDir,
+      "..",
+      "common",
+      "steam-language",
+      ns,
+      "protoDescriptor.json",
+    );
+    raw = await readFile(srcPath, "utf8");
+  }
+  return JSON.parse(raw) as protobuf.INamespace;
+}
+
+function withGoogleFirst(descriptor: protobuf.INamespace): protobuf.INamespace {
+  const nested = descriptor.nested;
+  const google = nested?.google;
+  if (nested && google) {
+    return {
+      ...descriptor,
+      nested: {
+        google,
+        ...nested,
+      },
+    };
+  }
+  return descriptor;
+}
+
+function clearLookupCaches(obj: unknown): void {
+  if (!obj || typeof obj !== "object") {
+    return;
+  }
+  const nsObj = obj as { _lookupCache?: Record<string, unknown>; nested?: Record<string, unknown> };
+  if (nsObj._lookupCache) {
+    nsObj._lookupCache = {};
+  }
+  if (nsObj.nested) {
+    for (const child of Object.values(nsObj.nested)) {
+      clearLookupCaches(child);
+    }
+  }
+}
 
 export class SteamProtoError extends SteamProtocolError {
   constructor(messageOrCause: unknown, cause?: unknown) {
@@ -61,6 +122,7 @@ export default class ProtoManager {
    */
   public static clearCache(): void {
     SHARED_NAMESPACE_CACHE.clear();
+    sharedCombinedRegistry = undefined;
   }
 
   /**
@@ -110,27 +172,34 @@ export default class ProtoManager {
         this.protoCache = registry.protoCache;
         this.shortNameCache = registry.shortNameCache;
       } else {
-        const registries = await Promise.all(
-          namespaces.map((ns) => this.loadNamespaceRegistry(ns)),
-        );
-        const mergedProtoCache = new Map<string, protobuf.Type>();
-        const mergedShortNameCache = new Map<string, protobuf.Type>();
+        if (!sharedCombinedRegistry) {
+          const registries = await Promise.all(
+            namespaces.map((ns) => this.loadNamespaceRegistry(ns)),
+          );
+          const mergedProtoCache = new Map<string, protobuf.Type>();
+          const mergedShortNameCache = new Map<string, protobuf.Type>();
 
-        for (const registry of registries) {
-          for (const [key, value] of registry.protoCache) {
-            if (!mergedProtoCache.has(key)) {
-              mergedProtoCache.set(key, value);
+          for (const registry of registries) {
+            for (const [key, value] of registry.protoCache) {
+              if (!mergedProtoCache.has(key)) {
+                mergedProtoCache.set(key, value);
+              }
+            }
+            for (const [key, value] of registry.shortNameCache) {
+              if (!mergedShortNameCache.has(key)) {
+                mergedShortNameCache.set(key, value);
+              }
             }
           }
-          for (const [key, value] of registry.shortNameCache) {
-            if (!mergedShortNameCache.has(key)) {
-              mergedShortNameCache.set(key, value);
-            }
-          }
+
+          sharedCombinedRegistry = {
+            protoCache: mergedProtoCache,
+            shortNameCache: mergedShortNameCache,
+          };
         }
 
-        this.protoCache = mergedProtoCache;
-        this.shortNameCache = mergedShortNameCache;
+        this.protoCache = sharedCombinedRegistry.protoCache;
+        this.shortNameCache = sharedCombinedRegistry.shortNameCache;
       }
 
       this.loaded = true;
@@ -153,16 +222,16 @@ export default class ProtoManager {
       return inFlight;
     }
 
-    const loader = NAMESPACE_DESCRIPTORS[ns];
-    if (!loader) {
+    if (!KNOWN_NAMESPACES.has(ns)) {
       throw new SteamProtoError(`Unknown proto namespace '${ns}'`);
     }
 
     const loadPromise = (async (): Promise<NamespaceRegistry> => {
       try {
-        const mod = await loader();
-        const root = protobuf.Root.fromJSON(mod.default);
+        const descriptor = withGoogleFirst(await loadNamespaceDescriptorJson(ns));
+        const root = protobuf.Root.fromJSON(descriptor);
         root.resolveAll();
+        clearLookupCaches(root);
 
         const registry: NamespaceRegistry = {
           protoCache: new Map(),
@@ -221,9 +290,27 @@ export default class ProtoManager {
    */
   public encode(protoName: string, body: Record<string, unknown>): Buffer {
     const proto = this.getProtoType(protoName);
-    const normalizedBody = this.typeHas64BitFields(proto)
-      ? (this.normalizeForEncode(proto, body, new Set<object>()) as Record<string, unknown>)
-      : body;
+    const fields64 = this.get64BitFields(proto);
+    let normalizedBody = body;
+    if (fields64 !== null) {
+      if (sharedActiveObjectsInUse) {
+        normalizedBody = this.normalizeForEncode(fields64, body, new Set<object>()) as Record<
+          string,
+          unknown
+        >;
+      } else {
+        sharedActiveObjectsInUse = true;
+        try {
+          normalizedBody = this.normalizeForEncode(fields64, body, SHARED_ACTIVE_OBJECTS) as Record<
+            string,
+            unknown
+          >;
+        } finally {
+          SHARED_ACTIVE_OBJECTS.clear();
+          sharedActiveObjectsInUse = false;
+        }
+      }
+    }
     try {
       const encoded = proto.encode(normalizedBody).finish();
       return Buffer.isBuffer(encoded)
@@ -267,10 +354,11 @@ export default class ProtoManager {
     try {
       const message = proto.decode(buffer);
       const obj = proto.toObject(message) as Record<string, unknown>;
-      if (!this.typeHas64BitFields(proto)) {
+      const fields64 = this.get64BitFields(proto);
+      if (fields64 === null) {
         return obj;
       }
-      return this.normalizeForDecodeInPlace(proto, obj) as Record<string, unknown>;
+      return this.normalizeForDecodeInPlace(fields64, obj) as Record<string, unknown>;
     } catch (error) {
       throw new SteamProtoError(
         `Decoding failed for ${protoName}, data [${formatBufferPreview(buffer)}]`,
@@ -410,16 +498,52 @@ export default class ProtoManager {
     }
     visiting.delete(type);
 
-    SHARED_HAS_64_BIT_FIELD_CACHE.set(type, has64);
+    if (has64 || visiting.size === 0) {
+      SHARED_HAS_64_BIT_FIELD_CACHE.set(type, has64);
+    }
     return has64;
   }
 
+  private get64BitFields(type: protobuf.Type): Map<string, protobuf.Field> | null {
+    const cached = SHARED_64_BIT_FIELDS_CACHE.get(type);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    if (!this.typeHas64BitFields(type) || !type.fields) {
+      SHARED_64_BIT_FIELDS_CACHE.set(type, null);
+      return null;
+    }
+
+    const fields64 = new Map<string, protobuf.Field>();
+    for (const key in type.fields) {
+      const field = type.fields[key];
+      if (!field) {
+        continue;
+      }
+      if (
+        this.is64BitIntegerField(field) ||
+        (field.resolvedType instanceof protobuf.Type && this.typeHas64BitFields(field.resolvedType))
+      ) {
+        fields64.set(key, field);
+      }
+    }
+
+    const result = fields64.size > 0 ? fields64 : null;
+    SHARED_64_BIT_FIELDS_CACHE.set(type, result);
+    return result;
+  }
+
   /**
-   * Converts JS `bigint` values in 64-bit integer fields to decimal strings before
-   * passing to `protobufjs`, which otherwise cannot serialize native `bigint`s.
+   * Converts JS `bigint` values in 64-bit integer fields to `{ low, high }` pairs before
+   * passing to `protobufjs`, bypassing decimal string conversion and `Long.fromString` parsing.
    * Uses copy-on-write so callers' objects are never mutated.
    */
-  private normalizeForEncode(type: protobuf.Type, input: unknown, active: Set<object>): unknown {
+  private normalizeForEncode(
+    fields64: Map<string, protobuf.Field>,
+    input: unknown,
+    active: Set<object>,
+  ): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;
     }
@@ -437,12 +561,12 @@ export default class ProtoManager {
         if (!Object.hasOwn(source, key)) {
           continue;
         }
-        const value = source[key];
-        if (value == null || !Object.hasOwn(type.fields, key)) {
+        const field = fields64.get(key);
+        if (!field) {
           continue;
         }
-        const field = type.fields[key];
-        if (!field) {
+        const value = source[key];
+        if (value == null) {
           continue;
         }
         const encoded = this.encodeField(field, value, active);
@@ -503,37 +627,45 @@ export default class ProtoManager {
     }
 
     if (field.resolvedType instanceof protobuf.Type) {
-      if (!this.typeHas64BitFields(field.resolvedType)) {
+      const nestedFields64 = this.get64BitFields(field.resolvedType);
+      if (nestedFields64 === null) {
         return value;
       }
-      return this.normalizeForEncode(field.resolvedType, value, active);
+      return this.normalizeForEncode(nestedFields64, value, active);
     }
 
     if (this.is64BitIntegerField(field) && typeof value === "bigint") {
-      return value.toString();
+      return {
+        low: Number(value & 0xffff_ffffn),
+        high: Number((value >> 32n) & 0xffff_ffffn),
+      };
     }
 
     return value;
   }
 
-  private normalizeForDecodeInPlace(type: protobuf.Type, input: unknown): unknown {
+  private normalizeForDecodeInPlace(
+    fields64: Map<string, protobuf.Field>,
+    input: unknown,
+  ): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;
     }
 
     const out = input as Record<string, unknown>;
     for (const key in out) {
-      if (!Object.hasOwn(out, key) || !Object.hasOwn(type.fields, key)) {
+      if (!Object.hasOwn(out, key)) {
+        continue;
+      }
+      const field = fields64.get(key);
+      if (!field) {
         continue;
       }
       const value = out[key];
       if (value == null) {
         continue;
       }
-      const field = type.fields[key];
-      if (field) {
-        out[key] = this.decodeFieldInPlace(field, value);
-      }
+      out[key] = this.decodeFieldInPlace(field, value);
     }
 
     return out;
@@ -565,10 +697,11 @@ export default class ProtoManager {
     }
 
     if (field.resolvedType instanceof protobuf.Type) {
-      if (!this.typeHas64BitFields(field.resolvedType)) {
+      const nestedFields64 = this.get64BitFields(field.resolvedType);
+      if (nestedFields64 === null) {
         return value;
       }
-      return this.normalizeForDecodeInPlace(field.resolvedType, value);
+      return this.normalizeForDecodeInPlace(nestedFields64, value);
     }
 
     if (!this.is64BitIntegerField(field)) {

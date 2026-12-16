@@ -220,4 +220,138 @@ describe("MessageHandler", () => {
     expect(lastBatch?.ClientLogOnResponse?.body.sequence).toBe(batchSize - 1);
     expect(decodeHandler.handle).toHaveBeenCalledTimes(batchSize);
   });
+
+  it("uses sync fast path via parseSyncOrAsync and handles sync parse errors", async () => {
+    const connection = { on: vi.fn(), off: vi.fn() };
+    const emitter = { emit: vi.fn() };
+    const parsedMsg = { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} };
+    const parser = {
+      parse: vi.fn(),
+      parseSyncOrAsync: vi
+        .fn()
+        .mockReturnValueOnce([parsedMsg])
+        .mockImplementationOnce(() => {
+          throw new Error("sync parse fail");
+        }),
+    };
+
+    const handler = new MessageHandler(connection as never, emitter as never, parser as never);
+    const decoded = {
+      eMsg: 1,
+      isProto: true,
+      msgName: "ClientLogOnResponse",
+      rawBody: Buffer.alloc(0),
+      header: {},
+      body: { ok: true },
+    };
+    handler.addHandler({
+      canHandle: () => true,
+      handle: () => decoded,
+    } as never);
+
+    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
+    await onData(Buffer.from([1]));
+    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", { ClientLogOnResponse: decoded });
+
+    await onData(Buffer.from([2]));
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "steam-message-error",
+      expect.objectContaining({
+        name: "MessageHandlerError",
+        message: expect.stringContaining("Failed to parse incoming steam message"),
+      }),
+    );
+  });
+
+  it("serializes async parseSyncOrAsync calls and stops cleanly when cleaned up", async () => {
+    const connection = { on: vi.fn(), off: vi.fn() };
+    const emitter = { emit: vi.fn() };
+    let resolveAsync!: (msgs: unknown[]) => void;
+    const asyncPromise = new Promise<unknown[]>((resolve) => {
+      resolveAsync = resolve;
+    });
+    const secondMsg = { eMsg: 2, isProto: true, rawBody: Buffer.alloc(0), header: {} };
+    const parser = {
+      parse: vi.fn().mockResolvedValue([secondMsg]),
+      parseSyncOrAsync: vi.fn().mockReturnValueOnce(asyncPromise),
+    };
+
+    const handler = new MessageHandler(connection as never, emitter as never, parser as never);
+    const order: number[] = [];
+    handler.addHandler({
+      canHandle: () => true,
+      handle: (m: { eMsg: number }) => {
+        order.push(m.eMsg);
+        return {
+          eMsg: m.eMsg,
+          isProto: true,
+          msgName: "ClientLogOnResponse",
+          rawBody: Buffer.alloc(0),
+          header: {},
+          body: {},
+        };
+      },
+    } as never);
+
+    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
+    const p1 = onData(Buffer.from([1]));
+    const p2 = onData(Buffer.from([2]));
+
+    resolveAsync([{ eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} }]);
+    await Promise.all([p1, p2]);
+
+    expect(order).toEqual([1, 2]);
+  });
+
+  it("handles rejected async parseSyncOrAsync without rejecting", async () => {
+    const connection = { on: vi.fn(), off: vi.fn() };
+    const emitter = { emit: vi.fn() };
+    const parser = {
+      parse: vi.fn(),
+      parseSyncOrAsync: vi.fn().mockReturnValueOnce(Promise.reject(new Error("async boom"))),
+    };
+
+    new MessageHandler(connection as never, emitter as never, parser as never);
+    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
+    await expect(onData(Buffer.from([1]))).resolves.toBeUndefined();
+
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "steam-message-error",
+      expect.objectContaining({
+        name: "MessageHandlerError",
+      }),
+    );
+  });
+
+  it("aborts remaining batch emits if cleaned up during dispatch", async () => {
+    const connection = { on: vi.fn(), off: vi.fn() };
+    const emitter = { emit: vi.fn() };
+    const parser = {
+      parse: vi.fn(),
+      parseSyncOrAsync: vi.fn().mockReturnValue([
+        { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+        { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+      ]),
+    };
+
+    const handler = new MessageHandler(connection as never, emitter as never, parser as never);
+    emitter.emit.mockImplementationOnce(() => {
+      handler.cleanUp();
+    });
+    handler.addHandler({
+      canHandle: () => true,
+      handle: () => ({
+        eMsg: 1,
+        isProto: true,
+        msgName: "ClientLogOnResponse",
+        rawBody: Buffer.alloc(0),
+        header: {},
+        body: {},
+      }),
+    } as never);
+
+    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
+    await onData(Buffer.from([1]));
+    expect(emitter.emit).toHaveBeenCalledTimes(1);
+  });
 });

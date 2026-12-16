@@ -160,8 +160,14 @@ export async function generateProtoDescriptors(
     if (!nsAst.root) {
       continue;
     }
+    const json = nsAst.root.toJSON();
+    // Place `google` first so protobuf.Root.fromJSON resolves extensions in O(1) instead of O(N^2).
+    const google = json.nested?.google;
+    if (json.nested && google) {
+      json.nested = { google, ...json.nested };
+    }
     const outPath = path.join(outputRoot, nsAst.namespace, "protoDescriptor.json");
-    await writeFileAsync(outPath, `${JSON.stringify(nsAst.root.toJSON())}\n`);
+    await writeFileAsync(outPath, `${JSON.stringify(json)}\n`);
     console.log(`  - Generated ${path.relative(process.cwd(), outPath)}`);
   }
 }

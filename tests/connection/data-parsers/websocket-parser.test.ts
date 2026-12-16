@@ -426,6 +426,31 @@ describe("WebSocketDataParser", () => {
         expect(payloads[1]?.length).toBe(70000);
       });
 
+      it("handles frames split across many small chunks with queue compaction", async () => {
+        const payload = Buffer.alloc(60, 0x55);
+        const frame = createWebSocketFrame(payload);
+        const receivedPromise = new Promise<Buffer>((resolve) => {
+          emitter.on("data", resolve);
+        });
+
+        // Feed >16 chunks across two sequential frames so advanceChunk compacts the chunk queue.
+        for (let i = 0; i < frame.length; i += 2) {
+          mockSocket.emit("data", frame.subarray(i, i + 2));
+        }
+        const first = await receivedPromise;
+        expect(first.equals(payload)).toBe(true);
+
+        const secondPromise = new Promise<Buffer>((resolve) => {
+          emitter.on("data", resolve);
+        });
+        for (let i = 0; i < frame.length; i += 2) {
+          mockSocket.emit("data", frame.subarray(i, i + 2));
+        }
+        const second = await secondPromise;
+        expect(second.equals(payload)).toBe(true);
+        expect(parser.getBufferSize()).toBe(0);
+      });
+
       it("consumes PING and PONG control frames without disconnecting", async () => {
         const pingFrame = Buffer.from([0x89, 0x02, 0x68, 0x69]);
         const pongFrame = Buffer.from([0x8a, 0x00]);

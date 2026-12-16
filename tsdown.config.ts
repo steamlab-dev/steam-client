@@ -26,6 +26,10 @@ export default defineConfig({
   // clean: true -> Wipes the dist folder before every build to prevent stale files.
   outDir: "dist",
   clean: true,
+  copy: [
+    { from: "src/common/steam-language/steam/protoDescriptor.json", to: "dist/protos/steam" },
+    { from: "src/common/steam-language/csgo/protoDescriptor.json", to: "dist/protos/csgo" },
+  ],
 
   // 6. Debugging & Types
   // sourcemap: true -> Essential for production logs. If your app crashes, the stack trace

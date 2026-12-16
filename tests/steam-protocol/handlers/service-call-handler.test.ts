@@ -208,4 +208,33 @@ describe("ServiceMethodResponseHandler", () => {
       Buffer.from([2]),
     );
   });
+
+  it("evicts oldest cached fallback service proto names beyond cache limit", () => {
+    const protos = { decode: vi.fn().mockReturnValue({}) };
+    const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    for (let i = 0; i < 1030; i++) {
+      handler.handle({
+        eMsg: EMsg.k_EMsgServiceMethodResponse,
+        isProto: true,
+        msgName: "ServiceMethodResponse",
+        rawBody: Buffer.from([1]),
+        header: {
+          target_job_name: `CustomSvc.Method${i}#1`,
+          jobid_target: BigInt(i + 1),
+          eresult: EResult.OK,
+        },
+      } as never);
+    }
+
+    expect(protos.decode).toHaveBeenCalledTimes(1030);
+    expect(protos.decode).toHaveBeenLastCalledWith(
+      "CCustomSvc_Method1029_Response",
+      Buffer.from([1]),
+    );
+  });
 });

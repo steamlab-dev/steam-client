@@ -50,14 +50,23 @@ export default class MessageParser {
    */
   public parse(data: Buffer): Promise<ParsedMessage[]> {
     try {
-      const packetResult = this.parsePacket(data);
-      if (packetResult.multiPayload) {
-        return this.parseMulti(packetResult.multiPayload, 0, { count: 0 });
-      }
-      return Promise.resolve([packetResult.message]);
+      const result = this.parseSyncOrAsync(data);
+      return result instanceof Promise ? result : Promise.resolve(result);
     } catch (error) {
       return Promise.reject(error);
     }
+  }
+
+  /**
+   * Fast-path parser that returns synchronously for single/non-multi packets
+   * and only returns a Promise for async CMsgMulti decompression.
+   */
+  public parseSyncOrAsync(data: Buffer): ParsedMessage[] | Promise<ParsedMessage[]> {
+    const packetResult = this.parsePacket(data);
+    if (packetResult.multiPayload) {
+      return this.parseMulti(packetResult.multiPayload, 0, { count: 0 });
+    }
+    return [packetResult.message];
   }
 
   private parsePacket(data: Buffer): PacketParseResult {

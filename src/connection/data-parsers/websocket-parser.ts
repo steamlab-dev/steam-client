@@ -34,6 +34,7 @@ const EMPTY_BUFFER = Buffer.alloc(0);
  */
 export default class WebSocketDataParser implements DataParser {
   private chunks: Buffer[] = [];
+  private chunkIndex = 0;
   private headOffset = 0;
   private bufferedBytes = 0;
   private socket: Socket | null = null;
@@ -82,6 +83,7 @@ export default class WebSocketDataParser implements DataParser {
 
   private resetBuffer(): void {
     this.chunks.length = 0;
+    this.chunkIndex = 0;
     this.headOffset = 0;
     this.bufferedBytes = 0;
   }
@@ -132,14 +134,14 @@ export default class WebSocketDataParser implements DataParser {
     }
 
     // Prevent a tiny partial frame tail from pinning a large backing ArrayBuffer (e.g. 256 KiB TLS/frame slab).
-    if (this.chunks.length === 1 && this.bufferedBytes > 0) {
-      const head = this.chunks[0];
+    if (this.chunks.length - this.chunkIndex === 1 && this.bufferedBytes > 0) {
+      const head = this.chunks[this.chunkIndex];
       if (
         head &&
         this.bufferedBytes <= SLAB_COMPACT_MAX_REMAINDER &&
         head.buffer.byteLength >= SLAB_COMPACT_MIN_BACKING
       ) {
-        this.chunks[0] = Buffer.from(
+        this.chunks[this.chunkIndex] = Buffer.from(
           head.subarray(this.headOffset, this.headOffset + this.bufferedBytes),
         );
         this.headOffset = 0;
@@ -152,12 +154,12 @@ export default class WebSocketDataParser implements DataParser {
    */
   private peekByte(offset: number): number {
     let remaining = offset;
-    for (let i = 0; i < this.chunks.length; i++) {
+    for (let i = this.chunkIndex; i < this.chunks.length; i++) {
       const chunk = this.chunks[i];
       if (!chunk) {
         break;
       }
-      const start = i === 0 ? this.headOffset : 0;
+      const start = i === this.chunkIndex ? this.headOffset : 0;
       const available = chunk.length - start;
       if (remaining < available) {
         return chunk[start + remaining] ?? 0;
@@ -171,7 +173,7 @@ export default class WebSocketDataParser implements DataParser {
    * Reads a big-endian uint16 at `offset` bytes from the current read cursor.
    */
   private peekUInt16BE(offset: number): number {
-    const head = this.chunks[0];
+    const head = this.chunks[this.chunkIndex];
     if (head && this.headOffset + offset + 2 <= head.length) {
       return head.readUInt16BE(this.headOffset + offset);
     }
@@ -182,7 +184,7 @@ export default class WebSocketDataParser implements DataParser {
    * Reads a big-endian uint64 at `offset` bytes from the current read cursor.
    */
   private peekBigUInt64BE(offset: number): bigint {
-    const head = this.chunks[0];
+    const head = this.chunks[this.chunkIndex];
     if (head && this.headOffset + offset + 8 <= head.length) {
       return head.readBigUInt64BE(this.headOffset + offset);
     }
@@ -193,6 +195,18 @@ export default class WebSocketDataParser implements DataParser {
     return result;
   }
 
+  private advanceChunk(): void {
+    this.chunkIndex += 1;
+    this.headOffset = 0;
+    if (this.chunkIndex >= this.chunks.length) {
+      this.chunks.length = 0;
+      this.chunkIndex = 0;
+    } else if (this.chunkIndex >= 16 && this.chunkIndex * 2 >= this.chunks.length) {
+      this.chunks = this.chunks.slice(this.chunkIndex);
+      this.chunkIndex = 0;
+    }
+  }
+
   /**
    * Advances the read cursor by `byteCount` bytes, dropping fully consumed chunks.
    */
@@ -200,8 +214,8 @@ export default class WebSocketDataParser implements DataParser {
     let remaining = byteCount;
     this.bufferedBytes -= byteCount;
 
-    while (remaining > 0 && this.chunks.length > 0) {
-      const head = this.chunks[0];
+    while (remaining > 0 && this.chunkIndex < this.chunks.length) {
+      const head = this.chunks[this.chunkIndex];
       if (!head) {
         break;
       }
@@ -211,8 +225,7 @@ export default class WebSocketDataParser implements DataParser {
         return;
       }
       remaining -= available;
-      this.chunks.shift();
-      this.headOffset = 0;
+      this.advanceChunk();
     }
   }
 
@@ -228,7 +241,7 @@ export default class WebSocketDataParser implements DataParser {
     }
 
     const totalFrameSize = headerSize + payloadLength;
-    const head = this.chunks[0];
+    const head = this.chunks[this.chunkIndex];
     if (head && this.headOffset + totalFrameSize <= head.length) {
       const payloadStart = this.headOffset + headerSize;
       const payloadEnd = payloadStart + payloadLength;
@@ -246,8 +259,8 @@ export default class WebSocketDataParser implements DataParser {
     const out = Buffer.allocUnsafe(payloadLength);
     let written = 0;
 
-    while (written < payloadLength && this.chunks.length > 0) {
-      const chunk = this.chunks[0];
+    while (written < payloadLength && this.chunkIndex < this.chunks.length) {
+      const chunk = this.chunks[this.chunkIndex];
       if (!chunk) {
         break;
       }
@@ -258,8 +271,7 @@ export default class WebSocketDataParser implements DataParser {
       this.bufferedBytes -= toCopy;
 
       if (toCopy === available) {
-        this.chunks.shift();
-        this.headOffset = 0;
+        this.advanceChunk();
       } else {
         this.headOffset += toCopy;
       }
@@ -278,8 +290,16 @@ export default class WebSocketDataParser implements DataParser {
       return null;
     }
 
-    const firstByte = this.peekByte(0);
-    const secondByte = this.peekByte(1);
+    const head = this.chunks[this.chunkIndex];
+    let firstByte: number;
+    let secondByte: number;
+    if (head && this.headOffset + 2 <= head.length) {
+      firstByte = head[this.headOffset] as number;
+      secondByte = head[this.headOffset + 1] as number;
+    } else {
+      firstByte = this.peekByte(0);
+      secondByte = this.peekByte(1);
+    }
 
     // --- Parse First Byte ---
     const isFinal = (firstByte & FIN_BIT) !== 0;

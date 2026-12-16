@@ -17,6 +17,7 @@ import type {
 } from "../types";
 import { extractEResult, isServiceCallMessage } from "./common/util";
 
+const MAX_SERVICE_PROTO_CACHE_SIZE = 1024;
 const SERVICE_PROTO_NAME_CACHE = new Map<string, string>();
 
 /**
@@ -118,6 +119,12 @@ export default class ServiceMethodResponseHandler implements MsgHandler {
 
     const suffix = isNotification ? "_Notification" : "_Response";
     const resolved = `C${targetJobName.replace(".", "_").replace(/#\d+$/, suffix)}`;
+    if (SERVICE_PROTO_NAME_CACHE.size >= MAX_SERVICE_PROTO_CACHE_SIZE) {
+      const oldestKey = SERVICE_PROTO_NAME_CACHE.keys().next().value;
+      if (oldestKey !== undefined) {
+        SERVICE_PROTO_NAME_CACHE.delete(oldestKey);
+      }
+    }
     SERVICE_PROTO_NAME_CACHE.set(cacheKey, resolved);
     return resolved;
   }

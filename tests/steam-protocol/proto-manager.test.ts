@@ -297,4 +297,78 @@ describe("ProtoManager", () => {
     expect(first.getProtoNames()).toEqual(["steam.SharedMsg"]);
     expect(third.getProtoNames()).toEqual(["steam.SharedMsg"]);
   });
+
+  it("reuses combined namespace registry across default ProtoManager instances and rejects circular objects", async () => {
+    const first = new ProtoManager();
+    const second = new ProtoManager();
+    await first.loadProtos();
+    await second.loadProtos();
+
+    expect(first.getProtoNames().length).toBeGreaterThan(3000);
+    expect(second.getProtoNames().length).toBe(first.getProtoNames().length);
+
+    const circularNode: Record<string, unknown> = { id: 1n };
+    const root = protobuf.parse(`
+      syntax = "proto3";
+      message Node {
+        uint64 id = 1;
+        Node child = 2;
+      }
+    `).root;
+    const nodeType = root.lookupType("Node") as protobuf.Type;
+    const mgr = new ProtoManager("steam") as unknown as {
+      loaded: boolean;
+      protoCache: Map<string, protobuf.Type>;
+      encode: (protoName: string, body: Record<string, unknown>) => Buffer;
+    };
+    mgr.loaded = true;
+    mgr.protoCache = new Map([["steam.Node", nodeType]]);
+
+    circularNode.child = circularNode;
+    expect(() => mgr.encode("Node", circularNode)).toThrow("Circular reference detected");
+  });
+
+  it("normalizes mocked toObject 64-bit values across repeated, map, nested, and number forms", () => {
+    const manager = new ProtoManager("steam") as unknown as {
+      loaded: boolean;
+      protoCache: Map<string, protobuf.Type>;
+      decode: (protoName: string, buffer: Buffer) => Record<string, unknown>;
+    };
+
+    const root = protobuf.parse(`
+      syntax = "proto3";
+      message Nested { uint64 value = 1; }
+      message Example {
+        uint64 id = 1;
+        repeated uint64 ids = 2;
+        map<string, uint64> counts = 3;
+        Nested nested = 4;
+        string label = 5;
+      }
+    `).root;
+
+    const exampleType = root.lookupType("Example") as protobuf.Type;
+    vi.spyOn(exampleType, "decode").mockReturnValue({} as never);
+    vi.spyOn(exampleType, "toObject").mockReturnValue({
+      id: { low: 5, high: 0, unsigned: true },
+      ids: ["10", 20],
+      counts: { a: { low: 1, high: 1, unsigned: false } },
+      nested: { value: { low: 7, high: 0, unsigned: true } },
+      label: "ok",
+    });
+
+    manager.loaded = true;
+    manager.protoCache = new Map([["steam.Example", exampleType]]);
+
+    expect(manager.decode("Example", Buffer.from([1]))).toEqual({
+      id: 5n,
+      ids: [10n, 20n],
+      counts: { a: (1n << 32n) | 1n },
+      nested: { value: 7n },
+      label: "ok",
+    });
+
+    vi.spyOn(exampleType, "toObject").mockReturnValue({ id: Number.MAX_SAFE_INTEGER + 1 });
+    expect(() => manager.decode("Example", Buffer.from([1]))).toThrow("Unsafe 64-bit integer");
+  });
 });

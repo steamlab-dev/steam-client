@@ -31,4 +31,27 @@ describe("ProtoHeaderBuilder", () => {
       }),
     );
   });
+
+  it("builds a complete packet with header and body in one buffer", () => {
+    const encodedHeader = Buffer.from([0x10, 0x20]);
+    const protos = { encode: vi.fn().mockReturnValue(encodedHeader) };
+    const session = {
+      getSteamId: vi.fn().mockReturnValue(76561197960265728n),
+      getClientId: vi.fn().mockReturnValue(99),
+    };
+
+    const builder = new ProtoHeaderBuilder(protos as never, session as never);
+    const body = Buffer.from([0xaa, 0xbb, 0xcc]);
+    const full = builder.buildPacket(EMsg.k_EMsgClientHeartBeat, body);
+
+    expect(full.readInt32LE(0)).toBe(EMsg.k_EMsgClientHeartBeat | SteamProtoConstants.ProtoMask);
+    expect(full.readInt32LE(4)).toBe(encodedHeader.length);
+    expect(full.subarray(8, 8 + encodedHeader.length)).toEqual(encodedHeader);
+    expect(full.subarray(8 + encodedHeader.length)).toEqual(body);
+
+    const emptyBodyPacket = builder.buildPacket(EMsg.k_EMsgClientHeartBeat, Buffer.alloc(0), {
+      jobid_source: 1n,
+    });
+    expect(emptyBodyPacket.length).toBe(8 + encodedHeader.length);
+  });
 });
