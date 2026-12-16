@@ -1,10 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import {
-  EAuthSessionGuardType,
-  EAuthTokenPlatformType,
-} from "@/common/steam-language/protos-definitions/steam/steammessages_auth.steamclient";
+import { EAuthSessionGuardType, EAuthTokenPlatformType } from "@/common/steam-language/steam/enums";
 import { jwtToJson } from "@/common/utils";
 import SteamClientError from "@/steam-client/error";
 import AuthenticationService from "@/steam-client/services/authentication";

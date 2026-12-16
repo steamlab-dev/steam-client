@@ -8,7 +8,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!dist", "!.tsdown", "!coverage"]
+    "includes": ["**", "!dist", "!.tsdown", "!coverage", "!**/protoDescriptor.json"]
   },
   "formatter": {
     "enabled": true,

@@ -2,16 +2,14 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 
-export { csgoEnums } from "./csgo/enumsBundle";
-export type { CsgoProtos } from "./csgo/protoTypesBundle";
-
-export type { CsgoServices } from "./csgo/serviceInterfaceBundle";
+export { csgoEnums } from "./csgo/enums";
+export type { CsgoProtos } from "./csgo/protos";
+export type { CsgoServices } from "./csgo/services";
 export { EResult } from "./EResult";
-export { EMsg } from "./protos-definitions/steam/enums_clientserver";
 export * from "./steam/EMsgMapping";
-export { steamEnums } from "./steam/enumsBundle";
-export type { SteamProtos } from "./steam/protoTypesBundle";
+export { EMsg, steamEnums } from "./steam/enums";
+export type { SteamProtos } from "./steam/protos";
 export * from "./steam/ServiceReqtoResMap";
-export type { SteamServices } from "./steam/serviceInterfaceBundle";
-export type { WebuiProtos } from "./webui/protoTypesBundle";
-export type { WebuiServices } from "./webui/serviceInterfaceBundle";
+export type { SteamServices } from "./steam/services";
+export type { WebuiProtos } from "./webui/protos";
+export type { WebuiServices } from "./webui/services";

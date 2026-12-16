@@ -1,14 +1,14 @@
-import fs from "node:fs";
-import { readFile } from "node:fs/promises";
-import path, { dirname, join, normalize } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { ReflectionObject } from "protobufjs";
 import protobuf from "protobufjs";
-import { findFilesRecursive, pathExists } from "@/common/utils";
 import { SteamProtocolError } from "./error";
 
-type Namespaces = "steam" | "csgo" | "webui";
+type Namespaces = "steam" | "csgo";
 type Proto64BitIntegerType = "int64" | "uint64" | "sint64" | "fixed64" | "sfixed64";
+
+const NAMESPACE_DESCRIPTORS: Record<Namespaces, () => Promise<{ default: protobuf.INamespace }>> = {
+  steam: () => import("@/common/steam-language/steam/protoDescriptor.json"),
+  csgo: () => import("@/common/steam-language/csgo/protoDescriptor.json"),
+};
 
 const PROTO_64_BIT_INTEGER_TYPES = new Set<Proto64BitIntegerType>([
   "int64",
@@ -24,8 +24,6 @@ export class SteamProtoError extends SteamProtocolError {
   }
 }
 
-const GOOGLE_PROTO_DIR = "google/protobuf";
-const PROTO_EXTENSION = "proto";
 const MAX_ERROR_HEX_BYTES = 128;
 
 const formatBufferPreview = (buffer: Uint8Array): string => {
@@ -39,8 +37,8 @@ const formatBufferPreview = (buffer: Uint8Array): string => {
 };
 
 /**
- * Manages the dynamic loading, caching, encoding, and decoding of .proto files
- * for Steam communication using protobuf.js.
+ * Manages the loading, caching, encoding, and decoding of pre-compiled protobuf
+ * descriptors for Steam communication using protobuf.js.
  */
 export default class ProtoManager {
   private protoCache: Map<string, protobuf.Type> = new Map();
@@ -66,10 +64,9 @@ export default class ProtoManager {
   }
 
   /**
-   * Loads, parses, and caches all .proto files from the package's protos directory.
+   * Loads and caches pre-compiled protobuf descriptors for the configured namespace(s).
    * This method must be called before any encoding or decoding operations.
-   * The protos directory is resolved relative to the package root automatically.
-   * @throws {SteamProtoError} If protos are already loaded, path is invalid, or no .proto files are found.
+   * @throws {SteamProtoError} If protos are already loaded or loading fails.
    */
   public async loadProtos(): Promise<ProtoManager> {
     if (this.loaded) {
@@ -90,33 +87,25 @@ export default class ProtoManager {
 
   private async performLoadProtos(): Promise<ProtoManager> {
     try {
-      const resolvedPath = await this.resolveProtoPath();
+      const namespaces: Namespaces[] = this.namespace ? [this.namespace] : ["steam", "csgo"];
 
-      const dir = path.join(resolvedPath, this.namespace ?? "");
-      const protoFiles = await findFilesRecursive(dir, PROTO_EXTENSION, [
-        path.resolve(resolvedPath, GOOGLE_PROTO_DIR),
-      ]);
-
-      if (protoFiles.length === 0) {
-        throw new SteamProtoError("No .proto files found in the specified path/namespace.");
-      }
-
-      const filesByNs = this.groupProtosByNamespace(protoFiles, resolvedPath);
-
-      for (const [ns, nsFiles] of Object.entries(filesByNs)) {
-        if (!nsFiles) {
-          continue;
+      for (const ns of namespaces) {
+        const loader = NAMESPACE_DESCRIPTORS[ns];
+        if (!loader) {
+          throw new SteamProtoError(`Unknown proto namespace '${ns}'`);
         }
-        const files = await this.getTopLevelProtoFiles(nsFiles);
-        const root = new protobuf.Root();
-        root.resolvePath = this.createPathResolver(resolvedPath);
+
         try {
-          await root.load(files, { keepCase: true });
+          const mod = await loader();
+          const root = protobuf.Root.fromJSON(mod.default);
+          root.resolveAll();
+          this.cacheProtoNamespace(root, ns);
         } catch (error) {
+          if (error instanceof SteamProtoError) {
+            throw error;
+          }
           throw new SteamProtoError(`Failed loading proto namespace '${ns}'`, error);
         }
-        root.resolveAll();
-        this.cacheProtoNamespace(root);
       }
 
       this.loaded = true;
@@ -126,66 +115,6 @@ export default class ProtoManager {
       this.shortNameCache.clear();
       throw error;
     }
-  }
-
-  /**
-   * @private Resolves the proto path relative to the package root.
-   */
-  private async resolveProtoPath(): Promise<string> {
-    // Start from the current module's directory
-    let dir = dirname(fileURLToPath(import.meta.url));
-
-    // Walk up until we find package.json or reach filesystem root
-    while (dir !== "") {
-      const packageJsonPath = path.resolve(dir, "package.json");
-      if (await pathExists(packageJsonPath)) {
-        return path.resolve(dir, "protos");
-      }
-      const parent = dirname(dir);
-      if (parent === dir) {
-        break;
-      }
-      dir = parent;
-    }
-
-    throw new SteamProtoError("Could not find package root. Make sure protos directory exists.");
-  }
-
-  private createPathResolver(resolvedPath: string): protobuf.Root["resolvePath"] {
-    const normalizedRoot = path.resolve(resolvedPath);
-    const rootPrefix = normalizedRoot.endsWith(path.sep)
-      ? normalizedRoot
-      : `${normalizedRoot}${path.sep}`;
-
-    const isWithinRoot = (candidate: string): boolean => {
-      const resolved = path.resolve(candidate);
-      return resolved === normalizedRoot || resolved.startsWith(rootPrefix);
-    };
-
-    return (origin: string, target: string) => {
-      if (path.isAbsolute(target)) {
-        const resolvedTarget = path.resolve(target);
-        if (isWithinRoot(resolvedTarget) && fs.existsSync(resolvedTarget)) {
-          return resolvedTarget;
-        }
-        throw new SteamProtoError(`Could not resolve ${target} from ${origin}`);
-      }
-
-      const originDir = path.dirname(origin);
-      let targetPath = path.resolve(originDir, target);
-      if (isWithinRoot(targetPath) && fs.existsSync(targetPath)) {
-        return targetPath;
-      }
-
-      if (target.startsWith(GOOGLE_PROTO_DIR)) {
-        targetPath = path.resolve(normalizedRoot, target);
-        if (isWithinRoot(targetPath) && fs.existsSync(targetPath)) {
-          return targetPath;
-        }
-      }
-
-      throw new SteamProtoError(`Could not resolve ${target} from ${origin}`);
-    };
   }
 
   /**
@@ -342,25 +271,23 @@ export default class ProtoManager {
   /**
    * @private Recursively traverses a loaded protobuf.Root and caches all message types.
    */
-  private cacheProtoNamespace(obj: ReflectionObject, parentTypePath = ""): void {
+  private cacheProtoNamespace(
+    obj: ReflectionObject,
+    namespace: Namespaces,
+    parentTypePath = "",
+  ): void {
     if ("nested" in obj && obj.nested) {
       for (const [name, nested] of Object.entries(obj.nested)) {
+        if (!parentTypePath && name === "google") {
+          continue;
+        }
+
         let nextParentPath = parentTypePath;
         if (nested instanceof protobuf.Type) {
-          const filePath = nested.filename;
-          if (!filePath) {
-            throw new SteamProtoError(`Error occurred while caching ${name}`);
-          }
-
-          const namespaceDirName = path.basename(path.dirname(filePath));
-          if (namespaceDirName === "google" || namespaceDirName === "protobuf") {
-            continue;
-          }
-
           const qualifiedName = parentTypePath ? `${parentTypePath}.${name}` : name;
           nextParentPath = qualifiedName;
 
-          const fullName = `${namespaceDirName}.${qualifiedName}`;
+          const fullName = `${namespace}.${qualifiedName}`;
           if (!this.protoCache.has(fullName)) {
             this.protoCache.set(fullName, nested);
           }
@@ -371,53 +298,14 @@ export default class ProtoManager {
 
         if (nested && typeof nested === "object" && "nested" in nested) {
           // Structural runtime check for nested namespaces / objects
-          this.cacheProtoNamespace(nested as unknown as ReflectionObject, nextParentPath);
+          this.cacheProtoNamespace(
+            nested as unknown as ReflectionObject,
+            namespace,
+            nextParentPath,
+          );
         }
       }
     }
-  }
-
-  /**
-   * @private Groups a list of file paths by their top-level subdirectory relative to a base path.
-   */
-  private groupProtosByNamespace(
-    protoFiles: string[],
-    protoPath: string,
-  ): Record<string, string[]> {
-    const result: Record<string, string[]> = Object.create(null);
-    for (const file of protoFiles) {
-      const firstSubfolder = path.relative(protoPath, file).split(path.sep)[0];
-      if (!firstSubfolder) {
-        continue;
-      }
-      const existing = result[firstSubfolder];
-      if (existing) {
-        existing.push(file);
-      } else {
-        result[firstSubfolder] = [file];
-      }
-    }
-    return result;
-  }
-
-  /**
-   * @private Analyzes proto files to find which ones are not imported by any other files,
-   * identifying them as top-level definitions for loading.
-   */
-  private async getTopLevelProtoFiles(protoPaths: string[]): Promise<string[]> {
-    const importPromises = protoPaths.map(async (file) => {
-      const dir = dirname(file);
-      const src = await readFile(file, "utf8");
-      return [...src.matchAll(/^\s*import\s+(?:(?:public|weak)\s+)?"([^"]+)";/gm)]
-        .map((match) => match[1])
-        .filter((imp): imp is string => Boolean(imp))
-        .map((imp) => normalize(join(dir, imp)));
-    });
-
-    const importArrays = await Promise.all(importPromises);
-    const imported = new Set(importArrays.flat());
-
-    return protoPaths.map(normalize).filter((file) => !imported.has(file));
   }
 
   private typeHas64BitFields(type: protobuf.Type, visiting = new Set<protobuf.Type>()): boolean {

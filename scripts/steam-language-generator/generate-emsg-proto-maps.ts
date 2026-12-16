@@ -1,18 +1,14 @@
 /**
  * Builds the generated EMsg-to-protobuf mapping used by the Steam client.
  *
- * The script reads the generated `SteamProtos` interface and the Steam `EMsg`
- * enum, matches message names to protobuf payload types, infers request to
- * response relationships, and writes the resulting lookup tables to
- * `src/common/steam-language/steam/EMsgMapping.ts`.
+ * Reads the `EMsg` enum and proto type names directly from the loaded Steam
+ * protobuf AST, infers request-to-response relationships, and writes the
+ * resulting lookup tables to `src/common/steam-language/steam/EMsgMapping.ts`.
  */
 
-import { extractInterfaceProperties, writeFileSync } from "./common/util";
-
-const STEAM_PROTOS_PATH = "./src/common/steam-language/steam/protoTypesBundle.ts";
-const EMSG_MAPPING_OUTPUT_PATH = "./src/common/steam-language/steam/EMsgMapping.ts";
-const EMSG_ENUM_MODULE_PATH =
-  "../../src/common/steam-language/protos-definitions/steam/enums_clientserver";
+import path from "node:path";
+import { writeFileAsync } from "./common/util";
+import { LANGUAGE_OUTPUT_ROOT, type LoadedNamespaceAST } from "./proto-ast-loader";
 
 const SUFFIXES = {
   request: ["request"],
@@ -20,18 +16,25 @@ const SUFFIXES = {
 };
 
 const EMSG_RESPONSE_SUFFIXES = ["Response", "Reply", "Ack"] as const;
-
 const GENERATED_FILE_HEADER = "/**\n * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!\n */";
 
-export default async function main(): Promise<void> {
-  const { EMsg } = await import(EMSG_ENUM_MODULE_PATH);
-  const protoNames = extractInterfaceProperties(STEAM_PROTOS_PATH, "SteamProtos");
-  const dedupedEMsg = removeDuplicateValues(EMsg);
+export default async function generateEMsgProtoMap(
+  steamAst: LoadedNamespaceAST,
+  outputRoot: string = LANGUAGE_OUTPUT_ROOT,
+): Promise<void> {
+  const eMsgEnum = steamAst.enums.find((e) => e.name === "EMsg");
+  if (!eMsgEnum) {
+    throw new Error("EMsg enum not found in steam protobuf AST");
+  }
+
+  const protoNames = steamAst.types.map((t) => t.name);
+  const dedupedEMsg = removeDuplicateValues(eMsgEnum.values);
   const eMsgToProtoName = buildEMsgToProtoNameMap(dedupedEMsg, protoNames);
   const eMsgReqToEMsgRes = buildEMsgRequestToResponseMap(eMsgToProtoName, dedupedEMsg, protoNames);
   const fileContent = createGeneratedFileContent(eMsgToProtoName, eMsgReqToEMsgRes);
 
-  writeFileSync(EMSG_MAPPING_OUTPUT_PATH, fileContent.join("\n"));
+  const outPath = path.join(outputRoot, "steam", "EMsgMapping.ts");
+  await writeFileAsync(outPath, `${fileContent.join("\n")}\n`);
 }
 
 function buildEMsgToProtoNameMap(
@@ -40,9 +43,7 @@ function buildEMsgToProtoNameMap(
 ): Map<string, string> {
   const protoNameLookup = createCaseInsensitiveLookup(protoNames);
   const eMsgToProtoName = new Map<string, string>();
-  const protoNameToEMsg = new Map<string, string>();
 
-  // Build proto-backed EMsg relationships first.
   for (const key of Object.keys(dedupedEMsg)) {
     const resolvedProto = resolveProtoNameForEMsgKey(key, protoNameLookup);
     if (!resolvedProto) {
@@ -50,12 +51,6 @@ function buildEMsgToProtoNameMap(
     }
 
     eMsgToProtoName.set(key, resolvedProto.protoName);
-
-    // Prefer direct EMsg->proto matches when both direct and fallback mappings exist.
-    const existing = protoNameToEMsg.get(resolvedProto.protoName);
-    if (!existing || resolvedProto.isDirect) {
-      protoNameToEMsg.set(resolvedProto.protoName, key);
-    }
   }
 
   return eMsgToProtoName;
@@ -68,8 +63,6 @@ function buildEMsgRequestToResponseMap(
 ): Map<string, string> {
   const protoNameToEMsg = createProtoNameToEMsgMap(dedupedEMsg, protoNames);
   const eMsgKeySet = new Set(Object.keys(dedupedEMsg));
-
-  // Build request->response pairs from detected proto relationships.
   const eMsgReqToEMsgRes = new Map<string, string>();
 
   for (const [eMsgKey, protoName] of eMsgToProtoName) {
@@ -122,19 +115,19 @@ function createGeneratedFileContent(
 ): string[] {
   const eMsgMapToProtoNameEntries = Array.from(
     eMsgToProtoName,
-    ([eMsgKey, protoName]) => `[EMsg.${eMsgKey}]: '${protoName}'`,
+    ([eMsgKey, protoName]) => `  [EMsg.${eMsgKey}]: "${protoName}",`,
   );
 
   const eMsgMapToResponseEntries = Array.from(
     eMsgReqToEMsgRes,
-    ([eMsgKey, eMsgRes]) => `[EMsg.${eMsgKey}]: EMsg.${eMsgRes}`,
+    ([eMsgKey, eMsgRes]) => `  [EMsg.${eMsgKey}]: EMsg.${eMsgRes},`,
   );
 
   return [
     GENERATED_FILE_HEADER,
     "",
-    "import type { SteamProtos } from './protoTypesBundle'",
-    'import { EMsg } from "../protos-definitions/steam/enums_clientserver";',
+    'import { EMsg } from "./enums";',
+    'import type { SteamProtos } from "./protos";',
     "",
     "function invertRecord<const T extends Record<number, string>>(record: T) {",
     "  return Object.fromEntries(",
@@ -143,18 +136,18 @@ function createGeneratedFileContent(
     "}",
     "",
     "export const EMsgMapToProtoName = {",
-    eMsgMapToProtoNameEntries.join(","),
+    ...eMsgMapToProtoNameEntries,
     "} as const;",
     "",
-    "export const EMsgMapFromProtoName = invertRecord(EMsgMapToProtoName)",
+    "export const EMsgMapFromProtoName = invertRecord(EMsgMapToProtoName);",
     "",
     "export const EMsgMapToResponse = {",
-    eMsgMapToResponseEntries.join(","),
+    ...eMsgMapToResponseEntries,
     "} as const;",
     "",
     "export type EMsgMapToPayload = {",
     "  [K in keyof typeof EMsgMapToProtoName]: SteamProtos[(typeof EMsgMapToProtoName)[K]];",
-    "}",
+    "};",
     "",
     "export type EMsgMapRequestPayloadByEMsg<K extends EMsg> =",
     "  K extends keyof EMsgMapToPayload ? EMsgMapToPayload[K] : never;",
@@ -173,12 +166,10 @@ function removeDuplicateValues(obj: Record<string, number>): Record<string, numb
   const valueToKey = new Map<number, string>();
   const result: Record<string, number> = {};
 
-  // First pass: iterate through the object to find the last occurrence of each value
   for (const [key, value] of Object.entries(obj)) {
     valueToKey.set(value, key);
   }
 
-  // Second pass: build the result object with only the last occurrence of each value
   for (const [value, key] of valueToKey) {
     result[key] = value;
   }

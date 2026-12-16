@@ -1,66 +1,29 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import protobuf from "protobufjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findFilesRecursive } from "@/common/utils";
 import ProtoManager, { SteamProtoError } from "@/steam-protocol/proto-manager";
 
-vi.mock("@/common/utils", () => ({
-  findFilesRecursive: vi.fn(),
-  pathExists: vi.fn().mockResolvedValue(true),
-}));
-
 describe("ProtoManager", () => {
-  const tempDirs: string[] = [];
-
   afterEach(() => {
     vi.restoreAllMocks();
-    for (const dir of tempDirs) {
-      rmSync(dir, { recursive: true, force: true });
-    }
-    tempDirs.length = 0;
   });
 
-  it("throws when no proto files are found", async () => {
-    const manager = new ProtoManager("steam") as unknown as {
-      loadProtos: () => Promise<unknown>;
-      resolveProtoPath: () => Promise<string>;
-    };
-
-    vi.spyOn(manager, "resolveProtoPath").mockResolvedValue("/tmp/protos");
-    vi.mocked(findFilesRecursive).mockResolvedValue([]);
+  it("throws when loading an unknown proto namespace", async () => {
+    const manager = new ProtoManager("unknown" as never);
 
     await expect(manager.loadProtos()).rejects.toThrow(SteamProtoError);
     await expect(manager.loadProtos()).rejects.toMatchObject({ subsystem: "context" });
-    await expect(manager.loadProtos()).rejects.toThrow(
-      "No .proto files found in the specified path/namespace.",
-    );
+    await expect(manager.loadProtos()).rejects.toThrow("Unknown proto namespace 'unknown'");
   });
 
-  it("resolves local and google/protobuf imports through path resolver", () => {
-    const manager = new ProtoManager("steam") as unknown as {
-      createPathResolver: (basePath: string) => (origin: string, target: string) => string;
-    };
+  it("wraps descriptor loading errors in SteamProtoError", async () => {
+    const manager = new ProtoManager("csgo");
+    vi.spyOn(protobuf.Root, "fromJSON").mockImplementation(() => {
+      throw new Error("corrupt descriptor");
+    });
 
-    const root = mkdtempSync(path.join(tmpdir(), "steam-proto-manager-"));
-    tempDirs.push(root);
-
-    const originDir = path.join(root, "steam");
-    const localTarget = path.join(originDir, "foo.proto");
-    const googleTarget = path.join(root, "google/protobuf/timestamp.proto");
-
-    mkdirSync(path.dirname(localTarget), { recursive: true });
-    mkdirSync(path.dirname(googleTarget), { recursive: true });
-    writeFileSync(localTarget, 'syntax = "proto3";');
-    writeFileSync(googleTarget, 'syntax = "proto3";');
-
-    const resolver = manager.createPathResolver(root);
-
-    expect(resolver(path.join(originDir, "bar.proto"), "foo.proto")).toBe(localTarget);
-    expect(resolver(path.join(originDir, "bar.proto"), "google/protobuf/timestamp.proto")).toBe(
-      googleTarget,
-    );
+    await expect(manager.loadProtos()).rejects.toThrow(SteamProtoError);
+    await expect(manager.loadProtos()).rejects.toThrow("Failed loading proto namespace 'csgo'");
+    expect(manager.isLoaded()).toBe(false);
   });
 
   it("supports short-name fallback lookup for proto types", () => {
@@ -163,49 +126,33 @@ describe("ProtoManager", () => {
     );
   });
 
-  it("throws from resolver when local/google proto paths cannot be resolved", () => {
-    const manager = new ProtoManager("steam") as unknown as {
-      createPathResolver: (basePath: string) => (origin: string, target: string) => string;
-    };
-
-    const root = mkdtempSync(path.join(tmpdir(), "steam-proto-manager-missing-"));
-    tempDirs.push(root);
-    const resolver = manager.createPathResolver(root);
-
-    expect(() => resolver(path.join(root, "steam", "x.proto"), "missing.proto")).toThrow(
-      "Could not resolve missing.proto",
-    );
-    expect(() =>
-      resolver(path.join(root, "steam", "x.proto"), "google/protobuf/timestamp.proto"),
-    ).toThrow("Could not resolve google/protobuf/timestamp.proto");
-  });
-
-  it("loadProtos uses root proto directory when namespace is omitted", async () => {
+  it("skips top-level google namespace when caching and loads all namespaces when omitted", async () => {
     const manager = new ProtoManager() as unknown as {
       loadProtos: () => Promise<unknown>;
-      resolveProtoPath: () => Promise<string>;
-      groupProtosByNamespace: (files: string[], root: string) => Record<string, string[]>;
-      getTopLevelProtoFiles: (files: string[]) => Promise<string[]>;
-      cacheProtoNamespace: (root: unknown) => void;
       loaded: boolean;
+      getProtoNames: () => string[];
     };
 
-    vi.spyOn(manager, "resolveProtoPath").mockResolvedValue("/tmp/protos");
-    vi.mocked(findFilesRecursive).mockResolvedValue(["/tmp/protos/steam/test.proto"]);
-    vi.spyOn(manager, "groupProtosByNamespace").mockReturnValue({
-      steam: undefined as never,
-      webui: ["/tmp/protos/webui/test.proto"],
-    });
-    vi.spyOn(manager, "getTopLevelProtoFiles").mockResolvedValue([]);
-    const cacheSpy = vi.spyOn(manager, "cacheProtoNamespace");
+    const fakeRoot = protobuf.parse(`
+      syntax = "proto3";
+      package google.protobuf;
+      message Empty {}
+    `).root;
+    const steamRoot = protobuf.parse(`
+      syntax = "proto3";
+      message SteamOnly {}
+    `).root;
+
+    const fromJsonSpy = vi
+      .spyOn(protobuf.Root, "fromJSON")
+      .mockReturnValueOnce(steamRoot)
+      .mockReturnValueOnce(fakeRoot);
 
     await manager.loadProtos();
 
-    expect(findFilesRecursive).toHaveBeenCalledWith("/tmp/protos", "proto", [
-      path.resolve("/tmp/protos", "google/protobuf"),
-    ]);
-    expect(cacheSpy).toHaveBeenCalledTimes(1);
+    expect(fromJsonSpy).toHaveBeenCalledTimes(2);
     expect(manager.loaded).toBe(true);
+    expect(manager.getProtoNames()).toEqual(["steam.SteamOnly"]);
   });
 
   it("normalizes bigint values for encode and decode", () => {

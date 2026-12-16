@@ -3,1005 +3,1985 @@
  */
 
 export const ServiceCallToResMap = {
-  CAccountHardwarePromotions_RedeemFramePromoPackage_Request:
-    "CAccountHardwarePromotions_RedeemFramePromoPackage_Response",
-  CAccountHardware_RegisterSteamController_Request:
-    "CAccountHardware_RegisterSteamController_Response",
   CAccountHardware_CompleteSteamControllerRegistration_Request:
     "CAccountHardware_CompleteSteamControllerRegistration_Response",
-  CAccountHardware_QueryAccountsRegisteredToSerial_Request:
-    "CAccountHardware_QueryAccountsRegisteredToSerial_Response",
-  CAccountHardware_UpdateControllerUsageReport_Request:
-    "CAccountHardware_UpdateControllerUsageReport_Response",
-  CAccountHardware_SteamControllerSetConfig_Request:
-    "CAccountHardware_SteamControllerSetConfig_Response",
-  CAccountHardware_SteamControllerGetConfig_Request:
-    "CAccountHardware_SteamControllerGetConfig_Response",
   CAccountHardware_DeRegisterSteamController_Request:
     "CAccountHardware_DeRegisterSteamController_Response",
-  CAccountHardware_SetPersonalizationFile_Request:
-    "CAccountHardware_SetPersonalizationFile_Response",
   CAccountHardware_GetPersonalizationFile_Request:
     "CAccountHardware_GetPersonalizationFile_Response",
-  CAccountHardware_VRCompatibilityCheck_Request: "CAccountHardware_VRCompatibilityCheck_Response",
-  CAccountHardware_RegisterValveIndexComponent_Request:
-    "CAccountHardware_RegisterValveIndexComponent_Response",
+  CAccountHardware_GetSavedHardwareList_Request: "CAccountHardware_GetSavedHardwareList_Response",
   CAccountHardware_GetSteamDeckComponents_Request:
     "CAccountHardware_GetSteamDeckComponents_Response",
-  CAccountHardware_SaveHardware_Request: "CAccountHardware_SaveHardware_Response",
   CAccountHardware_ManageSavedHardware_Request: "CAccountHardware_ManageSavedHardware_Response",
-  CAccountHardware_GetSavedHardwareList_Request: "CAccountHardware_GetSavedHardwareList_Response",
+  CAccountHardware_QueryAccountsRegisteredToSerial_Request:
+    "CAccountHardware_QueryAccountsRegisteredToSerial_Response",
+  CAccountHardware_RegisterSteamController_Request:
+    "CAccountHardware_RegisterSteamController_Response",
   CAccountHardware_RegisterSteamMachine_Request: "CAccountHardware_RegisterSteamMachine_Response",
+  CAccountHardware_RegisterValveIndexComponent_Request:
+    "CAccountHardware_RegisterValveIndexComponent_Response",
+  CAccountHardware_SaveHardware_Request: "CAccountHardware_SaveHardware_Response",
+  CAccountHardware_SetPersonalizationFile_Request:
+    "CAccountHardware_SetPersonalizationFile_Response",
+  CAccountHardware_SteamControllerGetConfig_Request:
+    "CAccountHardware_SteamControllerGetConfig_Response",
+  CAccountHardware_SteamControllerSetConfig_Request:
+    "CAccountHardware_SteamControllerSetConfig_Response",
+  CAccountHardware_UpdateControllerUsageReport_Request:
+    "CAccountHardware_UpdateControllerUsageReport_Response",
+  CAccountHardware_VRCompatibilityCheck_Request: "CAccountHardware_VRCompatibilityCheck_Response",
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request:
+    "CAccountHardwarePromotions_RedeemFramePromoPackage_Response",
+  CAchievements_GetGameAchievements_Request: "CAchievements_GetGameAchievements_Response",
   CAchievements_GetInfo_Request: "CAchievements_GetInfo_Response",
   CAchievements_GetUserAchievements_Request: "CAchievements_GetUserAchievements_Response",
-  CAchievements_GetGameAchievements_Request: "CAchievements_GetGameAchievements_Response",
   CApp_GetCachedDetails_Request: "CApp_GetCachedDetails_Response",
   CApp_SetCachedDetails_Request: "CApp_SetCachedDetails_Response",
-  CAudio_GetSupportedFeatures_Request: "CAudio_GetSupportedFeatures_Response",
-  CAudio_GetMonoDownmixEnabled_Request: "CAudio_GetMonoDownmixEnabled_Response",
-  CAudio_SetMonoDownmixEnabled_Request: "CAudio_SetMonoDownmixEnabled_Response",
-  CAudio_GetUseBluetoothForMic_Request: "CAudio_GetUseBluetoothForMic_Response",
-  CAudio_SetUseBluetoothForMic_Request: "CAudio_SetUseBluetoothForMic_Response",
   CAudio_GetBluetoothAudioPreference_Request: "CAudio_GetBluetoothAudioPreference_Response",
-  CAudio_SetBluetoothAudioPreference_Request: "CAudio_SetBluetoothAudioPreference_Response",
-  CAudio_SupportsHdmiCec_Request: "CAudio_SupportsHdmiCec_Response",
-  CAudio_GetHdmiCecEnabled_Request: "CAudio_GetHdmiCecEnabled_Response",
-  CAudio_GetHdmiCecActive_Request: "CAudio_GetHdmiCecActive_Response",
-  CAudio_SetHdmiCecEnabled_Request: "CAudio_SetHdmiCecEnabled_Response",
-  CAudio_SendHdmiCecVolume_Request: "CAudio_SendHdmiCecVolume_Response",
-  CAudio_ToggleHdmiCecMute_Request: "CAudio_ToggleHdmiCecMute_Response",
-  CAudio_GetSpatializeEnabled_Request: "CAudio_GetSpatializeEnabled_Response",
-  CAudio_SetSpatializeEnabled_Request: "CAudio_SetSpatializeEnabled_Response",
-  CAudio_GetSpatializeSurroundEnabled_Request: "CAudio_GetSpatializeSurroundEnabled_Response",
-  CAudio_SetSpatializeSurroundEnabled_Request: "CAudio_SetSpatializeSurroundEnabled_Response",
-  CAudio_ResetConfig_Request: "CAudio_ResetConfig_Response",
-  CAudio_PlaySpeakerTestOnChannel_Request: "CAudio_PlaySpeakerTestOnChannel_Response",
-  CAudio_SetSpeakerConfiguration_Request: "CAudio_SetSpeakerConfiguration_Response",
   CAudio_GetEchoCancellationEnabledForDevice_Request:
     "CAudio_GetEchoCancellationEnabledForDevice_Response",
-  CAudio_SetEchoCancellationEnabledForDevice_Request:
-    "CAudio_SetEchoCancellationEnabledForDevice_Response",
+  CAudio_GetHdmiCecActive_Request: "CAudio_GetHdmiCecActive_Response",
+  CAudio_GetHdmiCecEnabled_Request: "CAudio_GetHdmiCecEnabled_Response",
+  CAudio_GetMonoDownmixEnabled_Request: "CAudio_GetMonoDownmixEnabled_Response",
   CAudio_GetNoiseSuppressionEnabledForDevice_Request:
     "CAudio_GetNoiseSuppressionEnabledForDevice_Response",
+  CAudio_GetSpatializeEnabled_Request: "CAudio_GetSpatializeEnabled_Response",
+  CAudio_GetSpatializeSurroundEnabled_Request: "CAudio_GetSpatializeSurroundEnabled_Response",
+  CAudio_GetSupportedFeatures_Request: "CAudio_GetSupportedFeatures_Response",
+  CAudio_GetUseBluetoothForMic_Request: "CAudio_GetUseBluetoothForMic_Response",
+  CAudio_PlaySpeakerTestOnChannel_Request: "CAudio_PlaySpeakerTestOnChannel_Response",
+  CAudio_ResetConfig_Request: "CAudio_ResetConfig_Response",
+  CAudio_SendHdmiCecVolume_Request: "CAudio_SendHdmiCecVolume_Response",
+  CAudio_SetBluetoothAudioPreference_Request: "CAudio_SetBluetoothAudioPreference_Response",
+  CAudio_SetEchoCancellationEnabledForDevice_Request:
+    "CAudio_SetEchoCancellationEnabledForDevice_Response",
+  CAudio_SetHdmiCecEnabled_Request: "CAudio_SetHdmiCecEnabled_Response",
+  CAudio_SetMonoDownmixEnabled_Request: "CAudio_SetMonoDownmixEnabled_Response",
   CAudio_SetNoiseSuppressionEnabledForDevice_Request:
     "CAudio_SetNoiseSuppressionEnabledForDevice_Response",
-  CAuthentication_GetPasswordRSAPublicKey_Request:
-    "CAuthentication_GetPasswordRSAPublicKey_Response",
-  CAuthentication_BeginAuthSessionViaQR_Request: "CAuthentication_BeginAuthSessionViaQR_Response",
+  CAudio_SetSpatializeEnabled_Request: "CAudio_SetSpatializeEnabled_Response",
+  CAudio_SetSpatializeSurroundEnabled_Request: "CAudio_SetSpatializeSurroundEnabled_Response",
+  CAudio_SetSpeakerConfiguration_Request: "CAudio_SetSpeakerConfiguration_Response",
+  CAudio_SetUseBluetoothForMic_Request: "CAudio_SetUseBluetoothForMic_Response",
+  CAudio_SupportsHdmiCec_Request: "CAudio_SupportsHdmiCec_Response",
+  CAudio_ToggleHdmiCecMute_Request: "CAudio_ToggleHdmiCecMute_Response",
+  CAuthentication_AccessToken_GenerateForApp_Request:
+    "CAuthentication_AccessToken_GenerateForApp_Response",
   CAuthentication_BeginAuthSessionViaCredentials_Request:
     "CAuthentication_BeginAuthSessionViaCredentials_Response",
-  CAuthentication_PollAuthSessionStatus_Request: "CAuthentication_PollAuthSessionStatus_Response",
+  CAuthentication_BeginAuthSessionViaQR_Request: "CAuthentication_BeginAuthSessionViaQR_Response",
   CAuthentication_GetAuthSessionInfo_Request: "CAuthentication_GetAuthSessionInfo_Response",
   CAuthentication_GetAuthSessionRiskInfo_Request: "CAuthentication_GetAuthSessionRiskInfo_Response",
+  CAuthentication_GetAuthSessionsForAccount_Request:
+    "CAuthentication_GetAuthSessionsForAccount_Response",
+  CAuthentication_GetPasswordRSAPublicKey_Request:
+    "CAuthentication_GetPasswordRSAPublicKey_Response",
+  CAuthentication_PollAuthSessionStatus_Request: "CAuthentication_PollAuthSessionStatus_Response",
+  CAuthentication_RefreshToken_Enumerate_Request: "CAuthentication_RefreshToken_Enumerate_Response",
+  CAuthentication_RefreshToken_Revoke_Request: "CAuthentication_RefreshToken_Revoke_Response",
+  CAuthentication_Token_Revoke_Request: "CAuthentication_Token_Revoke_Response",
   CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request:
     "CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response",
   CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request:
     "CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response",
-  CAuthentication_AccessToken_GenerateForApp_Request:
-    "CAuthentication_AccessToken_GenerateForApp_Response",
-  CAuthentication_RefreshToken_Enumerate_Request: "CAuthentication_RefreshToken_Enumerate_Response",
-  CAuthentication_GetAuthSessionsForAccount_Request:
-    "CAuthentication_GetAuthSessionsForAccount_Response",
-  CAuthentication_Token_Revoke_Request: "CAuthentication_Token_Revoke_Response",
-  CAuthentication_RefreshToken_Revoke_Request: "CAuthentication_RefreshToken_Revoke_Response",
-  CAuthenticationSupport_QueryRefreshTokensByAccount_Request:
-    "CAuthenticationSupport_QueryRefreshTokensByAccount_Response",
-  CAuthenticationSupport_QueryRefreshTokenByID_Request:
-    "CAuthenticationSupport_QueryRefreshTokenByID_Response",
-  CAuthenticationSupport_RevokeToken_Request: "CAuthenticationSupport_RevokeToken_Response",
   CAuthenticationSupport_GetTokenHistory_Request: "CAuthenticationSupport_GetTokenHistory_Response",
   CAuthenticationSupport_MarkTokenCompromised_Request:
     "CAuthenticationSupport_MarkTokenCompromised_Response",
-  CBluetoothManager_GetState_Request: "CBluetoothManager_GetState_Response",
-  CBluetoothManager_GetAdapterDetails_Request: "CBluetoothManager_GetAdapterDetails_Response",
-  CBluetoothManager_GetDeviceDetails_Request: "CBluetoothManager_GetDeviceDetails_Response",
-  CBluetoothManager_SetDiscovering_Request: "CBluetoothManager_SetDiscovering_Response",
-  CBluetoothManager_SetLoginAdvertising_Request: "CBluetoothManager_SetLoginAdvertising_Response",
-  CBluetoothManager_Pair_Request: "CBluetoothManager_Pair_Response",
+  CAuthenticationSupport_QueryRefreshTokenByID_Request:
+    "CAuthenticationSupport_QueryRefreshTokenByID_Response",
+  CAuthenticationSupport_QueryRefreshTokensByAccount_Request:
+    "CAuthenticationSupport_QueryRefreshTokensByAccount_Response",
+  CAuthenticationSupport_RevokeToken_Request: "CAuthenticationSupport_RevokeToken_Response",
   CBluetoothManager_CancelPair_Request: "CBluetoothManager_CancelPair_Response",
-  CBluetoothManager_Forget_Request: "CBluetoothManager_Forget_Response",
   CBluetoothManager_Connect_Request: "CBluetoothManager_Connect_Response",
   CBluetoothManager_Disconnect_Request: "CBluetoothManager_Disconnect_Response",
-  CBluetoothManager_SetWakeAllowed_Request: "CBluetoothManager_SetWakeAllowed_Response",
+  CBluetoothManager_Forget_Request: "CBluetoothManager_Forget_Response",
+  CBluetoothManager_GetAdapterDetails_Request: "CBluetoothManager_GetAdapterDetails_Response",
+  CBluetoothManager_GetDeviceDetails_Request: "CBluetoothManager_GetDeviceDetails_Response",
+  CBluetoothManager_GetState_Request: "CBluetoothManager_GetState_Response",
+  CBluetoothManager_Pair_Request: "CBluetoothManager_Pair_Response",
+  CBluetoothManager_SetDiscovering_Request: "CBluetoothManager_SetDiscovering_Response",
+  CBluetoothManager_SetLoginAdvertising_Request: "CBluetoothManager_SetLoginAdvertising_Response",
   CBluetoothManager_SetTrusted_Request: "CBluetoothManager_SetTrusted_Response",
+  CBluetoothManager_SetWakeAllowed_Request: "CBluetoothManager_SetWakeAllowed_Response",
+  CBluetoothManager_StateChanged_Notification: "WebUINoResponse",
   CBroadcast_BeginBroadcastSession_Request: "CBroadcast_BeginBroadcastSession_Response",
   CBroadcast_EndBroadcastSession_Request: "CBroadcast_EndBroadcastSession_Response",
-  CBroadcast_StartBroadcastUpload_Request: "CBroadcast_StartBroadcastUpload_Response",
-  CBroadcast_WatchBroadcast_Request: "CBroadcast_WatchBroadcast_Response",
+  CBroadcast_GetBroadcastChatInfo_Request: "CBroadcast_GetBroadcastChatInfo_Response",
+  CBroadcast_GetBroadcastChatUserNames_Request: "CBroadcast_GetBroadcastChatUserNames_Response",
   CBroadcast_GetBroadcastStatus_Request: "CBroadcast_GetBroadcastStatus_Response",
   CBroadcast_GetBroadcastThumbnail_Request: "CBroadcast_GetBroadcastThumbnail_Response",
-  CBroadcast_InviteToBroadcast_Request: "CBroadcast_InviteToBroadcast_Response",
-  CBroadcast_SendBroadcastStateToServer_Request: "CBroadcast_SendBroadcastStateToServer_Response",
-  CBroadcast_GetBroadcastChatInfo_Request: "CBroadcast_GetBroadcastChatInfo_Response",
-  CBroadcast_PostChatMessage_Request: "CBroadcast_PostChatMessage_Response",
-  CBroadcast_UpdateChatMessageFlair_Request: "CBroadcast_UpdateChatMessageFlair_Response",
-  CBroadcast_MuteBroadcastChatUser_Request: "CBroadcast_MuteBroadcastChatUser_Response",
-  CBroadcast_RemoveUserChatText_Request: "CBroadcast_RemoveUserChatText_Response",
-  CBroadcast_GetBroadcastChatUserNames_Request: "CBroadcast_GetBroadcastChatUserNames_Response",
-  CBroadcast_StartBuildClip_Request: "CBroadcast_StartBuildClip_Response",
+  CBroadcast_GetBroadcastUploadStats_Request: "CBroadcast_GetBroadcastUploadStats_Response",
+  CBroadcast_GetBroadcastViewerStats_Request: "CBroadcast_GetBroadcastViewerStats_Response",
   CBroadcast_GetBuildClipStatus_Request: "CBroadcast_GetBuildClipStatus_Response",
-  CBroadcast_SetClipDetails_Request: "CBroadcast_SetClipDetails_Response",
   CBroadcast_GetClipDetails_Request: "CBroadcast_GetClipDetails_Response",
-  CBroadcast_SetRTMPInfo_Request: "CBroadcast_SetRTMPInfo_Response",
   CBroadcast_GetRTMPInfo_Request: "CBroadcast_GetRTMPInfo_Response",
-  CBroadcast_WebRTCStartResult_Request: "CBroadcast_WebRTCStartResult_Response",
-  CBroadcast_WebRTCStopped_Request: "CBroadcast_WebRTCStopped_Response",
-  CBroadcast_WebRTCSetAnswer_Request: "CBroadcast_WebRTCSetAnswer_Response",
-  CBroadcast_WebRTCLookupTURNServer_Request: "CBroadcast_WebRTCLookupTURNServer_Response",
+  CBroadcast_InviteToBroadcast_Request: "CBroadcast_InviteToBroadcast_Response",
+  CBroadcast_MuteBroadcastChatUser_Request: "CBroadcast_MuteBroadcastChatUser_Response",
+  CBroadcast_PostChatMessage_Request: "CBroadcast_PostChatMessage_Response",
+  CBroadcast_RemoveUserChatText_Request: "CBroadcast_RemoveUserChatText_Response",
+  CBroadcast_SendBroadcastStateToServer_Request: "CBroadcast_SendBroadcastStateToServer_Response",
+  CBroadcast_SetClipDetails_Request: "CBroadcast_SetClipDetails_Response",
+  CBroadcast_SetRTMPInfo_Request: "CBroadcast_SetRTMPInfo_Response",
+  CBroadcast_StartBroadcastUpload_Request: "CBroadcast_StartBroadcastUpload_Response",
+  CBroadcast_StartBuildClip_Request: "CBroadcast_StartBuildClip_Response",
+  CBroadcast_UpdateChatMessageFlair_Request: "CBroadcast_UpdateChatMessageFlair_Response",
+  CBroadcast_WatchBroadcast_Request: "CBroadcast_WatchBroadcast_Response",
   CBroadcast_WebRTCAddHostCandidate_Request: "CBroadcast_WebRTCAddHostCandidate_Response",
   CBroadcast_WebRTCAddViewerCandidate_Request: "CBroadcast_WebRTCAddViewerCandidate_Response",
   CBroadcast_WebRTCGetHostCandidates_Request: "CBroadcast_WebRTCGetHostCandidates_Response",
-  CBroadcast_GetBroadcastUploadStats_Request: "CBroadcast_GetBroadcastUploadStats_Response",
-  CBroadcast_GetBroadcastViewerStats_Request: "CBroadcast_GetBroadcastViewerStats_Response",
-  CChatRoom_CreateChatRoomGroup_Request: "CChatRoom_CreateChatRoomGroup_Response",
-  CChatRoom_SaveChatRoomGroup_Request: "CChatRoom_SaveChatRoomGroup_Response",
-  CChatRoom_RenameChatRoomGroup_Request: "CChatRoom_RenameChatRoomGroup_Response",
-  CChatRoom_SetChatRoomGroupTagline_Request: "CChatRoom_SetChatRoomGroupTagline_Response",
-  CChatRoom_SetChatRoomGroupAvatar_Request: "CChatRoom_SetChatRoomGroupAvatar_Response",
-  CChatRoom_SetChatRoomGroupWatchingBroadcast_Request:
-    "CChatRoom_SetChatRoomGroupWatchingBroadcast_Response",
-  CChatRoom_JoinMiniGameForChatRoomGroup_Request: "CChatRoom_JoinMiniGameForChatRoomGroup_Response",
-  CChatRoom_EndMiniGameForChatRoomGroup_Request: "CChatRoom_EndMiniGameForChatRoomGroup_Response",
-  CChatRoom_MuteUser_Request: "CChatRoom_MuteUser_Response",
-  CChatRoom_KickUser_Request: "CChatRoom_KickUser_Response",
-  CChatRoom_SetUserBanState_Request: "CChatRoom_SetUserBanState_Response",
-  CChatRoom_RevokeInvite_Request: "CChatRoom_RevokeInvite_Response",
-  CChatRoom_CreateRole_Request: "CChatRoom_CreateRole_Response",
-  CChatRoom_GetRoles_Request: "CChatRoom_GetRoles_Response",
-  CChatRoom_RenameRole_Request: "CChatRoom_RenameRole_Response",
-  CChatRoom_ReorderRole_Request: "CChatRoom_ReorderRole_Response",
-  CChatRoom_DeleteRole_Request: "CChatRoom_DeleteRole_Response",
-  CChatRoom_GetRoleActions_Request: "CChatRoom_GetRoleActions_Response",
-  CChatRoom_ReplaceRoleActions_Request: "CChatRoom_ReplaceRoleActions_Response",
+  CBroadcast_WebRTCLookupTURNServer_Request: "CBroadcast_WebRTCLookupTURNServer_Response",
+  CBroadcast_WebRTCSetAnswer_Request: "CBroadcast_WebRTCSetAnswer_Response",
+  CBroadcast_WebRTCStartResult_Request: "CBroadcast_WebRTCStartResult_Response",
+  CBroadcast_WebRTCStopped_Request: "CBroadcast_WebRTCStopped_Response",
+  CChat_RequestFriendPersonaStates_Request: "CChat_RequestFriendPersonaStates_Response",
   CChatRoom_AddRoleToUser_Request: "CChatRoom_AddRoleToUser_Response",
-  CChatRoom_GetRolesForUser_Request: "CChatRoom_GetRolesForUser_Response",
-  CChatRoom_DeleteRoleFromUser_Request: "CChatRoom_DeleteRoleFromUser_Response",
-  CChatRoom_JoinChatRoomGroup_Request: "CChatRoom_JoinChatRoomGroup_Response",
-  CChatRoom_InviteFriendToChatRoomGroup_Request: "CChatRoom_InviteFriendToChatRoomGroup_Response",
-  CChatRoom_LeaveChatRoomGroup_Request: "CChatRoom_LeaveChatRoomGroup_Response",
   CChatRoom_CreateChatRoom_Request: "CChatRoom_CreateChatRoom_Response",
-  CChatRoom_DeleteChatRoom_Request: "CChatRoom_DeleteChatRoom_Response",
-  CChatRoom_RenameChatRoom_Request: "CChatRoom_RenameChatRoom_Response",
-  CChatRoom_ReorderChatRoom_Request: "CChatRoom_ReorderChatRoom_Response",
-  CChatRoom_SendChatMessage_Request: "CChatRoom_SendChatMessage_Response",
-  CChatRoom_JoinVoiceChat_Request: "CChatRoom_JoinVoiceChat_Response",
-  CChatRoom_LeaveVoiceChat_Request: "CChatRoom_LeaveVoiceChat_Response",
-  CChatRoom_GetMessageHistory_Request: "CChatRoom_GetMessageHistory_Response",
-  CChatRoom_GetMyChatRoomGroups_Request: "CChatRoom_GetMyChatRoomGroups_Response",
-  CChatRoom_GetChatRoomGroupState_Request: "CChatRoom_GetChatRoomGroupState_Response",
-  CChatRoom_SetAppChatRoomGroupForceActive_Request:
-    "CChatRoom_SetAppChatRoomGroupForceActive_Response",
+  CChatRoom_CreateChatRoomGroup_Request: "CChatRoom_CreateChatRoomGroup_Response",
   CChatRoom_CreateInviteLink_Request: "CChatRoom_CreateInviteLink_Response",
-  CChatRoom_GetInviteLinkInfo_Request: "CChatRoom_GetInviteLinkInfo_Response",
-  CChatRoom_GetInviteInfo_Request: "CChatRoom_GetInviteInfo_Response",
-  CChatRoom_GetInviteLinksForGroup_Request: "CChatRoom_GetInviteLinksForGroup_Response",
-  CChatRoom_GetBanList_Request: "CChatRoom_GetBanList_Response",
-  CChatRoom_GetInviteList_Request: "CChatRoom_GetInviteList_Response",
-  CChatRoom_DeleteInviteLink_Request: "CChatRoom_DeleteInviteLink_Response",
-  CChatRoom_SetSessionActiveChatRoomGroups_Request:
-    "CChatRoom_SetSessionActiveChatRoomGroups_Response",
-  CChatRoom_SetUserChatGroupPreferences_Request: "CChatRoom_SetUserChatGroupPreferences_Response",
+  CChatRoom_CreateRole_Request: "CChatRoom_CreateRole_Response",
   CChatRoom_DeleteChatMessages_Request: "CChatRoom_DeleteChatMessages_Response",
-  CChatRoom_SearchMembers_Request: "CChatRoom_SearchMembers_Response",
-  CChatRoom_UpdateMessageReaction_Request: "CChatRoom_UpdateMessageReaction_Response",
+  CChatRoom_DeleteChatRoom_Request: "CChatRoom_DeleteChatRoom_Response",
+  CChatRoom_DeleteInviteLink_Request: "CChatRoom_DeleteInviteLink_Response",
+  CChatRoom_DeleteRole_Request: "CChatRoom_DeleteRole_Response",
+  CChatRoom_DeleteRoleFromUser_Request: "CChatRoom_DeleteRoleFromUser_Response",
+  CChatRoom_EndMiniGameForChatRoomGroup_Request: "CChatRoom_EndMiniGameForChatRoomGroup_Response",
+  CChatRoom_GetBanList_Request: "CChatRoom_GetBanList_Response",
+  CChatRoom_GetChatRoomGroupState_Request: "CChatRoom_GetChatRoomGroupState_Response",
+  CChatRoom_GetInviteInfo_Request: "CChatRoom_GetInviteInfo_Response",
+  CChatRoom_GetInviteLinkInfo_Request: "CChatRoom_GetInviteLinkInfo_Response",
+  CChatRoom_GetInviteLinksForGroup_Request: "CChatRoom_GetInviteLinksForGroup_Response",
+  CChatRoom_GetInviteList_Request: "CChatRoom_GetInviteList_Response",
+  CChatRoom_GetMessageHistory_Request: "CChatRoom_GetMessageHistory_Response",
   CChatRoom_GetMessageReactionReactors_Request: "CChatRoom_GetMessageReactionReactors_Response",
+  CChatRoom_GetMyChatRoomGroups_Request: "CChatRoom_GetMyChatRoomGroups_Response",
+  CChatRoom_GetRoleActions_Request: "CChatRoom_GetRoleActions_Response",
+  CChatRoom_GetRoles_Request: "CChatRoom_GetRoles_Response",
+  CChatRoom_GetRolesForUser_Request: "CChatRoom_GetRolesForUser_Response",
+  CChatRoom_InviteFriendToChatRoomGroup_Request: "CChatRoom_InviteFriendToChatRoomGroup_Response",
+  CChatRoom_JoinChatRoomGroup_Request: "CChatRoom_JoinChatRoomGroup_Response",
+  CChatRoom_JoinMiniGameForChatRoomGroup_Request: "CChatRoom_JoinMiniGameForChatRoomGroup_Response",
+  CChatRoom_JoinVoiceChat_Request: "CChatRoom_JoinVoiceChat_Response",
+  CChatRoom_KickUser_Request: "CChatRoom_KickUser_Response",
+  CChatRoom_LeaveChatRoomGroup_Request: "CChatRoom_LeaveChatRoomGroup_Response",
+  CChatRoom_LeaveVoiceChat_Request: "CChatRoom_LeaveVoiceChat_Response",
+  CChatRoom_MuteUser_Request: "CChatRoom_MuteUser_Response",
+  CChatRoom_RenameChatRoom_Request: "CChatRoom_RenameChatRoom_Response",
+  CChatRoom_RenameChatRoomGroup_Request: "CChatRoom_RenameChatRoomGroup_Response",
+  CChatRoom_RenameRole_Request: "CChatRoom_RenameRole_Response",
+  CChatRoom_ReorderChatRoom_Request: "CChatRoom_ReorderChatRoom_Response",
+  CChatRoom_ReorderRole_Request: "CChatRoom_ReorderRole_Response",
+  CChatRoom_ReplaceRoleActions_Request: "CChatRoom_ReplaceRoleActions_Response",
   CChatRoom_ReportMessage_Request: "CChatRoom_ReportMessage_Response",
   CChatRoom_ResolveReport_Request: "CChatRoom_ResolveReport_Response",
-  CChat_RequestFriendPersonaStates_Request: "CChat_RequestFriendPersonaStates_Response",
+  CChatRoom_RevokeInvite_Request: "CChatRoom_RevokeInvite_Response",
+  CChatRoom_SaveChatRoomGroup_Request: "CChatRoom_SaveChatRoomGroup_Response",
+  CChatRoom_SearchMembers_Request: "CChatRoom_SearchMembers_Response",
+  CChatRoom_SendChatMessage_Request: "CChatRoom_SendChatMessage_Response",
+  CChatRoom_SetAppChatRoomGroupForceActive_Request:
+    "CChatRoom_SetAppChatRoomGroupForceActive_Response",
+  CChatRoom_SetChatRoomGroupAvatar_Request: "CChatRoom_SetChatRoomGroupAvatar_Response",
+  CChatRoom_SetChatRoomGroupTagline_Request: "CChatRoom_SetChatRoomGroupTagline_Response",
+  CChatRoom_SetChatRoomGroupWatchingBroadcast_Request:
+    "CChatRoom_SetChatRoomGroupWatchingBroadcast_Response",
+  CChatRoom_SetSessionActiveChatRoomGroups_Request:
+    "CChatRoom_SetSessionActiveChatRoomGroups_Response",
+  CChatRoom_SetUserBanState_Request: "CChatRoom_SetUserBanState_Response",
+  CChatRoom_SetUserChatGroupPreferences_Request: "CChatRoom_SetUserChatGroupPreferences_Response",
+  CChatRoom_UpdateMessageReaction_Request: "CChatRoom_UpdateMessageReaction_Response",
   CClanChatRooms_GetClanChatRoomInfo_Request: "CClanChatRooms_GetClanChatRoomInfo_Response",
   CClanChatRooms_SetClanChatRoomPrivate_Request: "CClanChatRooms_SetClanChatRoomPrivate_Response",
-  CCloudGaming_GetTimeRemaining_Request: "CCloudGaming_GetTimeRemaining_Response",
+  CCloud_AppLaunchIntent_Request: "CCloud_AppLaunchIntent_Response",
+  CCloud_AppSessionResume_Request: "CCloud_AppSessionResume_Response",
+  CCloud_AppSessionSuspend_Request: "CCloud_AppSessionSuspend_Response",
+  CCloud_BeginAppUploadBatch_Request: "CCloud_BeginAppUploadBatch_Response",
   CCloud_BeginHTTPUpload_Request: "CCloud_BeginHTTPUpload_Response",
-  CCloud_CommitHTTPUpload_Request: "CCloud_CommitHTTPUpload_Response",
   CCloud_BeginUGCUpload_Request: "CCloud_BeginUGCUpload_Response",
+  CCloud_ClientBeginFileUpload_Request: "CCloud_ClientBeginFileUpload_Response",
+  CCloud_ClientCommitFileUpload_Request: "CCloud_ClientCommitFileUpload_Response",
+  CCloud_ClientDeleteFile_Request: "CCloud_ClientDeleteFile_Response",
+  CCloud_ClientFileDownload_Request: "CCloud_ClientFileDownload_Response",
+  CCloud_ClientGetAppQuotaUsage_Request: "CCloud_ClientGetAppQuotaUsage_Response",
+  CCloud_CommitHTTPUpload_Request: "CCloud_CommitHTTPUpload_Response",
   CCloud_CommitUGCUpload_Request: "CCloud_CommitUGCUpload_Response",
+  CCloud_CompleteAppUploadBatch_Request: "CCloud_CompleteAppUploadBatch_Response",
+  CCloud_Delete_Request: "CCloud_Delete_Response",
+  CCloud_EnumerateUserFiles_Request: "CCloud_EnumerateUserFiles_Response",
+  CCloud_GetAppFileChangelist_Request: "CCloud_GetAppFileChangelist_Response",
+  CCloud_GetClientEncryptionKey_Request: "CCloud_GetClientEncryptionKey_Response",
   CCloud_GetFileDetails_Request: "CCloud_GetFileDetails_Response",
   CCloud_GetSingleFileInfo_Request: "CCloud_GetSingleFileInfo_Response",
   CCloud_ShareFile_Request: "CCloud_ShareFile_Response",
-  CCloud_EnumerateUserFiles_Request: "CCloud_EnumerateUserFiles_Response",
-  CCloud_Delete_Request: "CCloud_Delete_Response",
-  CCloud_GetClientEncryptionKey_Request: "CCloud_GetClientEncryptionKey_Response",
-  CCloud_BeginAppUploadBatch_Request: "CCloud_BeginAppUploadBatch_Response",
-  CCloud_CompleteAppUploadBatch_Request: "CCloud_CompleteAppUploadBatch_Response",
-  CCloud_ClientBeginFileUpload_Request: "CCloud_ClientBeginFileUpload_Response",
-  CCloud_ClientCommitFileUpload_Request: "CCloud_ClientCommitFileUpload_Response",
-  CCloud_ClientFileDownload_Request: "CCloud_ClientFileDownload_Response",
-  CCloud_ClientDeleteFile_Request: "CCloud_ClientDeleteFile_Response",
-  CCloud_GetAppFileChangelist_Request: "CCloud_GetAppFileChangelist_Response",
-  CCloud_AppSessionSuspend_Request: "CCloud_AppSessionSuspend_Response",
-  CCloud_AppSessionResume_Request: "CCloud_AppSessionResume_Response",
-  CCloud_AppLaunchIntent_Request: "CCloud_AppLaunchIntent_Response",
-  CCloud_ClientGetAppQuotaUsage_Request: "CCloud_ClientGetAppQuotaUsage_Response",
+  CCloudGaming_GetTimeRemaining_Request: "CCloudGaming_GetTimeRemaining_Response",
   CCommentModeration_UpdateCommentReportState_Request:
     "CCommentModeration_UpdateCommentReportState_Response",
-  CCommunity_GetLinkFilterHashPrefixes_Request: "CCommunity_GetLinkFilterHashPrefixes_Response",
-  CCommunity_GetLinkFilterHashes_Request: "CCommunity_GetLinkFilterHashes_Response",
-  CCommunity_GetLinkFilterListVersion_Request: "CCommunity_GetLinkFilterListVersion_Response",
-  CCommunity_GetApps_Request: "CCommunity_GetApps_Response",
-  CCommunity_GetAppRichPresenceLocalization_Request:
-    "CCommunity_GetAppRichPresenceLocalization_Response",
-  CCommunity_GetCommentThread_Request: "CCommunity_GetCommentThread_Response",
-  CCommunity_GetComment_Request: "CCommunity_GetComment_Response",
-  CCommunity_SanctionComment_Request: "CCommunity_SanctionComment_Response",
-  CCommunity_PostCommentToThread_Request: "CCommunity_PostCommentToThread_Response",
-  CCommunity_DeleteCommentFromThread_Request: "CCommunity_DeleteCommentFromThread_Response",
-  CCommunity_RateCommentThread_Request: "CCommunity_RateCommentThread_Response",
-  CCommunity_GetCommentThreadRatings_Request: "CCommunity_GetCommentThreadRatings_Response",
-  CCommunity_VerifyClanMembership_Request: "CCommunity_VerifyClanMembership_Response",
-  CCommunity_RateClanAnnouncement_Request: "CCommunity_RateClanAnnouncement_Response",
-  CCommunity_GetClanAnnouncementVoteForUser_Request:
-    "CCommunity_GetClanAnnouncementVoteForUser_Response",
-  CCommunity_GetClanMetadata_Request: "CCommunity_GetClanMetadata_Response",
-  CCommunity_GetClanLocGroupImages_Request: "CCommunity_GetClanLocGroupImages_Response",
-  CCommunity_GetAvatarHistory_Request: "CCommunity_GetAvatarHistory_Response",
-  CCommunity_GetClanEventCrowdInMetadata_Request: "CCommunity_GetClanEventCrowdInMetadata_Response",
-  CCommunity_GetClanCrowdInMetadata_Request: "CCommunity_GetClanCrowdInMetadata_Response",
-  CCommunity_FetchTranslationFromCrowdIn_Request: "CCommunity_FetchTranslationFromCrowdIn_Response",
-  CCommunity_HideAndReportComment_Request: "CCommunity_HideAndReportComment_Response",
-  CCommunity_GetUserPartnerEventNews_Request: "CCommunity_GetUserPartnerEventNews_Response",
-  CCommunity_GetBestEventsForUser_Request: "CCommunity_GetBestEventsForUser_Response",
-  CCommunity_MarkPartnerEventsForUser_Request: "CCommunity_MarkPartnerEventsForUser_Response",
-  CCommunity_GetUserPartnerEventViewStatus_Request:
-    "CCommunity_GetUserPartnerEventViewStatus_Response",
-  CCommunity_PartnerEventsShowMoreForApp_Request: "CCommunity_PartnerEventsShowMoreForApp_Response",
-  CCommunity_PartnerEventsShowLessForApp_Request: "CCommunity_PartnerEventsShowLessForApp_Response",
-  CCommunity_ClearUserPartnerEventsAppPriorities_Request:
-    "CCommunity_ClearUserPartnerEventsAppPriorities_Response",
-  CCommunity_GetUserPartnerEventsAppPriorities_Request:
-    "CCommunity_GetUserPartnerEventsAppPriorities_Response",
   CCommunity_ClearSinglePartnerEventsAppPriority_Request:
     "CCommunity_ClearSinglePartnerEventsAppPriority_Response",
+  CCommunity_ClearUserPartnerEventsAppPriorities_Request:
+    "CCommunity_ClearUserPartnerEventsAppPriorities_Response",
+  CCommunity_DeleteCommentFromThread_Request: "CCommunity_DeleteCommentFromThread_Response",
+  CCommunity_FetchTranslationFromCrowdIn_Request: "CCommunity_FetchTranslationFromCrowdIn_Response",
+  CCommunity_GetAppRichPresenceLocalization_Request:
+    "CCommunity_GetAppRichPresenceLocalization_Response",
+  CCommunity_GetApps_Request: "CCommunity_GetApps_Response",
+  CCommunity_GetAvatarHistory_Request: "CCommunity_GetAvatarHistory_Response",
+  CCommunity_GetBestEventsForUser_Request: "CCommunity_GetBestEventsForUser_Response",
+  CCommunity_GetClanAnnouncementVoteForUser_Request:
+    "CCommunity_GetClanAnnouncementVoteForUser_Response",
+  CCommunity_GetClanCrowdInMetadata_Request: "CCommunity_GetClanCrowdInMetadata_Response",
+  CCommunity_GetClanEventCrowdInMetadata_Request: "CCommunity_GetClanEventCrowdInMetadata_Response",
+  CCommunity_GetClanLocGroupImages_Request: "CCommunity_GetClanLocGroupImages_Response",
+  CCommunity_GetClanMetadata_Request: "CCommunity_GetClanMetadata_Response",
+  CCommunity_GetComment_Request: "CCommunity_GetComment_Response",
+  CCommunity_GetCommentThread_Request: "CCommunity_GetCommentThread_Response",
+  CCommunity_GetCommentThreadRatings_Request: "CCommunity_GetCommentThreadRatings_Response",
+  CCommunity_GetLinkFilterHashes_Request: "CCommunity_GetLinkFilterHashes_Response",
+  CCommunity_GetLinkFilterHashPrefixes_Request: "CCommunity_GetLinkFilterHashPrefixes_Response",
+  CCommunity_GetLinkFilterListVersion_Request: "CCommunity_GetLinkFilterListVersion_Response",
+  CCommunity_GetUserPartnerEventNews_Request: "CCommunity_GetUserPartnerEventNews_Response",
+  CCommunity_GetUserPartnerEventsAppPriorities_Request:
+    "CCommunity_GetUserPartnerEventsAppPriorities_Response",
+  CCommunity_GetUserPartnerEventViewStatus_Request:
+    "CCommunity_GetUserPartnerEventViewStatus_Response",
+  CCommunity_HideAndReportComment_Request: "CCommunity_HideAndReportComment_Response",
+  CCommunity_MarkPartnerEventsForUser_Request: "CCommunity_MarkPartnerEventsForUser_Response",
+  CCommunity_PartnerEventsShowLessForApp_Request: "CCommunity_PartnerEventsShowLessForApp_Response",
+  CCommunity_PartnerEventsShowMoreForApp_Request: "CCommunity_PartnerEventsShowMoreForApp_Response",
+  CCommunity_PostCommentToThread_Request: "CCommunity_PostCommentToThread_Response",
+  CCommunity_RateClanAnnouncement_Request: "CCommunity_RateClanAnnouncement_Response",
+  CCommunity_RateCommentThread_Request: "CCommunity_RateCommentThread_Response",
+  CCommunity_SanctionComment_Request: "CCommunity_SanctionComment_Response",
   CCommunity_SetRecommendationBotReviewStatus_Request:
     "CCommunity_SetRecommendationBotReviewStatus_Response",
+  CCommunity_VerifyClanMembership_Request: "CCommunity_VerifyClanMembership_Response",
   CCompatManager_GetCompatTools_Request: "CCompatManager_GetCompatTools_Response",
   CCompatManager_SpecifyCompatTool_Request: "CCompatManager_SpecifyCompatTool_Response",
-  CContentBuilder_InitDepotBuild_Request: "CContentBuilder_InitDepotBuild_Response",
-  CContentBuilder_StartDepotUpload_Request: "CContentBuilder_StartDepotUpload_Response",
-  CContentBuilder_GetMissingDepotChunks_Request: "CContentBuilder_GetMissingDepotChunks_Response",
-  CContentBuilder_FinishDepotUpload_Request: "CContentBuilder_FinishDepotUpload_Response",
+  CCompatManager_StateChanged_Notification: "WebUINoResponse",
   CContentBuilder_CommitAppBuild_Request: "CContentBuilder_CommitAppBuild_Response",
+  CContentBuilder_FinishDepotUpload_Request: "CContentBuilder_FinishDepotUpload_Response",
+  CContentBuilder_GetMissingDepotChunks_Request: "CContentBuilder_GetMissingDepotChunks_Response",
+  CContentBuilder_InitDepotBuild_Request: "CContentBuilder_InitDepotBuild_Response",
   CContentBuilder_SignInstallScript_Request: "CContentBuilder_SignInstallScript_Response",
-  CContentServerDirectory_GetServersForSteamPipe_Request:
-    "CContentServerDirectory_GetServersForSteamPipe_Response",
-  CContentServerDirectory_GetDepotPatchInfo_Request:
-    "CContentServerDirectory_GetDepotPatchInfo_Response",
-  CContentServerDirectory_GetClientUpdateHosts_Request:
-    "CContentServerDirectory_GetClientUpdateHosts_Response",
-  CContentServerDirectory_GetManifestRequestCode_Request:
-    "CContentServerDirectory_GetManifestRequestCode_Response",
+  CContentBuilder_StartDepotUpload_Request: "CContentBuilder_StartDepotUpload_Response",
   CContentServerDirectory_GetCDNAuthToken_Request:
     "CContentServerDirectory_GetCDNAuthToken_Response",
-  CContentServerDirectory_RequestPeerContentServer_Request:
-    "CContentServerDirectory_RequestPeerContentServer_Response",
+  CContentServerDirectory_GetClientUpdateHosts_Request:
+    "CContentServerDirectory_GetClientUpdateHosts_Response",
+  CContentServerDirectory_GetDepotPatchInfo_Request:
+    "CContentServerDirectory_GetDepotPatchInfo_Response",
+  CContentServerDirectory_GetManifestRequestCode_Request:
+    "CContentServerDirectory_GetManifestRequestCode_Response",
   CContentServerDirectory_GetPeerContentInfo_Request:
     "CContentServerDirectory_GetPeerContentInfo_Response",
-  CCredentials_GetSteamGuardDetails_Request: "CCredentials_GetSteamGuardDetails_Response",
-  CCredentials_ValidateEmailAddress_Request: "CCredentials_ValidateEmailAddress_Response",
-  CCredentials_SteamGuardPhishingReport_Request: "CCredentials_SteamGuardPhishingReport_Response",
-  CCredentials_LastCredentialChangeTime_Request: "CCredentials_LastCredentialChangeTime_Response",
+  CContentServerDirectory_GetServersForSteamPipe_Request:
+    "CContentServerDirectory_GetServersForSteamPipe_Response",
+  CContentServerDirectory_RequestPeerContentServer_Request:
+    "CContentServerDirectory_RequestPeerContentServer_Response",
   CCredentials_GetAccountAuthSecret_Request: "CCredentials_GetAccountAuthSecret_Response",
+  CCredentials_GetSteamGuardDetails_Request: "CCredentials_GetSteamGuardDetails_Response",
+  CCredentials_LastCredentialChangeTime_Request: "CCredentials_LastCredentialChangeTime_Response",
+  CCredentials_SteamGuardPhishingReport_Request: "CCredentials_SteamGuardPhishingReport_Response",
+  CCredentials_ValidateEmailAddress_Request: "CCredentials_ValidateEmailAddress_Response",
+  CDataPublisher_AddVRDeviceInfo_Request: "CDataPublisher_AddVRDeviceInfo_Response",
   CDataPublisher_GetVRDeviceInfo_Request: "CDataPublisher_GetVRDeviceInfo_Response",
   CDataPublisher_SetVRDeviceInfoAggregationReference_Request:
     "CDataPublisher_SetVRDeviceInfoAggregationReference_Response",
-  CDataPublisher_AddVRDeviceInfo_Request: "CDataPublisher_AddVRDeviceInfo_Response",
   CDepotContentDetection_GetAllDetectedAppContent_Request:
     "CDepotContentDetection_GetAllDetectedAppContent_Response",
-  CEconMarket_IsMarketplaceAllowed_Request: "CEconMarket_IsMarketplaceAllowed_Response",
-  CEcon_GetInventoryItemsWithDescriptions_Request:
-    "CEcon_GetInventoryItemsWithDescriptions_Response",
-  CEcon_GetTradeOfferAccessToken_Request: "CEcon_GetTradeOfferAccessToken_Response",
   CEcon_ClientGetItemShopOverlayAuthURL_Request: "CEcon_ClientGetItemShopOverlayAuthURL_Response",
   CEcon_GetAssetClassInfo_Request: "CEcon_GetAssetClassInfo_Response",
   CEcon_GetAssetPropertySchema_Request: "CEcon_GetAssetPropertySchema_Response",
+  CEcon_GetInventoryItemsWithDescriptions_Request:
+    "CEcon_GetInventoryItemsWithDescriptions_Response",
+  CEcon_GetTradeOfferAccessToken_Request: "CEcon_GetTradeOfferAccessToken_Response",
+  CEconMarket_IsMarketplaceAllowed_Request: "CEconMarket_IsMarketplaceAllowed_Response",
   CEmbeddedClient_AuthorizeCurrentDevice_Request: "CEmbeddedClient_AuthorizeDevice_Response",
-  CFamilyGroups_CreateFamilyGroup_Request: "CFamilyGroups_CreateFamilyGroup_Response",
-  CFamilyGroups_GetFamilyGroup_Request: "CFamilyGroups_GetFamilyGroup_Response",
-  CFamilyGroups_GetFamilyGroupForUser_Request: "CFamilyGroups_GetFamilyGroupForUser_Response",
-  CFamilyGroups_ModifyFamilyGroupDetails_Request: "CFamilyGroups_ModifyFamilyGroupDetails_Response",
-  CFamilyGroups_InviteToFamilyGroup_Request: "CFamilyGroups_InviteToFamilyGroup_Response",
+  CFamilyGroups_CancelFamilyGroupInvite_Request: "CFamilyGroups_CancelFamilyGroupInvite_Response",
+  CFamilyGroups_ClearCooldownSkip_Request: "CFamilyGroups_ClearCooldownSkip_Response",
   CFamilyGroups_ConfirmInviteToFamilyGroup_Request:
     "CFamilyGroups_ConfirmInviteToFamilyGroup_Response",
+  CFamilyGroups_ConfirmJoinFamilyGroup_Request: "CFamilyGroups_ConfirmJoinFamilyGroup_Response",
+  CFamilyGroups_CreateFamilyGroup_Request: "CFamilyGroups_CreateFamilyGroup_Response",
+  CFamilyGroups_DeleteFamilyGroup_Request: "CFamilyGroups_DeleteFamilyGroup_Response",
+  CFamilyGroups_ForceAcceptInvite_Request: "CFamilyGroups_ForceAcceptInvite_Response",
+  CFamilyGroups_GetChangeLog_Request: "CFamilyGroups_GetChangeLog_Response",
+  CFamilyGroups_GetFamilyGroup_Request: "CFamilyGroups_GetFamilyGroup_Response",
+  CFamilyGroups_GetFamilyGroupForUser_Request: "CFamilyGroups_GetFamilyGroupForUser_Response",
+  CFamilyGroups_GetInviteCheckResults_Request: "CFamilyGroups_GetInviteCheckResults_Response",
+  CFamilyGroups_GetPlaytimeSummary_Request: "CFamilyGroups_GetPlaytimeSummary_Response",
+  CFamilyGroups_GetPreferredLenders_Request: "CFamilyGroups_GetPreferredLenders_Response",
+  CFamilyGroups_GetPurchaseRequests_Request: "CFamilyGroups_GetPurchaseRequests_Response",
+  CFamilyGroups_GetSharedLibraryApps_Request: "CFamilyGroups_GetSharedLibraryApps_Response",
+  CFamilyGroups_GetUsersSharingDevice_Request: "CFamilyGroups_GetUsersSharingDevice_Response",
+  CFamilyGroups_InviteToFamilyGroup_Request: "CFamilyGroups_InviteToFamilyGroup_Response",
+  CFamilyGroups_JoinFamilyGroup_Request: "CFamilyGroups_JoinFamilyGroup_Response",
+  CFamilyGroups_ModifyFamilyGroupDetails_Request: "CFamilyGroups_ModifyFamilyGroupDetails_Response",
+  CFamilyGroups_RemoveFromFamilyGroup_Request: "CFamilyGroups_RemoveFromFamilyGroup_Response",
+  CFamilyGroups_RequestPurchase_Request: "CFamilyGroups_RequestPurchase_Response",
   CFamilyGroups_ResendInvitationToFamilyGroup_Request:
     "CFamilyGroups_ResendInvitationToFamilyGroup_Response",
-  CFamilyGroups_JoinFamilyGroup_Request: "CFamilyGroups_JoinFamilyGroup_Response",
-  CFamilyGroups_ConfirmJoinFamilyGroup_Request: "CFamilyGroups_ConfirmJoinFamilyGroup_Response",
-  CFamilyGroups_RemoveFromFamilyGroup_Request: "CFamilyGroups_RemoveFromFamilyGroup_Response",
-  CFamilyGroups_CancelFamilyGroupInvite_Request: "CFamilyGroups_CancelFamilyGroupInvite_Response",
-  CFamilyGroups_GetUsersSharingDevice_Request: "CFamilyGroups_GetUsersSharingDevice_Response",
-  CFamilyGroups_DeleteFamilyGroup_Request: "CFamilyGroups_DeleteFamilyGroup_Response",
-  CFamilyGroups_UndeleteFamilyGroup_Request: "CFamilyGroups_UndeleteFamilyGroup_Response",
-  CFamilyGroups_GetPlaytimeSummary_Request: "CFamilyGroups_GetPlaytimeSummary_Response",
-  CFamilyGroups_RequestPurchase_Request: "CFamilyGroups_RequestPurchase_Response",
-  CFamilyGroups_GetPurchaseRequests_Request: "CFamilyGroups_GetPurchaseRequests_Response",
   CFamilyGroups_RespondToRequestedPurchase_Request:
     "CFamilyGroups_RespondToRequestedPurchase_Response",
-  CFamilyGroups_GetChangeLog_Request: "CFamilyGroups_GetChangeLog_Response",
+  CFamilyGroups_RollbackFamilyGroup_Request: "CFamilyGroups_RollbackFamilyGroup_Response",
   CFamilyGroups_SetFamilyCooldownOverrides_Request:
     "CFamilyGroups_SetFamilyCooldownOverrides_Response",
-  CFamilyGroups_GetSharedLibraryApps_Request: "CFamilyGroups_GetSharedLibraryApps_Response",
   CFamilyGroups_SetPreferredLender_Request: "CFamilyGroups_SetPreferredLender_Response",
-  CFamilyGroups_GetPreferredLenders_Request: "CFamilyGroups_GetPreferredLenders_Response",
-  CFamilyGroups_ForceAcceptInvite_Request: "CFamilyGroups_ForceAcceptInvite_Response",
-  CFamilyGroups_GetInviteCheckResults_Request: "CFamilyGroups_GetInviteCheckResults_Response",
-  CFamilyGroups_ClearCooldownSkip_Request: "CFamilyGroups_ClearCooldownSkip_Response",
-  CFamilyGroups_RollbackFamilyGroup_Request: "CFamilyGroups_RollbackFamilyGroup_Response",
+  CFamilyGroups_UndeleteFamilyGroup_Request: "CFamilyGroups_UndeleteFamilyGroup_Response",
   CFileVerification_SignatureCheck_Request: "CFileVerification_SignatureCheck_Response",
   CFileVerification_SteamServiceCheck_Request: "CFileVerification_SteamServiceCheck_Response",
   CFovasVideo_ClientGetOPFSettings_Request: "CFovasVideo_ClientGetOPFSettings_Response",
-  CFriendMessages_GetRecentMessages_Request: "CFriendMessages_GetRecentMessages_Response",
-  CFriendsMessages_GetActiveMessageSessions_Request:
-    "CFriendsMessages_GetActiveMessageSessions_Response",
-  CFriendMessages_SendMessage_Request: "CFriendMessages_SendMessage_Response",
-  CFriendMessages_IsInFriendsUIBeta_Request: "CFriendMessages_IsInFriendsUIBeta_Response",
   CFriendMessages_GetPartnerSharedChatGroup_Request:
     "CFriendMessages_GetPartnerSharedChatGroup_Response",
-  CFriendMessages_UpdateMessageReaction_Request: "CFriendMessages_UpdateMessageReaction_Response",
+  CFriendMessages_GetRecentMessages_Request: "CFriendMessages_GetRecentMessages_Response",
+  CFriendMessages_IsInFriendsUIBeta_Request: "CFriendMessages_IsInFriendsUIBeta_Response",
   CFriendMessages_ReportMessage_Request: "CFriendMessages_ReportMessage_Response",
   CFriendMessages_ResolveReport_Request: "CFriendMessages_ResolveReport_Response",
+  CFriendMessages_SendMessage_Request: "CFriendMessages_SendMessage_Response",
+  CFriendMessages_UpdateMessageReaction_Request: "CFriendMessages_UpdateMessageReaction_Response",
+  CFriendsMessages_GetActiveMessageSessions_Request:
+    "CFriendsMessages_GetActiveMessageSessions_Response",
   CGameNetworking_AllocateFakeIP_Request: "CGameNetworking_AllocateFakeIP_Response",
   CGameNotes_UploadImage_Request: "CGameNotes_UploadImage_Response",
   CGameNotifications_CreateSession_Request: "CGameNotifications_CreateSession_Response",
   CGameNotifications_DeleteSession_Request: "CGameNotifications_DeleteSession_Response",
-  CGameNotifications_UpdateSession_Request: "CGameNotifications_UpdateSession_Response",
   CGameNotifications_EnumerateSessions_Request: "CGameNotifications_EnumerateSessions_Response",
   CGameNotifications_GetSessionDetails_Request: "CGameNotifications_GetSessionDetails_Response",
   CGameNotifications_UpdateNotificationSettings_Request:
     "CGameNotifications_UpdateNotificationSettings_Response",
-  CGameRecording_CreateShareClip_Request: "CGameRecording_CreateShareClip_Response",
-  CGameRecording_DeleteSharedClip_Request: "CGameRecording_DeleteSharedClip_Response",
-  CGameRecording_GetSingleSharedClip_Request: "CGameRecording_GetSingleSharedClip_Response",
-  CGameRecording_GetAppsWithBackgroundVideo_Request:
-    "CGameRecording_GetAppsWithBackgroundVideo_Response",
-  CGameRecording_GetTimelinesForApp_Request: "CGameRecording_GetTimelinesForApp_Response",
-  CGameRecording_GetTimelinesForClip_Request: "CGameRecording_GetTimelinesForClip_Response",
-  CGameRecording_QueryPhases_Request: "CGameRecording_QueryPhases_Response",
-  CGameRecording_GetTags_Request: "CGameRecording_GetTags_Response",
-  CGameRecording_GetEnoughDiskSpace_Request: "CGameRecording_GetEnoughDiskSpace_Response",
-  CGameRecording_GetAvailableDiskSpace_Request: "CGameRecording_GetAvailableDiskSpace_Response",
-  CGameRecording_SaveClip_Request: "CGameRecording_SaveClip_Response",
-  CGameRecording_DeleteClip_Request: "CGameRecording_DeleteClip_Response",
-  CGameRecording_GetClips_Request: "CGameRecording_GetClips_Response",
-  CGameRecording_UploadClipToSteam_Request: "CGameRecording_UploadClipToSteam_Response",
-  CGameRecording_ExportClip_Request: "CGameRecording_ExportClip_Response",
-  CGameRecording_ExportClipPreview_Request: "CGameRecording_ExportClipPreview_Response",
-  CGameRecording_TakeScreenshot_Request: "CGameRecording_TakeScreenshot_Response",
-  CGameRecording_ZipClip_Request: "CGameRecording_ZipClip_Response",
-  CGameRecording_StartRecording_Request: "CGameRecording_StartRecording_Response",
-  CGameRecording_StopRecording_Request: "CGameRecording_StopRecording_Response",
-  CGameRecording_GetRecordingSize_Request: "CGameRecording_GetRecordingSize_Response",
+  CGameNotifications_UpdateSession_Request: "CGameNotifications_UpdateSession_Response",
   CGameRecording_CleanupBackgroundRecordings_Request:
     "CGameRecording_CleanupBackgroundRecordings_Response",
+  CGameRecording_ClipCreated_Notification: "WebUINoResponse",
+  CGameRecording_ClipDeleted_Notification: "WebUINoResponse",
+  CGameRecording_CreateShareClip_Request: "CGameRecording_CreateShareClip_Response",
+  CGameRecording_DeleteClip_Request: "CGameRecording_DeleteClip_Response",
+  CGameRecording_DeletePerGameSettings_Request: "CGameRecording_DeletePerGameSettings_Response",
+  CGameRecording_DeleteSharedClip_Request: "CGameRecording_DeleteSharedClip_Response",
+  CGameRecording_ExportClip_Request: "CGameRecording_ExportClip_Response",
+  CGameRecording_ExportClipPreview_Request: "CGameRecording_ExportClipPreview_Response",
+  CGameRecording_ExportProgress_Notification: "WebUINoResponse",
   CGameRecording_GetAndTrimPostGameHighlights_Request:
     "CGameRecording_GetAndTrimPostGameHighlights_Response",
-  CGameRecording_GetThumbnails_Request: "CGameRecording_GetThumbnails_Response",
-  CGameRecording_GetPlatformCapabilities_Request: "CGameRecording_GetPlatformCapabilities_Response",
+  CGameRecording_GetAppsWithBackgroundVideo_Request:
+    "CGameRecording_GetAppsWithBackgroundVideo_Response",
+  CGameRecording_GetAvailableDiskSpace_Request: "CGameRecording_GetAvailableDiskSpace_Response",
+  CGameRecording_GetClips_Request: "CGameRecording_GetClips_Response",
+  CGameRecording_GetEnoughDiskSpace_Request: "CGameRecording_GetEnoughDiskSpace_Response",
   CGameRecording_GetPerGameSettings_Request: "CGameRecording_GetPerGameSettings_Response",
-  CGameRecording_SetPerGameSettings_Request: "CGameRecording_SetPerGameSettings_Response",
-  CGameRecording_DeletePerGameSettings_Request: "CGameRecording_DeletePerGameSettings_Response",
-  CGameRecording_UserAddTimelineEntry_Request: "CGameRecording_UserAddTimelineEntry_Response",
-  CGameRecording_UserUpdateTimelineEntry_Request: "CGameRecording_UserUpdateTimelineEntry_Response",
-  CGameRecording_UserRemoveTimelineEntry_Request: "CGameRecording_UserRemoveTimelineEntry_Response",
+  CGameRecording_GetPlatformCapabilities_Request: "CGameRecording_GetPlatformCapabilities_Response",
+  CGameRecording_GetRecordingSize_Request: "CGameRecording_GetRecordingSize_Response",
+  CGameRecording_GetSingleSharedClip_Request: "CGameRecording_GetSingleSharedClip_Response",
+  CGameRecording_GetState_Request: "CGameRecording_GetState_Response",
+  CGameRecording_GetTags_Request: "CGameRecording_GetTags_Response",
+  CGameRecording_GetThumbnails_Request: "CGameRecording_GetThumbnails_Response",
+  CGameRecording_GetTimelinesForApp_Request: "CGameRecording_GetTimelinesForApp_Response",
+  CGameRecording_GetTimelinesForClip_Request: "CGameRecording_GetTimelinesForClip_Response",
+  CGameRecording_GetTotalDiskSpaceUsage_Request: "CGameRecording_GetTotalDiskSpaceUsage_Response",
+  CGameRecording_LowDiskSpace_Notification: "WebUINoResponse",
   CGameRecording_ManuallyDeleteRecordingsForApps_Request:
     "CGameRecording_ManuallyDeleteRecordingsForApps_Response",
-  CGameRecording_GetTotalDiskSpaceUsage_Request: "CGameRecording_GetTotalDiskSpaceUsage_Response",
+  CGameRecording_OpenOverlayToGamePhase_Notification: "WebUINoResponse",
+  CGameRecording_OpenOverlayToTimelineEvent_Notification: "WebUINoResponse",
+  CGameRecording_PhaseListChanged_Notification: "WebUINoResponse",
+  CGameRecording_PostGameHighlightsChanged_Notification: "WebUINoResponse",
+  CGameRecording_QueryPhases_Request: "CGameRecording_QueryPhases_Response",
+  CGameRecording_RecordingSessionChanged_Notification: "WebUINoResponse",
+  CGameRecording_SaveClip_Request: "CGameRecording_SaveClip_Response",
+  CGameRecording_SetPerGameSettings_Request: "CGameRecording_SetPerGameSettings_Response",
+  CGameRecording_StartRecording_Request: "CGameRecording_StartRecording_Response",
+  CGameRecording_StateChanged_Notification: "WebUINoResponse",
+  CGameRecording_StopRecording_Request: "CGameRecording_StopRecording_Response",
   CGameRecording_SwitchBackgroundRecordingGame_Request:
     "CGameRecording_SwitchBackgroundRecordingGame_Response",
-  CGameRecording_GetState_Request: "CGameRecording_GetState_Response",
+  CGameRecording_TakeScreenshot_Request: "CGameRecording_TakeScreenshot_Response",
+  CGameRecording_TimelineChanged_Notification: "WebUINoResponse",
+  CGameRecording_TimelineEntryChanged_Notification: "WebUINoResponse",
+  CGameRecording_TimelineEntryRemoved_Notification: "WebUINoResponse",
+  CGameRecording_UploadClipToSteam_Request: "CGameRecording_UploadClipToSteam_Response",
+  CGameRecording_UploadProgress_Notification: "WebUINoResponse",
+  CGameRecording_UserAddTimelineEntry_Request: "CGameRecording_UserAddTimelineEntry_Response",
+  CGameRecording_UserRemoveTimelineEntry_Request: "CGameRecording_UserRemoveTimelineEntry_Response",
+  CGameRecording_UserUpdateTimelineEntry_Request: "CGameRecording_UserUpdateTimelineEntry_Response",
+  CGameRecording_ZipClip_Request: "CGameRecording_ZipClip_Response",
   CGamescope_GetState_Request: "CGamescope_GetState_Response",
-  CGamescope_SetBlurParams_Request: "CGamescope_SetBlurParams_Response",
   CGamescope_ReArmMuraCalibration_Request: "CGamescope_ReArmMuraCalibration_Response",
+  CGamescope_SetBlurParams_Request: "CGamescope_SetBlurParams_Response",
   CGamescope_SetDisplayPowerState_Request: "CGamescope_SetDisplayPowerState_Response",
-  GameServerClient_QueryServerData_Request: "GameServerClient_QueryServerData_Response",
-  CGameServers_GetServerSteamIDsByIP_Request: "CGameServers_IPsWithSteamIDs_Response",
-  CGameServers_GetServerIPsBySteamID_Request: "CGameServers_IPsWithSteamIDs_Response",
-  CGameServers_QueryByFakeIP_Request: "CGameServers_GameServerQuery_Response",
+  CGamescope_StateChanged_Notification: "WebUINoResponse",
   CGameServers_FriendsQuery_Request: "CGameServers_FriendsQuery_Response",
-  CGameServers_QueryListedServer_Request: "CGameServers_GameServerQuery_Response",
+  CGameServers_GetServerIPsBySteamID_Request: "CGameServers_IPsWithSteamIDs_Response",
+  CGameServers_GetServerSteamIDsByIP_Request: "CGameServers_IPsWithSteamIDs_Response",
   CGameServers_MasterServerQuery_Request: "CGameServers_MasterServerQuery_Response",
+  CGameServers_QueryByFakeIP_Request: "CGameServers_GameServerQuery_Response",
+  CGameServers_QueryListedServer_Request: "CGameServers_GameServerQuery_Response",
   CGameServers_RestrictPlayersToSteamClan_Request:
     "CGameServers_RestrictPlayersToSteamClan_Response",
-  CHardwareUpdate_GetState_Request: "CHardwareUpdate_GetState_Response",
-  CHardwareUpdate_EnumerateDevices_Request: "CHardwareUpdate_EnumerateDevices_Response",
   CHardwareUpdate_CheckForUpdates_Request: "CHardwareUpdate_CheckForUpdates_Response",
+  CHardwareUpdate_EnumerateDevices_Request: "CHardwareUpdate_EnumerateDevices_Response",
+  CHardwareUpdate_GetState_Request: "CHardwareUpdate_GetState_Response",
   CHardwareUpdate_PrepForUpdate_Request: "CHardwareUpdate_PrepForUpdate_Response",
+  CHardwareUpdate_StateChanged_Notification: "WebUINoResponse",
   CHardwareUpdate_Update_Request: "CHardwareUpdate_Update_Response",
-  CInventory_GetInventory_Request: "CInventory_Response",
+  CHardwareUpdate_UpdateProgress_Notification: "WebUINoResponse",
+  CHardwareUpdate_UpdateStateChanged_Notification: "WebUINoResponse",
+  CInventory_AddItem_Request: "CInventory_Response",
+  CInventory_CombineItemStacks_Request: "CInventory_Response",
+  CInventory_ConsumeItem_Request: "CInventory_Response",
+  CInventory_ConsumePlaytime_Request: "CInventory_Response",
+  CInventory_DevSetNextDrop_Request: "CInventory_Response",
   CInventory_ExchangeItem_Request: "CInventory_Response",
   CInventory_GetEligiblePromoItemDefIDs_Request: "CInventory_GetEligiblePromoItemDefIDs_Response",
-  CInventory_AddItem_Request: "CInventory_Response",
-  CInventory_ModifyItems_Request: "CInventory_Response",
-  CInventory_ConsumePlaytime_Request: "CInventory_Response",
-  CInventory_ConsumeItem_Request: "CInventory_Response",
-  CInventory_DevSetNextDrop_Request: "CInventory_Response",
-  CInventory_SplitItemStack_Request: "CInventory_Response",
-  CInventory_CombineItemStacks_Request: "CInventory_Response",
+  CInventory_GetInventory_Request: "CInventory_Response",
   CInventory_GetItemDefMeta_Request: "CInventory_GetItemDefMeta_Response",
   CInventory_GetUserPurchaseInfo_Request: "CInventory_GetUserPurchaseInfo_Response",
-  CInventory_PurchaseInit_Request: "CInventory_PurchaseInit_Response",
-  CInventory_PurchaseFinalize_Request: "CInventory_Response",
   CInventory_InspectItem_Request: "CInventory_Response",
+  CInventory_ModifyItems_Request: "CInventory_Response",
+  CInventory_PurchaseFinalize_Request: "CInventory_Response",
+  CInventory_PurchaseInit_Request: "CInventory_PurchaseInit_Response",
+  CInventory_SplitItemStack_Request: "CInventory_Response",
+  CKeyEscrow_Request: "CKeyEscrow_Response",
   CLEDManager_GetState_Request: "CLEDManager_GetState_Response",
-  CLEDManager_SetEnabled_Request: "CLEDManager_SetEnabled_Response",
+  CLEDManager_SetBrightness_Request: "CLEDManager_SetBrightness_Response",
   CLEDManager_SetColor_Request: "CLEDManager_SetColor_Response",
   CLEDManager_SetEffect_Request: "CLEDManager_SetEffect_Response",
-  CLEDManager_SetSpeed_Request: "CLEDManager_SetSpeed_Response",
-  CLEDManager_SetBrightness_Request: "CLEDManager_SetBrightness_Response",
-  CLEDManager_SetStartupBrightness_Request: "CLEDManager_SetStartupBrightness_Response",
+  CLEDManager_SetEnabled_Request: "CLEDManager_SetEnabled_Response",
   CLEDManager_SetManagerMode_Request: "CLEDManager_SetManagerMode_Response",
-  LobbyMatchmakingLegacy_GetLobbyStatus_Request: "LobbyMatchmakingLegacy_GetLobbyStatus_Response",
-  CMarketingMessages_GetActiveMarketingMessages_Request:
-    "CMarketingMessages_GetActiveMarketingMessages_Response",
-  CMarketingMessages_GetPastMarketingMessages_Request:
-    "CMarketingMessages_GetPastMarketingMessages_Response",
-  CMarketingMessages_GetMarketingMessagesForUser_Request:
-    "CMarketingMessages_GetMarketingMessagesForUser_Response",
+  CLEDManager_SetSpeed_Request: "CLEDManager_SetSpeed_Response",
+  CLEDManager_SetStartupBrightness_Request: "CLEDManager_SetStartupBrightness_Response",
+  CLEDManager_StateChanged_Notification: "WebUINoResponse",
+  CMarketingMessage_GetMarketingMessagesForApps_Request:
+    "CMarketingMessage_GetMarketingMessagesForApps_Response",
+  CMarketingMessage_GetMarketingMessagesForPartner_Request:
+    "CMarketingMessage_GetMarketingMessagesForPartner_Response",
+  CMarketingMessages_CreateMarketingMessage_Request:
+    "CMarketingMessages_CreateMarketingMessage_Response",
+  CMarketingMessages_DeleteMarketingMessage_Request:
+    "CMarketingMessages_DeleteMarketingMessage_Response",
   CMarketingMessages_DoesUserHavePendingMarketingMessages_Request:
     "CMarketingMessages_DoesUserHavePendingMarketingMessages_Response",
+  CMarketingMessages_FindMarketingMessages_Request:
+    "CMarketingMessages_FindMarketingMessages_Response",
+  CMarketingMessages_GetActiveMarketingMessages_Request:
+    "CMarketingMessages_GetActiveMarketingMessages_Response",
   CMarketingMessages_GetDisplayMarketingMessage_Request:
     "CMarketingMessages_GetDisplayMarketingMessage_Response",
   CMarketingMessages_GetMarketingMessage_Request: "CMarketingMessages_GetMarketingMessage_Response",
-  CMarketingMessages_CreateMarketingMessage_Request:
-    "CMarketingMessages_CreateMarketingMessage_Response",
-  CMarketingMessages_UpdateMarketingMessage_Request:
-    "CMarketingMessages_UpdateMarketingMessage_Response",
-  CMarketingMessages_DeleteMarketingMessage_Request:
-    "CMarketingMessages_DeleteMarketingMessage_Response",
-  CMarketingMessages_FindMarketingMessages_Request:
-    "CMarketingMessages_FindMarketingMessages_Response",
-  CMarketingMessages_GetMarketingMessageViewerStats_Request:
-    "CMarketingMessages_GetMarketingMessageViewerStats_Response",
-  CMarketingMessages_GetMarketingMessagesViewerRangeStats_Request:
-    "CMarketingMessages_GetMarketingMessagesViewerRangeStats_Response",
   CMarketingMessages_GetMarketingMessageClickedStats_Request:
     "CMarketingMessages_GetMarketingMessageClickedStats_Response",
-  CMarketingMessages_GetPartnerReadyToPublishMessages_Request:
-    "CMarketingMessages_GetPartnerReadyToPublishMessages_Response",
-  CMarketingMessages_PartnerPublishMessage_Request:
-    "CMarketingMessages_PartnerPublishMessage_Response",
+  CMarketingMessages_GetMarketingMessagesForUser_Request:
+    "CMarketingMessages_GetMarketingMessagesForUser_Response",
+  CMarketingMessages_GetMarketingMessagesViewerRangeStats_Request:
+    "CMarketingMessages_GetMarketingMessagesViewerRangeStats_Response",
+  CMarketingMessages_GetMarketingMessageViewerStats_Request:
+    "CMarketingMessages_GetMarketingMessageViewerStats_Response",
   CMarketingMessages_GetPartnerMessagePreview_Request:
     "CMarketingMessages_GetPartnerMessagePreview_Response",
-  CMarketingMessage_GetMarketingMessagesForPartner_Request:
-    "CMarketingMessage_GetMarketingMessagesForPartner_Response",
-  CMarketingMessage_GetMarketingMessagesForApps_Request:
-    "CMarketingMessage_GetMarketingMessagesForApps_Response",
+  CMarketingMessages_GetPartnerReadyToPublishMessages_Request:
+    "CMarketingMessages_GetPartnerReadyToPublishMessages_Response",
+  CMarketingMessages_GetPastMarketingMessages_Request:
+    "CMarketingMessages_GetPastMarketingMessages_Response",
+  CMarketingMessages_PartnerPublishMessage_Request:
+    "CMarketingMessages_PartnerPublishMessage_Response",
+  CMarketingMessages_UpdateMarketingMessage_Request:
+    "CMarketingMessages_UpdateMarketingMessage_Response",
+  CMsgTest_MessageToClient_Request: "CMsgTest_MessageToClient_Response",
+  CMsgTest_MessageToServer_Request: "CMsgTest_MessageToServer_Response",
+  CMsgTest_NoBody_Request: "CMsgTest_CallClient_Response",
+  CMsgTest_TestClientCall_Request: "CMsgTest_TestClientCall_Response",
   COffline_GetOfflineLogonTicket_Request: "COffline_GetOfflineLogonTicket_Response",
   COffline_GetUnsignedOfflineLogonTicket_Request: "COffline_GetUnsignedOfflineLogonTicket_Response",
-  CParental_EnableParentalSettings_Request: "CParental_EnableParentalSettings_Response",
-  CParental_DisableParentalSettings_Request: "CParental_DisableParentalSettings_Response",
-  CParental_GetParentalSettings_Request: "CParental_GetParentalSettings_Response",
-  CParental_GetSignedParentalSettings_Request: "CParental_GetSignedParentalSettings_Response",
-  CParental_SetParentalSettings_Request: "CParental_SetParentalSettings_Response",
-  CParental_ValidateToken_Request: "CParental_ValidateToken_Response",
-  CParental_ValidatePassword_Request: "CParental_ValidatePassword_Response",
-  CParental_LockClient_Request: "CParental_LockClient_Response",
-  CParental_RequestRecoveryCode_Request: "CParental_RequestRecoveryCode_Response",
-  CParental_RequestFeatureAccess_Request: "CParental_RequestFeatureAccess_Response",
   CParental_ApproveFeatureAccess_Request: "CParental_ApproveFeatureAccess_Response",
-  CParental_RequestPlaytime_Request: "CParental_RequestPlaytime_Response",
   CParental_ApprovePlaytime_Request: "CParental_ApprovePlaytime_Response",
+  CParental_DisableParentalSettings_Request: "CParental_DisableParentalSettings_Response",
+  CParental_EnableParentalSettings_Request: "CParental_EnableParentalSettings_Response",
+  CParental_GetParentalSettings_Request: "CParental_GetParentalSettings_Response",
   CParental_GetRequests_Request: "CParental_GetRequests_Response",
+  CParental_GetSignedParentalSettings_Request: "CParental_GetSignedParentalSettings_Response",
+  CParental_LockClient_Request: "CParental_LockClient_Response",
   CParental_ReportPlaytimeAndNotify_Request: "CParental_ReportPlaytimeAndNotify_Response",
-  CParties_JoinParty_Request: "CParties_JoinParty_Response",
-  CParties_CreateBeacon_Request: "CParties_CreateBeacon_Response",
-  CParties_OnReservationCompleted_Request: "CParties_OnReservationCompleted_Response",
+  CParental_RequestFeatureAccess_Request: "CParental_RequestFeatureAccess_Response",
+  CParental_RequestPlaytime_Request: "CParental_RequestPlaytime_Response",
+  CParental_RequestRecoveryCode_Request: "CParental_RequestRecoveryCode_Response",
+  CParental_SetParentalSettings_Request: "CParental_SetParentalSettings_Response",
+  CParental_ValidatePassword_Request: "CParental_ValidatePassword_Response",
+  CParental_ValidateToken_Request: "CParental_ValidateToken_Response",
   CParties_CancelReservation_Request: "CParties_CancelReservation_Response",
   CParties_ChangeNumOpenSlots_Request: "CParties_ChangeNumOpenSlots_Response",
+  CParties_CreateBeacon_Request: "CParties_CreateBeacon_Response",
   CParties_DestroyBeacon_Request: "CParties_DestroyBeacon_Response",
-  CPartnerApps_RequestUploadToken_Request: "CPartnerApps_RequestUploadToken_Response",
-  CPartnerApps_FinishUpload_Request: "CPartnerApps_FinishUpload_Response",
-  CPartnerApps_FinishUploadLegacyDRM_Request: "CPartnerApps_FinishUploadLegacyDRM_Response",
-  CPartnerApps_FinishUploadDepot_Request: "CPartnerApps_FinishUploadDepot_Response",
-  CPartnerApps_GetDepotBuildResult_Request: "CPartnerApps_GetDepotBuildResult_Response",
-  CPartnerApps_FindDRMUploads_Request: "CPartnerApps_FindDRMUploads_Response",
+  CParties_JoinParty_Request: "CParties_JoinParty_Response",
+  CParties_OnReservationCompleted_Request: "CParties_OnReservationCompleted_Response",
   CPartnerApps_Download_Request: "CPartnerApps_Download_Response",
-  CPlayer_GetRecentPlaytimeSessionsForChild_Request:
-    "CPlayer_GetRecentPlaytimeSessionsForChild_Response",
-  CPlayer_GetPlayerLinkDetails_Request: "CPlayer_GetPlayerLinkDetails_Response",
-  CPlayer_GetMutualFriendsForIncomingInvites_Request:
-    "CPlayer_GetMutualFriendsForIncomingInvites_Response",
-  CPlayer_GetOwnedGames_Request: "CPlayer_GetOwnedGames_Response",
-  CPlayer_GetPlayNext_Request: "CPlayer_GetPlayNext_Response",
-  CPlayer_GetFriendsGameplayInfo_Request: "CPlayer_GetFriendsGameplayInfo_Response",
-  CPlayer_GetGameBadgeLevels_Request: "CPlayer_GetGameBadgeLevels_Response",
-  CPlayer_GetProfileBackground_Request: "CPlayer_GetProfileBackground_Response",
-  CPlayer_SetProfileBackground_Request: "CPlayer_SetProfileBackground_Response",
-  CPlayer_GetMiniProfileBackground_Request: "CPlayer_GetMiniProfileBackground_Response",
-  CPlayer_SetMiniProfileBackground_Request: "CPlayer_SetMiniProfileBackground_Response",
-  CPlayer_GetAvatarFrame_Request: "CPlayer_GetAvatarFrame_Response",
-  CPlayer_SetAvatarFrame_Request: "CPlayer_SetAvatarFrame_Response",
-  CPlayer_GetAnimatedAvatar_Request: "CPlayer_GetAnimatedAvatar_Response",
-  CPlayer_SetAnimatedAvatar_Request: "CPlayer_SetAnimatedAvatar_Response",
-  CPlayer_GetSteamDeckKeyboardSkin_Request: "CPlayer_GetSteamDeckKeyboardSkin_Response",
-  CPlayer_SetSteamDeckKeyboardSkin_Request: "CPlayer_SetSteamDeckKeyboardSkin_Response",
-  CPlayer_GetProfileItemsOwned_Request: "CPlayer_GetProfileItemsOwned_Response",
-  CPlayer_GetProfileItemsEquipped_Request: "CPlayer_GetProfileItemsEquipped_Response",
-  CPlayer_SetEquippedProfileItemFlags_Request: "CPlayer_SetEquippedProfileItemFlags_Response",
-  CPlayer_GetEmoticonList_Request: "CPlayer_GetEmoticonList_Response",
-  CPlayer_GetCommunityBadgeProgress_Request: "CPlayer_GetCommunityBadgeProgress_Response",
-  CPlayer_GetTopAchievementsForGames_Request: "CPlayer_GetTopAchievementsForGames_Response",
+  CPartnerApps_FindDRMUploads_Request: "CPartnerApps_FindDRMUploads_Response",
+  CPartnerApps_FinishUpload_Request: "CPartnerApps_FinishUploadKVSign_Response",
+  CPartnerApps_FinishUploadDepot_Request: "CPartnerApps_FinishUploadDepot_Response",
+  CPartnerApps_FinishUploadLegacyDRM_Request: "CPartnerApps_FinishUploadLegacyDRM_Response",
+  CPartnerApps_GetDepotBuildResult_Request: "CPartnerApps_GetDepotBuildResult_Response",
+  CPartnerApps_RequestUploadToken_Request: "CPartnerApps_RequestUploadToken_Response",
+  CPlayer_AcceptSSA_Request: "CPlayer_AcceptSSA_Response",
+  CPlayer_AddFriend_Request: "CPlayer_AddFriend_Response",
+  CPlayer_DeletePostedStatus_Request: "CPlayer_DeletePostedStatus_Response",
   CPlayer_GetAchievementsProgress_Request: "CPlayer_GetAchievementsProgress_Response",
+  CPlayer_GetAnimatedAvatar_Request: "CPlayer_GetAnimatedAvatar_Response",
+  CPlayer_GetAvatarFrame_Request: "CPlayer_GetAvatarFrame_Response",
+  CPlayer_GetCommunityBadgeProgress_Request: "CPlayer_GetCommunityBadgeProgress_Response",
+  CPlayer_GetCommunityPreferences_Request: "CPlayer_GetCommunityPreferences_Response",
+  CPlayer_GetDurationControl_Request: "CPlayer_GetDurationControl_Response",
+  CPlayer_GetEmoticonList_Request: "CPlayer_GetEmoticonList_Response",
+  CPlayer_GetFavoriteBadge_Request: "CPlayer_GetFavoriteBadge_Response",
+  CPlayer_GetFriendsGameplayInfo_Request: "CPlayer_GetFriendsGameplayInfo_Response",
   CPlayer_GetGameAchievements_Request: "CPlayer_GetGameAchievements_Response",
-  CPlayer_GetUserAchievements_Request: "CPlayer_GetUserAchievements_Response",
+  CPlayer_GetGameBadgeLevels_Request: "CPlayer_GetGameBadgeLevels_Response",
   CPlayer_GetGlobalAchievementPercentages_Request:
     "CPlayer_GetGlobalAchievementPercentages_Response",
-  CPlayer_GetUserStats_Request: "CPlayer_GetUserStats_Response",
-  CPlayer_GetFavoriteBadge_Request: "CPlayer_GetFavoriteBadge_Response",
-  CPlayer_SetFavoriteBadge_Request: "CPlayer_SetFavoriteBadge_Response",
+  CPlayer_GetLastPlayedTimes_Request: "CPlayer_GetLastPlayedTimes_Response",
+  CPlayer_GetMiniProfileBackground_Request: "CPlayer_GetMiniProfileBackground_Response",
+  CPlayer_GetMiniprofileData_Request: "CPlayer_GetMiniprofileData_Response",
+  CPlayer_GetMutualFriendsForIncomingInvites_Request:
+    "CPlayer_GetMutualFriendsForIncomingInvites_Response",
+  CPlayer_GetNewSteamAnnouncementState_Request: "CPlayer_GetNewSteamAnnouncementState_Response",
+  CPlayer_GetNicknameList_Request: "CPlayer_GetNicknameList_Response",
+  CPlayer_GetOwnedGames_Request: "CPlayer_GetOwnedGames_Response",
+  CPlayer_GetPerFriendPreferences_Request: "CPlayer_GetPerFriendPreferences_Response",
+  CPlayer_GetPlayerLinkDetails_Request: "CPlayer_GetPlayerLinkDetails_Response",
+  CPlayer_GetPlayNext_Request: "CPlayer_GetPlayNext_Response",
+  CPlayer_GetPostedStatus_Request: "CPlayer_GetPostedStatus_Response",
+  CPlayer_GetPrivacySettings_Request: "CPlayer_GetPrivacySettings_Response",
+  CPlayer_GetProfileBackground_Request: "CPlayer_GetProfileBackground_Response",
   CPlayer_GetProfileCustomization_Request: "CPlayer_GetProfileCustomization_Response",
-  CPlayer_GetPurchasedProfileCustomizations_Request:
-    "CPlayer_GetPurchasedProfileCustomizations_Response",
+  CPlayer_GetProfileItemsEquipped_Request: "CPlayer_GetProfileItemsEquipped_Response",
+  CPlayer_GetProfileItemsOwned_Request: "CPlayer_GetProfileItemsOwned_Response",
+  CPlayer_GetProfileThemesAvailable_Request: "CPlayer_GetProfileThemesAvailable_Response",
   CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Request:
     "CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Response",
-  CPlayer_GetProfileThemesAvailable_Request: "CPlayer_GetProfileThemesAvailable_Response",
-  CPlayer_SetProfileTheme_Request: "CPlayer_SetProfileTheme_Response",
-  CPlayer_SetProfilePreferences_Request: "CPlayer_SetProfilePreferences_Response",
-  CPlayer_PostStatusToFriends_Request: "CPlayer_PostStatusToFriends_Response",
-  CPlayer_GetPostedStatus_Request: "CPlayer_GetPostedStatus_Response",
-  CPlayer_DeletePostedStatus_Request: "CPlayer_DeletePostedStatus_Response",
-  CPlayer_GetLastPlayedTimes_Request: "CPlayer_GetLastPlayedTimes_Response",
-  CPlayer_GetTimeSSAAccepted_Request: "CPlayer_GetTimeSSAAccepted_Response",
-  CPlayer_AcceptSSA_Request: "CPlayer_AcceptSSA_Response",
-  CPlayer_GetNicknameList_Request: "CPlayer_GetNicknameList_Response",
-  CPlayer_GetPerFriendPreferences_Request: "CPlayer_GetPerFriendPreferences_Response",
-  CPlayer_SetPerFriendPreferences_Request: "CPlayer_SetPerFriendPreferences_Response",
-  CPlayer_AddFriend_Request: "CPlayer_AddFriend_Response",
-  CPlayer_RemoveFriend_Request: "CPlayer_RemoveFriend_Response",
-  CPlayer_IgnoreFriend_Request: "CPlayer_IgnoreFriend_Response",
-  CPlayer_GetCommunityPreferences_Request: "CPlayer_GetCommunityPreferences_Response",
-  CPlayer_SetCommunityPreferences_Request: "CPlayer_SetCommunityPreferences_Response",
+  CPlayer_GetPurchasedProfileCustomizations_Request:
+    "CPlayer_GetPurchasedProfileCustomizations_Response",
+  CPlayer_GetRecentPlaytimeSessionsForChild_Request:
+    "CPlayer_GetRecentPlaytimeSessionsForChild_Response",
+  CPlayer_GetSteamDeckKeyboardSkin_Request: "CPlayer_GetSteamDeckKeyboardSkin_Response",
   CPlayer_GetTextFilterWords_Request: "CPlayer_GetTextFilterWords_Response",
-  CPlayer_GetNewSteamAnnouncementState_Request: "CPlayer_GetNewSteamAnnouncementState_Response",
+  CPlayer_GetTimeSSAAccepted_Request: "CPlayer_GetTimeSSAAccepted_Response",
+  CPlayer_GetTopAchievementsForGames_Request: "CPlayer_GetTopAchievementsForGames_Response",
+  CPlayer_GetUserAchievements_Request: "CPlayer_GetUserAchievements_Response",
+  CPlayer_GetUserStats_Request: "CPlayer_GetUserStats_Response",
+  CPlayer_IgnoreFriend_Request: "CPlayer_IgnoreFriend_Response",
+  CPlayer_PostStatusToFriends_Request: "CPlayer_PostStatusToFriends_Response",
+  CPlayer_RecordDisconnectedPlaytime_Request: "CPlayer_RecordDisconnectedPlaytime_Response",
+  CPlayer_RemoveFriend_Request: "CPlayer_RemoveFriend_Response",
+  CPlayer_SetAnimatedAvatar_Request: "CPlayer_SetAnimatedAvatar_Response",
+  CPlayer_SetAvatarFrame_Request: "CPlayer_SetAvatarFrame_Response",
+  CPlayer_SetCommunityPreferences_Request: "CPlayer_SetCommunityPreferences_Response",
+  CPlayer_SetEquippedProfileItemFlags_Request: "CPlayer_SetEquippedProfileItemFlags_Response",
+  CPlayer_SetFavoriteBadge_Request: "CPlayer_SetFavoriteBadge_Response",
+  CPlayer_SetMiniProfileBackground_Request: "CPlayer_SetMiniProfileBackground_Response",
+  CPlayer_SetPerFriendPreferences_Request: "CPlayer_SetPerFriendPreferences_Response",
+  CPlayer_SetProfileBackground_Request: "CPlayer_SetProfileBackground_Response",
+  CPlayer_SetProfilePreferences_Request: "CPlayer_SetProfilePreferences_Response",
+  CPlayer_SetProfileTheme_Request: "CPlayer_SetProfileTheme_Response",
+  CPlayer_SetSteamDeckKeyboardSkin_Request: "CPlayer_SetSteamDeckKeyboardSkin_Response",
   CPlayer_UpdateSteamAnnouncementLastRead_Request:
     "CPlayer_UpdateSteamAnnouncementLastRead_Response",
-  CPlayer_GetPrivacySettings_Request: "CPlayer_GetPrivacySettings_Response",
-  CPlayer_GetDurationControl_Request: "CPlayer_GetDurationControl_Response",
-  CPlayer_RecordDisconnectedPlaytime_Request: "CPlayer_RecordDisconnectedPlaytime_Response",
-  CPlayer_GetMiniprofileData_Request: "CPlayer_GetMiniprofileData_Response",
-  CPublishedFile_Vote_Request: "CPublishedFile_Vote_Response",
-  CPublishedFile_Subscribe_Request: "CPublishedFile_Subscribe_Response",
-  CPublishedFile_Unsubscribe_Request: "CPublishedFile_Unsubscribe_Response",
-  CPublishedFile_CanSubscribe_Request: "CPublishedFile_CanSubscribe_Response",
-  CPublishedFile_GetSubSectionData_Request: "CPublishedFile_GetSubSectionData_Response",
-  CPublishedFile_Publish_Request: "CPublishedFile_Publish_Response",
-  CPublishedFile_GetDetails_Request: "CPublishedFile_GetDetails_Response",
-  CPublishedFile_GetItemInfo_Request: "CPublishedFile_GetItemInfo_Response",
-  CPublishedFile_GetUserFiles_Request: "CPublishedFile_GetUserFiles_Response",
+  CPublishedFile_AcquitPublishedFile_Request: "CPublishedFile_AcquitPublishedFile_Response",
+  CPublishedFile_AddAppRelationship_Request: "CPublishedFile_AddAppRelationship_Response",
+  CPublishedFile_AddChild_Request: "CPublishedFile_AddChild_Response",
   CPublishedFile_AreFilesInSubscriptionList_Request:
     "CPublishedFile_AreFilesInSubscriptionList_Response",
-  CPublishedFile_Update_Request: "CPublishedFile_Update_Response",
+  CPublishedFile_CanSubscribe_Request: "CPublishedFile_CanSubscribe_Response",
   CPublishedFile_Delete_Request: "CPublishedFile_Delete_Response",
-  CPublishedFile_GetChangeHistoryEntry_Request: "CPublishedFile_GetChangeHistoryEntry_Response",
-  CPublishedFile_GetChangeHistory_Request: "CPublishedFile_GetChangeHistory_Response",
-  CPublishedFile_RefreshVotingQueue_Request: "CPublishedFile_RefreshVotingQueue_Response",
-  CPublishedFile_QueryFiles_Request: "CPublishedFile_QueryFiles_Response",
-  CPublishedFile_AddAppRelationship_Request: "CPublishedFile_AddAppRelationship_Response",
-  CPublishedFile_RemoveAppRelationship_Request: "CPublishedFile_RemoveAppRelationship_Response",
   CPublishedFile_GetAppRelationships_Request: "CPublishedFile_GetAppRelationships_Response",
   CPublishedFile_GetAppRelationshipsBatched_Request:
     "CPublishedFile_GetAppRelationshipsBatched_Response",
+  CPublishedFile_GetChangeHistory_Request: "CPublishedFile_GetChangeHistory_Response",
+  CPublishedFile_GetChangeHistoryEntry_Request: "CPublishedFile_GetChangeHistoryEntry_Response",
+  CPublishedFile_GetContentDescriptors_Request: "CPublishedFile_GetContentDescriptors_Response",
+  CPublishedFile_GetDetails_Request: "CPublishedFile_GetDetails_Response",
+  CPublishedFile_GetItemChanges_Request: "CPublishedFile_GetItemChanges_Response",
+  CPublishedFile_GetItemInfo_Request: "CPublishedFile_GetItemInfo_Response",
+  CPublishedFile_GetSubSectionData_Request: "CPublishedFile_GetSubSectionData_Response",
+  CPublishedFile_GetUserFiles_Request: "CPublishedFile_GetUserFiles_Response",
+  CPublishedFile_GetUserVoteSummary_Request: "CPublishedFile_GetUserVoteSummary_Response",
+  CPublishedFile_Publish_Request: "CPublishedFile_Publish_Response",
+  CPublishedFile_QueryFiles_Request: "CPublishedFile_QueryFiles_Response",
+  CPublishedFile_RefreshVotingQueue_Request: "CPublishedFile_RefreshVotingQueue_Response",
+  CPublishedFile_RemoveAppRelationship_Request: "CPublishedFile_RemoveAppRelationship_Response",
+  CPublishedFile_RemoveChild_Request: "CPublishedFile_RemoveChild_Response",
+  CPublishedFile_SanctionPublishedFile_Request: "CPublishedFile_SanctionPublishedFile_Response",
+  CPublishedFile_SetCollectionChildren_Request: "CPublishedFile_SetCollectionChildren_Response",
+  CPublishedFile_SetPlaytimeForControllerConfigs_Request:
+    "CPublishedFile_SetPlaytimeForControllerConfigs_Response",
+  CPublishedFile_SetSubscriptionListFromCollection_Request:
+    "CPublishedFile_SetSubscriptionListFromCollection_Response",
   CPublishedFile_StartPlaytimeTracking_Request: "CPublishedFile_StartPlaytimeTracking_Response",
   CPublishedFile_StopPlaytimeTracking_Request: "CPublishedFile_StopPlaytimeTracking_Response",
   CPublishedFile_StopPlaytimeTrackingForAllAppItems_Request:
     "CPublishedFile_StopPlaytimeTrackingForAllAppItems_Response",
-  CPublishedFile_SetPlaytimeForControllerConfigs_Request:
-    "CPublishedFile_SetPlaytimeForControllerConfigs_Response",
-  CPublishedFile_AddChild_Request: "CPublishedFile_AddChild_Response",
-  CPublishedFile_RemoveChild_Request: "CPublishedFile_RemoveChild_Response",
-  CPublishedFile_SetCollectionChildren_Request: "CPublishedFile_SetCollectionChildren_Response",
-  CPublishedFile_SetSubscriptionListFromCollection_Request:
-    "CPublishedFile_SetSubscriptionListFromCollection_Response",
-  CPublishedFile_GetUserVoteSummary_Request: "CPublishedFile_GetUserVoteSummary_Response",
-  CPublishedFile_GetItemChanges_Request: "CPublishedFile_GetItemChanges_Response",
-  CPublishedFile_GetContentDescriptors_Request: "CPublishedFile_GetContentDescriptors_Response",
+  CPublishedFile_Subscribe_Request: "CPublishedFile_Subscribe_Response",
+  CPublishedFile_Unsubscribe_Request: "CPublishedFile_Unsubscribe_Response",
+  CPublishedFile_Update_Request: "CPublishedFile_Update_Response",
   CPublishedFile_UpdateContentDescriptors_Request:
     "CPublishedFile_UpdateContentDescriptors_Response",
-  CPublishedFile_SanctionPublishedFile_Request: "CPublishedFile_SanctionPublishedFile_Response",
-  CPublishedFile_AcquitPublishedFile_Request: "CPublishedFile_AcquitPublishedFile_Response",
+  CPublishedFile_Vote_Request: "CPublishedFile_Vote_Response",
   CQueryCache_GetDocument_Request: "CQueryCache_GetDocument_Response",
+  CQueryCache_SetDocument_Notification: "WebUINoResponse",
+  CQueuedMatchmaking_SearchForGame_Request: "CQueuedMatchmaking_SearchForGame_Response",
+  CQueuedMatchmakingGameHost_EndGame_Request: "CQueuedMatchmakingGameHost_EndGame_Response",
   CQueuedMatchmakingGameHost_SearchForPlayers_Request:
     "CQueuedMatchmakingGameHost_SearchForPlayers_Response",
   CQueuedMatchmakingGameHost_SubmitPlayerResult_Request:
     "CQueuedMatchmakingGameHost_SubmitPlayerResult_Response",
-  CQueuedMatchmakingGameHost_EndGame_Request: "CQueuedMatchmakingGameHost_EndGame_Response",
-  CQueuedMatchmaking_SearchForGame_Request: "CQueuedMatchmaking_SearchForGame_Response",
-  CRemoteClient_GetPairingInfo_Request: "CRemoteClient_GetPairingInfo_Response",
-  CRemoteClient_GetRecentClients_Request: "CRemoteClient_GetRecentClients_Response",
-  CRemoteClient_MarkTaskComplete_Request: "CRemoteClient_MarkTaskComplete_Response",
   CRemoteClient_AllocateRelayServer_Request: "CRemoteClient_AllocateRelayServer_Response",
   CRemoteClient_AllocateSDR_Request: "CRemoteClient_AllocateSDR_Response",
-  CRemotePlay_SessionStarted_Request: "CRemotePlay_SessionStarted_Response",
   CRemoteClient_CreateRemotePlayTogetherInvitation_Request:
     "CRemoteClient_CreateRemotePlayTogetherInvitation_Response",
   CRemoteClient_DeleteRemotePlayTogetherInvitation_Request:
     "CRemoteClient_DeleteRemotePlayTogetherInvitation_Response",
+  CRemoteClient_GetPairingInfo_Request: "CRemoteClient_GetPairingInfo_Response",
+  CRemoteClient_GetRecentClients_Request: "CRemoteClient_GetRecentClients_Response",
+  CRemoteClient_MarkTaskComplete_Request: "CRemoteClient_MarkTaskComplete_Response",
+  CRemotePlay_SessionStarted_Request: "CRemotePlay_SessionStarted_Response",
+  CScreensaver_ActiveStateChanged_Notification: "WebUINoResponse",
+  CScreensaver_ForceScreensaver_Request: "CScreensaver_ForceScreensaver_Response",
   CScreensaver_GetActiveState_Request: "CScreensaver_GetActiveState_Response",
   CScreensaver_GetLocalScreensavers_Request: "CScreensaver_GetLocalScreensavers_Response",
-  CScreensaver_ForceScreensaver_Request: "CScreensaver_ForceScreensaver_Response",
-  CKeyEscrow_Request: "CKeyEscrow_Response",
-  CShader_GetShaderReportingCadence_Request: "CShader_GetShaderReportingCadence_Response",
-  CShader_RegisterShader_Request: "CShader_RegisterShader_Response",
-  CShader_SendShader_Request: "CShader_SendShader_Response",
   CShader_GetBucketManifest_Request: "CShader_GetBucketManifest_Response",
+  CShader_GetShaderReportingCadence_Request: "CShader_GetShaderReportingCadence_Response",
   CShader_GetStaleBucket_Request: "CShader_GetStaleBucket_Response",
-  CShader_ReportExternalBuild_Request: "CShader_ReportExternalBuild_Response",
+  CShader_RegisterShader_Request: "CShader_RegisterShader_Response",
   CShader_ReportBucketProcessingComplete_Request: "CShader_ReportBucketProcessingComplete_Response",
+  CShader_ReportExternalBuild_Request: "CShader_ReportExternalBuild_Response",
+  CShader_SendShader_Request: "CShader_SendShader_Response",
   CSharedJSContext_GetDesiredSteamUIWindows_Request:
     "CSharedJSContext_GetDesiredSteamUIWindows_Response",
-  CSiteLicense_InitiateAssociation_Request: "CSiteLicense_InitiateAssociation_Response",
-  CSiteLicense_LCSAuthenticate_Request: "CSiteLicense_LCSAuthenticate_Response",
-  CSiteLicense_LCSAssociateUser_Request: "CSiteLicense_LCSAssociateUser_Response",
-  CSiteLicense_ClientSeatCheckout_Request: "CSiteLicense_ClientSeatCheckout_Response",
   CSiteLicense_ClientGetAvailableSeats_Request: "CSiteLicense_ClientGetAvailableSeats_Response",
+  CSiteLicense_ClientSeatCheckout_Request: "CSiteLicense_ClientSeatCheckout_Response",
+  CSiteLicense_InitiateAssociation_Request: "CSiteLicense_InitiateAssociation_Response",
+  CSiteLicense_LCSAssociateUser_Request: "CSiteLicense_LCSAssociateUser_Response",
+  CSiteLicense_LCSAuthenticate_Request: "CSiteLicense_LCSAuthenticate_Response",
   CSiteManagerClient_IncomingClient_Request: "CSiteManagerClient_IncomingClient_Response",
   CSleepManager_GetState_Request: "CSleepManager_GetState_Response",
-  CSleepManager_SwitchToPowerState_Request: "CSleepManager_SwitchToPowerState_Response",
   CSleepManager_RequestSleep_Request: "CSleepManager_RequestSleep_Response",
-  CSteamEngine_GetTextFilterDictionary_Request: "CSteamEngine_GetTextFilterDictionary_Response",
+  CSleepManager_RequestSuspend_Notification: "WebUINoResponse",
+  CSleepManager_ResumeFromSuspend_Notification: "WebUINoResponse",
+  CSleepManager_ShowPowerMenu_Notification: "WebUINoResponse",
+  CSleepManager_StateChanged_Notification: "WebUINoResponse",
+  CSleepManager_SwitchToPowerState_Request: "CSleepManager_SwitchToPowerState_Response",
+  CSteamDeckCompatibility_SetFeedback_Request: "CSteamDeckCompatibility_SetFeedback_Response",
+  CSteamDeckCompatibility_ShouldPrompt_Request: "CSteamDeckCompatibility_ShouldPrompt_Response",
   CSteamEngine_GetGameIDForPID_Request: "CSteamEngine_GetGameIDForPID_Response",
+  CSteamEngine_GetTextFilterDictionary_Request: "CSteamEngine_GetTextFilterDictionary_Response",
   CSteamEngine_SearchAppDataCacheByStoreKeywords_Request:
     "CSteamEngine_SearchAppDataCacheByStoreKeywords_Response",
-  CSteamInputService_ControllerStateFlow_Request: "CSteamInputService_ControllerStateFlow_Response",
+  CSteamEngine_SetOverlayEscapeKeyHandling_Notification: "WebUINoResponse",
+  CSteamEngine_TextFilterDictionaryChanged_Notification: "WebUINoResponse",
+  CSteamEngine_UpdateTextFilterDictionary_Notification: "WebUINoResponse",
   CSteamInputService_ControllerAccessibilityStrings_Request:
     "CSteamInputService_ControllerAccessibilityStrings_Response",
-  CSteamInputService_GyroSoftwareCalibration_Request:
-    "CSteamInputService_GyroSoftwareCalibration_Response",
-  CSteamInputService_PairDongleTritonConnected_Request:
-    "CSteamInputService_PairDongleTritonConnected_Response",
-  CSteamInputService_GetDongles_Request: "CSteamInputService_GetDongles_Response",
-  CSteamInputService_ShouldTritonPairInOobe_Request:
-    "CSteamInputService_ShouldTritonPairInOobe_Response",
-  CSteamInputService_WaitInitialControllerStateEnumerated_Request:
-    "CSteamInputService_WaitInitialControllerStateEnumerated_Response",
-  CSteamInputService_GetTritonPairingInfo_Request:
-    "CSteamInputService_GetTritonPairingInfo_Response",
-  CSteamInputService_ForgetTritonPairingBond_Request:
-    "CSteamInputService_ForgetTritonPairingBond_Response",
-  CSteamInputService_ForgetDonglePairingBond_Request:
-    "CSteamInputService_ForgetDonglePairingBond_Response",
-  CSteamInputService_GetControllerName_Request: "CSteamInputService_GetControllerName_Response",
-  CSteamInputService_GetControllerList_Request: "CSteamInputService_GetControllerList_Response",
+  CSteamInputService_ControllerAxesStateChange_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerBatteryState_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerButtonStateChanged_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerDisconnected_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerListChanged_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerPairingChanged_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerPowerMenu_Notification: "WebUINoResponse",
+  CSteamInputService_ControllerStateFlow_Request: "CSteamInputService_ControllerStateFlow_Response",
   CSteamInputService_EnableDockedInput_Request: "CSteamInputService_EnableDockedInput_Response",
   CSteamInputService_EnableQosStatus_Request: "CSteamInputService_EnableQosStatus_Response",
+  CSteamInputService_FirstSteamControllerConnection_Notification: "WebUINoResponse",
+  CSteamInputService_ForgetDonglePairingBond_Request:
+    "CSteamInputService_ForgetDonglePairingBond_Response",
+  CSteamInputService_ForgetTritonPairingBond_Request:
+    "CSteamInputService_ForgetTritonPairingBond_Response",
+  CSteamInputService_GetControllerList_Request: "CSteamInputService_GetControllerList_Response",
+  CSteamInputService_GetControllerName_Request: "CSteamInputService_GetControllerName_Response",
+  CSteamInputService_GetDongles_Request: "CSteamInputService_GetDongles_Response",
+  CSteamInputService_GetTritonPairingInfo_Request:
+    "CSteamInputService_GetTritonPairingInfo_Response",
+  CSteamInputService_GyroAccelerometerChanged_Notification: "WebUINoResponse",
+  CSteamInputService_GyroCalibration_Notification: "WebUINoResponse",
+  CSteamInputService_GyroQuaternionChanged_Notification: "WebUINoResponse",
+  CSteamInputService_GyroSoftwareCalibration_Request:
+    "CSteamInputService_GyroSoftwareCalibration_Response",
+  CSteamInputService_GyroSpeedChanged_Notification: "WebUINoResponse",
+  CSteamInputService_PairDongleTritonConnected_Request:
+    "CSteamInputService_PairDongleTritonConnected_Response",
+  CSteamInputService_ShouldTritonPairInOobe_Request:
+    "CSteamInputService_ShouldTritonPairInOobe_Response",
+  CSteamInputService_SteamDonglesChanged_Notification: "WebUINoResponse",
+  CSteamInputService_TritonQos_Notification: "WebUINoResponse",
+  CSteamInputService_TritonUndocked_Notification: "WebUINoResponse",
+  CSteamInputService_UnpairedTritonDocked_Notification: "WebUINoResponse",
+  CSteamInputService_UnpairedTritonPluggedIn_Notification: "WebUINoResponse",
+  CSteamInputService_WaitInitialControllerStateEnumerated_Request:
+    "CSteamInputService_WaitInitialControllerStateEnumerated_Response",
+  CSteamOS_GetUserHasPassword_Request: "CSteamOS_GetUserHasPassword_Response",
+  CSteamOS_SetUserPassword_Request: "CSteamOS_SetUserPassword_Response",
+  CSteamOSManager_ApplyMandatoryUpdate_Request: "CSteamOSManager_ApplyMandatoryUpdate_Response",
+  CSteamOSManager_CECWakeAndSetActive_Request: "CSteamOSManager_CECWakeAndSetActive_Response",
+  CSteamOSManager_FactoryReset_Request: "CSteamOSManager_FactoryReset_Response",
   CSteamOSManager_GetState_Request: "CSteamOSManager_GetState_Response",
+  CSteamOSManager_GetSteamVRPaths_Request: "CSteamOSManager_GetSteamVRPaths_Response",
   CSteamOSManager_OptOutOfSideloadedClient_Request:
     "CSteamOSManager_OptOutOfSideloadedClient_Response",
-  CSteamOSManager_ApplyMandatoryUpdate_Request: "CSteamOSManager_ApplyMandatoryUpdate_Response",
-  CSteamOSManager_FactoryReset_Request: "CSteamOSManager_FactoryReset_Response",
   CSteamOSManager_PrepareFactoryImageTest_Request:
     "CSteamOSManager_PrepareFactoryImageTest_Response",
   CSteamOSManager_RefreshScreenReaderAutoLocale_Request:
     "CSteamOSManager_RefreshScreenReaderAutoLocale_Response",
-  CSteamOS_SetUserPassword_Request: "CSteamOS_SetUserPassword_Response",
-  CSteamOS_GetUserHasPassword_Request: "CSteamOS_GetUserHasPassword_Response",
-  CSteamOSManager_SwitchToDesktop_Request: "CSteamOSManager_SwitchToDesktop_Response",
   CSteamOSManager_SetDefaultDesktopSession_Request:
     "CSteamOSManager_SetDefaultDesktopSession_Response",
-  CSteamOSManager_CECWakeAndSetActive_Request: "CSteamOSManager_CECWakeAndSetActive_Response",
   CSteamOSManager_SetDesktopAsDefaultLoginMode_Request:
     "CSteamOSManager_SetDesktopAsDefaultLoginMode_Response",
-  CSteamOSManager_GetSteamVRPaths_Request: "CSteamOSManager_GetSteamVRPaths_Response",
   CSteamOSManager_SetSteamVRPath_Request: "CSteamOSManager_SetSteamVRPath_Response",
+  CSteamOSManager_StateChanged_Notification: "WebUINoResponse",
+  CSteamOSManager_SwitchToDesktop_Request: "CSteamOSManager_SwitchToDesktop_Response",
   CSteamOSSLS_GetState_Request: "CSteamOSSLS_GetState_Response",
   CSteamOSSLS_SetEnabled_Request: "CSteamOSSLS_SetEnabled_Response",
   CSteamOSSLS_SetPluginEnabled_Request: "CSteamOSSLS_SetPluginEnabled_Response",
+  CSteamOSSLS_StateChanged_Notification: "WebUINoResponse",
+  CSteamTV_AddChatBan_Request: "CSteamTV_AddChatBan_Response",
+  CSteamTV_AddChatModerator_Request: "CSteamTV_AddChatModerator_Response",
+  CSteamTV_AddWordBan_Request: "CSteamTV_AddWordBan_Response",
+  CSteamTV_AppCheer_Request: "CSteamTV_AppCheer_Response",
   CSteamTV_CreateBroadcastChannel_Request: "CSteamTV_CreateBroadcastChannel_Response",
-  CSteamTV_GetBroadcastChannelID_Request: "CSteamTV_GetBroadcastChannelID_Response",
-  CSteamTV_SetBroadcastChannelProfile_Request: "CSteamTV_SetBroadcastChannelProfile_Response",
-  CSteamTV_GetBroadcastChannelProfile_Request: "CSteamTV_GetBroadcastChannelProfile_Response",
-  CSteamTV_SetBroadcastChannelImage_Request: "CSteamTV_SetBroadcastChannelImage_Response",
-  CSteamTV_GetBroadcastChannelImages_Request: "CSteamTV_GetBroadcastChannelImages_Response",
-  CSteamTV_SetBroadcastChannelLinkRegions_Request:
-    "CSteamTV_SetBroadcastChannelLinkRegions_Response",
-  CSteamTV_GetBroadcastChannelLinks_Request: "CSteamTV_GetBroadcastChannelLinks_Response",
+  CSteamTV_FollowBroadcastChannel_Request: "CSteamTV_FollowBroadcastChannel_Response",
   CSteamTV_GetBroadcastChannelBroadcasters_Request:
     "CSteamTV_GetBroadcastChannelBroadcasters_Response",
-  CSteamTV_GetFollowedChannels_Request: "CSteamTV_GetFollowedChannels_Response",
-  CSteamTV_GetSubscribedChannels_Request: "CSteamTV_GetSubscribedChannels_Response",
-  CSteamTV_GetBroadcastChannelStatus_Request: "CSteamTV_GetBroadcastChannelStatus_Response",
-  CSteamTV_FollowBroadcastChannel_Request: "CSteamTV_FollowBroadcastChannel_Response",
-  CSteamTV_SubscribeBroadcastChannel_Request: "CSteamTV_SubscribeBroadcastChannel_Response",
   CSteamTV_GetBroadcastChannelClips_Request: "CSteamTV_GetBroadcastChannelClips_Response",
-  CSteamTV_ReportBroadcastChannel_Request: "CSteamTV_ReportBroadcastChannel_Response",
+  CSteamTV_GetBroadcastChannelID_Request: "CSteamTV_GetBroadcastChannelID_Response",
+  CSteamTV_GetBroadcastChannelImages_Request: "CSteamTV_GetBroadcastChannelImages_Response",
   CSteamTV_GetBroadcastChannelInteraction_Request:
     "CSteamTV_GetBroadcastChannelInteraction_Response",
-  CSteamTV_GetGames_Request: "CSteamTV_GetGames_Response",
+  CSteamTV_GetBroadcastChannelLinks_Request: "CSteamTV_GetBroadcastChannelLinks_Response",
+  CSteamTV_GetBroadcastChannelProfile_Request: "CSteamTV_GetBroadcastChannelProfile_Response",
+  CSteamTV_GetBroadcastChannelStatus_Request: "CSteamTV_GetBroadcastChannelStatus_Response",
   CSteamTV_GetChannels_Request: "CSteamTV_GetChannels_Response",
-  CSteamTV_AddChatBan_Request: "CSteamTV_AddChatBan_Response",
   CSteamTV_GetChatBans_Request: "CSteamTV_GetChatBans_Response",
-  CSteamTV_AddChatModerator_Request: "CSteamTV_AddChatModerator_Response",
   CSteamTV_GetChatModerators_Request: "CSteamTV_GetChatModerators_Response",
-  CSteamTV_AddWordBan_Request: "CSteamTV_AddWordBan_Response",
+  CSteamTV_GetFollowedChannels_Request: "CSteamTV_GetFollowedChannels_Response",
+  CSteamTV_GetGames_Request: "CSteamTV_GetGames_Response",
+  CSteamTV_GetHomePageContents_Request: "CSteamTV_GetHomePageContents_Response",
+  CSteamTV_GetMyBroadcastChannels_Request: "CSteamTV_GetMyBroadcastChannels_Response",
+  CSteamTV_GetSteamTVUserSettings_Request: "CSteamTV_GetSteamTVUserSettings_Response",
+  CSteamTV_GetSubscribedChannels_Request: "CSteamTV_GetSubscribedChannels_Response",
   CSteamTV_GetWordBans_Request: "CSteamTV_GetWordBans_Response",
   CSteamTV_JoinChat_Request: "CSteamTV_JoinChat_Response",
+  CSteamTV_ReportBroadcastChannel_Request: "CSteamTV_ReportBroadcastChannel_Response",
   CSteamTV_Search_Request: "CSteamTV_Search_Response",
-  CSteamTV_GetSteamTVUserSettings_Request: "CSteamTV_GetSteamTVUserSettings_Response",
+  CSteamTV_SetBroadcastChannelImage_Request: "CSteamTV_SetBroadcastChannelImage_Response",
+  CSteamTV_SetBroadcastChannelLinkRegions_Request:
+    "CSteamTV_SetBroadcastChannelLinkRegions_Response",
+  CSteamTV_SetBroadcastChannelProfile_Request: "CSteamTV_SetBroadcastChannelProfile_Response",
   CSteamTV_SetSteamTVUserSettings_Request: "CSteamTV_SetSteamTVUserSettings_Response",
-  CSteamTV_GetMyBroadcastChannels_Request: "CSteamTV_GetMyBroadcastChannels_Response",
-  CSteamTV_GetHomePageContents_Request: "CSteamTV_GetHomePageContents_Response",
-  CSteamTV_AppCheer_Request: "CSteamTV_AppCheer_Response",
-  CStorageDeviceManager_IsServiceAvailable_Request:
-    "CStorageDeviceManager_IsServiceAvailable_Response",
-  CStorageDeviceManager_GetState_Request: "CStorageDeviceManager_GetState_Response",
+  CSteamTV_SubscribeBroadcastChannel_Request: "CSteamTV_SubscribeBroadcastChannel_Response",
   CStorageDeviceManager_Adopt_Request: "CStorageDeviceManager_Adopt_Response",
   CStorageDeviceManager_Eject_Request: "CStorageDeviceManager_Eject_Response",
   CStorageDeviceManager_Format_Request: "CStorageDeviceManager_Format_Response",
-  CStorageDeviceManager_Unmount_Request: "CStorageDeviceManager_Unmount_Response",
+  CStorageDeviceManager_GetState_Request: "CStorageDeviceManager_GetState_Response",
+  CStorageDeviceManager_IsServiceAvailable_Request:
+    "CStorageDeviceManager_IsServiceAvailable_Response",
+  CStorageDeviceManager_StateChanged_Notification: "WebUINoResponse",
   CStorageDeviceManager_TrimAll_Request: "CStorageDeviceManager_TrimAll_Response",
-  CStoreBrowse_GetItems_Request: "CStoreBrowse_GetItems_Response",
-  CStoreBrowse_GetStoreCategories_Request: "CStoreBrowse_GetStoreCategories_Response",
-  CStoreBrowse_GetContentHubConfig_Request: "CStoreBrowse_GetContentHubConfig_Response",
-  CStoreBrowse_GetPriceStops_Request: "CStoreBrowse_GetPriceStops_Response",
-  CStoreBrowse_GetDLCForApps_Request: "CStoreBrowse_GetDLCForApps_Response",
-  CStoreBrowse_GetDLCForAppsSolr_Request: "CStoreBrowse_GetDLCForAppsSolr_Response",
-  CStoreBrowse_GetHardwareItems_Request: "CStoreBrowse_GetHardwareItems_Response",
-  CStore_RegisterCDKey_Request: "CStore_RegisterCDKey_Response",
-  CStore_GetRecommendedTagsForUser_Request: "CStore_GetRecommendedTagsForUser_Response",
-  CStore_GetMostPopularTags_Request: "CStore_GetMostPopularTags_Response",
-  CStore_GetLocalizedNameForTags_Request: "CStore_GetLocalizedNameForTags_Response",
-  CStore_GetTagList_Request: "CStore_GetTagList_Response",
-  CStore_GetDiscoveryQueue_Request: "CStore_GetDiscoveryQueue_Response",
-  CStore_GetDiscoveryQueueSettings_Request: "CStore_GetDiscoveryQueueSettings_Response",
-  CStore_SkipDiscoveryQueueItem_Request: "CStore_SkipDiscoveryQueueItem_Response",
-  CStore_GetUserGameInterestState_Request: "CStore_GetUserGameInterestState_Response",
-  CStore_GetGamesFollowed_Request: "CStore_GetGamesFollowed_Response",
-  CStore_GetGamesFollowedCount_Request: "CStore_GetGamesFollowedCount_Response",
-  CStore_GetDiscoveryQueueSkippedApps_Request: "CStore_GetDiscoveryQueueSkippedApps_Response",
-  CStore_ReportApp_Request: "CStore_ReportApp_Response",
-  CStore_GetStorePreferences_Request: "CStore_GetStorePreferences_Response",
-  CStore_GetTrendingAppsAmongFriends_Request: "CStore_GetTrendingAppsAmongFriends_Response",
-  CStore_UpdatePackageReservations_Request: "CStore_UpdatePackageReservations_Response",
-  CStore_GetWishlistDemoEmailStatus_Request: "CStore_GetWishlistDemoEmailStatus_Response",
-  CStore_QueueWishlistDemoEmailToFire_Request: "CStore_QueueWishlistDemoEmailToFire_Response",
-  CStore_SetReservationPositionMessage_Request: "CStore_SetReservationPositionMessage_Response",
+  CStorageDeviceManager_Unmount_Request: "CStorageDeviceManager_Unmount_Response",
   CStore_DeleteReservationPositionMessage_Request:
     "CStore_DeleteReservationPositionMessage_Response",
   CStore_GetAllReservationPositionMessages_Request:
     "CStore_GetAllReservationPositionMessages_Response",
-  CSteamDeckCompatibility_SetFeedback_Request: "CSteamDeckCompatibility_SetFeedback_Response",
-  CSteamDeckCompatibility_ShouldPrompt_Request: "CSteamDeckCompatibility_ShouldPrompt_Response",
+  CStore_GetDiscoveryQueue_Request: "CStore_GetDiscoveryQueue_Response",
+  CStore_GetDiscoveryQueueSettings_Request: "CStore_GetDiscoveryQueueSettings_Response",
+  CStore_GetDiscoveryQueueSkippedApps_Request: "CStore_GetDiscoveryQueueSkippedApps_Response",
+  CStore_GetGamesFollowed_Request: "CStore_GetGamesFollowed_Response",
+  CStore_GetGamesFollowedCount_Request: "CStore_GetGamesFollowedCount_Response",
+  CStore_GetLocalizedNameForTags_Request: "CStore_GetLocalizedNameForTags_Response",
+  CStore_GetMostPopularTags_Request: "CStore_GetMostPopularTags_Response",
+  CStore_GetRecommendedTagsForUser_Request: "CStore_GetRecommendedTagsForUser_Response",
+  CStore_GetStorePreferences_Request: "CStore_GetStorePreferences_Response",
+  CStore_GetTagList_Request: "CStore_GetTagList_Response",
+  CStore_GetTrendingAppsAmongFriends_Request: "CStore_GetTrendingAppsAmongFriends_Response",
+  CStore_GetUserGameInterestState_Request: "CStore_GetUserGameInterestState_Response",
+  CStore_GetWishlistDemoEmailStatus_Request: "CStore_GetWishlistDemoEmailStatus_Response",
+  CStore_QueueWishlistDemoEmailToFire_Request: "CStore_QueueWishlistDemoEmailToFire_Response",
+  CStore_RegisterCDKey_Request: "CStore_RegisterCDKey_Response",
+  CStore_ReportApp_Request: "CStore_ReportApp_Response",
+  CStore_SetReservationPositionMessage_Request: "CStore_SetReservationPositionMessage_Response",
+  CStore_SkipDiscoveryQueueItem_Request: "CStore_SkipDiscoveryQueueItem_Response",
+  CStore_UpdatePackageReservations_Request: "CStore_UpdatePackageReservations_Response",
+  CStoreBrowse_GetContentHubConfig_Request: "CStoreBrowse_GetContentHubConfig_Response",
+  CStoreBrowse_GetDLCForApps_Request: "CStoreBrowse_GetDLCForApps_Response",
+  CStoreBrowse_GetDLCForAppsSolr_Request: "CStoreBrowse_GetDLCForAppsSolr_Response",
+  CStoreBrowse_GetHardwareItems_Request: "CStoreBrowse_GetHardwareItems_Response",
+  CStoreBrowse_GetItems_Request: "CStoreBrowse_GetItems_Response",
+  CStoreBrowse_GetPriceStops_Request: "CStoreBrowse_GetPriceStops_Response",
+  CStoreBrowse_GetStoreCategories_Request: "CStoreBrowse_GetStoreCategories_Response",
   CSystemManager_Hibernate_Request: "CSystemManager_Hibernate_Response",
   CSystemManager_WriteFile_Request: "CSystemManager_WriteFile_Response",
   CSystemReport_Generate_Request: "CSystemReport_Generate_Response",
-  CSystemReport_Submit_Request: "CSystemReport_Submit_Response",
   CSystemReport_SaveToDesktop_Request: "CSystemReport_SaveToDesktop_Response",
-  CMsgTest_NoBody_Request: "CMsgTest_CallClient_Response",
-  CMsgTest_MessageToServer_Request: "CMsgTest_MessageToServer_Response",
-  CMsgTest_TestClientCall_Request: "CMsgTest_TestClientCall_Response",
-  CMsgTest_MessageToClient_Request: "CMsgTest_MessageToClient_Response",
+  CSystemReport_Submit_Request: "CSystemReport_Submit_Response",
   CTimedTrial_GetTimeRemaining_Request: "CTimedTrial_GetTimeRemaining_Response",
   CTimedTrial_RecordPlaytime_Request: "CTimedTrial_RecordPlaytime_Response",
   CTimedTrial_ResetPlaytime_Request: "CTimedTrial_ResetPlaytime_Response",
   CTransportAuth_Authenticate_Request: "CTransportAuth_Authenticate_Response",
-  CTransportValidationClient_AddNumbers_Request: "CTransportValidationClient_AddNumbers_Response",
-  CTransportValidation_AppendToString_Request: "CTransportValidation_AppendToString_Response",
+  CTransportAuth_StartShutdown_Notification: "WebUINoResponse",
   CTransportValidation_AddNumbers_Request: "CTransportValidation_AddNumbers_Response",
+  CTransportValidation_AppendToString_Request: "CTransportValidation_AppendToString_Response",
+  CTransportValidation_CountOrderedBytes_Request: "CTransportValidation_CountOrderedBytes_Response",
+  CTransportValidation_GetLargeResponse_Request: "CTransportValidation_GetLargeResponse_Response",
   CTransportValidation_GetLastNotifyNumber_Request:
     "CTransportValidation_GetLastNotifyNumber_Response",
-  CTransportValidation_TriggerSyntheticEvents_Request:
-    "CTransportValidation_TriggerSyntheticEvents_Response",
-  CTransportValidation_CountOrderedBytes_Request: "CTransportValidation_CountOrderedBytes_Response",
-  CTransportValidation_ThreadedCount_Request: "CTransportValidation_ThreadedCount_Response",
+  CTransportValidation_NotifyCount_Notification: "WebUINoResponse",
+  CTransportValidation_NotifyLarge_Notification: "WebUINoResponse",
+  CTransportValidation_NotifyNumber_Notification: "WebUINoResponse",
+  CTransportValidation_NotifySyntheticEvent_Notification: "WebUINoResponse",
+  CTransportValidation_NotifyText_Notification: "WebUINoResponse",
   CTransportValidation_RequestInvalidBool_Request:
     "CTransportValidation_RequestInvalidBool_Response",
-  CTransportValidation_GetLargeResponse_Request: "CTransportValidation_GetLargeResponse_Response",
   CTransportValidation_RequestLargeNotification_Request:
     "CTransportValidation_RequestLargeNotification_Response",
-  CTwoFactor_Time_Request: "CTwoFactor_Time_Response",
-  CTwoFactor_Status_Request: "CTwoFactor_Status_Response",
+  CTransportValidation_ThreadedCount_Request: "CTransportValidation_ThreadedCount_Response",
+  CTransportValidation_TriggerSyntheticEvents_Request:
+    "CTransportValidation_TriggerSyntheticEvents_Response",
+  CTransportValidationClient_AddNumbers_Request: "CTransportValidationClient_AddNumbers_Response",
   CTwoFactor_AddAuthenticator_Request: "CTwoFactor_AddAuthenticator_Response",
   CTwoFactor_FinalizeAddAuthenticator_Request: "CTwoFactor_FinalizeAddAuthenticator_Response",
-  CTwoFactor_UpdateTokenVersion_Request: "CTwoFactor_UpdateTokenVersion_Response",
   CTwoFactor_RemoveAuthenticator_Request: "CTwoFactor_RemoveAuthenticator_Response",
-  CTwoFactor_RemoveAuthenticatorViaChallengeStart_Request:
-    "CTwoFactor_RemoveAuthenticatorViaChallengeStart_Response",
   CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request:
     "CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Response",
+  CTwoFactor_RemoveAuthenticatorViaChallengeStart_Request:
+    "CTwoFactor_RemoveAuthenticatorViaChallengeStart_Response",
+  CTwoFactor_Status_Request: "CTwoFactor_Status_Response",
+  CTwoFactor_Time_Request: "CTwoFactor_Time_Response",
+  CTwoFactor_UpdateTokenVersion_Request: "CTwoFactor_UpdateTokenVersion_Response",
+  CUser_GetCachedFriendData_Request: "CUser_GetCachedFriendData_Response",
+  CUser_GetSavedHardwareInfo_Request: "CUser_GetSavedHardwareInfo_Response",
+  CUser_SaveHardwareInfo_Request: "CUser_SaveHardwareInfo_Response",
+  CUserAccount_CancelLicenseForApp_Request: "CUserAccount_CancelLicenseForApp_Response",
+  CUserAccount_CreateFriendInviteToken_Request: "CUserAccount_CreateFriendInviteToken_Response",
+  CUserAccount_GetAccountLinkStatus_Request: "CUserAccount_GetAccountLinkStatus_Response",
   CUserAccount_GetAvailableValveDiscountPromotions_Request:
     "CUserAccount_GetAvailableValveDiscountPromotions_Response",
-  CUserAccount_GetOptOutEmailOptions_Request: "CUserAccount_GetOptOutEmailOptions_Response",
-  CUserAccount_SetOptOutEmailOptions_Request: "CUserAccount_SetOptOutEmailOptions_Response",
   CUserAccount_GetClientWalletDetails_Request: "CUserAccount_GetWalletDetails_Response",
-  CUserAccount_GetAccountLinkStatus_Request: "CUserAccount_GetAccountLinkStatus_Response",
-  CUserAccount_CancelLicenseForApp_Request: "CUserAccount_CancelLicenseForApp_Response",
-  CUserAccount_GetUserCountry_Request: "CUserAccount_GetUserCountry_Response",
-  CUserAccount_CreateFriendInviteToken_Request: "CUserAccount_CreateFriendInviteToken_Response",
   CUserAccount_GetFriendInviteTokens_Request: "CUserAccount_GetFriendInviteTokens_Response",
-  CUserAccount_ViewFriendInviteToken_Request: "CUserAccount_ViewFriendInviteToken_Response",
+  CUserAccount_GetOptOutEmailOptions_Request: "CUserAccount_GetOptOutEmailOptions_Response",
+  CUserAccount_GetUserCountry_Request: "CUserAccount_GetUserCountry_Response",
   CUserAccount_RedeemFriendInviteToken_Request: "CUserAccount_RedeemFriendInviteToken_Response",
-  CUserAccount_RevokeFriendInviteToken_Request: "CUserAccount_RevokeFriendInviteToken_Response",
   CUserAccount_RegisterCompatTool_Request: "CUserAccount_RegisterCompatTool_Response",
-  CUser_SaveHardwareInfo_Request: "CUser_SaveHardwareInfo_Response",
-  CUser_GetSavedHardwareInfo_Request: "CUser_GetSavedHardwareInfo_Response",
-  CUser_GetCachedFriendData_Request: "CUser_GetCachedFriendData_Response",
+  CUserAccount_RevokeFriendInviteToken_Request: "CUserAccount_RevokeFriendInviteToken_Response",
+  CUserAccount_SetOptOutEmailOptions_Request: "CUserAccount_SetOptOutEmailOptions_Response",
+  CUserAccount_ViewFriendInviteToken_Request: "CUserAccount_ViewFriendInviteToken_Response",
   CValveHWSurvey_GetSurveySchedule_Request: "CValveHWSurvey_GetSurveySchedule_Response",
   CVideo_BeginGameRecordingSegmentsUpload_Request:
     "CVideo_BeginGameRecordingSegmentsUpload_Response",
+  CVideo_ClientGetVideoURL_Request: "CVideo_ClientGetVideoURL_Response",
   CVideo_CommitGameRecordingSegmentsUpload_Request:
     "CVideo_CommitGameRecordingSegmentsUpload_Response",
-  CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Request:
-    "CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Response",
   CVideo_GameRecordingCommitSegmentUploads_Request:
     "CVideo_GameRecordingCommitSegmentUploads_Response",
-  CVideo_ClientGetVideoURL_Request: "CVideo_ClientGetVideoURL_Response",
+  CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Request:
+    "CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Response",
   CVideo_GetVideoBookmarks_Request: "CVideo_GetVideoBookmarks_Response",
   CWorkshop_GetEULAStatus_Request: "CWorkshop_GetEULAStatus_Response",
+  GameServerClient_QueryServerData_Request: "GameServerClient_QueryServerData_Response",
+  LobbyMatchmakingLegacy_GetLobbyStatus_Request: "LobbyMatchmakingLegacy_GetLobbyStatus_Response",
+} as const;
+
+export const ServiceCallTargetJobNameMap = {
+  CAccountHardware_CompleteSteamControllerRegistration_Request:
+    "AccountHardware.CompleteSteamControllerRegistration#1",
+  CAccountHardware_DeRegisterSteamController_Request: "AccountHardware.DeRegisterSteamController#1",
+  CAccountHardware_GetPersonalizationFile_Request:
+    "AccountHardware.GetControllerPersonalizationFile#1",
+  CAccountHardware_GetSavedHardwareList_Request: "AccountHardware.GetSavedHardwareList#1",
+  CAccountHardware_GetSteamDeckComponents_Request: "AccountHardware.GetSteamDeckComponents#1",
+  CAccountHardware_ManageSavedHardware_Request: "AccountHardware.ManageSavedHardware#1",
+  CAccountHardware_QueryAccountsRegisteredToSerial_Request:
+    "AccountHardware.QueryAccountsRegisteredToController#1",
+  CAccountHardware_RegisterSteamController_Request: "AccountHardware.RegisterSteamController#1",
+  CAccountHardware_RegisterSteamMachine_Request: "AccountHardware.RegisterSteamMachine#1",
+  CAccountHardware_RegisterValveIndexComponent_Request:
+    "AccountHardware.RegisterValveIndexComponent#1",
+  CAccountHardware_SaveHardware_Request: "AccountHardware.SaveHardware#1",
+  CAccountHardware_SetPersonalizationFile_Request:
+    "AccountHardware.SetControllerPersonalizationFile#1",
+  CAccountHardware_SteamControllerGetConfig_Request:
+    "AccountHardware.GetDesiredControllerConfigForApp#1",
+  CAccountHardware_SteamControllerSetConfig_Request:
+    "AccountHardware.SetDesiredControllerConfigForApp#1",
+  CAccountHardware_UpdateControllerUsageReport_Request:
+    "AccountHardware.UpdateControllerUsageReport#1",
+  CAccountHardware_VRCompatibilityCheck_Request: "AccountHardware.VRCompatibilityCheck#1",
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request:
+    "AccountHardwarePromotions.RedeemFramePromoPackage#1",
+  CAchievements_GetGameAchievements_Request: "Achievements.GetGameAchievements#1",
+  CAchievements_GetInfo_Request: "Achievements.GetInfo#1",
+  CAchievements_GetUserAchievements_Request: "Achievements.GetUserAchievements#1",
+  CApp_GetCachedDetails_Request: "App.GetCachedDetails#1",
+  CApp_SetCachedDetails_Request: "App.SetCachedDetails#1",
+  CAudio_GetBluetoothAudioPreference_Request: "Audio.GetBluetoothAudioPreference#1",
+  CAudio_GetEchoCancellationEnabledForDevice_Request: "Audio.GetEchoCancellationEnabledForDevice#1",
+  CAudio_GetHdmiCecActive_Request: "Audio.GetHdmiCecActive#1",
+  CAudio_GetHdmiCecEnabled_Request: "Audio.GetHdmiCecEnabled#1",
+  CAudio_GetMonoDownmixEnabled_Request: "Audio.GetMonoDownmixEnabled#1",
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request: "Audio.GetNoiseSuppressionEnabledForDevice#1",
+  CAudio_GetSpatializeEnabled_Request: "Audio.GetSpatializeEnabled#1",
+  CAudio_GetSpatializeSurroundEnabled_Request: "Audio.GetSpatializeSurroundEnabled#1",
+  CAudio_GetSupportedFeatures_Request: "Audio.GetSupportedFeatures#1",
+  CAudio_GetUseBluetoothForMic_Request: "Audio.GetUseBluetoothForMic#1",
+  CAudio_PlaySpeakerTestOnChannel_Request: "Audio.PlaySpeakerTestOnChannel#1",
+  CAudio_ResetConfig_Request: "Audio.ResetConfig#1",
+  CAudio_SendHdmiCecVolume_Request: "Audio.SendHdmiCecVolume#1",
+  CAudio_SetBluetoothAudioPreference_Request: "Audio.SetBluetoothAudioPreference#1",
+  CAudio_SetEchoCancellationEnabledForDevice_Request: "Audio.SetEchoCancellationEnabledForDevice#1",
+  CAudio_SetHdmiCecEnabled_Request: "Audio.SetHdmiCecEnabled#1",
+  CAudio_SetMonoDownmixEnabled_Request: "Audio.SetMonoDownmixEnabled#1",
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request: "Audio.SetNoiseSuppressionEnabledForDevice#1",
+  CAudio_SetSpatializeEnabled_Request: "Audio.SetSpatializeEnabled#1",
+  CAudio_SetSpatializeSurroundEnabled_Request: "Audio.SetSpatializeSurroundEnabled#1",
+  CAudio_SetSpeakerConfiguration_Request: "Audio.SetSpeakerConfiguration#1",
+  CAudio_SetUseBluetoothForMic_Request: "Audio.SetUseBluetoothForMic#1",
+  CAudio_SupportsHdmiCec_Request: "Audio.SupportsHdmiCec#1",
+  CAudio_ToggleHdmiCecMute_Request: "Audio.ToggleHdmiCecMute#1",
+  CAuthentication_AccessToken_GenerateForApp_Request: "Authentication.GenerateAccessTokenForApp#1",
+  CAuthentication_BeginAuthSessionViaCredentials_Request:
+    "Authentication.BeginAuthSessionViaCredentials#1",
+  CAuthentication_BeginAuthSessionViaQR_Request: "Authentication.BeginAuthSessionViaQR#1",
+  CAuthentication_GetAuthSessionInfo_Request: "Authentication.GetAuthSessionInfo#1",
+  CAuthentication_GetAuthSessionRiskInfo_Request: "Authentication.GetAuthSessionRiskInfo#1",
+  CAuthentication_GetAuthSessionsForAccount_Request: "Authentication.GetAuthSessionsForAccount#1",
+  CAuthentication_GetPasswordRSAPublicKey_Request: "Authentication.GetPasswordRSAPublicKey#1",
+  CAuthentication_NotifyRiskQuizResults_Notification: "Authentication.NotifyRiskQuizResults#1",
+  CAuthentication_PollAuthSessionStatus_Request: "Authentication.PollAuthSessionStatus#1",
+  CAuthentication_RefreshToken_Enumerate_Request: "Authentication.EnumerateTokens#1",
+  CAuthentication_RefreshToken_Revoke_Request: "Authentication.RevokeRefreshToken#1",
+  CAuthentication_Token_Revoke_Request: "Authentication.RevokeToken#1",
+  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request:
+    "Authentication.UpdateAuthSessionWithMobileConfirmation#1",
+  CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request:
+    "Authentication.UpdateAuthSessionWithSteamGuardCode#1",
+  CAuthenticationSupport_GetTokenHistory_Request: "AuthenticationSupport.GetTokenHistory#1",
+  CAuthenticationSupport_MarkTokenCompromised_Request:
+    "AuthenticationSupport.MarkTokenCompromised#1",
+  CAuthenticationSupport_QueryRefreshTokenByID_Request:
+    "AuthenticationSupport.QueryRefreshTokenByID#1",
+  CAuthenticationSupport_QueryRefreshTokensByAccount_Request:
+    "AuthenticationSupport.QueryRefreshTokensByAccount#1",
+  CAuthenticationSupport_RevokeToken_Request: "AuthenticationSupport.RevokeToken#1",
+  CBluetoothManager_CancelPair_Request: "BluetoothManager.CancelPair#1",
+  CBluetoothManager_Connect_Request: "BluetoothManager.Connect#1",
+  CBluetoothManager_Disconnect_Request: "BluetoothManager.Disconnect#1",
+  CBluetoothManager_Forget_Request: "BluetoothManager.Forget#1",
+  CBluetoothManager_GetAdapterDetails_Request: "BluetoothManager.GetAdapterDetails#1",
+  CBluetoothManager_GetDeviceDetails_Request: "BluetoothManager.GetDeviceDetails#1",
+  CBluetoothManager_GetState_Request: "BluetoothManager.GetState#1",
+  CBluetoothManager_Pair_Request: "BluetoothManager.Pair#1",
+  CBluetoothManager_SetDiscovering_Request: "BluetoothManager.SetDiscovering#1",
+  CBluetoothManager_SetLoginAdvertising_Request: "BluetoothManager.SetLoginAdvertising#1",
+  CBluetoothManager_SetTrusted_Request: "BluetoothManager.SetTrusted#1",
+  CBluetoothManager_SetWakeAllowed_Request: "BluetoothManager.SetWakeAllowed#1",
+  CBluetoothManager_StateChanged_Notification: "BluetoothManager.NotifyStateChanged#1",
+  CBroadcast_BeginBroadcastSession_Request: "Broadcast.BeginBroadcastSession#1",
+  CBroadcast_BroadcastChannelLive_Notification: "BroadcastClient.NotifyBroadcastChannelLive#1",
+  CBroadcast_BroadcastStatus_Notification: "BroadcastClient.NotifyBroadcastStatus#1",
+  CBroadcast_BroadcastUploadStarted_Notification: "BroadcastClient.NotifyBroadcastUploadStarted#1",
+  CBroadcast_BroadcastViewerState_Notification: "BroadcastClient.NotifyBroadcastViewerState#1",
+  CBroadcast_EndBroadcastSession_Request: "Broadcast.EndBroadcastSession#1",
+  CBroadcast_GetBroadcastChatInfo_Request: "Broadcast.GetBroadcastChatInfo#1",
+  CBroadcast_GetBroadcastChatUserNames_Request: "Broadcast.GetBroadcastChatUserNames#1",
+  CBroadcast_GetBroadcastStatus_Request: "Broadcast.GetBroadcastStatus#1",
+  CBroadcast_GetBroadcastThumbnail_Request: "Broadcast.GetBroadcastThumbnail#1",
+  CBroadcast_GetBroadcastUploadStats_Request: "Broadcast.GetBroadcastUploadStats#1",
+  CBroadcast_GetBroadcastViewerStats_Request: "Broadcast.GetBroadcastViewerStats#1",
+  CBroadcast_GetBuildClipStatus_Request: "Broadcast.GetBuildClipStatus#1",
+  CBroadcast_GetClipDetails_Request: "Broadcast.GetClipDetails#1",
+  CBroadcast_GetRTMPInfo_Request: "Broadcast.GetRTMPInfo#1",
+  CBroadcast_HeartbeatBroadcast_Notification: "Broadcast.HeartbeatBroadcast#1",
+  CBroadcast_InviteToBroadcast_Request: "Broadcast.InviteToBroadcast#1",
+  CBroadcast_MuteBroadcastChatUser_Request: "Broadcast.MuteBroadcastChatUser#1",
+  CBroadcast_NotifyBroadcastSessionHeartbeat_Notification:
+    "Broadcast.NotifyBroadcastSessionHeartbeat#1",
+  CBroadcast_NotifyBroadcastUploadStop_Notification: "Broadcast.NotifyBroadcastUploadStop#1",
+  CBroadcast_PostChatMessage_Request: "Broadcast.PostChatMessage#1",
+  CBroadcast_RemoveUserChatText_Request: "Broadcast.RemoveUserChatText#1",
+  CBroadcast_SendBroadcastStateToServer_Request: "Broadcast.SendBroadcastStateToServer#1",
+  CBroadcast_SendThumbnailToRelay_Notification: "BroadcastClient.SendThumbnailToRelay#1",
+  CBroadcast_SessionClosed_Notification: "BroadcastClient.NotifySessionClosed#1",
+  CBroadcast_SetClipDetails_Request: "Broadcast.SetClipDetails#1",
+  CBroadcast_SetRTMPInfo_Request: "Broadcast.SetRTMPInfo#1",
+  CBroadcast_StartBroadcastUpload_Request: "Broadcast.StartBroadcastUpload#1",
+  CBroadcast_StartBuildClip_Request: "Broadcast.StartBuildClip#1",
+  CBroadcast_StopBroadcastUpload_Notification: "BroadcastClient.NotifyStopBroadcastUpload#1",
+  CBroadcast_StopWatchingBroadcast_Notification: "Broadcast.StopWatchingBroadcast#1",
+  CBroadcast_UpdateChatMessageFlair_Request: "Broadcast.UpdateChatMessageFlair#1",
+  CBroadcast_ViewerBroadcastInvite_Notification: "BroadcastClient.NotifyViewerBroadcastInvite#1",
+  CBroadcast_WaitingBroadcastViewer_Notification: "BroadcastClient.NotifyWaitingBroadcastViewer#1",
+  CBroadcast_WatchBroadcast_Request: "Broadcast.WatchBroadcast#1",
+  CBroadcast_WebRTCAddHostCandidate_Request: "Broadcast.WebRTCAddHostCandidate#1",
+  CBroadcast_WebRTCAddViewerCandidate_Notification:
+    "BroadcastClient.NotifyWebRTCAddViewerCandidate#1",
+  CBroadcast_WebRTCAddViewerCandidate_Request: "Broadcast.WebRTCAddViewerCandidate#1",
+  CBroadcast_WebRTCGetHostCandidates_Request: "Broadcast.WebRTCGetHostCandidates#1",
+  CBroadcast_WebRTCHaveTURNServer_Notification: "Broadcast.NotifyWebRTCHaveTURNServer#1",
+  CBroadcast_WebRTCLookupTURNServer_Request: "Broadcast.WebRTCLookupTURNServer#1",
+  CBroadcast_WebRTCNeedTURNServer_Notification: "BroadcastClient.NotifyWebRTCNeedTURNServer#1",
+  CBroadcast_WebRTCSetAnswer_Notification: "BroadcastClient.NotifyWebRTCSetAnswer#1",
+  CBroadcast_WebRTCSetAnswer_Request: "Broadcast.WebRTCSetAnswer#1",
+  CBroadcast_WebRTCStart_Notification: "BroadcastClient.NotifyWebRTCStart#1",
+  CBroadcast_WebRTCStartResult_Request: "Broadcast.WebRTCStartResult#1",
+  CBroadcast_WebRTCStopped_Request: "Broadcast.WebRTCStopped#1",
+  CChat_RequestFriendPersonaStates_Request: "Chat.RequestFriendPersonaStates#1",
+  CChatRoom_AckChatMessage_Notification: "ChatRoom.AckChatMessage#1",
+  CChatRoom_AddRoleToUser_Request: "ChatRoom.AddRoleToUser#1",
+  CChatRoom_ChatMessageModified_Notification: "ChatRoomClient.NotifyChatMessageModified#1",
+  CChatRoom_ChatRoomGroupRoomsChange_Notification:
+    "ChatRoomClient.NotifyChatRoomGroupRoomsChange#1",
+  CChatRoom_ChatRoomHeaderState_Notification: "ChatRoomClient.NotifyChatRoomHeaderStateChange#1",
+  CChatRoom_ChatRoomNotice_Notification: "ChatRoomClient.NotifyChatRoomNotice#1",
+  CChatRoom_CreateChatRoom_Request: "ChatRoom.CreateChatRoom#1",
+  CChatRoom_CreateChatRoomGroup_Request: "ChatRoom.CreateChatRoomGroup#1",
+  CChatRoom_CreateInviteLink_Request: "ChatRoom.CreateInviteLink#1",
+  CChatRoom_CreateRole_Request: "ChatRoom.CreateRole#1",
+  CChatRoom_DeleteChatMessages_Request: "ChatRoom.DeleteChatMessages#1",
+  CChatRoom_DeleteChatRoom_Request: "ChatRoom.DeleteChatRoom#1",
+  CChatRoom_DeleteInviteLink_Request: "ChatRoom.DeleteInviteLink#1",
+  CChatRoom_DeleteRole_Request: "ChatRoom.DeleteRole#1",
+  CChatRoom_DeleteRoleFromUser_Request: "ChatRoom.DeleteRoleFromUser#1",
+  CChatRoom_DismissChatRoomNotice_Notification: "ChatRoom.DismissChatRoomNotice#1",
+  CChatRoom_EndMiniGameForChatRoomGroup_Request: "ChatRoom.EndMiniGameForChatRoomGroup#1",
+  CChatRoom_GetBanList_Request: "ChatRoom.GetBanList#1",
+  CChatRoom_GetChatRoomGroupState_Request: "ChatRoom.GetChatRoomGroupState#1",
+  CChatRoom_GetInviteInfo_Request: "ChatRoom.GetInviteInfo#1",
+  CChatRoom_GetInviteLinkInfo_Request: "ChatRoom.GetInviteLinkInfo#1",
+  CChatRoom_GetInviteLinksForGroup_Request: "ChatRoom.GetInviteLinksForGroup#1",
+  CChatRoom_GetInviteList_Request: "ChatRoom.GetInviteList#1",
+  CChatRoom_GetMessageHistory_Request: "ChatRoom.GetMessageHistory#1",
+  CChatRoom_GetMessageReactionReactors_Request: "ChatRoom.GetMessageReactionReactors#1",
+  CChatRoom_GetMyChatRoomGroups_Request: "ChatRoom.GetMyChatRoomGroups#1",
+  CChatRoom_GetRoleActions_Request: "ChatRoom.GetRoleActions#1",
+  CChatRoom_GetRoles_Request: "ChatRoom.GetRoles#1",
+  CChatRoom_GetRolesForUser_Request: "ChatRoom.GetRolesForUser#1",
+  CChatRoom_IncomingChatMessage_Notification: "ChatRoomClient.NotifyIncomingChatMessage#1",
+  CChatRoom_InviteFriendToChatRoomGroup_Request: "ChatRoom.InviteFriendToChatRoomGroup#1",
+  CChatRoom_JoinChatRoomGroup_Request: "ChatRoom.JoinChatRoomGroup#1",
+  CChatRoom_JoinMiniGameForChatRoomGroup_Request: "ChatRoom.JoinMiniGameForChatRoomGroup#1",
+  CChatRoom_JoinVoiceChat_Request: "ChatRoom.JoinVoiceChat#1",
+  CChatRoom_KickUser_Request: "ChatRoom.KickUserFromGroup#1",
+  CChatRoom_LeaveChatRoomGroup_Request: "ChatRoom.LeaveChatRoomGroup#1",
+  CChatRoom_LeaveVoiceChat_Request: "ChatRoom.LeaveVoiceChat#1",
+  CChatRoom_MemberStateChange_Notification: "ChatRoomClient.NotifyMemberStateChange#1",
+  CChatRoom_MessageReaction_Notification: "ChatRoomClient.NotifyMessageReaction#1",
+  CChatRoom_MuteUser_Request: "ChatRoom.MuteUserInGroup#1",
+  CChatRoom_NotifyShouldRejoinChatRoomVoiceChat_Notification:
+    "ChatRoomClient.NotifyShouldRejoinChatRoomVoiceChat#1",
+  CChatRoom_RenameChatRoom_Request: "ChatRoom.RenameChatRoom#1",
+  CChatRoom_RenameChatRoomGroup_Request: "ChatRoom.RenameChatRoomGroup#1",
+  CChatRoom_RenameRole_Request: "ChatRoom.RenameRole#1",
+  CChatRoom_ReorderChatRoom_Request: "ChatRoom.ReorderChatRoom#1",
+  CChatRoom_ReorderRole_Request: "ChatRoom.ReorderRole#1",
+  CChatRoom_ReplaceRoleActions_Request: "ChatRoom.ReplaceRoleActions#1",
+  CChatRoom_ReportMessage_Request: "ChatRoom.ReportMessage#1",
+  CChatRoom_ResolveReport_Request: "ChatRoom.ResolveReport#1",
+  CChatRoom_RevokeInvite_Request: "ChatRoom.RevokeInviteToGroup#1",
+  CChatRoom_SaveChatRoomGroup_Request: "ChatRoom.SaveChatRoomGroup#1",
+  CChatRoom_SearchMembers_Request: "ChatRoom.SearchMembers#1",
+  CChatRoom_SendChatMessage_Request: "ChatRoom.SendChatMessage#1",
+  CChatRoom_SetAppChatRoomGroupForceActive_Request: "ChatRoom.SetAppChatRoomGroupForceActive#1",
+  CChatRoom_SetAppChatRoomGroupStopForceActive_Notification:
+    "ChatRoom.SetAppChatRoomGroupStopForceActive#1",
+  CChatRoom_SetChatRoomGroupAvatar_Request: "ChatRoom.SetChatRoomGroupAvatar#1",
+  CChatRoom_SetChatRoomGroupTagline_Request: "ChatRoom.SetChatRoomGroupTagline#1",
+  CChatRoom_SetChatRoomGroupWatchingBroadcast_Request:
+    "ChatRoom.SetChatRoomGroupWatchingBroadcast#1",
+  CChatRoom_SetSessionActiveChatRoomGroups_Request: "ChatRoom.SetSessionActiveChatRoomGroups#1",
+  CChatRoom_SetUserBanState_Request: "ChatRoom.SetUserBanState#1",
+  CChatRoom_SetUserChatGroupPreferences_Request: "ChatRoom.SetUserChatGroupPreferences#1",
+  CChatRoom_UpdateMemberListView_Notification: "ChatRoom.UpdateMemberListView#1",
+  CChatRoom_UpdateMessageReaction_Request: "ChatRoom.UpdateMessageReaction#1",
+  CChatRoomClient_MemberListViewUpdated_Notification:
+    "ChatRoomClient.NotifyMemberListViewUpdated#1",
+  CChatUsability_ClientUsabilityMetrics_Notification:
+    "ChatUsability.NotifyClientUsabilityMetrics#1",
+  CChatUsability_RequestClientUsabilityMetrics_Notification:
+    "ChatUsabilityClient.NotifyRequestClientUsabilityMetrics#1",
+  CClanChatRooms_GetClanChatRoomInfo_Request: "ClanChatRooms.GetClanChatRoomInfo#1",
+  CClanChatRooms_SetClanChatRoomPrivate_Request: "ClanChatRooms.SetClanChatRoomPrivate#1",
+  CClientMetrics_AppInterfaceStats_Notification: "ClientMetrics.ClientAppInterfaceStatsReport#1",
+  CClientMetrics_ClientBootstrap_Notification: "ClientMetrics.ClientBootstrapReport#1",
+  CClientMetrics_ClipRange_Notification: "ClientMetrics.ReportClipRange#1",
+  CClientMetrics_ClipShare_Notification: "ClientMetrics.ReportClipShare#1",
+  CClientMetrics_CloudAppSyncStats_Notification: "ClientMetrics.ClientCloudAppSyncStats#1",
+  CClientMetrics_ContentDownloadResponse_Counts_Notification:
+    "ClientMetrics.ClientDownloadResponseCodeCounts#1",
+  CClientMetrics_ContentValidation_Notification: "ClientMetrics.ClientContentValidationReport#1",
+  CClientMetrics_DownloadRates_Notification: "ClientMetrics.ClientDownloadRatesReport#1",
+  CClientMetrics_EndGameRecording_Notification: "ClientMetrics.ReportEndGameRecording#1",
+  CClientMetrics_GamePerformance_Notification: "ClientMetrics.ReportGamePerformance#1",
+  CClientMetrics_IPv6Connectivity_Notification: "ClientMetrics.ClientIPv6ConnectivityReport#1",
+  CClientMetrics_ReportAccessibilitySettings_Notification:
+    "ClientMetrics.ReportAccessibilitySettings#1",
+  CClientMetrics_ReportClientArgs_Notification: "ClientMetrics.ReportClientArgs#1",
+  CClientMetrics_ReportClientError_Notification: "ClientMetrics.ReportClientError#1",
+  CClientMetrics_ReportLinuxStats_Notification: "ClientMetrics.ReportLinuxStats#1",
+  CClientMetrics_ReportReactUsage_Notification: "ClientMetrics.ReportReactUsage#1",
+  CClientMetrics_SteamPipeWorkStats_Notification: "ClientMetrics.SteamPipeWorkStatsReport#1",
+  CCloud_AppCloudStateChange_Notification: "CloudClient.NotifyAppStateChange#1",
+  CCloud_AppExitSyncDone_Notification: "Cloud.SignalAppExitSyncDone#1",
+  CCloud_AppLaunchIntent_Request: "Cloud.SignalAppLaunchIntent#1",
+  CCloud_AppSessionResume_Request: "Cloud.ResumeAppSession#1",
+  CCloud_AppSessionSuspend_Request: "Cloud.SuspendAppSession#1",
+  CCloud_BeginAppUploadBatch_Request: "Cloud.BeginAppUploadBatch#1",
+  CCloud_BeginHTTPUpload_Request: "Cloud.BeginHTTPUpload#1",
+  CCloud_BeginUGCUpload_Request: "Cloud.BeginUGCUpload#1",
+  CCloud_CDNReport_Notification: "Cloud.CDNReport#1",
+  CCloud_ClientBeginFileUpload_Request: "Cloud.ClientBeginFileUpload#1",
+  CCloud_ClientCommitFileUpload_Request: "Cloud.ClientCommitFileUpload#1",
+  CCloud_ClientConflictResolution_Notification: "Cloud.ClientConflictResolution#1",
+  CCloud_ClientDeleteFile_Request: "Cloud.ClientDeleteFile#1",
+  CCloud_ClientFileDownload_Request: "Cloud.ClientFileDownload#1",
+  CCloud_ClientGetAppQuotaUsage_Request: "Cloud.ClientGetAppQuotaUsage#1",
+  CCloud_ClientLogUploadCheck_Notification: "Cloud.ClientLogUploadCheck#1",
+  CCloud_ClientLogUploadComplete_Notification: "Cloud.ClientLogUploadComplete#1",
+  CCloud_ClientLogUploadRequest_Notification: "CloudClient.ClientLogUploadRequest#1",
+  CCloud_CommitHTTPUpload_Request: "Cloud.CommitHTTPUpload#1",
+  CCloud_CommitUGCUpload_Request: "Cloud.CommitUGCUpload#1",
+  CCloud_CompleteAppUploadBatch_Notification: "Cloud.CompleteAppUploadBatch#1",
+  CCloud_CompleteAppUploadBatch_Request: "Cloud.CompleteAppUploadBatchBlocking#1",
+  CCloud_Delete_Request: "Cloud.Delete#1",
+  CCloud_EnumerateUserFiles_Request: "Cloud.EnumerateUserFiles#1",
+  CCloud_ExternalStorageTransferReport_Notification: "Cloud.ExternalStorageTransferReport#1",
+  CCloud_GetAppFileChangelist_Request: "Cloud.GetAppFileChangelist#1",
+  CCloud_GetClientEncryptionKey_Request: "Cloud.GetClientEncryptionKey#1",
+  CCloud_GetFileDetails_Request: "Cloud.GetFileDetails#1",
+  CCloud_GetSingleFileInfo_Request: "Cloud.GetSingleFileInfo#1",
+  CCloud_ShareFile_Request: "Cloud.ShareFile#1",
+  CCloudGaming_GetTimeRemaining_Request: "CloudGaming.GetTimeRemaining#1",
+  CCommentModeration_UpdateCommentReportState_Request:
+    "CommentModeration.UpdateCommentReportState#1",
+  CCommunity_ClearSinglePartnerEventsAppPriority_Request:
+    "Community.ClearSinglePartnerEventsAppPriority#1",
+  CCommunity_ClearUserPartnerEventsAppPriorities_Request:
+    "Community.ClearUserPartnerEventsAppPriorities#1",
+  CCommunity_DeleteCommentFromThread_Request: "Community.DeleteCommentFromThread#1",
+  CCommunity_FetchTranslationFromCrowdIn_Request: "Community.FetchTranslationFromCrowdIn#1",
+  CCommunity_GetAppRichPresenceLocalization_Request: "Community.GetAppRichPresenceLocalization#1",
+  CCommunity_GetApps_Request: "Community.GetApps#1",
+  CCommunity_GetAvatarHistory_Request: "Community.GetAvatarHistory#1",
+  CCommunity_GetBestEventsForUser_Request: "Community.GetBestEventsForUser#1",
+  CCommunity_GetClanAnnouncementVoteForUser_Request: "Community.GetClanAnnouncementVoteForUser#1",
+  CCommunity_GetClanCrowdInMetadata_Request: "Community.GetClanCrowdInMetadata#1",
+  CCommunity_GetClanEventCrowdInMetadata_Request: "Community.GetClanEventCrowdInMetadata#1",
+  CCommunity_GetClanLocGroupImages_Request: "Community.GetClanLocGroupImages#1",
+  CCommunity_GetClanMetadata_Request: "Community.GetClanMetadata#1",
+  CCommunity_GetComment_Request: "Community.GetComment#1",
+  CCommunity_GetCommentThread_Request: "Community.GetCommentThread#1",
+  CCommunity_GetCommentThreadRatings_Request: "Community.GetCommentThreadRatings#1",
+  CCommunity_GetLinkFilterHashes_Request: "CommunityLinkFilter.GetLinkFilterHashes#1",
+  CCommunity_GetLinkFilterHashPrefixes_Request: "CommunityLinkFilter.GetLinkFilterHashPrefixes#1",
+  CCommunity_GetLinkFilterListVersion_Request: "CommunityLinkFilter.GetLinkFilterListVersion#1",
+  CCommunity_GetUserPartnerEventNews_Request: "Community.GetUserPartnerEventNews#1",
+  CCommunity_GetUserPartnerEventsAppPriorities_Request:
+    "Community.GetUserPartnerEventsAppPriorities#1",
+  CCommunity_GetUserPartnerEventViewStatus_Request: "Community.GetUserPartnerEventViewStatus#1",
+  CCommunity_HideAndReportComment_Request: "Community.HideAndReportComment#1",
+  CCommunity_MarkPartnerEventsForUser_Request: "Community.MarkPartnerEventsForUser#1",
+  CCommunity_PartnerEventsShowLessForApp_Request: "Community.PartnerEventsShowLessForApp#1",
+  CCommunity_PartnerEventsShowMoreForApp_Request: "Community.PartnerEventsShowMoreForApp#1",
+  CCommunity_PostCommentToThread_Request: "Community.PostCommentToThread#1",
+  CCommunity_RateClanAnnouncement_Request: "Community.RateClanAnnouncement#1",
+  CCommunity_RateCommentThread_Request: "Community.RateCommentThread#1",
+  CCommunity_SanctionComment_Request: "Community.SanctionComment#1",
+  CCommunity_SetRecommendationBotReviewStatus_Request:
+    "Community.SetRecommendationBotReviewStatus#1",
+  CCommunity_VerifyClanMembership_Request: "Community.VerifyClanMembership#1",
+  CCompatManager_GetCompatTools_Request: "CompatManager.GetCompatTools#1",
+  CCompatManager_SpecifyCompatTool_Request: "CompatManager.SpecifyCompatTool#1",
+  CCompatManager_StateChanged_Notification: "CompatManager.NotifyStateChanged#1",
+  CContentBuilder_CommitAppBuild_Request: "ContentBuilder.CommitAppBuild#1",
+  CContentBuilder_FinishDepotUpload_Request: "ContentBuilder.FinishDepotUpload#1",
+  CContentBuilder_GetMissingDepotChunks_Request: "ContentBuilder.GetMissingDepotChunks#1",
+  CContentBuilder_InitDepotBuild_Request: "ContentBuilder.InitDepotBuild#1",
+  CContentBuilder_SignInstallScript_Request: "ContentBuilder.SignInstallScript#1",
+  CContentBuilder_StartDepotUpload_Request: "ContentBuilder.StartDepotUpload#1",
+  CContentServerDirectory_GetCDNAuthToken_Request: "ContentServerDirectory.GetCDNAuthToken#1",
+  CContentServerDirectory_GetClientUpdateHosts_Request:
+    "ContentServerDirectory.GetClientUpdateHosts#1",
+  CContentServerDirectory_GetDepotPatchInfo_Request: "ContentServerDirectory.GetDepotPatchInfo#1",
+  CContentServerDirectory_GetManifestRequestCode_Request:
+    "ContentServerDirectory.GetManifestRequestCode#1",
+  CContentServerDirectory_GetPeerContentInfo_Request: "ContentServerDirectory.GetPeerContentInfo#1",
+  CContentServerDirectory_GetServersForSteamPipe_Request:
+    "ContentServerDirectory.GetServersForSteamPipe#1",
+  CContentServerDirectory_RequestPeerContentServer_Request:
+    "ContentServerDirectory.RequestPeerContentServer#1",
+  CCredentials_GetAccountAuthSecret_Request: "Credentials.GetAccountAuthSecret#1",
+  CCredentials_GetSteamGuardDetails_Request: "Credentials.GetSteamGuardDetails#1",
+  CCredentials_LastCredentialChangeTime_Request: "Credentials.GetCredentialChangeTimeDetails#1",
+  CCredentials_SteamGuardPhishingReport_Request: "Credentials.SteamGuardPhishingReport#1",
+  CCredentials_ValidateEmailAddress_Request: "Credentials.ValidateEmailAddress#1",
+  CDataPublisher_AddVRDeviceInfo_Request: "DataPublisher.AddVRDeviceInfo#1",
+  CDataPublisher_ClientContentCorruptionReport_Notification:
+    "DataPublisher.ClientContentCorruptionReport#1",
+  CDataPublisher_ClientUpdateAppJob_Notification: "DataPublisher.ClientUpdateAppJobReport#1",
+  CDataPublisher_GetVRDeviceInfo_Request: "DataPublisher.GetVRDeviceInfo#1",
+  CDataPublisher_SetVRDeviceInfoAggregationReference_Request:
+    "DataPublisher.SetVRDeviceInfoAggregationReference#1",
+  CDepotContentDetection_GetAllDetectedAppContent_Request:
+    "DepotContentDetection.GetAllDetectedAppContent#1",
+  CEcon_ClientGetItemShopOverlayAuthURL_Request: "Econ.ClientGetItemShopOverlayAuthURL#1",
+  CEcon_GetAssetClassInfo_Request: "Econ.GetAssetClassInfo#1",
+  CEcon_GetAssetPropertySchema_Request: "Econ.GetAssetPropertySchema#1",
+  CEcon_GetInventoryItemsWithDescriptions_Request: "Econ.GetInventoryItemsWithDescriptions#1",
+  CEcon_GetTradeOfferAccessToken_Request: "Econ.GetTradeOfferAccessToken#1",
+  CEconMarket_IsMarketplaceAllowed_Request: "EconMarket.IsMarketplaceAllowed#1",
+  CEmbeddedClient_AuthorizeCurrentDevice_Request: "EmbeddedClient.AuthorizeCurrentDevice#1",
+  CFamilyGroups_CancelFamilyGroupInvite_Request: "FamilyGroups.CancelFamilyGroupInvite#1",
+  CFamilyGroups_ClearCooldownSkip_Request: "FamilyGroups.ClearCooldownSkip#1",
+  CFamilyGroups_ConfirmInviteToFamilyGroup_Request: "FamilyGroups.ConfirmInviteToFamilyGroup#1",
+  CFamilyGroups_ConfirmJoinFamilyGroup_Request: "FamilyGroups.ConfirmJoinFamilyGroup#1",
+  CFamilyGroups_CreateFamilyGroup_Request: "FamilyGroups.CreateFamilyGroup#1",
+  CFamilyGroups_DeleteFamilyGroup_Request: "FamilyGroups.DeleteFamilyGroup#1",
+  CFamilyGroups_ForceAcceptInvite_Request: "FamilyGroups.ForceAcceptInvite#1",
+  CFamilyGroups_GetChangeLog_Request: "FamilyGroups.GetChangeLog#1",
+  CFamilyGroups_GetFamilyGroup_Request: "FamilyGroups.GetFamilyGroup#1",
+  CFamilyGroups_GetFamilyGroupForUser_Request: "FamilyGroups.GetFamilyGroupForUser#1",
+  CFamilyGroups_GetInviteCheckResults_Request: "FamilyGroups.GetInviteCheckResults#1",
+  CFamilyGroups_GetPlaytimeSummary_Request: "FamilyGroups.GetPlaytimeSummary#1",
+  CFamilyGroups_GetPreferredLenders_Request: "FamilyGroups.GetPreferredLenders#1",
+  CFamilyGroups_GetPurchaseRequests_Request: "FamilyGroups.GetPurchaseRequests#1",
+  CFamilyGroups_GetSharedLibraryApps_Request: "FamilyGroups.GetSharedLibraryApps#1",
+  CFamilyGroups_GetUsersSharingDevice_Request: "FamilyGroups.GetUsersSharingDevice#1",
+  CFamilyGroups_InviteToFamilyGroup_Request: "FamilyGroups.InviteToFamilyGroup#1",
+  CFamilyGroups_JoinFamilyGroup_Request: "FamilyGroups.JoinFamilyGroup#1",
+  CFamilyGroups_ModifyFamilyGroupDetails_Request: "FamilyGroups.ModifyFamilyGroupDetails#1",
+  CFamilyGroups_RemoveFromFamilyGroup_Request: "FamilyGroups.RemoveFromFamilyGroup#1",
+  CFamilyGroups_RequestPurchase_Request: "FamilyGroups.RequestPurchase#1",
+  CFamilyGroups_ResendInvitationToFamilyGroup_Request:
+    "FamilyGroups.ResendInvitationToFamilyGroup#1",
+  CFamilyGroups_RespondToRequestedPurchase_Request: "FamilyGroups.RespondToRequestedPurchase#1",
+  CFamilyGroups_RollbackFamilyGroup_Request: "FamilyGroups.RollbackFamilyGroup#1",
+  CFamilyGroups_SetFamilyCooldownOverrides_Request: "FamilyGroups.SetFamilyCooldownOverrides#1",
+  CFamilyGroups_SetPreferredLender_Request: "FamilyGroups.SetPreferredLender#1",
+  CFamilyGroups_UndeleteFamilyGroup_Request: "FamilyGroups.UndeleteFamilyGroup#1",
+  CFamilyGroupsClient_GroupChanged_Notification: "FamilyGroupsClient.NotifyGroupChanged#1",
+  CFamilyGroupsClient_InviteStatus_Notification: "FamilyGroupsClient.NotifyInviteStatus#1",
+  CFamilyGroupsClient_NotifyRunningApps_Notification: "FamilyGroupsClient.NotifyRunningApps#1",
+  CFileVerification_SignatureCheck_Request: "FileVerification.SignatureCheck#1",
+  CFileVerification_SteamServiceCheck_Request: "FileVerification.SteamServiceCheck#1",
+  CFovasVideo_ClientGetOPFSettings_Request: "FovasVideo.ClientGetOPFSettings#1",
+  CFriendMessages_AckMessage_Notification: "FriendMessages.AckMessage#1",
+  CFriendMessages_DismissSessionNotice_Notification: "FriendMessages.DismissSessionNotice#1",
+  CFriendMessages_GetPartnerSharedChatGroup_Request: "FriendMessages.GetPartnerSharedChatGroup#1",
+  CFriendMessages_GetRecentMessages_Request: "FriendMessages.GetRecentMessages#1",
+  CFriendMessages_IncomingMessage_Notification: "FriendMessagesClient.IncomingMessage#1",
+  CFriendMessages_IsInFriendsUIBeta_Request: "FriendMessages.IsInFriendsUIBeta#1",
+  CFriendMessages_MessageReaction_Notification: "FriendMessagesClient.MessageReaction#1",
+  CFriendMessages_ReportMessage_Request: "FriendMessages.ReportMessage#1",
+  CFriendMessages_ResolveReport_Request: "FriendMessages.ResolveReport#1",
+  CFriendMessages_SendMessage_Request: "FriendMessages.SendMessage#1",
+  CFriendMessages_SessionNotice_Notification: "FriendMessagesClient.SessionNotice#1",
+  CFriendMessages_UpdateMessageReaction_Request: "FriendMessages.UpdateMessageReaction#1",
+  CFriendsMessages_GetActiveMessageSessions_Request: "FriendMessages.GetActiveMessageSessions#1",
+  CGameNetworking_AllocateFakeIP_Request: "GameNetworking.AllocateFakeIP#1",
+  CGameNetworking_ReleaseFakeIP_Notification: "GameNetworking.NotifyReleaseFakeIP#1",
+  CGameNotes_UploadImage_Request: "GameNotes.UploadImage#1",
+  CGameNotifications_CreateSession_Request: "GameNotifications.UserCreateSession#1",
+  CGameNotifications_DeleteSession_Request: "GameNotifications.UserDeleteSession#1",
+  CGameNotifications_EnumerateSessions_Request: "GameNotifications.EnumerateSessions#1",
+  CGameNotifications_GetSessionDetails_Request: "GameNotifications.GetSessionDetails#1",
+  CGameNotifications_OnNotificationsRequested_Notification:
+    "GameNotificationsClient.OnNotificationsRequested#1",
+  CGameNotifications_OnUserStatusChanged_Notification:
+    "GameNotificationsClient.OnUserStatusChanged#1",
+  CGameNotifications_UpdateNotificationSettings_Request:
+    "GameNotifications.UpdateNotificationSettings#1",
+  CGameNotifications_UpdateSession_Request: "GameNotifications.UserUpdateSession#1",
+  CGameRecording_CleanupBackgroundRecordings_Request: "GameRecording.CleanupBackgroundRecordings#1",
+  CGameRecording_ClipCreated_Notification: "GameRecording.NotifyClipCreated#1",
+  CGameRecording_ClipDeleted_Notification: "GameRecording.NotifyClipDeleted#1",
+  CGameRecording_CreateShareClip_Request: "GameRecordingClip.CreateShareClip#1",
+  CGameRecording_DeleteClip_Request: "GameRecording.DeleteClip#1",
+  CGameRecording_DeletePerGameSettings_Request: "GameRecording.DeletePerGameSettings#1",
+  CGameRecording_DeleteSharedClip_Request: "GameRecordingClip.DeleteSharedClip#1",
+  CGameRecording_ExportClip_Request: "GameRecording.ExportClip#1",
+  CGameRecording_ExportClipPreview_Request: "GameRecording.ExportClipPreview#1",
+  CGameRecording_ExportProgress_Notification: "GameRecording.NotifyExportProgress#1",
+  CGameRecording_GetAndTrimPostGameHighlights_Request:
+    "GameRecording.GetAndTrimPostGameHighlights#1",
+  CGameRecording_GetAppsWithBackgroundVideo_Request: "GameRecording.GetAppsWithBackgroundVideo#1",
+  CGameRecording_GetAvailableDiskSpace_Request: "GameRecording.GetAvailableDiskSpace#1",
+  CGameRecording_GetClips_Request: "GameRecording.GetClips#1",
+  CGameRecording_GetEnoughDiskSpace_Request: "GameRecording.GetEnoughDiskSpace#1",
+  CGameRecording_GetPerGameSettings_Request: "GameRecording.GetPerGameSettings#1",
+  CGameRecording_GetPlatformCapabilities_Request: "GameRecording.GetPlatformCapabilities#1",
+  CGameRecording_GetRecordingSize_Request: "GameRecording.GetBackgroundRecordingFileSize#1",
+  CGameRecording_GetSingleSharedClip_Request: "GameRecordingClip.GetSingleSharedClip#1",
+  CGameRecording_GetState_Request: "GameRecording.GetState#1",
+  CGameRecording_GetTags_Request: "GameRecording.GetTags#1",
+  CGameRecording_GetThumbnails_Request: "GameRecording.GetThumbnails#1",
+  CGameRecording_GetTimelinesForApp_Request: "GameRecording.GetTimelinesForApp#1",
+  CGameRecording_GetTimelinesForClip_Request: "GameRecording.GetTimelinesForClip#1",
+  CGameRecording_GetTotalDiskSpaceUsage_Request: "GameRecording.GetTotalDiskSpaceUsage#1",
+  CGameRecording_LowDiskSpace_Notification: "GameRecording.NotifyLowDiskSpace#1",
+  CGameRecording_ManuallyDeleteRecordingsForApps_Request:
+    "GameRecording.ManuallyDeleteRecordingsForApps#1",
+  CGameRecording_OpenOverlayToGamePhase_Notification:
+    "GameRecording.NotifyOpenOverlayToGamePhase#1",
+  CGameRecording_OpenOverlayToTimelineEvent_Notification:
+    "GameRecording.NotifyOpenOverlayToTimelineEvent#1",
+  CGameRecording_PhaseListChanged_Notification: "GameRecording.NotifyPhaseListChanged#1",
+  CGameRecording_PostGameHighlightsChanged_Notification:
+    "GameRecording.NotifyPostGameHighlightsChanged#1",
+  CGameRecording_QueryPhases_Request: "GameRecording.QueryPhases#1",
+  CGameRecording_RecordingSessionChanged_Notification:
+    "GameRecording.NotifyRecordingSessionChanged#1",
+  CGameRecording_SaveClip_Request: "GameRecording.SaveClip#1",
+  CGameRecording_SetPerGameSettings_Request: "GameRecording.SetPerGameSettings#1",
+  CGameRecording_StartRecording_Request: "GameRecording.StartRecording#1",
+  CGameRecording_StateChanged_Notification: "GameRecording.NotifyStateChanged#1",
+  CGameRecording_StopRecording_Request: "GameRecording.StopRecording#1",
+  CGameRecording_SwitchBackgroundRecordingGame_Request:
+    "GameRecording.SwitchBackgroundRecordingGame#1",
+  CGameRecording_TakeScreenshot_Request: "GameRecording.TakeScreenshot#1",
+  CGameRecording_TimelineChanged_Notification: "GameRecording.NotifyTimelineChanged#1",
+  CGameRecording_TimelineEntryChanged_Notification: "GameRecording.NotifyTimelineEntryChanged#1",
+  CGameRecording_TimelineEntryRemoved_Notification: "GameRecording.NotifyTimelineEntryRemoved#1",
+  CGameRecording_UploadClipToSteam_Request: "GameRecording.UploadClipToSteam#1",
+  CGameRecording_UploadProgress_Notification: "GameRecording.NotifyUploadProgress#1",
+  CGameRecording_UserAddTimelineEntry_Request: "GameRecording.UserAddTimelineEntry#1",
+  CGameRecording_UserRemoveTimelineEntry_Request: "GameRecording.UserRemoveTimelineEntry#1",
+  CGameRecording_UserUpdateTimelineEntry_Request: "GameRecording.UserUpdateTimelineEntry#1",
+  CGameRecording_ZipClip_Request: "GameRecording.ZipClip#1",
+  CGamescope_GetState_Request: "Gamescope.GetState#1",
+  CGamescope_ReArmMuraCalibration_Request: "Gamescope.ReArmMuraCalibration#1",
+  CGamescope_SetBlurParams_Request: "Gamescope.SetBlurParams#1",
+  CGamescope_SetDisplayPowerState_Request: "Gamescope.SetDisplayPowerState#1",
+  CGamescope_StateChanged_Notification: "Gamescope.NotifyStateChanged#1",
+  CGameServers_FriendsQuery_Request: "GameServers.FriendsQuery#1",
+  CGameServers_GetServerIPsBySteamID_Request: "GameServers.GetServerIPsBySteamID#1",
+  CGameServers_GetServerSteamIDsByIP_Request: "GameServers.GetServerSteamIDsByIP#1",
+  CGameServers_MasterServerQuery_Request: "GameServers.MasterServerQuery#1",
+  CGameServers_QueryByFakeIP_Request: "GameServers.QueryByFakeIP#1",
+  CGameServers_QueryListedServer_Request: "GameServers.QueryListedServer#1",
+  CGameServers_ReportServerPingReply_Notification: "GameServers.ReportServerPingReply#1",
+  CGameServers_RestrictPlayersToSteamClan_Request: "GameServers.RestrictPlayersToSteamClan#1",
+  CHardwareUpdate_CheckForUpdates_Request: "HardwareUpdate.CheckForUpdates#1",
+  CHardwareUpdate_EnumerateDevices_Request: "HardwareUpdate.EnumerateDevices#1",
+  CHardwareUpdate_GetState_Request: "HardwareUpdate.GetState#1",
+  CHardwareUpdate_PrepForUpdate_Request: "HardwareUpdate.PrepForUpdate#1",
+  CHardwareUpdate_StateChanged_Notification: "HardwareUpdate.NotifyStateChanged#1",
+  CHardwareUpdate_Update_Request: "HardwareUpdate.Update#1",
+  CHardwareUpdate_UpdateProgress_Notification: "HardwareUpdate.NotifyUpdateProgress#1",
+  CHardwareUpdate_UpdateStateChanged_Notification: "HardwareUpdate.NotifyUpdateStateChanged#1",
+  ChatRoomClient_NotifyChatGroupUserStateChanged_Notification:
+    "ChatRoomClient.NotifyChatGroupUserStateChanged#1",
+  ChatRoomClient_NotifyChatRoomDisconnect_Notification: "ChatRoomClient.NotifyChatRoomDisconnect#1",
+  CInventory_AddItem_Request: "Inventory.AddPromoItem#1",
+  CInventory_CombineItemStacks_Request: "Inventory.CombineItemStacks#1",
+  CInventory_ConsumeItem_Request: "Inventory.ConsumeItem#1",
+  CInventory_ConsumePlaytime_Request: "Inventory.ConsumePlaytime#1",
+  CInventory_DevSetNextDrop_Request: "Inventory.DevSetNextDrop#1",
+  CInventory_ExchangeItem_Request: "Inventory.ExchangeItem#1",
+  CInventory_GetEligiblePromoItemDefIDs_Request: "Inventory.GetEligiblePromoItemDefIDs#1",
+  CInventory_GetInventory_Request: "Inventory.GetInventory#1",
+  CInventory_GetItemDefMeta_Request: "Inventory.GetItemDefMeta#1",
+  CInventory_GetUserPurchaseInfo_Request: "Inventory.GetUserPurchaseInfo#1",
+  CInventory_InspectItem_Request: "Inventory.InspectItem#1",
+  CInventory_ModifyItems_Request: "Inventory.SafeModifyItems#1",
+  CInventory_PurchaseFinalize_Request: "Inventory.PurchaseFinalize#1",
+  CInventory_PurchaseInit_Request: "Inventory.PurchaseInit#1",
+  CInventory_SplitItemStack_Request: "Inventory.SplitItemStack#1",
+  CInventoryClient_NewItems_Notification: "InventoryClient.NotifyNewItems#1",
+  CKeyEscrow_Request: "Secrets.KeyEscrow#1",
+  CLEDManager_GetState_Request: "LEDManager.GetState#1",
+  CLEDManager_SetBrightness_Request: "LEDManager.SetBrightness#1",
+  CLEDManager_SetColor_Request: "LEDManager.SetColor#1",
+  CLEDManager_SetEffect_Request: "LEDManager.SetEffect#1",
+  CLEDManager_SetEnabled_Request: "LEDManager.SetEnabled#1",
+  CLEDManager_SetManagerMode_Request: "LEDManager.SetManagerMode#1",
+  CLEDManager_SetSpeed_Request: "LEDManager.SetSpeed#1",
+  CLEDManager_SetStartupBrightness_Request: "LEDManager.SetStartupBrightness#1",
+  CLEDManager_StateChanged_Notification: "LEDManager.NotifyStateChanged#1",
+  CMarketingMessage_GetMarketingMessagesForApps_Request:
+    "MarketingMessages.GetMarketingMessagesForApps#1",
+  CMarketingMessage_GetMarketingMessagesForPartner_Request:
+    "MarketingMessages.GetMarketingMessagesForPartner#1",
+  CMarketingMessages_CreateMarketingMessage_Request: "MarketingMessages.CreateMarketingMessage#1",
+  CMarketingMessages_DeleteMarketingMessage_Request: "MarketingMessages.DeleteMarketingMessage#1",
+  CMarketingMessages_DoesUserHavePendingMarketingMessages_Request:
+    "MarketingMessages.DoesUserHavePendingMarketingMessages#1",
+  CMarketingMessages_FindMarketingMessages_Request: "MarketingMessages.FindMarketingMessages#1",
+  CMarketingMessages_GetActiveMarketingMessages_Request:
+    "MarketingMessages.GetActiveMarketingMessages#1",
+  CMarketingMessages_GetDisplayMarketingMessage_Request:
+    "MarketingMessages.GetDisplayMarketingMessage#1",
+  CMarketingMessages_GetMarketingMessage_Request: "MarketingMessages.GetMarketingMessage#1",
+  CMarketingMessages_GetMarketingMessageClickedStats_Request:
+    "MarketingMessages.GetMarketingMessageClickedStats#1",
+  CMarketingMessages_GetMarketingMessagesForUser_Request:
+    "MarketingMessages.GetMarketingMessagesForUser#1",
+  CMarketingMessages_GetMarketingMessagesViewerRangeStats_Request:
+    "MarketingMessages.GetMarketingMessagesViewerRangeStats#1",
+  CMarketingMessages_GetMarketingMessageViewerStats_Request:
+    "MarketingMessages.GetMarketingMessageViewerStats#1",
+  CMarketingMessages_GetPartnerMessagePreview_Request:
+    "MarketingMessages.GetPartnerMessagePreview#1",
+  CMarketingMessages_GetPartnerReadyToPublishMessages_Request:
+    "MarketingMessages.GetPartnerReadyToPublishMessages#1",
+  CMarketingMessages_GetPastMarketingMessages_Request:
+    "MarketingMessages.GetPastMarketingMessages#1",
+  CMarketingMessages_MarkMessageClicked_Notification: "MarketingMessages.MarkMessageClicked#1",
+  CMarketingMessages_MarkMessageSeen_Notification: "MarketingMessages.MarkMessageSeen#1",
+  CMarketingMessages_PartnerPublishMessage_Request: "MarketingMessages.PublishPartnerMessage#1",
+  CMarketingMessages_UpdateMarketingMessage_Request: "MarketingMessages.UpdateMarketingMessage#1",
+  CMsgTest_MessageToClient_Request: "TestSteamClient.MessageToClient#1",
+  CMsgTest_MessageToServer_Request: "TestServerFromClient.MessageToServer#1",
+  CMsgTest_NoBody_Request: "TestExternalPrivilege.CallClient#1",
+  CMsgTest_NotifyClient_Notification: "TestSteamClient.NotifyClient#1",
+  CMsgTest_NotifyServer_Notification: "TestServerFromClient.NotifyServer#1",
+  CMsgTest_TestClientCall_Request: "TestServerFromClient.ClientCallAuthed1#1",
+  COffline_GetOfflineLogonTicket_Request: "Offline.GetOfflineLogonTicket#1",
+  COffline_GetUnsignedOfflineLogonTicket_Request: "Offline.GetUnsignedOfflineLogonTicket#1",
+  CParental_ApproveFeatureAccess_Request: "Parental.ApproveFeatureAccess#1",
+  CParental_ApprovePlaytime_Request: "Parental.ApprovePlaytime#1",
+  CParental_DisableParentalSettings_Request: "Parental.DisableParentalSettings#1",
+  CParental_EnableParentalSettings_Request: "Parental.EnableParentalSettings#1",
+  CParental_GetParentalSettings_Request: "Parental.GetParentalSettings#1",
+  CParental_GetRequests_Request: "Parental.GetRequests#1",
+  CParental_GetSignedParentalSettings_Request: "Parental.GetSignedParentalSettings#1",
+  CParental_LockClient_Request: "Parental.LockClient#1",
+  CParental_ParentalLock_Notification: "ParentalClient.NotifyLock#1",
+  CParental_ParentalSettingsChange_Notification: "ParentalClient.NotifySettingsChange#1",
+  CParental_ParentalUnlock_Notification: "ParentalClient.NotifyUnlock#1",
+  CParental_PlaytimeUsed_Notification: "ParentalClient.NotifyPlaytimeUsed#1",
+  CParental_ReportPlaytimeAndNotify_Request: "Parental.ReportPlaytimeAndNotify#1",
+  CParental_RequestFeatureAccess_Request: "Parental.RequestFeatureAccess#1",
+  CParental_RequestPlaytime_Request: "Parental.RequestPlaytime#1",
+  CParental_RequestRecoveryCode_Request: "Parental.RequestRecoveryCode#1",
+  CParental_SetParentalSettings_Request: "Parental.SetParentalSettings#1",
+  CParental_ValidatePassword_Request: "Parental.ValidatePassword#1",
+  CParental_ValidateToken_Request: "Parental.ValidateToken#1",
+  CParties_CancelReservation_Request: "Parties.CancelReservation#1",
+  CParties_ChangeNumOpenSlots_Request: "Parties.ChangeNumOpenSlots#1",
+  CParties_CreateBeacon_Request: "Parties.CreateBeacon#1",
+  CParties_DestroyBeacon_Request: "Parties.DestroyBeacon#1",
+  CParties_JoinParty_Request: "Parties.JoinParty#1",
+  CParties_OnReservationCompleted_Request: "Parties.OnReservationCompleted#1",
+  CPartnerApps_Download_Request: "PartnerApps.Download#1",
+  CPartnerApps_FindDRMUploads_Request: "PartnerApps.FindDRMUploads#1",
+  CPartnerApps_FinishUpload_Request: "PartnerApps.FinishUploadKVSign#1",
+  CPartnerApps_FinishUploadDepot_Request: "PartnerApps.FinishUploadDepotUpload#1",
+  CPartnerApps_FinishUploadLegacyDRM_Request: "PartnerApps.FinishUploadDRMUpload#1",
+  CPartnerApps_GetDepotBuildResult_Request: "PartnerApps.GetDepotBuildResult#1",
+  CPartnerApps_RequestUploadToken_Request: "PartnerApps.RequestKVSignUploadToken#1",
+  CPlayer_AcceptSSA_Request: "Player.AcceptSSA#1",
+  CPlayer_AddFriend_Request: "Player.AddFriend#1",
+  CPlayer_CommunityPreferencesChanged_Notification:
+    "PlayerClient.NotifyCommunityPreferencesChanged#1",
+  CPlayer_DeletePostedStatus_Request: "Player.DeletePostedStatus#1",
+  CPlayer_FriendEquippedProfileItemsChanged_Notification:
+    "PlayerClient.NotifyFriendEquippedProfileItemsChanged#1",
+  CPlayer_FriendNicknameChanged_Notification: "PlayerClient.NotifyFriendNicknameChanged#1",
+  CPlayer_GetAchievementsProgress_Request: "Player.GetAchievementsProgress#1",
+  CPlayer_GetAnimatedAvatar_Request: "Player.GetAnimatedAvatar#1",
+  CPlayer_GetAvatarFrame_Request: "Player.GetAvatarFrame#1",
+  CPlayer_GetCommunityBadgeProgress_Request: "Player.GetCommunityBadgeProgress#1",
+  CPlayer_GetCommunityPreferences_Request: "Player.GetCommunityPreferences#1",
+  CPlayer_GetDurationControl_Request: "Player.GetDurationControl#1",
+  CPlayer_GetEmoticonList_Request: "Player.GetEmoticonList#1",
+  CPlayer_GetFavoriteBadge_Request: "Player.GetFavoriteBadge#1",
+  CPlayer_GetFriendsGameplayInfo_Request: "Player.GetFriendsGameplayInfo#1",
+  CPlayer_GetGameAchievements_Request: "Player.GetGameAchievements#1",
+  CPlayer_GetGameBadgeLevels_Request: "Player.GetGameBadgeLevels#1",
+  CPlayer_GetGlobalAchievementPercentages_Request: "Player.GetGlobalAchievementPercentages#1",
+  CPlayer_GetLastPlayedTimes_Request: "Player.ClientGetLastPlayedTimes#1",
+  CPlayer_GetMiniProfileBackground_Request: "Player.GetMiniProfileBackground#1",
+  CPlayer_GetMiniprofileData_Request: "Player.GetMiniprofileData#1",
+  CPlayer_GetMutualFriendsForIncomingInvites_Request: "Player.GetMutualFriendsForIncomingInvites#1",
+  CPlayer_GetNewSteamAnnouncementState_Request: "Player.GetNewSteamAnnouncementState#1",
+  CPlayer_GetNicknameList_Request: "Player.GetNicknameList#1",
+  CPlayer_GetOwnedGames_Request: "Player.GetOwnedGames#1",
+  CPlayer_GetPerFriendPreferences_Request: "Player.GetPerFriendPreferences#1",
+  CPlayer_GetPlayerLinkDetails_Request: "Player.GetPlayerLinkDetails#1",
+  CPlayer_GetPlayNext_Request: "Player.GetPlayNext#1",
+  CPlayer_GetPostedStatus_Request: "Player.GetPostedStatus#1",
+  CPlayer_GetPrivacySettings_Request: "Player.GetPrivacySettings#1",
+  CPlayer_GetProfileBackground_Request: "Player.GetProfileBackground#1",
+  CPlayer_GetProfileCustomization_Request: "Player.GetProfileCustomization#1",
+  CPlayer_GetProfileItemsEquipped_Request: "Player.GetProfileItemsEquipped#1",
+  CPlayer_GetProfileItemsOwned_Request: "Player.GetProfileItemsOwned#1",
+  CPlayer_GetProfileThemesAvailable_Request: "Player.GetProfileThemesAvailable#1",
+  CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Request:
+    "Player.GetPurchasedAndUpgradedProfileCustomizations#1",
+  CPlayer_GetPurchasedProfileCustomizations_Request: "Player.GetPurchasedProfileCustomizations#1",
+  CPlayer_GetRecentPlaytimeSessionsForChild_Request: "Player.GetRecentPlaytimeSessionsForChild#1",
+  CPlayer_GetSteamDeckKeyboardSkin_Request: "Player.GetSteamDeckKeyboardSkin#1",
+  CPlayer_GetTextFilterWords_Request: "Player.GetTextFilterWords#1",
+  CPlayer_GetTimeSSAAccepted_Request: "Player.GetTimeSSAAccepted#1",
+  CPlayer_GetTopAchievementsForGames_Request: "Player.GetTopAchievementsForGames#1",
+  CPlayer_GetUserAchievements_Request: "Player.GetUserAchievements#1",
+  CPlayer_GetUserStats_Request: "Player.GetUserStats#1",
+  CPlayer_IgnoreFriend_Request: "Player.IgnoreFriend#1",
+  CPlayer_LastPlayedTimes_Notification: "PlayerClient.NotifyLastPlayedTimes#1",
+  CPlayer_NewSteamAnnouncementState_Notification: "PlayerClient.NotifyNewSteamAnnouncementState#1",
+  CPlayer_PerFriendPreferencesChanged_Notification:
+    "PlayerClient.NotifyPerFriendPreferencesChanged#1",
+  CPlayer_PostStatusToFriends_Request: "Player.PostStatusToFriends#1",
+  CPlayer_PrivacySettingsChanged_Notification: "PlayerClient.NotifyPrivacyPrivacySettingsChanged#1",
+  CPlayer_RecordDisconnectedPlaytime_Request: "Player.RecordDisconnectedPlaytime#1",
+  CPlayer_RemoveFriend_Request: "Player.RemoveFriend#1",
+  CPlayer_SetAnimatedAvatar_Request: "Player.SetAnimatedAvatar#1",
+  CPlayer_SetAvatarFrame_Request: "Player.SetAvatarFrame#1",
+  CPlayer_SetCommunityPreferences_Request: "Player.SetCommunityPreferences#1",
+  CPlayer_SetEquippedProfileItemFlags_Request: "Player.SetEquippedProfileItemFlags#1",
+  CPlayer_SetFavoriteBadge_Request: "Player.SetFavoriteBadge#1",
+  CPlayer_SetMiniProfileBackground_Request: "Player.SetMiniProfileBackground#1",
+  CPlayer_SetPerFriendPreferences_Request: "Player.SetPerFriendPreferences#1",
+  CPlayer_SetProfileBackground_Request: "Player.SetProfileBackground#1",
+  CPlayer_SetProfilePreferences_Request: "Player.SetProfilePreferences#1",
+  CPlayer_SetProfileTheme_Request: "Player.SetProfileTheme#1",
+  CPlayer_SetSteamDeckKeyboardSkin_Request: "Player.SetSteamDeckKeyboardSkin#1",
+  CPlayer_TextFilterWordsChanged_Notification: "PlayerClient.NotifyTextFilterWordsChanged#1",
+  CPlayer_UpdateSteamAnnouncementLastRead_Request: "Player.UpdateSteamAnnouncementLastRead#1",
+  CPublishedFile_AcquitPublishedFile_Request: "PublishedFile.AcquitPublishedFile#1",
+  CPublishedFile_AddAppRelationship_Request: "PublishedFile.AddAppRelationship#1",
+  CPublishedFile_AddChild_Request: "PublishedFile.AddChild#1",
+  CPublishedFile_AreFilesInSubscriptionList_Request: "PublishedFile.AreFilesInSubscriptionList#1",
+  CPublishedFile_CanSubscribe_Request: "PublishedFile.CanSubscribe#1",
+  CPublishedFile_Delete_Request: "PublishedFile.Delete#1",
+  CPublishedFile_FileDeleted_Client_Notification: "PublishedFileClient.NotifyFileDeleted#1",
+  CPublishedFile_FileSubscribed_Notification: "PublishedFileClient.NotifyFileSubscribed#1",
+  CPublishedFile_FileUnsubscribed_Notification: "PublishedFileClient.NotifyFileUnsubscribed#1",
+  CPublishedFile_GetAppRelationships_Request: "PublishedFile.GetAppRelationships#1",
+  CPublishedFile_GetAppRelationshipsBatched_Request: "PublishedFile.GetAppRelationshipsBatched#1",
+  CPublishedFile_GetChangeHistory_Request: "PublishedFile.GetChangeHistory#1",
+  CPublishedFile_GetChangeHistoryEntry_Request: "PublishedFile.GetChangeHistoryEntry#1",
+  CPublishedFile_GetContentDescriptors_Request: "PublishedFile.GetContentDescriptors#1",
+  CPublishedFile_GetDetails_Request: "PublishedFile.GetDetails#1",
+  CPublishedFile_GetItemChanges_Request: "PublishedFile.GetItemChanges#1",
+  CPublishedFile_GetItemInfo_Request: "PublishedFile.GetItemInfo#1",
+  CPublishedFile_GetSubSectionData_Request: "PublishedFile.GetSubSectionData#1",
+  CPublishedFile_GetUserFiles_Request: "PublishedFile.GetUserFiles#1",
+  CPublishedFile_GetUserVoteSummary_Request: "PublishedFile.GetUserVoteSummary#1",
+  CPublishedFile_Publish_Request: "PublishedFile.Publish#1",
+  CPublishedFile_QueryFiles_Request: "PublishedFile.QueryFiles#1",
+  CPublishedFile_RefreshVotingQueue_Request: "PublishedFile.RefreshVotingQueue#1",
+  CPublishedFile_RemoveAppRelationship_Request: "PublishedFile.RemoveAppRelationship#1",
+  CPublishedFile_RemoveChild_Request: "PublishedFile.RemoveChild#1",
+  CPublishedFile_SanctionPublishedFile_Request: "PublishedFile.SanctionPublishedFile#1",
+  CPublishedFile_SetCollectionChildren_Request: "PublishedFile.SetCollectionChildren#1",
+  CPublishedFile_SetPlaytimeForControllerConfigs_Request:
+    "PublishedFile.SetPlaytimeForControllerConfigs#1",
+  CPublishedFile_SetSubscriptionListFromCollection_Request:
+    "PublishedFile.SetSubscriptionListFromCollection#1",
+  CPublishedFile_StartPlaytimeTracking_Request: "PublishedFile.StartPlaytimeTracking#1",
+  CPublishedFile_StopPlaytimeTracking_Request: "PublishedFile.StopPlaytimeTracking#1",
+  CPublishedFile_StopPlaytimeTrackingForAllAppItems_Request:
+    "PublishedFile.StopPlaytimeTrackingForAllAppItems#1",
+  CPublishedFile_Subscribe_Request: "PublishedFile.Subscribe#1",
+  CPublishedFile_Unsubscribe_Request: "PublishedFile.Unsubscribe#1",
+  CPublishedFile_Update_Request: "PublishedFile.Update#1",
+  CPublishedFile_UpdateContentDescriptors_Request: "PublishedFile.UpdateContentDescriptors#1",
+  CPublishedFile_Vote_Request: "PublishedFile.Vote#1",
+  CQueryCache_GetDocument_Request: "QueryCache.GetDocument#1",
+  CQueryCache_SetDocument_Notification: "QueryCache.SetDocument#1",
+  CQueuedMatchmaking_SearchForGame_Request: "QueuedMatchmaking.SearchForGame#1",
+  CQueuedMatchmakingGameHost_EndGame_Request: "QueuedMatchmakingGameHost.EndGame#1",
+  CQueuedMatchmakingGameHost_SearchForPlayers_Request:
+    "QueuedMatchmakingGameHost.SearchForPlayers#1",
+  CQueuedMatchmakingGameHost_SubmitPlayerResult_Request:
+    "QueuedMatchmakingGameHost.SubmitPlayerResult#1",
+  CRemoteClient_AllocateRelayServer_Request: "RemoteClient.AllocateRelayServer#1",
+  CRemoteClient_AllocateSDR_Request: "RemoteClient.AllocateSDR#1",
+  CRemoteClient_CreateRemotePlayTogetherInvitation_Request:
+    "RemoteClient.CreateRemotePlayTogetherInvitation#1",
+  CRemoteClient_DeleteRemotePlayTogetherInvitation_Request:
+    "RemoteClient.DeleteRemotePlayTogetherInvitation#1",
+  CRemoteClient_DisableSteamBroadcast_Notification:
+    "RemoteClientSteamClient.NotifyDisableSteamBroadcast#1",
+  CRemoteClient_EnableSteamBroadcast_Notification:
+    "RemoteClientSteamClient.NotifyEnableSteamBroadcast#1",
+  CRemoteClient_GetPairingInfo_Request: "RemoteClient.GetPairingInfo#1",
+  CRemoteClient_GetRecentClients_Request: "RemoteClient.GetRecentClients#1",
+  CRemoteClient_MarkTaskComplete_Request: "RemoteClient.MarkTaskComplete#1",
+  CRemoteClient_Online_Notification: "RemoteClient.NotifyOnline#1",
+  CRemoteClient_RegisterStatusUpdate_Notification:
+    "RemoteClientSteamClient.NotifyRegisterStatusUpdate#1",
+  CRemoteClient_RemotePacket_Notification: "RemoteClientSteamClient.NotifyRemotePacket#1",
+  CRemoteClient_ReplyPacket_Notification: "RemoteClient.NotifyReplyPacket#1",
+  CRemoteClient_SteamBroadcast_Notification: "RemoteClient.SendSteamBroadcastPacket#1",
+  CRemoteClient_SteamToSteam_Notification: "RemoteClient.SendSteamToSteamPacket#1",
+  CRemoteClient_TaskList_Notification: "RemoteClientSteamClient.NotifyTaskList#1",
+  CRemoteClient_UnregisterStatusUpdate_Notification:
+    "RemoteClientSteamClient.NotifyUnregisterStatusUpdate#1",
+  CRemotePlay_SessionStarted_Request: "RemoteClient.SendRemotePlaySessionStarted#1",
+  CRemotePlay_SessionStopped_Notification: "RemoteClient.SendRemotePlaySessionStopped#1",
+  CRemotePlayTogether_Notification: "RemoteClient.SendRemotePlayTogetherPacket#1",
+  CScreensaver_ActiveStateChanged_Notification: "Screensaver.NotifyActiveStateChanged#1",
+  CScreensaver_ForceScreensaver_Request: "Screensaver.ForceScreensaver#1",
+  CScreensaver_GetActiveState_Request: "Screensaver.GetActiveState#1",
+  CScreensaver_GetLocalScreensavers_Request: "Screensaver.GetLocalScreensavers#1",
+  CShader_GetBucketManifest_Request: "Shader.GetBucketManifest#1",
+  CShader_GetShaderReportingCadence_Request: "Shader.GetShaderReportingCadence#1",
+  CShader_GetStaleBucket_Request: "Shader.GetStaleBucket#1",
+  CShader_RegisterShader_Request: "Shader.RegisterShader#1",
+  CShader_ReportBucketProcessingComplete_Request: "Shader.ReportBucketProcessingComplete#1",
+  CShader_ReportExternalBuild_Request: "Shader.ReportExternalBuild#1",
+  CShader_SendShader_Request: "Shader.SendShader#1",
+  CSharedJSContext_GetDesiredSteamUIWindows_Request: "SharedJSContext.GetDesiredSteamUIWindows#1",
+  CSiteLicense_ClientGetAvailableSeats_Request: "SiteLicense.ClientGetAvailableSeats#1",
+  CSiteLicense_ClientSeatCheckout_Notification:
+    "SiteManagerClient.ClientSeatCheckoutNotification#1",
+  CSiteLicense_ClientSeatCheckout_Request: "SiteLicense.ClientSeatCheckout#1",
+  CSiteLicense_InitiateAssociation_Request: "SiteLicense.InitiateAssociation#1",
+  CSiteLicense_LCSAssociateUser_Request: "SiteLicense.LCSAssociateUser#1",
+  CSiteLicense_LCSAuthenticate_Request: "SiteLicense.LCSAuthenticate#1",
+  CSiteManagerClient_IncomingClient_Request: "SiteManagerClient.IncomingClient#1",
+  CSleepManager_GetState_Request: "SleepManager.GetState#1",
+  CSleepManager_RequestSleep_Request: "SleepManager.RequestSleep#1",
+  CSleepManager_RequestSuspend_Notification: "SleepManager.NotifyRequestSuspend#1",
+  CSleepManager_ResumeFromSuspend_Notification: "SleepManager.NotifyResumeFromSuspend#1",
+  CSleepManager_ShowPowerMenu_Notification: "SleepManager.NotifyShowPowerMenu#1",
+  CSleepManager_StateChanged_Notification: "SleepManager.NotifyStateChanged#1",
+  CSleepManager_SwitchToPowerState_Request: "SleepManager.SwitchToPowerState#1",
+  CSteamDeckCompatibility_SetFeedback_Request: "Store.SetCompatibilityFeedback#1",
+  CSteamDeckCompatibility_ShouldPrompt_Request: "Store.ShouldPromptForCompatibilityFeedback#1",
+  CSteamEngine_GetGameIDForPID_Request: "SteamEngine.GetGameIDForPID#1",
+  CSteamEngine_GetTextFilterDictionary_Request: "SteamEngine.GetTextFilterDictionary#1",
+  CSteamEngine_SearchAppDataCacheByStoreKeywords_Request:
+    "SteamEngine.SearchAppDataCacheByStoreKeywords#1",
+  CSteamEngine_SetOverlayEscapeKeyHandling_Notification:
+    "SteamEngine.SetOverlayEscapeKeyHandling#1",
+  CSteamEngine_TextFilterDictionaryChanged_Notification:
+    "SteamEngine.NotifyTextFilterDictionaryChanged#1",
+  CSteamEngine_UpdateTextFilterDictionary_Notification: "SteamEngine.UpdateTextFilterDictionary#1",
+  CSteamInputService_ControllerAccessibilityStrings_Request:
+    "SteamInputManager.GetControllerAccessibilityStrings#1",
+  CSteamInputService_ControllerAxesStateChange_Notification:
+    "SteamInputManager.NotifyAxesStateChanged#1",
+  CSteamInputService_ControllerBatteryState_Notification:
+    "SteamInputManager.NotifyControllerBatteryState#1",
+  CSteamInputService_ControllerButtonStateChanged_Notification:
+    "SteamInputManager.NotifyButtonStateChanged#1",
+  CSteamInputService_ControllerDisconnected_Notification:
+    "SteamInputManager.NotifyControllerDisconnected#1",
+  CSteamInputService_ControllerListChanged_Notification:
+    "SteamInputManager.NotifyControllerListChanged#1",
+  CSteamInputService_ControllerPairingChanged_Notification:
+    "SteamInputManager.NotifyControllerPairingChanged#1",
+  CSteamInputService_ControllerPowerMenu_Notification:
+    "SteamInputManager.NotifyControllerPowerMenu#1",
+  CSteamInputService_ControllerStateFlow_Request: "SteamInputManager.StartControllerStateFlow#1",
+  CSteamInputService_EnableDockedInput_Request: "SteamInputManager.EnableDockedInput#1",
+  CSteamInputService_EnableQosStatus_Request: "SteamInputManager.EnableQosStatus#1",
+  CSteamInputService_FirstSteamControllerConnection_Notification:
+    "SteamInputManager.NotifyFirstSteamControllerConnection#1",
+  CSteamInputService_ForgetDonglePairingBond_Request: "SteamInputManager.ForgetDonglePairingBond#1",
+  CSteamInputService_ForgetTritonPairingBond_Request: "SteamInputManager.ForgetTritonPairingBond#1",
+  CSteamInputService_GetControllerList_Request: "SteamInputManager.GetControllerList#1",
+  CSteamInputService_GetControllerName_Request: "SteamInputManager.GetControllerName#1",
+  CSteamInputService_GetDongles_Request: "SteamInputManager.GetDongles#1",
+  CSteamInputService_GetTritonPairingInfo_Request: "SteamInputManager.GetTritonPairingInfo#1",
+  CSteamInputService_GyroAccelerometerChanged_Notification:
+    "SteamInputManager.NotifyGyroAccelerometerStateChanged#1",
+  CSteamInputService_GyroCalibration_Notification:
+    "SteamInputManager.NotifyGyroCalibrationStateChanged#1",
+  CSteamInputService_GyroQuaternionChanged_Notification:
+    "SteamInputManager.NotifyGyroQuaternionStateChanged#1",
+  CSteamInputService_GyroSoftwareCalibration_Request:
+    "SteamInputManager.StartGyroSoftwareCalibration#1",
+  CSteamInputService_GyroSpeedChanged_Notification:
+    "SteamInputManager.NotifyGyroSpeedStateChanged#1",
+  CSteamInputService_PairDongleTritonConnected_Request:
+    "SteamInputManager.PairDongleTritonConnected#1",
+  CSteamInputService_ShouldTritonPairInOobe_Request: "SteamInputManager.ShouldTritonPairInOobe#1",
+  CSteamInputService_SteamDonglesChanged_Notification:
+    "SteamInputManager.NotifySteamDonglesChanged#1",
+  CSteamInputService_TritonQos_Notification: "SteamInputManager.NotifyTritonQos#1",
+  CSteamInputService_TritonUndocked_Notification: "SteamInputManager.NotifyTritonUndocked#1",
+  CSteamInputService_UnpairedTritonDocked_Notification:
+    "SteamInputManager.NotifyUnpairedTritonDocked#1",
+  CSteamInputService_UnpairedTritonPluggedIn_Notification:
+    "SteamInputManager.NotifyUnpairedTritonPluggedIn#1",
+  CSteamInputService_WaitInitialControllerStateEnumerated_Request:
+    "SteamInputManager.WaitInitialControllerStateEnumerated#1",
+  CSteamNotification_NotificationsReceived_Notification:
+    "SteamNotificationClient.NotificationsReceived#1",
+  CSteamNotification_PreferencesUpdated_Notification:
+    "SteamNotificationClient.PreferencesUpdated#1",
+  CSteamOS_GetUserHasPassword_Request: "SteamOSManager.GetUserHasPassword#1",
+  CSteamOS_SetUserPassword_Request: "SteamOSManager.SetUserPassword#1",
+  CSteamOSManager_ApplyMandatoryUpdate_Request: "SteamOSManager.ApplyMandatoryUpdate#1",
+  CSteamOSManager_CECWakeAndSetActive_Request: "SteamOSManager.CECWakeAndSetActive#1",
+  CSteamOSManager_FactoryReset_Request: "SteamOSManager.FactoryReset#1",
+  CSteamOSManager_GetState_Request: "SteamOSManager.GetState#1",
+  CSteamOSManager_GetSteamVRPaths_Request: "SteamOSManager.GetSteamVRPaths#1",
+  CSteamOSManager_OptOutOfSideloadedClient_Request: "SteamOSManager.OptOutOfSideloadedClient#1",
+  CSteamOSManager_PrepareFactoryImageTest_Request: "SteamOSManager.PrepareFactoryImageTest#1",
+  CSteamOSManager_RefreshScreenReaderAutoLocale_Request:
+    "SteamOSManager.RefreshScreenReaderAutoLocale#1",
+  CSteamOSManager_SetDefaultDesktopSession_Request: "SteamOSManager.SetDefaultDesktopSession#1",
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request:
+    "SteamOSManager.SetDesktopAsDefaultLoginMode#1",
+  CSteamOSManager_SetSteamVRPath_Request: "SteamOSManager.SetSteamVRPath#1",
+  CSteamOSManager_StateChanged_Notification: "SteamOSManager.NotifyStateChanged#1",
+  CSteamOSManager_SwitchToDesktop_Request: "SteamOSManager.SwitchToDesktop#1",
+  CSteamOSSLS_GetState_Request: "SteamOSSLS.GetState#1",
+  CSteamOSSLS_SetEnabled_Request: "SteamOSSLS.SetEnabled#1",
+  CSteamOSSLS_SetPluginEnabled_Request: "SteamOSSLS.SetPluginEnabled#1",
+  CSteamOSSLS_StateChanged_Notification: "SteamOSSLS.NotifyStateChanged#1",
+  CSteamTV_AddChatBan_Request: "SteamTV.AddChatBan#1",
+  CSteamTV_AddChatModerator_Request: "SteamTV.AddChatModerator#1",
+  CSteamTV_AddWordBan_Request: "SteamTV.AddWordBan#1",
+  CSteamTV_AppCheer_Request: "SteamTV.AppCheer#1",
+  CSteamTV_CreateBroadcastChannel_Request: "SteamTV.CreateBroadcastChannel#1",
+  CSteamTV_FollowBroadcastChannel_Request: "SteamTV.FollowBroadcastChannel#1",
+  CSteamTV_GetBroadcastChannelBroadcasters_Request: "SteamTV.GetBroadcastChannelBroadcasters#1",
+  CSteamTV_GetBroadcastChannelClips_Request: "SteamTV.GetBroadcastChannelClips#1",
+  CSteamTV_GetBroadcastChannelID_Request: "SteamTV.GetBroadcastChannelID#1",
+  CSteamTV_GetBroadcastChannelImages_Request: "SteamTV.GetBroadcastChannelImages#1",
+  CSteamTV_GetBroadcastChannelInteraction_Request: "SteamTV.GetBroadcastChannelInteraction#1",
+  CSteamTV_GetBroadcastChannelLinks_Request: "SteamTV.GetBroadcastChannelLinks#1",
+  CSteamTV_GetBroadcastChannelProfile_Request: "SteamTV.GetBroadcastChannelProfile#1",
+  CSteamTV_GetBroadcastChannelStatus_Request: "SteamTV.GetBroadcastChannelStatus#1",
+  CSteamTV_GetChannels_Request: "SteamTV.GetChannels#1",
+  CSteamTV_GetChatBans_Request: "SteamTV.GetChatBans#1",
+  CSteamTV_GetChatModerators_Request: "SteamTV.GetChatModerators#1",
+  CSteamTV_GetFollowedChannels_Request: "SteamTV.GetFollowedChannels#1",
+  CSteamTV_GetGames_Request: "SteamTV.GetGames#1",
+  CSteamTV_GetHomePageContents_Request: "SteamTV.GetHomePageContents#1",
+  CSteamTV_GetMyBroadcastChannels_Request: "SteamTV.GetMyBroadcastChannels#1",
+  CSteamTV_GetSteamTVUserSettings_Request: "SteamTV.GetSteamTVUserSettings#1",
+  CSteamTV_GetSubscribedChannels_Request: "SteamTV.GetSubscribedChannels#1",
+  CSteamTV_GetWordBans_Request: "SteamTV.GetWordBans#1",
+  CSteamTV_JoinChat_Request: "SteamTV.JoinChat#1",
+  CSteamTV_ReportBroadcastChannel_Request: "SteamTV.ReportBroadcastChannel#1",
+  CSteamTV_Search_Request: "SteamTV.Search#1",
+  CSteamTV_SetBroadcastChannelImage_Request: "SteamTV.SetBroadcastChannelImage#1",
+  CSteamTV_SetBroadcastChannelLinkRegions_Request: "SteamTV.SetBroadcastChannelLinkRegions#1",
+  CSteamTV_SetBroadcastChannelProfile_Request: "SteamTV.SetBroadcastChannelProfile#1",
+  CSteamTV_SetSteamTVUserSettings_Request: "SteamTV.SetSteamTVUserSettings#1",
+  CSteamTV_SubscribeBroadcastChannel_Request: "SteamTV.SubscribeBroadcastChannel#1",
+  CStorageDeviceManager_Adopt_Request: "StorageDeviceManager.Adopt#1",
+  CStorageDeviceManager_Eject_Request: "StorageDeviceManager.Eject#1",
+  CStorageDeviceManager_Format_Request: "StorageDeviceManager.Format#1",
+  CStorageDeviceManager_GetState_Request: "StorageDeviceManager.GetState#1",
+  CStorageDeviceManager_IsServiceAvailable_Request: "StorageDeviceManager.IsServiceAvailable#1",
+  CStorageDeviceManager_StateChanged_Notification: "StorageDeviceManager.NotifyStateChanged#1",
+  CStorageDeviceManager_TrimAll_Request: "StorageDeviceManager.TrimAll#1",
+  CStorageDeviceManager_Unmount_Request: "StorageDeviceManager.Unmount#1",
+  CStore_DeleteReservationPositionMessage_Request: "Store.DeleteReservationPositionMessage#1",
+  CStore_GetAllReservationPositionMessages_Request: "Store.GetAllReservationPositionMessages#1",
+  CStore_GetDiscoveryQueue_Request: "Store.GetDiscoveryQueue#1",
+  CStore_GetDiscoveryQueueSettings_Request: "Store.GetDiscoveryQueueSettings#1",
+  CStore_GetDiscoveryQueueSkippedApps_Request: "Store.GetDiscoveryQueueSkippedApps#1",
+  CStore_GetGamesFollowed_Request: "Store.GetGamesFollowed#1",
+  CStore_GetGamesFollowedCount_Request: "Store.GetGamesFollowedCount#1",
+  CStore_GetLocalizedNameForTags_Request: "Store.GetLocalizedNameForTags#1",
+  CStore_GetMostPopularTags_Request: "Store.GetMostPopularTags#1",
+  CStore_GetRecommendedTagsForUser_Request: "Store.GetRecommendedTagsForUser#1",
+  CStore_GetStorePreferences_Request: "Store.GetStorePreferences#1",
+  CStore_GetTagList_Request: "Store.GetTagList#1",
+  CStore_GetTrendingAppsAmongFriends_Request: "Store.GetTrendingAppsAmongFriends#1",
+  CStore_GetUserGameInterestState_Request: "Store.GetUserGameInterestState#1",
+  CStore_GetWishlistDemoEmailStatus_Request: "Store.GetWishlistDemoEmailStatus#1",
+  CStore_MigratePartnerLinkTracking_Notification: "Store.MigratePartnerLinkTracking#1",
+  CStore_QueueWishlistDemoEmailToFire_Request: "Store.QueueWishlistDemoEmailToFire#1",
+  CStore_RegisterCDKey_Request: "Store.RegisterCDKey#1",
+  CStore_ReloadAllReservationPositionMessages_Notification:
+    "Store.ReloadAllReservationPositionMessages#1",
+  CStore_ReportApp_Request: "Store.ReportApp#1",
+  CStore_SetReservationPositionMessage_Request: "Store.SetReservationPositionMessage#1",
+  CStore_SkipDiscoveryQueueItem_Request: "Store.SkipDiscoveryQueueItem#1",
+  CStore_StorePreferencesChanged_Notification: "StoreClient.NotifyStorePreferencesChanged#1",
+  CStore_UpdatePackageReservations_Request: "Store.UpdatePackageReservations#1",
+  CStoreBrowse_GetContentHubConfig_Request: "StoreBrowse.GetContentHubConfig#1",
+  CStoreBrowse_GetDLCForApps_Request: "StoreBrowse.GetDLCForApps#1",
+  CStoreBrowse_GetDLCForAppsSolr_Request: "StoreBrowse.GetDLCForAppsSolr#1",
+  CStoreBrowse_GetHardwareItems_Request: "StoreBrowse.GetHardwareItems#1",
+  CStoreBrowse_GetItems_Request: "StoreBrowse.GetItems#1",
+  CStoreBrowse_GetPriceStops_Request: "StoreBrowse.GetPriceStops#1",
+  CStoreBrowse_GetStoreCategories_Request: "StoreBrowse.GetStoreCategories#1",
+  CSystemManager_Hibernate_Request: "SystemManager.Hibernate#1",
+  CSystemManager_WriteFile_Request: "SystemManager.WriteFile#1",
+  CSystemReport_Generate_Request: "SystemReport.Generate#1",
+  CSystemReport_SaveToDesktop_Request: "SystemReport.SaveToDesktop#1",
+  CSystemReport_Submit_Request: "SystemReport.Submit#1",
+  CTimedTrial_GetTimeRemaining_Request: "TimedTrial.GetTimeRemaining#1",
+  CTimedTrial_RecordPlaytime_Request: "TimedTrial.RecordPlaytime#1",
+  CTimedTrial_ResetPlaytime_Request: "TimedTrial.ResetPlaytime#1",
+  CTransportAuth_Authenticate_Request: "TransportAuth.Authenticate#1",
+  CTransportAuth_StartShutdown_Notification: "TransportAuth.NotifyStartShutdown#1",
+  CTransportValidation_AddNumbers_Request: "TransportValidation.AddNumbers#1",
+  CTransportValidation_AppendToString_Request: "TransportValidation.AppendToString#1",
+  CTransportValidation_CountOrderedBytes_Request: "TransportValidation.CountOrderedBytes#1",
+  CTransportValidation_GetLargeResponse_Request: "TransportValidation.GetLargeResponse#1",
+  CTransportValidation_GetLastNotifyNumber_Request: "TransportValidation.GetLastNotifyNumber#1",
+  CTransportValidation_NotifyCount_Notification: "TransportValidation.NotifyCount#1",
+  CTransportValidation_NotifyLarge_Notification: "TransportValidation.NotifyLarge#1",
+  CTransportValidation_NotifyNumber_Notification: "TransportValidation.NotifyNumber#1",
+  CTransportValidation_NotifySyntheticEvent_Notification:
+    "TransportValidation.NotifySyntheticEvent#1",
+  CTransportValidation_NotifyText_Notification: "TransportValidation.NotifyText#1",
+  CTransportValidation_RequestInvalidBool_Request: "TransportValidation.RequestInvalidBool#1",
+  CTransportValidation_RequestLargeNotification_Request:
+    "TransportValidation.RequestLargeNotification#1",
+  CTransportValidation_ThreadedCount_Request: "TransportValidation.ThreadedCount#1",
+  CTransportValidation_TriggerSyntheticEvents_Request:
+    "TransportValidation.TriggerSyntheticEvents#1",
+  CTransportValidationClient_AddNumbers_Request: "TransportValidationClient.AddNumbers#1",
+  CTwoFactor_AddAuthenticator_Request: "TwoFactor.AddAuthenticator#1",
+  CTwoFactor_FinalizeAddAuthenticator_Request: "TwoFactor.FinalizeAddAuthenticator#1",
+  CTwoFactor_RemoveAuthenticator_Request: "TwoFactor.RemoveAuthenticator#1",
+  CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request:
+    "TwoFactor.RemoveAuthenticatorViaChallengeContinue#1",
+  CTwoFactor_RemoveAuthenticatorViaChallengeStart_Request:
+    "TwoFactor.RemoveAuthenticatorViaChallengeStart#1",
+  CTwoFactor_Status_Request: "TwoFactor.QueryStatus#1",
+  CTwoFactor_Time_Request: "TwoFactor.QueryTime#1",
+  CTwoFactor_UpdateTokenVersion_Request: "TwoFactor.UpdateTokenVersion#1",
+  CUser_GetCachedFriendData_Request: "User.GetCachedFriendData#1",
+  CUser_GetSavedHardwareInfo_Request: "User.GetSavedHardwareInfo#1",
+  CUser_SaveHardwareInfo_Request: "User.SaveHardwareInfo#1",
+  CUserAccount_CancelLicenseForApp_Request: "UserAccount.CancelLicenseForApp#1",
+  CUserAccount_CreateFriendInviteToken_Request: "UserAccount.CreateFriendInviteToken#1",
+  CUserAccount_GetAccountLinkStatus_Request: "UserAccount.GetAccountLinkStatus#1",
+  CUserAccount_GetAvailableValveDiscountPromotions_Request:
+    "UserAccount.GetAvailableValveDiscountPromotions#1",
+  CUserAccount_GetClientWalletDetails_Request: "UserAccount.GetClientWalletDetails#1",
+  CUserAccount_GetFriendInviteTokens_Request: "UserAccount.GetFriendInviteTokens#1",
+  CUserAccount_GetOptOutEmailOptions_Request: "UserAccount.GetOptOutEmailOptions#1",
+  CUserAccount_GetUserCountry_Request: "UserAccount.GetUserCountry#1",
+  CUserAccount_RedeemFriendInviteToken_Request: "UserAccount.RedeemFriendInviteToken#1",
+  CUserAccount_RegisterCompatTool_Request: "UserAccount.RegisterCompatTool#1",
+  CUserAccount_RevokeFriendInviteToken_Request: "UserAccount.RevokeFriendInviteToken#1",
+  CUserAccount_SetOptOutEmailOptions_Request: "UserAccount.SetOptOutEmailOptions#1",
+  CUserAccount_ViewFriendInviteToken_Request: "UserAccount.ViewFriendInviteToken#1",
+  CValveHWSurvey_GetSurveySchedule_Request: "ValveHWSurvey.GetSurveySchedule#1",
+  CVideo_BeginGameRecordingSegmentsUpload_Request: "VideoClip.BeginGameRecordingSegmentsUpload#1",
+  CVideo_ClientGetVideoURL_Request: "Video.ClientGetVideoURL#1",
+  CVideo_CommitGameRecordingSegmentsUpload_Request: "VideoClip.CommitGameRecordingSegmentsUpload#1",
+  CVideo_GameRecordingCommitSegmentUploads_Request: "VideoClip.CommitSegmentUploads#1",
+  CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Request:
+    "VideoClip.GetNextBatchOfSegmentsToUpload#1",
+  CVideo_GetVideoBookmarks_Request: "Video.GetVideoBookmarks#1",
+  CVideo_SetVideoBookmark_Notification: "Video.SetVideoBookmark#1",
+  CVideo_UnlockedH264_Notification: "VideoClient.NotifyUnlockedH264#1",
+  CWorkshop_GetEULAStatus_Request: "Workshop.GetEULAStatus#1",
+  GameServerClient_QueryServerData_Request: "GameServerClient.QueryServerData#1",
+  LobbyMatchmakingLegacy_GetLobbyStatus_Request: "LobbyMatchmakingLegacy.GetLobbyStatus#1",
 } as const;
 
 export type ServiceCallsWithOutRes =
   | "CAuthentication_NotifyRiskQuizResults_Notification"
-  | "CBluetoothManager_StateChanged_Notification"
-  | "CBroadcast_BroadcastViewerState_Notification"
-  | "CBroadcast_WaitingBroadcastViewer_Notification"
-  | "CBroadcast_BroadcastUploadStarted_Notification"
-  | "CBroadcast_StopBroadcastUpload_Notification"
-  | "CBroadcast_SessionClosed_Notification"
-  | "CBroadcast_ViewerBroadcastInvite_Notification"
-  | "CBroadcast_BroadcastStatus_Notification"
   | "CBroadcast_BroadcastChannelLive_Notification"
-  | "CBroadcast_SendThumbnailToRelay_Notification"
-  | "CBroadcast_WebRTCNeedTURNServer_Notification"
-  | "CBroadcast_WebRTCStart_Notification"
-  | "CBroadcast_WebRTCSetAnswer_Notification"
-  | "CBroadcast_WebRTCAddViewerCandidate_Notification"
-  | "CBroadcast_NotifyBroadcastUploadStop_Notification"
+  | "CBroadcast_BroadcastStatus_Notification"
+  | "CBroadcast_BroadcastUploadStarted_Notification"
+  | "CBroadcast_BroadcastViewerState_Notification"
   | "CBroadcast_HeartbeatBroadcast_Notification"
-  | "CBroadcast_StopWatchingBroadcast_Notification"
   | "CBroadcast_NotifyBroadcastSessionHeartbeat_Notification"
+  | "CBroadcast_NotifyBroadcastUploadStop_Notification"
+  | "CBroadcast_SendThumbnailToRelay_Notification"
+  | "CBroadcast_SessionClosed_Notification"
+  | "CBroadcast_StopBroadcastUpload_Notification"
+  | "CBroadcast_StopWatchingBroadcast_Notification"
+  | "CBroadcast_ViewerBroadcastInvite_Notification"
+  | "CBroadcast_WaitingBroadcastViewer_Notification"
+  | "CBroadcast_WebRTCAddViewerCandidate_Notification"
   | "CBroadcast_WebRTCHaveTURNServer_Notification"
-  | "CChatRoom_IncomingChatMessage_Notification"
-  | "CChatRoom_ChatMessageModified_Notification"
-  | "CChatRoom_MemberStateChange_Notification"
-  | "CChatRoom_ChatRoomHeaderState_Notification"
-  | "CChatRoom_ChatRoomGroupRoomsChange_Notification"
-  | "CChatRoom_NotifyShouldRejoinChatRoomVoiceChat_Notification"
-  | "ChatRoomClient_NotifyChatGroupUserStateChanged_Notification"
-  | "CChatRoom_AckChatMessage_Notification"
-  | "ChatRoomClient_NotifyChatRoomDisconnect_Notification"
+  | "CBroadcast_WebRTCNeedTURNServer_Notification"
+  | "CBroadcast_WebRTCSetAnswer_Notification"
+  | "CBroadcast_WebRTCStart_Notification"
   | "CChatRoomClient_MemberListViewUpdated_Notification"
-  | "CChatRoom_MessageReaction_Notification"
-  | "CChatRoom_ChatRoomNotice_Notification"
-  | "CChatRoom_SetAppChatRoomGroupStopForceActive_Notification"
   | "CChatRoom_AckChatMessage_Notification"
+  | "CChatRoom_ChatMessageModified_Notification"
+  | "CChatRoom_ChatRoomGroupRoomsChange_Notification"
+  | "CChatRoom_ChatRoomHeaderState_Notification"
+  | "CChatRoom_ChatRoomNotice_Notification"
   | "CChatRoom_DismissChatRoomNotice_Notification"
+  | "CChatRoom_IncomingChatMessage_Notification"
+  | "CChatRoom_MemberStateChange_Notification"
+  | "CChatRoom_MessageReaction_Notification"
+  | "CChatRoom_NotifyShouldRejoinChatRoomVoiceChat_Notification"
+  | "CChatRoom_SetAppChatRoomGroupStopForceActive_Notification"
   | "CChatRoom_UpdateMemberListView_Notification"
-  | "CChatUsability_RequestClientUsabilityMetrics_Notification"
   | "CChatUsability_ClientUsabilityMetrics_Notification"
+  | "CChatUsability_RequestClientUsabilityMetrics_Notification"
   | "CClientMetrics_AppInterfaceStats_Notification"
-  | "CClientMetrics_IPv6Connectivity_Notification"
-  | "CClientMetrics_SteamPipeWorkStats_Notification"
-  | "CClientMetrics_ReportReactUsage_Notification"
-  | "CClientMetrics_ReportClientError_Notification"
   | "CClientMetrics_ClientBootstrap_Notification"
-  | "CClientMetrics_DownloadRates_Notification"
-  | "CClientMetrics_ContentValidation_Notification"
+  | "CClientMetrics_ClipRange_Notification"
+  | "CClientMetrics_ClipShare_Notification"
   | "CClientMetrics_CloudAppSyncStats_Notification"
   | "CClientMetrics_ContentDownloadResponse_Counts_Notification"
-  | "CClientMetrics_ReportClientArgs_Notification"
-  | "CClientMetrics_ReportLinuxStats_Notification"
-  | "CClientMetrics_ReportAccessibilitySettings_Notification"
-  | "CClientMetrics_ClipShare_Notification"
-  | "CClientMetrics_ClipRange_Notification"
+  | "CClientMetrics_ContentValidation_Notification"
+  | "CClientMetrics_DownloadRates_Notification"
   | "CClientMetrics_EndGameRecording_Notification"
   | "CClientMetrics_GamePerformance_Notification"
+  | "CClientMetrics_IPv6Connectivity_Notification"
+  | "CClientMetrics_ReportAccessibilitySettings_Notification"
+  | "CClientMetrics_ReportClientArgs_Notification"
+  | "CClientMetrics_ReportClientError_Notification"
+  | "CClientMetrics_ReportLinuxStats_Notification"
+  | "CClientMetrics_ReportReactUsage_Notification"
+  | "CClientMetrics_SteamPipeWorkStats_Notification"
   | "CCloud_AppCloudStateChange_Notification"
-  | "CCloud_ClientLogUploadRequest_Notification"
+  | "CCloud_AppExitSyncDone_Notification"
+  | "CCloud_CDNReport_Notification"
+  | "CCloud_ClientConflictResolution_Notification"
   | "CCloud_ClientLogUploadCheck_Notification"
   | "CCloud_ClientLogUploadComplete_Notification"
-  | "CCloud_CDNReport_Notification"
-  | "CCloud_ExternalStorageTransferReport_Notification"
+  | "CCloud_ClientLogUploadRequest_Notification"
   | "CCloud_CompleteAppUploadBatch_Notification"
-  | "CCloud_ClientConflictResolution_Notification"
-  | "CCloud_AppExitSyncDone_Notification"
-  | "CCompatManager_StateChanged_Notification"
+  | "CCloud_ExternalStorageTransferReport_Notification"
   | "CDataPublisher_ClientContentCorruptionReport_Notification"
   | "CDataPublisher_ClientUpdateAppJob_Notification"
-  | "CFamilyGroupsClient_NotifyRunningApps_Notification"
-  | "CFamilyGroupsClient_InviteStatus_Notification"
   | "CFamilyGroupsClient_GroupChanged_Notification"
-  | "CFriendMessages_IncomingMessage_Notification"
-  | "CFriendMessages_AckMessage_Notification"
-  | "CFriendMessages_MessageReaction_Notification"
-  | "CFriendMessages_SessionNotice_Notification"
+  | "CFamilyGroupsClient_InviteStatus_Notification"
+  | "CFamilyGroupsClient_NotifyRunningApps_Notification"
   | "CFriendMessages_AckMessage_Notification"
   | "CFriendMessages_DismissSessionNotice_Notification"
+  | "CFriendMessages_IncomingMessage_Notification"
+  | "CFriendMessages_MessageReaction_Notification"
+  | "CFriendMessages_SessionNotice_Notification"
   | "CGameNetworking_ReleaseFakeIP_Notification"
   | "CGameNotifications_OnNotificationsRequested_Notification"
   | "CGameNotifications_OnUserStatusChanged_Notification"
-  | "CGameRecording_TimelineChanged_Notification"
-  | "CGameRecording_RecordingSessionChanged_Notification"
-  | "CGameRecording_TimelineEntryChanged_Notification"
-  | "CGameRecording_TimelineEntryRemoved_Notification"
-  | "CGameRecording_ClipCreated_Notification"
-  | "CGameRecording_ClipDeleted_Notification"
-  | "CGameRecording_ExportProgress_Notification"
-  | "CGameRecording_UploadProgress_Notification"
-  | "CGameRecording_LowDiskSpace_Notification"
-  | "CGameRecording_PostGameHighlightsChanged_Notification"
-  | "CGameRecording_OpenOverlayToGamePhase_Notification"
-  | "CGameRecording_OpenOverlayToTimelineEvent_Notification"
-  | "CGameRecording_PhaseListChanged_Notification"
-  | "CGameRecording_StateChanged_Notification"
-  | "CGamescope_StateChanged_Notification"
   | "CGameServers_ReportServerPingReply_Notification"
-  | "CHardwareUpdate_StateChanged_Notification"
-  | "CHardwareUpdate_UpdateProgress_Notification"
-  | "CHardwareUpdate_UpdateStateChanged_Notification"
   | "CInventoryClient_NewItems_Notification"
-  | "CLEDManager_StateChanged_Notification"
-  | "CMarketingMessages_MarkMessageSeen_Notification"
   | "CMarketingMessages_MarkMessageClicked_Notification"
+  | "CMarketingMessages_MarkMessageSeen_Notification"
+  | "CMsgTest_NotifyClient_Notification"
+  | "CMsgTest_NotifyServer_Notification"
+  | "CParental_ParentalLock_Notification"
   | "CParental_ParentalSettingsChange_Notification"
   | "CParental_ParentalUnlock_Notification"
-  | "CParental_ParentalLock_Notification"
   | "CParental_PlaytimeUsed_Notification"
-  | "CPlayer_LastPlayedTimes_Notification"
-  | "CPlayer_FriendNicknameChanged_Notification"
-  | "CPlayer_FriendEquippedProfileItemsChanged_Notification"
-  | "CPlayer_NewSteamAnnouncementState_Notification"
   | "CPlayer_CommunityPreferencesChanged_Notification"
-  | "CPlayer_TextFilterWordsChanged_Notification"
+  | "CPlayer_FriendEquippedProfileItemsChanged_Notification"
+  | "CPlayer_FriendNicknameChanged_Notification"
+  | "CPlayer_LastPlayedTimes_Notification"
+  | "CPlayer_NewSteamAnnouncementState_Notification"
   | "CPlayer_PerFriendPreferencesChanged_Notification"
   | "CPlayer_PrivacySettingsChanged_Notification"
+  | "CPlayer_TextFilterWordsChanged_Notification"
+  | "CPublishedFile_FileDeleted_Client_Notification"
   | "CPublishedFile_FileSubscribed_Notification"
   | "CPublishedFile_FileUnsubscribed_Notification"
-  | "CPublishedFile_FileDeleted_Client_Notification"
-  | "CQueryCache_SetDocument_Notification"
+  | "CRemoteClient_DisableSteamBroadcast_Notification"
+  | "CRemoteClient_EnableSteamBroadcast_Notification"
   | "CRemoteClient_Online_Notification"
+  | "CRemoteClient_RegisterStatusUpdate_Notification"
+  | "CRemoteClient_RemotePacket_Notification"
   | "CRemoteClient_ReplyPacket_Notification"
   | "CRemoteClient_SteamBroadcast_Notification"
   | "CRemoteClient_SteamToSteam_Notification"
-  | "CRemotePlay_SessionStopped_Notification"
-  | "CRemotePlayTogether_Notification"
-  | "CRemoteClient_RegisterStatusUpdate_Notification"
-  | "CRemoteClient_UnregisterStatusUpdate_Notification"
-  | "CRemoteClient_RemotePacket_Notification"
-  | "CRemoteClient_EnableSteamBroadcast_Notification"
-  | "CRemoteClient_DisableSteamBroadcast_Notification"
-  | "CRemoteClient_SteamBroadcast_Notification"
-  | "CRemoteClient_SteamToSteam_Notification"
-  | "CRemotePlayTogether_Notification"
   | "CRemoteClient_TaskList_Notification"
-  | "CScreensaver_ActiveStateChanged_Notification"
+  | "CRemoteClient_UnregisterStatusUpdate_Notification"
+  | "CRemotePlayTogether_Notification"
+  | "CRemotePlay_SessionStopped_Notification"
   | "CSiteLicense_ClientSeatCheckout_Notification"
-  | "CSleepManager_StateChanged_Notification"
-  | "CSleepManager_RequestSuspend_Notification"
-  | "CSleepManager_ResumeFromSuspend_Notification"
-  | "CSleepManager_ShowPowerMenu_Notification"
-  | "CSteamEngine_UpdateTextFilterDictionary_Notification"
-  | "CSteamEngine_TextFilterDictionaryChanged_Notification"
-  | "CSteamEngine_SetOverlayEscapeKeyHandling_Notification"
-  | "CSteamInputService_ControllerButtonStateChanged_Notification"
-  | "CSteamInputService_ControllerAxesStateChange_Notification"
-  | "CSteamInputService_GyroQuaternionChanged_Notification"
-  | "CSteamInputService_GyroSpeedChanged_Notification"
-  | "CSteamInputService_GyroAccelerometerChanged_Notification"
-  | "CSteamInputService_GyroCalibration_Notification"
-  | "CSteamInputService_ControllerPowerMenu_Notification"
-  | "CSteamInputService_UnpairedTritonPluggedIn_Notification"
-  | "CSteamInputService_UnpairedTritonDocked_Notification"
-  | "CSteamInputService_TritonUndocked_Notification"
-  | "CSteamInputService_SteamDonglesChanged_Notification"
-  | "CSteamInputService_ControllerDisconnected_Notification"
-  | "CSteamInputService_ControllerPairingChanged_Notification"
-  | "CSteamInputService_ControllerListChanged_Notification"
-  | "CSteamInputService_ControllerBatteryState_Notification"
-  | "CSteamInputService_FirstSteamControllerConnection_Notification"
-  | "CSteamInputService_TritonQos_Notification"
   | "CSteamNotification_NotificationsReceived_Notification"
   | "CSteamNotification_PreferencesUpdated_Notification"
-  | "CSteamOSManager_StateChanged_Notification"
-  | "CSteamOSSLS_StateChanged_Notification"
-  | "CStorageDeviceManager_StateChanged_Notification"
-  | "CStore_StorePreferencesChanged_Notification"
   | "CStore_MigratePartnerLinkTracking_Notification"
   | "CStore_ReloadAllReservationPositionMessages_Notification"
-  | "CMsgTest_NotifyServer_Notification"
-  | "CMsgTest_NotifyClient_Notification"
-  | "CTransportAuth_StartShutdown_Notification"
-  | "CTransportValidation_NotifyText_Notification"
-  | "CTransportValidation_NotifyNumber_Notification"
-  | "CTransportValidation_NotifySyntheticEvent_Notification"
-  | "CTransportValidation_NotifyCount_Notification"
-  | "CTransportValidation_NotifyLarge_Notification"
+  | "CStore_StorePreferencesChanged_Notification"
+  | "CVideo_SetVideoBookmark_Notification"
   | "CVideo_UnlockedH264_Notification"
-  | "CVideo_SetVideoBookmark_Notification";
+  | "ChatRoomClient_NotifyChatGroupUserStateChanged_Notification"
+  | "ChatRoomClient_NotifyChatRoomDisconnect_Notification";

@@ -1,39 +1,41 @@
 import { setTimeout } from "node:timers/promises";
 import { EMsg, type SteamProtos } from "@/common/steam-language";
-import { ESessionPersistence } from "@/common/steam-language/protos-definitions/steam/enums";
 import {
-  type CAuthentication_AccessToken_GenerateForApp_Request,
-  type CAuthentication_AccessToken_GenerateForApp_Response,
-  type CAuthentication_BeginAuthSessionViaCredentials_Request,
-  type CAuthentication_BeginAuthSessionViaCredentials_Response,
-  type CAuthentication_BeginAuthSessionViaQR_Request,
-  type CAuthentication_BeginAuthSessionViaQR_Response,
-  type CAuthentication_DeviceDetails,
-  type CAuthentication_GetAuthSessionInfo_Request,
-  type CAuthentication_GetAuthSessionInfo_Response,
-  type CAuthentication_GetAuthSessionRiskInfo_Request,
-  type CAuthentication_GetAuthSessionRiskInfo_Response,
-  type CAuthentication_GetAuthSessionsForAccount_Request,
-  type CAuthentication_GetAuthSessionsForAccount_Response,
-  type CAuthentication_GetPasswordRSAPublicKey_Request,
-  type CAuthentication_GetPasswordRSAPublicKey_Response,
-  type CAuthentication_NotifyRiskQuizResults_Notification,
-  type CAuthentication_PollAuthSessionStatus_Request,
-  type CAuthentication_PollAuthSessionStatus_Response,
-  type CAuthentication_RefreshToken_Enumerate_Request,
-  type CAuthentication_RefreshToken_Enumerate_Response,
-  type CAuthentication_RefreshToken_Revoke_Request,
-  type CAuthentication_RefreshToken_Revoke_Response,
-  type CAuthentication_Token_Revoke_Request,
-  type CAuthentication_Token_Revoke_Response,
-  type CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,
-  type CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response,
-  type CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
-  type CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response,
   EAuthSessionGuardType,
   EAuthTokenPlatformType,
-  type AuthenticationService as IAuthenticationService,
-} from "@/common/steam-language/protos-definitions/steam/steammessages_auth.steamclient";
+  ESessionPersistence,
+} from "@/common/steam-language/steam/enums";
+import type {
+  CAuthentication_AccessToken_GenerateForApp_Request,
+  CAuthentication_AccessToken_GenerateForApp_Response,
+  CAuthentication_BeginAuthSessionViaCredentials_Request,
+  CAuthentication_BeginAuthSessionViaCredentials_Response,
+  CAuthentication_BeginAuthSessionViaQR_Request,
+  CAuthentication_BeginAuthSessionViaQR_Response,
+  CAuthentication_DeviceDetails,
+  CAuthentication_GetAuthSessionInfo_Request,
+  CAuthentication_GetAuthSessionInfo_Response,
+  CAuthentication_GetAuthSessionRiskInfo_Request,
+  CAuthentication_GetAuthSessionRiskInfo_Response,
+  CAuthentication_GetAuthSessionsForAccount_Request,
+  CAuthentication_GetAuthSessionsForAccount_Response,
+  CAuthentication_GetPasswordRSAPublicKey_Request,
+  CAuthentication_GetPasswordRSAPublicKey_Response,
+  CAuthentication_NotifyRiskQuizResults_Notification,
+  CAuthentication_PollAuthSessionStatus_Request,
+  CAuthentication_PollAuthSessionStatus_Response,
+  CAuthentication_RefreshToken_Enumerate_Request,
+  CAuthentication_RefreshToken_Enumerate_Response,
+  CAuthentication_RefreshToken_Revoke_Request,
+  CAuthentication_RefreshToken_Revoke_Response,
+  CAuthentication_Token_Revoke_Request,
+  CAuthentication_Token_Revoke_Response,
+  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,
+  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response,
+  CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
+  CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response,
+} from "@/common/steam-language/steam/protos";
+import type { AuthenticationService as IAuthenticationService } from "@/common/steam-language/steam/services";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { jwtToJson } from "@/common/utils";
 import SteamClientError, { type SteamClientSubsystem } from "@/steam-client/error";
@@ -575,9 +577,9 @@ export default class AuthenticationService implements IAuthenticationService {
     return this.notImplemented("GetAuthSessionsForAccount");
   }
   MigrateMobileSession(
-    _request: import("@/common/steam-language/protos-definitions/webui/service_authentication").CAuthentication_MigrateMobileSession_Request,
+    _request: import("@/common/steam-language/webui/protos").CAuthentication_MigrateMobileSession_Request,
   ): Promise<
-    import("@/common/steam-language/protos-definitions/webui/service_authentication").CAuthentication_MigrateMobileSession_Response
+    import("@/common/steam-language/webui/protos").CAuthentication_MigrateMobileSession_Response
   > {
     return this.notImplemented("MigrateMobileSession");
   }

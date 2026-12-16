@@ -47,8 +47,8 @@ import type {
   CStore_SkipDiscoveryQueueItem_Response,
   CStore_UpdatePackageReservations_Request,
   CStore_UpdatePackageReservations_Response,
-  StoreService as IStoreService,
-} from "@/common/steam-language/protos-definitions/steam/steammessages_store.steamclient";
+} from "@/common/steam-language/steam/protos";
+import type { StoreService as IStoreService } from "@/common/steam-language/steam/services";
 import SteamClientError from "@/steam-client/error";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
 

@@ -9,8 +9,8 @@ import type {
   CCredentials_SteamGuardPhishingReport_Response,
   CCredentials_ValidateEmailAddress_Request,
   CCredentials_ValidateEmailAddress_Response,
-  CredentialsService,
-} from "@/common/steam-language/protos-definitions/steam/steammessages_credentials.steamclient";
+} from "@/common/steam-language/steam/protos";
+import type { CredentialsService } from "@/common/steam-language/steam/services";
 import SteamClientError from "@/steam-client/error";
 
 export default class Credentials implements CredentialsService {

@@ -14,8 +14,7 @@
     }
   },
   "files": [
-    "dist",
-    "protos"
+    "dist"
   ],
   "scripts": {
     "postinstall": "test -f .git/config && husky || true",

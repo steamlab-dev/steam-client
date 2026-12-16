@@ -1,0 +1,4232 @@
+/**
+ * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
+ */
+
+import type {
+  CAccountHardware_CompleteSteamControllerRegistration_Request,
+  CAccountHardware_CompleteSteamControllerRegistration_Response,
+  CAccountHardware_DeRegisterSteamController_Request,
+  CAccountHardware_DeRegisterSteamController_Response,
+  CAccountHardware_GetPersonalizationFile_Request,
+  CAccountHardware_GetPersonalizationFile_Response,
+  CAccountHardware_GetSavedHardwareList_Request,
+  CAccountHardware_GetSavedHardwareList_Response,
+  CAccountHardware_GetSteamDeckComponents_Request,
+  CAccountHardware_GetSteamDeckComponents_Response,
+  CAccountHardware_ManageSavedHardware_Request,
+  CAccountHardware_ManageSavedHardware_Response,
+  CAccountHardware_QueryAccountsRegisteredToSerial_Request,
+  CAccountHardware_QueryAccountsRegisteredToSerial_Response,
+  CAccountHardware_RegisterSteamController_Request,
+  CAccountHardware_RegisterSteamController_Response,
+  CAccountHardware_RegisterSteamMachine_Request,
+  CAccountHardware_RegisterSteamMachine_Response,
+  CAccountHardware_RegisterValveIndexComponent_Request,
+  CAccountHardware_RegisterValveIndexComponent_Response,
+  CAccountHardware_SaveHardware_Request,
+  CAccountHardware_SaveHardware_Response,
+  CAccountHardware_SetPersonalizationFile_Request,
+  CAccountHardware_SetPersonalizationFile_Response,
+  CAccountHardware_SteamControllerGetConfig_Request,
+  CAccountHardware_SteamControllerGetConfig_Response,
+  CAccountHardware_SteamControllerSetConfig_Request,
+  CAccountHardware_SteamControllerSetConfig_Response,
+  CAccountHardware_UpdateControllerUsageReport_Request,
+  CAccountHardware_UpdateControllerUsageReport_Response,
+  CAccountHardware_VRCompatibilityCheck_Request,
+  CAccountHardware_VRCompatibilityCheck_Response,
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Request,
+  CAccountHardwarePromotions_RedeemFramePromoPackage_Response,
+  CAchievements_GetGameAchievements_Request,
+  CAchievements_GetGameAchievements_Response,
+  CAchievements_GetInfo_Request,
+  CAchievements_GetInfo_Response,
+  CAchievements_GetUserAchievements_Request,
+  CAchievements_GetUserAchievements_Response,
+  CApp_GetCachedDetails_Request,
+  CApp_GetCachedDetails_Response,
+  CApp_SetCachedDetails_Request,
+  CApp_SetCachedDetails_Response,
+  CAudio_GetBluetoothAudioPreference_Request,
+  CAudio_GetBluetoothAudioPreference_Response,
+  CAudio_GetEchoCancellationEnabledForDevice_Request,
+  CAudio_GetEchoCancellationEnabledForDevice_Response,
+  CAudio_GetHdmiCecActive_Request,
+  CAudio_GetHdmiCecActive_Response,
+  CAudio_GetHdmiCecEnabled_Request,
+  CAudio_GetHdmiCecEnabled_Response,
+  CAudio_GetMonoDownmixEnabled_Request,
+  CAudio_GetMonoDownmixEnabled_Response,
+  CAudio_GetNoiseSuppressionEnabledForDevice_Request,
+  CAudio_GetNoiseSuppressionEnabledForDevice_Response,
+  CAudio_GetSpatializeEnabled_Request,
+  CAudio_GetSpatializeEnabled_Response,
+  CAudio_GetSpatializeSurroundEnabled_Request,
+  CAudio_GetSpatializeSurroundEnabled_Response,
+  CAudio_GetSupportedFeatures_Request,
+  CAudio_GetSupportedFeatures_Response,
+  CAudio_GetUseBluetoothForMic_Request,
+  CAudio_GetUseBluetoothForMic_Response,
+  CAudio_PlaySpeakerTestOnChannel_Request,
+  CAudio_PlaySpeakerTestOnChannel_Response,
+  CAudio_ResetConfig_Request,
+  CAudio_ResetConfig_Response,
+  CAudio_SendHdmiCecVolume_Request,
+  CAudio_SendHdmiCecVolume_Response,
+  CAudio_SetBluetoothAudioPreference_Request,
+  CAudio_SetBluetoothAudioPreference_Response,
+  CAudio_SetEchoCancellationEnabledForDevice_Request,
+  CAudio_SetEchoCancellationEnabledForDevice_Response,
+  CAudio_SetHdmiCecEnabled_Request,
+  CAudio_SetHdmiCecEnabled_Response,
+  CAudio_SetMonoDownmixEnabled_Request,
+  CAudio_SetMonoDownmixEnabled_Response,
+  CAudio_SetNoiseSuppressionEnabledForDevice_Request,
+  CAudio_SetNoiseSuppressionEnabledForDevice_Response,
+  CAudio_SetSpatializeEnabled_Request,
+  CAudio_SetSpatializeEnabled_Response,
+  CAudio_SetSpatializeSurroundEnabled_Request,
+  CAudio_SetSpatializeSurroundEnabled_Response,
+  CAudio_SetSpeakerConfiguration_Request,
+  CAudio_SetSpeakerConfiguration_Response,
+  CAudio_SetUseBluetoothForMic_Request,
+  CAudio_SetUseBluetoothForMic_Response,
+  CAudio_SupportsHdmiCec_Request,
+  CAudio_SupportsHdmiCec_Response,
+  CAudio_ToggleHdmiCecMute_Request,
+  CAudio_ToggleHdmiCecMute_Response,
+  CAuthentication_AccessToken_GenerateForApp_Request,
+  CAuthentication_AccessToken_GenerateForApp_Response,
+  CAuthentication_BeginAuthSessionViaCredentials_Request,
+  CAuthentication_BeginAuthSessionViaCredentials_Response,
+  CAuthentication_BeginAuthSessionViaQR_Request,
+  CAuthentication_BeginAuthSessionViaQR_Response,
+  CAuthentication_GetAuthSessionInfo_Request,
+  CAuthentication_GetAuthSessionInfo_Response,
+  CAuthentication_GetAuthSessionRiskInfo_Request,
+  CAuthentication_GetAuthSessionRiskInfo_Response,
+  CAuthentication_GetAuthSessionsForAccount_Request,
+  CAuthentication_GetAuthSessionsForAccount_Response,
+  CAuthentication_GetPasswordRSAPublicKey_Request,
+  CAuthentication_GetPasswordRSAPublicKey_Response,
+  CAuthentication_NotifyRiskQuizResults_Notification,
+  CAuthentication_PollAuthSessionStatus_Request,
+  CAuthentication_PollAuthSessionStatus_Response,
+  CAuthentication_RefreshToken_Enumerate_Request,
+  CAuthentication_RefreshToken_Enumerate_Response,
+  CAuthentication_RefreshToken_Revoke_Request,
+  CAuthentication_RefreshToken_Revoke_Response,
+  CAuthentication_Token_Revoke_Request,
+  CAuthentication_Token_Revoke_Response,
+  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,
+  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response,
+  CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
+  CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response,
+  CAuthenticationSupport_GetTokenHistory_Request,
+  CAuthenticationSupport_GetTokenHistory_Response,
+  CAuthenticationSupport_MarkTokenCompromised_Request,
+  CAuthenticationSupport_MarkTokenCompromised_Response,
+  CAuthenticationSupport_QueryRefreshTokenByID_Request,
+  CAuthenticationSupport_QueryRefreshTokenByID_Response,
+  CAuthenticationSupport_QueryRefreshTokensByAccount_Request,
+  CAuthenticationSupport_QueryRefreshTokensByAccount_Response,
+  CAuthenticationSupport_RevokeToken_Request,
+  CAuthenticationSupport_RevokeToken_Response,
+  CBluetoothManager_CancelPair_Request,
+  CBluetoothManager_CancelPair_Response,
+  CBluetoothManager_Connect_Request,
+  CBluetoothManager_Connect_Response,
+  CBluetoothManager_Disconnect_Request,
+  CBluetoothManager_Disconnect_Response,
+  CBluetoothManager_Forget_Request,
+  CBluetoothManager_Forget_Response,
+  CBluetoothManager_GetAdapterDetails_Request,
+  CBluetoothManager_GetAdapterDetails_Response,
+  CBluetoothManager_GetDeviceDetails_Request,
+  CBluetoothManager_GetDeviceDetails_Response,
+  CBluetoothManager_GetState_Request,
+  CBluetoothManager_GetState_Response,
+  CBluetoothManager_Pair_Request,
+  CBluetoothManager_Pair_Response,
+  CBluetoothManager_SetDiscovering_Request,
+  CBluetoothManager_SetDiscovering_Response,
+  CBluetoothManager_SetLoginAdvertising_Request,
+  CBluetoothManager_SetLoginAdvertising_Response,
+  CBluetoothManager_SetTrusted_Request,
+  CBluetoothManager_SetTrusted_Response,
+  CBluetoothManager_SetWakeAllowed_Request,
+  CBluetoothManager_SetWakeAllowed_Response,
+  CBluetoothManager_StateChanged_Notification,
+  CBroadcast_BeginBroadcastSession_Request,
+  CBroadcast_BeginBroadcastSession_Response,
+  CBroadcast_BroadcastChannelLive_Notification,
+  CBroadcast_BroadcastStatus_Notification,
+  CBroadcast_BroadcastUploadStarted_Notification,
+  CBroadcast_BroadcastViewerState_Notification,
+  CBroadcast_EndBroadcastSession_Request,
+  CBroadcast_EndBroadcastSession_Response,
+  CBroadcast_GetBroadcastChatInfo_Request,
+  CBroadcast_GetBroadcastChatInfo_Response,
+  CBroadcast_GetBroadcastChatUserNames_Request,
+  CBroadcast_GetBroadcastChatUserNames_Response,
+  CBroadcast_GetBroadcastStatus_Request,
+  CBroadcast_GetBroadcastStatus_Response,
+  CBroadcast_GetBroadcastThumbnail_Request,
+  CBroadcast_GetBroadcastThumbnail_Response,
+  CBroadcast_GetBroadcastUploadStats_Request,
+  CBroadcast_GetBroadcastUploadStats_Response,
+  CBroadcast_GetBroadcastViewerStats_Request,
+  CBroadcast_GetBroadcastViewerStats_Response,
+  CBroadcast_GetBuildClipStatus_Request,
+  CBroadcast_GetBuildClipStatus_Response,
+  CBroadcast_GetClipDetails_Request,
+  CBroadcast_GetClipDetails_Response,
+  CBroadcast_GetRTMPInfo_Request,
+  CBroadcast_GetRTMPInfo_Response,
+  CBroadcast_HeartbeatBroadcast_Notification,
+  CBroadcast_InviteToBroadcast_Request,
+  CBroadcast_InviteToBroadcast_Response,
+  CBroadcast_MuteBroadcastChatUser_Request,
+  CBroadcast_MuteBroadcastChatUser_Response,
+  CBroadcast_NotifyBroadcastSessionHeartbeat_Notification,
+  CBroadcast_NotifyBroadcastUploadStop_Notification,
+  CBroadcast_PostChatMessage_Request,
+  CBroadcast_PostChatMessage_Response,
+  CBroadcast_RemoveUserChatText_Request,
+  CBroadcast_RemoveUserChatText_Response,
+  CBroadcast_SendBroadcastStateToServer_Request,
+  CBroadcast_SendBroadcastStateToServer_Response,
+  CBroadcast_SendThumbnailToRelay_Notification,
+  CBroadcast_SessionClosed_Notification,
+  CBroadcast_SetClipDetails_Request,
+  CBroadcast_SetClipDetails_Response,
+  CBroadcast_SetRTMPInfo_Request,
+  CBroadcast_SetRTMPInfo_Response,
+  CBroadcast_StartBroadcastUpload_Request,
+  CBroadcast_StartBroadcastUpload_Response,
+  CBroadcast_StartBuildClip_Request,
+  CBroadcast_StartBuildClip_Response,
+  CBroadcast_StopBroadcastUpload_Notification,
+  CBroadcast_StopWatchingBroadcast_Notification,
+  CBroadcast_UpdateChatMessageFlair_Request,
+  CBroadcast_UpdateChatMessageFlair_Response,
+  CBroadcast_ViewerBroadcastInvite_Notification,
+  CBroadcast_WaitingBroadcastViewer_Notification,
+  CBroadcast_WatchBroadcast_Request,
+  CBroadcast_WatchBroadcast_Response,
+  CBroadcast_WebRTCAddHostCandidate_Request,
+  CBroadcast_WebRTCAddHostCandidate_Response,
+  CBroadcast_WebRTCAddViewerCandidate_Notification,
+  CBroadcast_WebRTCAddViewerCandidate_Request,
+  CBroadcast_WebRTCAddViewerCandidate_Response,
+  CBroadcast_WebRTCGetHostCandidates_Request,
+  CBroadcast_WebRTCGetHostCandidates_Response,
+  CBroadcast_WebRTCHaveTURNServer_Notification,
+  CBroadcast_WebRTCLookupTURNServer_Request,
+  CBroadcast_WebRTCLookupTURNServer_Response,
+  CBroadcast_WebRTCNeedTURNServer_Notification,
+  CBroadcast_WebRTCSetAnswer_Notification,
+  CBroadcast_WebRTCSetAnswer_Request,
+  CBroadcast_WebRTCSetAnswer_Response,
+  CBroadcast_WebRTCStart_Notification,
+  CBroadcast_WebRTCStartResult_Request,
+  CBroadcast_WebRTCStartResult_Response,
+  CBroadcast_WebRTCStopped_Request,
+  CBroadcast_WebRTCStopped_Response,
+  CChat_RequestFriendPersonaStates_Request,
+  CChat_RequestFriendPersonaStates_Response,
+  CChatRoom_AckChatMessage_Notification,
+  CChatRoom_AddRoleToUser_Request,
+  CChatRoom_AddRoleToUser_Response,
+  CChatRoom_ChatMessageModified_Notification,
+  CChatRoom_ChatRoomGroupRoomsChange_Notification,
+  CChatRoom_ChatRoomHeaderState_Notification,
+  CChatRoom_ChatRoomNotice_Notification,
+  CChatRoom_CreateChatRoom_Request,
+  CChatRoom_CreateChatRoom_Response,
+  CChatRoom_CreateChatRoomGroup_Request,
+  CChatRoom_CreateChatRoomGroup_Response,
+  CChatRoom_CreateInviteLink_Request,
+  CChatRoom_CreateInviteLink_Response,
+  CChatRoom_CreateRole_Request,
+  CChatRoom_CreateRole_Response,
+  CChatRoom_DeleteChatMessages_Request,
+  CChatRoom_DeleteChatMessages_Response,
+  CChatRoom_DeleteChatRoom_Request,
+  CChatRoom_DeleteChatRoom_Response,
+  CChatRoom_DeleteInviteLink_Request,
+  CChatRoom_DeleteInviteLink_Response,
+  CChatRoom_DeleteRole_Request,
+  CChatRoom_DeleteRole_Response,
+  CChatRoom_DeleteRoleFromUser_Request,
+  CChatRoom_DeleteRoleFromUser_Response,
+  CChatRoom_DismissChatRoomNotice_Notification,
+  CChatRoom_EndMiniGameForChatRoomGroup_Request,
+  CChatRoom_EndMiniGameForChatRoomGroup_Response,
+  CChatRoom_GetBanList_Request,
+  CChatRoom_GetBanList_Response,
+  CChatRoom_GetChatRoomGroupState_Request,
+  CChatRoom_GetChatRoomGroupState_Response,
+  CChatRoom_GetInviteInfo_Request,
+  CChatRoom_GetInviteInfo_Response,
+  CChatRoom_GetInviteLinkInfo_Request,
+  CChatRoom_GetInviteLinkInfo_Response,
+  CChatRoom_GetInviteLinksForGroup_Request,
+  CChatRoom_GetInviteLinksForGroup_Response,
+  CChatRoom_GetInviteList_Request,
+  CChatRoom_GetInviteList_Response,
+  CChatRoom_GetMessageHistory_Request,
+  CChatRoom_GetMessageHistory_Response,
+  CChatRoom_GetMessageReactionReactors_Request,
+  CChatRoom_GetMessageReactionReactors_Response,
+  CChatRoom_GetMyChatRoomGroups_Request,
+  CChatRoom_GetMyChatRoomGroups_Response,
+  CChatRoom_GetRoleActions_Request,
+  CChatRoom_GetRoleActions_Response,
+  CChatRoom_GetRoles_Request,
+  CChatRoom_GetRoles_Response,
+  CChatRoom_GetRolesForUser_Request,
+  CChatRoom_GetRolesForUser_Response,
+  CChatRoom_IncomingChatMessage_Notification,
+  CChatRoom_InviteFriendToChatRoomGroup_Request,
+  CChatRoom_InviteFriendToChatRoomGroup_Response,
+  CChatRoom_JoinChatRoomGroup_Request,
+  CChatRoom_JoinChatRoomGroup_Response,
+  CChatRoom_JoinMiniGameForChatRoomGroup_Request,
+  CChatRoom_JoinMiniGameForChatRoomGroup_Response,
+  CChatRoom_JoinVoiceChat_Request,
+  CChatRoom_JoinVoiceChat_Response,
+  CChatRoom_KickUser_Request,
+  CChatRoom_KickUser_Response,
+  CChatRoom_LeaveChatRoomGroup_Request,
+  CChatRoom_LeaveChatRoomGroup_Response,
+  CChatRoom_LeaveVoiceChat_Request,
+  CChatRoom_LeaveVoiceChat_Response,
+  CChatRoom_MemberStateChange_Notification,
+  CChatRoom_MessageReaction_Notification,
+  CChatRoom_MuteUser_Request,
+  CChatRoom_MuteUser_Response,
+  CChatRoom_NotifyShouldRejoinChatRoomVoiceChat_Notification,
+  CChatRoom_RenameChatRoom_Request,
+  CChatRoom_RenameChatRoom_Response,
+  CChatRoom_RenameChatRoomGroup_Request,
+  CChatRoom_RenameChatRoomGroup_Response,
+  CChatRoom_RenameRole_Request,
+  CChatRoom_RenameRole_Response,
+  CChatRoom_ReorderChatRoom_Request,
+  CChatRoom_ReorderChatRoom_Response,
+  CChatRoom_ReorderRole_Request,
+  CChatRoom_ReorderRole_Response,
+  CChatRoom_ReplaceRoleActions_Request,
+  CChatRoom_ReplaceRoleActions_Response,
+  CChatRoom_ReportMessage_Request,
+  CChatRoom_ReportMessage_Response,
+  CChatRoom_ResolveReport_Request,
+  CChatRoom_ResolveReport_Response,
+  CChatRoom_RevokeInvite_Request,
+  CChatRoom_RevokeInvite_Response,
+  CChatRoom_SaveChatRoomGroup_Request,
+  CChatRoom_SaveChatRoomGroup_Response,
+  CChatRoom_SearchMembers_Request,
+  CChatRoom_SearchMembers_Response,
+  CChatRoom_SendChatMessage_Request,
+  CChatRoom_SendChatMessage_Response,
+  CChatRoom_SetAppChatRoomGroupForceActive_Request,
+  CChatRoom_SetAppChatRoomGroupForceActive_Response,
+  CChatRoom_SetAppChatRoomGroupStopForceActive_Notification,
+  CChatRoom_SetChatRoomGroupAvatar_Request,
+  CChatRoom_SetChatRoomGroupAvatar_Response,
+  CChatRoom_SetChatRoomGroupTagline_Request,
+  CChatRoom_SetChatRoomGroupTagline_Response,
+  CChatRoom_SetChatRoomGroupWatchingBroadcast_Request,
+  CChatRoom_SetChatRoomGroupWatchingBroadcast_Response,
+  CChatRoom_SetSessionActiveChatRoomGroups_Request,
+  CChatRoom_SetSessionActiveChatRoomGroups_Response,
+  CChatRoom_SetUserBanState_Request,
+  CChatRoom_SetUserBanState_Response,
+  CChatRoom_SetUserChatGroupPreferences_Request,
+  CChatRoom_SetUserChatGroupPreferences_Response,
+  CChatRoom_UpdateMemberListView_Notification,
+  CChatRoom_UpdateMessageReaction_Request,
+  CChatRoom_UpdateMessageReaction_Response,
+  CChatRoomClient_MemberListViewUpdated_Notification,
+  CChatUsability_ClientUsabilityMetrics_Notification,
+  CChatUsability_RequestClientUsabilityMetrics_Notification,
+  CClanChatRooms_GetClanChatRoomInfo_Request,
+  CClanChatRooms_GetClanChatRoomInfo_Response,
+  CClanChatRooms_SetClanChatRoomPrivate_Request,
+  CClanChatRooms_SetClanChatRoomPrivate_Response,
+  CClientMetrics_AppInterfaceStats_Notification,
+  CClientMetrics_ClientBootstrap_Notification,
+  CClientMetrics_ClipRange_Notification,
+  CClientMetrics_ClipShare_Notification,
+  CClientMetrics_CloudAppSyncStats_Notification,
+  CClientMetrics_ContentDownloadResponse_Counts_Notification,
+  CClientMetrics_ContentValidation_Notification,
+  CClientMetrics_DownloadRates_Notification,
+  CClientMetrics_EndGameRecording_Notification,
+  CClientMetrics_GamePerformance_Notification,
+  CClientMetrics_IPv6Connectivity_Notification,
+  CClientMetrics_ReportAccessibilitySettings_Notification,
+  CClientMetrics_ReportClientArgs_Notification,
+  CClientMetrics_ReportClientError_Notification,
+  CClientMetrics_ReportLinuxStats_Notification,
+  CClientMetrics_ReportReactUsage_Notification,
+  CClientMetrics_SteamPipeWorkStats_Notification,
+  CCloud_AppCloudStateChange_Notification,
+  CCloud_AppExitSyncDone_Notification,
+  CCloud_AppLaunchIntent_Request,
+  CCloud_AppLaunchIntent_Response,
+  CCloud_AppSessionResume_Request,
+  CCloud_AppSessionResume_Response,
+  CCloud_AppSessionSuspend_Request,
+  CCloud_AppSessionSuspend_Response,
+  CCloud_BeginAppUploadBatch_Request,
+  CCloud_BeginAppUploadBatch_Response,
+  CCloud_BeginHTTPUpload_Request,
+  CCloud_BeginHTTPUpload_Response,
+  CCloud_BeginUGCUpload_Request,
+  CCloud_BeginUGCUpload_Response,
+  CCloud_CDNReport_Notification,
+  CCloud_ClientBeginFileUpload_Request,
+  CCloud_ClientBeginFileUpload_Response,
+  CCloud_ClientCommitFileUpload_Request,
+  CCloud_ClientCommitFileUpload_Response,
+  CCloud_ClientConflictResolution_Notification,
+  CCloud_ClientDeleteFile_Request,
+  CCloud_ClientDeleteFile_Response,
+  CCloud_ClientFileDownload_Request,
+  CCloud_ClientFileDownload_Response,
+  CCloud_ClientGetAppQuotaUsage_Request,
+  CCloud_ClientGetAppQuotaUsage_Response,
+  CCloud_ClientLogUploadCheck_Notification,
+  CCloud_ClientLogUploadComplete_Notification,
+  CCloud_ClientLogUploadRequest_Notification,
+  CCloud_CommitHTTPUpload_Request,
+  CCloud_CommitHTTPUpload_Response,
+  CCloud_CommitUGCUpload_Request,
+  CCloud_CommitUGCUpload_Response,
+  CCloud_CompleteAppUploadBatch_Notification,
+  CCloud_CompleteAppUploadBatch_Request,
+  CCloud_CompleteAppUploadBatch_Response,
+  CCloud_Delete_Request,
+  CCloud_Delete_Response,
+  CCloud_EnumerateUserFiles_Request,
+  CCloud_EnumerateUserFiles_Response,
+  CCloud_ExternalStorageTransferReport_Notification,
+  CCloud_GetAppFileChangelist_Request,
+  CCloud_GetAppFileChangelist_Response,
+  CCloud_GetClientEncryptionKey_Request,
+  CCloud_GetClientEncryptionKey_Response,
+  CCloud_GetFileDetails_Request,
+  CCloud_GetFileDetails_Response,
+  CCloud_GetSingleFileInfo_Request,
+  CCloud_GetSingleFileInfo_Response,
+  CCloud_ShareFile_Request,
+  CCloud_ShareFile_Response,
+  CCloudGaming_GetTimeRemaining_Request,
+  CCloudGaming_GetTimeRemaining_Response,
+  CCommentModeration_UpdateCommentReportState_Request,
+  CCommentModeration_UpdateCommentReportState_Response,
+  CCommunity_ClearSinglePartnerEventsAppPriority_Request,
+  CCommunity_ClearSinglePartnerEventsAppPriority_Response,
+  CCommunity_ClearUserPartnerEventsAppPriorities_Request,
+  CCommunity_ClearUserPartnerEventsAppPriorities_Response,
+  CCommunity_DeleteCommentFromThread_Request,
+  CCommunity_DeleteCommentFromThread_Response,
+  CCommunity_FetchTranslationFromCrowdIn_Request,
+  CCommunity_FetchTranslationFromCrowdIn_Response,
+  CCommunity_GetAppRichPresenceLocalization_Request,
+  CCommunity_GetAppRichPresenceLocalization_Response,
+  CCommunity_GetApps_Request,
+  CCommunity_GetApps_Response,
+  CCommunity_GetAvatarHistory_Request,
+  CCommunity_GetAvatarHistory_Response,
+  CCommunity_GetBestEventsForUser_Request,
+  CCommunity_GetBestEventsForUser_Response,
+  CCommunity_GetClanAnnouncementVoteForUser_Request,
+  CCommunity_GetClanAnnouncementVoteForUser_Response,
+  CCommunity_GetClanCrowdInMetadata_Request,
+  CCommunity_GetClanCrowdInMetadata_Response,
+  CCommunity_GetClanEventCrowdInMetadata_Request,
+  CCommunity_GetClanEventCrowdInMetadata_Response,
+  CCommunity_GetClanLocGroupImages_Request,
+  CCommunity_GetClanLocGroupImages_Response,
+  CCommunity_GetClanMetadata_Request,
+  CCommunity_GetClanMetadata_Response,
+  CCommunity_GetComment_Request,
+  CCommunity_GetComment_Response,
+  CCommunity_GetCommentThread_Request,
+  CCommunity_GetCommentThread_Response,
+  CCommunity_GetCommentThreadRatings_Request,
+  CCommunity_GetCommentThreadRatings_Response,
+  CCommunity_GetLinkFilterHashes_Request,
+  CCommunity_GetLinkFilterHashes_Response,
+  CCommunity_GetLinkFilterHashPrefixes_Request,
+  CCommunity_GetLinkFilterHashPrefixes_Response,
+  CCommunity_GetLinkFilterListVersion_Request,
+  CCommunity_GetLinkFilterListVersion_Response,
+  CCommunity_GetUserPartnerEventNews_Request,
+  CCommunity_GetUserPartnerEventNews_Response,
+  CCommunity_GetUserPartnerEventsAppPriorities_Request,
+  CCommunity_GetUserPartnerEventsAppPriorities_Response,
+  CCommunity_GetUserPartnerEventViewStatus_Request,
+  CCommunity_GetUserPartnerEventViewStatus_Response,
+  CCommunity_HideAndReportComment_Request,
+  CCommunity_HideAndReportComment_Response,
+  CCommunity_MarkPartnerEventsForUser_Request,
+  CCommunity_MarkPartnerEventsForUser_Response,
+  CCommunity_PartnerEventsShowLessForApp_Request,
+  CCommunity_PartnerEventsShowLessForApp_Response,
+  CCommunity_PartnerEventsShowMoreForApp_Request,
+  CCommunity_PartnerEventsShowMoreForApp_Response,
+  CCommunity_PostCommentToThread_Request,
+  CCommunity_PostCommentToThread_Response,
+  CCommunity_RateClanAnnouncement_Request,
+  CCommunity_RateClanAnnouncement_Response,
+  CCommunity_RateCommentThread_Request,
+  CCommunity_RateCommentThread_Response,
+  CCommunity_SanctionComment_Request,
+  CCommunity_SanctionComment_Response,
+  CCommunity_SetRecommendationBotReviewStatus_Request,
+  CCommunity_SetRecommendationBotReviewStatus_Response,
+  CCommunity_VerifyClanMembership_Request,
+  CCommunity_VerifyClanMembership_Response,
+  CCompatManager_GetCompatTools_Request,
+  CCompatManager_GetCompatTools_Response,
+  CCompatManager_SpecifyCompatTool_Request,
+  CCompatManager_SpecifyCompatTool_Response,
+  CCompatManager_StateChanged_Notification,
+  CContentBuilder_CommitAppBuild_Request,
+  CContentBuilder_CommitAppBuild_Response,
+  CContentBuilder_FinishDepotUpload_Request,
+  CContentBuilder_FinishDepotUpload_Response,
+  CContentBuilder_GetMissingDepotChunks_Request,
+  CContentBuilder_GetMissingDepotChunks_Response,
+  CContentBuilder_InitDepotBuild_Request,
+  CContentBuilder_InitDepotBuild_Response,
+  CContentBuilder_SignInstallScript_Request,
+  CContentBuilder_SignInstallScript_Response,
+  CContentBuilder_StartDepotUpload_Request,
+  CContentBuilder_StartDepotUpload_Response,
+  CContentServerDirectory_GetCDNAuthToken_Request,
+  CContentServerDirectory_GetCDNAuthToken_Response,
+  CContentServerDirectory_GetClientUpdateHosts_Request,
+  CContentServerDirectory_GetClientUpdateHosts_Response,
+  CContentServerDirectory_GetDepotPatchInfo_Request,
+  CContentServerDirectory_GetDepotPatchInfo_Response,
+  CContentServerDirectory_GetManifestRequestCode_Request,
+  CContentServerDirectory_GetManifestRequestCode_Response,
+  CContentServerDirectory_GetPeerContentInfo_Request,
+  CContentServerDirectory_GetPeerContentInfo_Response,
+  CContentServerDirectory_GetServersForSteamPipe_Request,
+  CContentServerDirectory_GetServersForSteamPipe_Response,
+  CContentServerDirectory_RequestPeerContentServer_Request,
+  CContentServerDirectory_RequestPeerContentServer_Response,
+  CCredentials_GetAccountAuthSecret_Request,
+  CCredentials_GetAccountAuthSecret_Response,
+  CCredentials_GetSteamGuardDetails_Request,
+  CCredentials_GetSteamGuardDetails_Response,
+  CCredentials_LastCredentialChangeTime_Request,
+  CCredentials_LastCredentialChangeTime_Response,
+  CCredentials_SteamGuardPhishingReport_Request,
+  CCredentials_SteamGuardPhishingReport_Response,
+  CCredentials_ValidateEmailAddress_Request,
+  CCredentials_ValidateEmailAddress_Response,
+  CDataPublisher_AddVRDeviceInfo_Request,
+  CDataPublisher_AddVRDeviceInfo_Response,
+  CDataPublisher_ClientContentCorruptionReport_Notification,
+  CDataPublisher_ClientUpdateAppJob_Notification,
+  CDataPublisher_GetVRDeviceInfo_Request,
+  CDataPublisher_GetVRDeviceInfo_Response,
+  CDataPublisher_SetVRDeviceInfoAggregationReference_Request,
+  CDataPublisher_SetVRDeviceInfoAggregationReference_Response,
+  CDepotContentDetection_GetAllDetectedAppContent_Request,
+  CDepotContentDetection_GetAllDetectedAppContent_Response,
+  CEcon_ClientGetItemShopOverlayAuthURL_Request,
+  CEcon_ClientGetItemShopOverlayAuthURL_Response,
+  CEcon_GetAssetClassInfo_Request,
+  CEcon_GetAssetClassInfo_Response,
+  CEcon_GetAssetPropertySchema_Request,
+  CEcon_GetAssetPropertySchema_Response,
+  CEcon_GetInventoryItemsWithDescriptions_Request,
+  CEcon_GetInventoryItemsWithDescriptions_Response,
+  CEcon_GetTradeOfferAccessToken_Request,
+  CEcon_GetTradeOfferAccessToken_Response,
+  CEconMarket_IsMarketplaceAllowed_Request,
+  CEconMarket_IsMarketplaceAllowed_Response,
+  CEmbeddedClient_AuthorizeCurrentDevice_Request,
+  CEmbeddedClient_AuthorizeDevice_Response,
+  CFamilyGroups_CancelFamilyGroupInvite_Request,
+  CFamilyGroups_CancelFamilyGroupInvite_Response,
+  CFamilyGroups_ClearCooldownSkip_Request,
+  CFamilyGroups_ClearCooldownSkip_Response,
+  CFamilyGroups_ConfirmInviteToFamilyGroup_Request,
+  CFamilyGroups_ConfirmInviteToFamilyGroup_Response,
+  CFamilyGroups_ConfirmJoinFamilyGroup_Request,
+  CFamilyGroups_ConfirmJoinFamilyGroup_Response,
+  CFamilyGroups_CreateFamilyGroup_Request,
+  CFamilyGroups_CreateFamilyGroup_Response,
+  CFamilyGroups_DeleteFamilyGroup_Request,
+  CFamilyGroups_DeleteFamilyGroup_Response,
+  CFamilyGroups_ForceAcceptInvite_Request,
+  CFamilyGroups_ForceAcceptInvite_Response,
+  CFamilyGroups_GetChangeLog_Request,
+  CFamilyGroups_GetChangeLog_Response,
+  CFamilyGroups_GetFamilyGroup_Request,
+  CFamilyGroups_GetFamilyGroup_Response,
+  CFamilyGroups_GetFamilyGroupForUser_Request,
+  CFamilyGroups_GetFamilyGroupForUser_Response,
+  CFamilyGroups_GetInviteCheckResults_Request,
+  CFamilyGroups_GetInviteCheckResults_Response,
+  CFamilyGroups_GetPlaytimeSummary_Request,
+  CFamilyGroups_GetPlaytimeSummary_Response,
+  CFamilyGroups_GetPreferredLenders_Request,
+  CFamilyGroups_GetPreferredLenders_Response,
+  CFamilyGroups_GetPurchaseRequests_Request,
+  CFamilyGroups_GetPurchaseRequests_Response,
+  CFamilyGroups_GetSharedLibraryApps_Request,
+  CFamilyGroups_GetSharedLibraryApps_Response,
+  CFamilyGroups_GetUsersSharingDevice_Request,
+  CFamilyGroups_GetUsersSharingDevice_Response,
+  CFamilyGroups_InviteToFamilyGroup_Request,
+  CFamilyGroups_InviteToFamilyGroup_Response,
+  CFamilyGroups_JoinFamilyGroup_Request,
+  CFamilyGroups_JoinFamilyGroup_Response,
+  CFamilyGroups_ModifyFamilyGroupDetails_Request,
+  CFamilyGroups_ModifyFamilyGroupDetails_Response,
+  CFamilyGroups_RemoveFromFamilyGroup_Request,
+  CFamilyGroups_RemoveFromFamilyGroup_Response,
+  CFamilyGroups_RequestPurchase_Request,
+  CFamilyGroups_RequestPurchase_Response,
+  CFamilyGroups_ResendInvitationToFamilyGroup_Request,
+  CFamilyGroups_ResendInvitationToFamilyGroup_Response,
+  CFamilyGroups_RespondToRequestedPurchase_Request,
+  CFamilyGroups_RespondToRequestedPurchase_Response,
+  CFamilyGroups_RollbackFamilyGroup_Request,
+  CFamilyGroups_RollbackFamilyGroup_Response,
+  CFamilyGroups_SetFamilyCooldownOverrides_Request,
+  CFamilyGroups_SetFamilyCooldownOverrides_Response,
+  CFamilyGroups_SetPreferredLender_Request,
+  CFamilyGroups_SetPreferredLender_Response,
+  CFamilyGroups_UndeleteFamilyGroup_Request,
+  CFamilyGroups_UndeleteFamilyGroup_Response,
+  CFamilyGroupsClient_GroupChanged_Notification,
+  CFamilyGroupsClient_InviteStatus_Notification,
+  CFamilyGroupsClient_NotifyRunningApps_Notification,
+  CFileVerification_SignatureCheck_Request,
+  CFileVerification_SignatureCheck_Response,
+  CFileVerification_SteamServiceCheck_Request,
+  CFileVerification_SteamServiceCheck_Response,
+  CFovasVideo_ClientGetOPFSettings_Request,
+  CFovasVideo_ClientGetOPFSettings_Response,
+  CFriendMessages_AckMessage_Notification,
+  CFriendMessages_DismissSessionNotice_Notification,
+  CFriendMessages_GetPartnerSharedChatGroup_Request,
+  CFriendMessages_GetPartnerSharedChatGroup_Response,
+  CFriendMessages_GetRecentMessages_Request,
+  CFriendMessages_GetRecentMessages_Response,
+  CFriendMessages_IncomingMessage_Notification,
+  CFriendMessages_IsInFriendsUIBeta_Request,
+  CFriendMessages_IsInFriendsUIBeta_Response,
+  CFriendMessages_MessageReaction_Notification,
+  CFriendMessages_ReportMessage_Request,
+  CFriendMessages_ReportMessage_Response,
+  CFriendMessages_ResolveReport_Request,
+  CFriendMessages_ResolveReport_Response,
+  CFriendMessages_SendMessage_Request,
+  CFriendMessages_SendMessage_Response,
+  CFriendMessages_SessionNotice_Notification,
+  CFriendMessages_UpdateMessageReaction_Request,
+  CFriendMessages_UpdateMessageReaction_Response,
+  CFriendsMessages_GetActiveMessageSessions_Request,
+  CFriendsMessages_GetActiveMessageSessions_Response,
+  CGameNetworking_AllocateFakeIP_Request,
+  CGameNetworking_AllocateFakeIP_Response,
+  CGameNetworking_ReleaseFakeIP_Notification,
+  CGameNotes_UploadImage_Request,
+  CGameNotes_UploadImage_Response,
+  CGameNotifications_CreateSession_Request,
+  CGameNotifications_CreateSession_Response,
+  CGameNotifications_DeleteSession_Request,
+  CGameNotifications_DeleteSession_Response,
+  CGameNotifications_EnumerateSessions_Request,
+  CGameNotifications_EnumerateSessions_Response,
+  CGameNotifications_GetSessionDetails_Request,
+  CGameNotifications_GetSessionDetails_Response,
+  CGameNotifications_OnNotificationsRequested_Notification,
+  CGameNotifications_OnUserStatusChanged_Notification,
+  CGameNotifications_UpdateNotificationSettings_Request,
+  CGameNotifications_UpdateNotificationSettings_Response,
+  CGameNotifications_UpdateSession_Request,
+  CGameNotifications_UpdateSession_Response,
+  CGameRecording_CleanupBackgroundRecordings_Request,
+  CGameRecording_CleanupBackgroundRecordings_Response,
+  CGameRecording_ClipCreated_Notification,
+  CGameRecording_ClipDeleted_Notification,
+  CGameRecording_CreateShareClip_Request,
+  CGameRecording_CreateShareClip_Response,
+  CGameRecording_DeleteClip_Request,
+  CGameRecording_DeleteClip_Response,
+  CGameRecording_DeletePerGameSettings_Request,
+  CGameRecording_DeletePerGameSettings_Response,
+  CGameRecording_DeleteSharedClip_Request,
+  CGameRecording_DeleteSharedClip_Response,
+  CGameRecording_ExportClip_Request,
+  CGameRecording_ExportClip_Response,
+  CGameRecording_ExportClipPreview_Request,
+  CGameRecording_ExportClipPreview_Response,
+  CGameRecording_ExportProgress_Notification,
+  CGameRecording_GetAndTrimPostGameHighlights_Request,
+  CGameRecording_GetAndTrimPostGameHighlights_Response,
+  CGameRecording_GetAppsWithBackgroundVideo_Request,
+  CGameRecording_GetAppsWithBackgroundVideo_Response,
+  CGameRecording_GetAvailableDiskSpace_Request,
+  CGameRecording_GetAvailableDiskSpace_Response,
+  CGameRecording_GetClips_Request,
+  CGameRecording_GetClips_Response,
+  CGameRecording_GetEnoughDiskSpace_Request,
+  CGameRecording_GetEnoughDiskSpace_Response,
+  CGameRecording_GetPerGameSettings_Request,
+  CGameRecording_GetPerGameSettings_Response,
+  CGameRecording_GetPlatformCapabilities_Request,
+  CGameRecording_GetPlatformCapabilities_Response,
+  CGameRecording_GetRecordingSize_Request,
+  CGameRecording_GetRecordingSize_Response,
+  CGameRecording_GetSingleSharedClip_Request,
+  CGameRecording_GetSingleSharedClip_Response,
+  CGameRecording_GetState_Request,
+  CGameRecording_GetState_Response,
+  CGameRecording_GetTags_Request,
+  CGameRecording_GetTags_Response,
+  CGameRecording_GetThumbnails_Request,
+  CGameRecording_GetThumbnails_Response,
+  CGameRecording_GetTimelinesForApp_Request,
+  CGameRecording_GetTimelinesForApp_Response,
+  CGameRecording_GetTimelinesForClip_Request,
+  CGameRecording_GetTimelinesForClip_Response,
+  CGameRecording_GetTotalDiskSpaceUsage_Request,
+  CGameRecording_GetTotalDiskSpaceUsage_Response,
+  CGameRecording_LowDiskSpace_Notification,
+  CGameRecording_ManuallyDeleteRecordingsForApps_Request,
+  CGameRecording_ManuallyDeleteRecordingsForApps_Response,
+  CGameRecording_OpenOverlayToGamePhase_Notification,
+  CGameRecording_OpenOverlayToTimelineEvent_Notification,
+  CGameRecording_PhaseListChanged_Notification,
+  CGameRecording_PostGameHighlightsChanged_Notification,
+  CGameRecording_QueryPhases_Request,
+  CGameRecording_QueryPhases_Response,
+  CGameRecording_RecordingSessionChanged_Notification,
+  CGameRecording_SaveClip_Request,
+  CGameRecording_SaveClip_Response,
+  CGameRecording_SetPerGameSettings_Request,
+  CGameRecording_SetPerGameSettings_Response,
+  CGameRecording_StartRecording_Request,
+  CGameRecording_StartRecording_Response,
+  CGameRecording_StateChanged_Notification,
+  CGameRecording_StopRecording_Request,
+  CGameRecording_StopRecording_Response,
+  CGameRecording_SwitchBackgroundRecordingGame_Request,
+  CGameRecording_SwitchBackgroundRecordingGame_Response,
+  CGameRecording_TakeScreenshot_Request,
+  CGameRecording_TakeScreenshot_Response,
+  CGameRecording_TimelineChanged_Notification,
+  CGameRecording_TimelineEntryChanged_Notification,
+  CGameRecording_TimelineEntryRemoved_Notification,
+  CGameRecording_UploadClipToSteam_Request,
+  CGameRecording_UploadClipToSteam_Response,
+  CGameRecording_UploadProgress_Notification,
+  CGameRecording_UserAddTimelineEntry_Request,
+  CGameRecording_UserAddTimelineEntry_Response,
+  CGameRecording_UserRemoveTimelineEntry_Request,
+  CGameRecording_UserRemoveTimelineEntry_Response,
+  CGameRecording_UserUpdateTimelineEntry_Request,
+  CGameRecording_UserUpdateTimelineEntry_Response,
+  CGameRecording_ZipClip_Request,
+  CGameRecording_ZipClip_Response,
+  CGameServers_FriendsQuery_Request,
+  CGameServers_FriendsQuery_Response,
+  CGameServers_GameServerQuery_Response,
+  CGameServers_GetServerIPsBySteamID_Request,
+  CGameServers_GetServerSteamIDsByIP_Request,
+  CGameServers_IPsWithSteamIDs_Response,
+  CGameServers_MasterServerQuery_Request,
+  CGameServers_MasterServerQuery_Response,
+  CGameServers_QueryByFakeIP_Request,
+  CGameServers_QueryListedServer_Request,
+  CGameServers_ReportServerPingReply_Notification,
+  CGameServers_RestrictPlayersToSteamClan_Request,
+  CGameServers_RestrictPlayersToSteamClan_Response,
+  CGamescope_GetState_Request,
+  CGamescope_GetState_Response,
+  CGamescope_ReArmMuraCalibration_Request,
+  CGamescope_ReArmMuraCalibration_Response,
+  CGamescope_SetBlurParams_Request,
+  CGamescope_SetBlurParams_Response,
+  CGamescope_SetDisplayPowerState_Request,
+  CGamescope_SetDisplayPowerState_Response,
+  CGamescope_StateChanged_Notification,
+  CHardwareUpdate_CheckForUpdates_Request,
+  CHardwareUpdate_CheckForUpdates_Response,
+  CHardwareUpdate_EnumerateDevices_Request,
+  CHardwareUpdate_EnumerateDevices_Response,
+  CHardwareUpdate_GetState_Request,
+  CHardwareUpdate_GetState_Response,
+  CHardwareUpdate_PrepForUpdate_Request,
+  CHardwareUpdate_PrepForUpdate_Response,
+  CHardwareUpdate_StateChanged_Notification,
+  CHardwareUpdate_Update_Request,
+  CHardwareUpdate_Update_Response,
+  CHardwareUpdate_UpdateProgress_Notification,
+  CHardwareUpdate_UpdateStateChanged_Notification,
+  ChatRoomClient_NotifyChatGroupUserStateChanged_Notification,
+  ChatRoomClient_NotifyChatRoomDisconnect_Notification,
+  CInventory_AddItem_Request,
+  CInventory_CombineItemStacks_Request,
+  CInventory_ConsumeItem_Request,
+  CInventory_ConsumePlaytime_Request,
+  CInventory_DevSetNextDrop_Request,
+  CInventory_ExchangeItem_Request,
+  CInventory_GetEligiblePromoItemDefIDs_Request,
+  CInventory_GetEligiblePromoItemDefIDs_Response,
+  CInventory_GetInventory_Request,
+  CInventory_GetItemDefMeta_Request,
+  CInventory_GetItemDefMeta_Response,
+  CInventory_GetUserPurchaseInfo_Request,
+  CInventory_GetUserPurchaseInfo_Response,
+  CInventory_InspectItem_Request,
+  CInventory_ModifyItems_Request,
+  CInventory_PurchaseFinalize_Request,
+  CInventory_PurchaseInit_Request,
+  CInventory_PurchaseInit_Response,
+  CInventory_Response,
+  CInventory_SplitItemStack_Request,
+  CInventoryClient_NewItems_Notification,
+  CKeyEscrow_Request,
+  CKeyEscrow_Response,
+  CLEDManager_GetState_Request,
+  CLEDManager_GetState_Response,
+  CLEDManager_SetBrightness_Request,
+  CLEDManager_SetBrightness_Response,
+  CLEDManager_SetColor_Request,
+  CLEDManager_SetColor_Response,
+  CLEDManager_SetEffect_Request,
+  CLEDManager_SetEffect_Response,
+  CLEDManager_SetEnabled_Request,
+  CLEDManager_SetEnabled_Response,
+  CLEDManager_SetManagerMode_Request,
+  CLEDManager_SetManagerMode_Response,
+  CLEDManager_SetSpeed_Request,
+  CLEDManager_SetSpeed_Response,
+  CLEDManager_SetStartupBrightness_Request,
+  CLEDManager_SetStartupBrightness_Response,
+  CLEDManager_StateChanged_Notification,
+  CMarketingMessage_GetMarketingMessagesForApps_Request,
+  CMarketingMessage_GetMarketingMessagesForApps_Response,
+  CMarketingMessage_GetMarketingMessagesForPartner_Request,
+  CMarketingMessage_GetMarketingMessagesForPartner_Response,
+  CMarketingMessages_CreateMarketingMessage_Request,
+  CMarketingMessages_CreateMarketingMessage_Response,
+  CMarketingMessages_DeleteMarketingMessage_Request,
+  CMarketingMessages_DeleteMarketingMessage_Response,
+  CMarketingMessages_DoesUserHavePendingMarketingMessages_Request,
+  CMarketingMessages_DoesUserHavePendingMarketingMessages_Response,
+  CMarketingMessages_FindMarketingMessages_Request,
+  CMarketingMessages_FindMarketingMessages_Response,
+  CMarketingMessages_GetActiveMarketingMessages_Request,
+  CMarketingMessages_GetActiveMarketingMessages_Response,
+  CMarketingMessages_GetDisplayMarketingMessage_Request,
+  CMarketingMessages_GetDisplayMarketingMessage_Response,
+  CMarketingMessages_GetMarketingMessage_Request,
+  CMarketingMessages_GetMarketingMessage_Response,
+  CMarketingMessages_GetMarketingMessageClickedStats_Request,
+  CMarketingMessages_GetMarketingMessageClickedStats_Response,
+  CMarketingMessages_GetMarketingMessagesForUser_Request,
+  CMarketingMessages_GetMarketingMessagesForUser_Response,
+  CMarketingMessages_GetMarketingMessagesViewerRangeStats_Request,
+  CMarketingMessages_GetMarketingMessagesViewerRangeStats_Response,
+  CMarketingMessages_GetMarketingMessageViewerStats_Request,
+  CMarketingMessages_GetMarketingMessageViewerStats_Response,
+  CMarketingMessages_GetPartnerMessagePreview_Request,
+  CMarketingMessages_GetPartnerMessagePreview_Response,
+  CMarketingMessages_GetPartnerReadyToPublishMessages_Request,
+  CMarketingMessages_GetPartnerReadyToPublishMessages_Response,
+  CMarketingMessages_GetPastMarketingMessages_Request,
+  CMarketingMessages_GetPastMarketingMessages_Response,
+  CMarketingMessages_MarkMessageClicked_Notification,
+  CMarketingMessages_MarkMessageSeen_Notification,
+  CMarketingMessages_PartnerPublishMessage_Request,
+  CMarketingMessages_PartnerPublishMessage_Response,
+  CMarketingMessages_UpdateMarketingMessage_Request,
+  CMarketingMessages_UpdateMarketingMessage_Response,
+  CMsgTest_CallClient_Response,
+  CMsgTest_MessageToClient_Request,
+  CMsgTest_MessageToClient_Response,
+  CMsgTest_MessageToServer_Request,
+  CMsgTest_MessageToServer_Response,
+  CMsgTest_NoBody_Request,
+  CMsgTest_NotifyClient_Notification,
+  CMsgTest_NotifyServer_Notification,
+  CMsgTest_TestClientCall_Request,
+  CMsgTest_TestClientCall_Response,
+  COffline_GetOfflineLogonTicket_Request,
+  COffline_GetOfflineLogonTicket_Response,
+  COffline_GetUnsignedOfflineLogonTicket_Request,
+  COffline_GetUnsignedOfflineLogonTicket_Response,
+  CParental_ApproveFeatureAccess_Request,
+  CParental_ApproveFeatureAccess_Response,
+  CParental_ApprovePlaytime_Request,
+  CParental_ApprovePlaytime_Response,
+  CParental_DisableParentalSettings_Request,
+  CParental_DisableParentalSettings_Response,
+  CParental_EnableParentalSettings_Request,
+  CParental_EnableParentalSettings_Response,
+  CParental_GetParentalSettings_Request,
+  CParental_GetParentalSettings_Response,
+  CParental_GetRequests_Request,
+  CParental_GetRequests_Response,
+  CParental_GetSignedParentalSettings_Request,
+  CParental_GetSignedParentalSettings_Response,
+  CParental_LockClient_Request,
+  CParental_LockClient_Response,
+  CParental_ParentalLock_Notification,
+  CParental_ParentalSettingsChange_Notification,
+  CParental_ParentalUnlock_Notification,
+  CParental_PlaytimeUsed_Notification,
+  CParental_ReportPlaytimeAndNotify_Request,
+  CParental_ReportPlaytimeAndNotify_Response,
+  CParental_RequestFeatureAccess_Request,
+  CParental_RequestFeatureAccess_Response,
+  CParental_RequestPlaytime_Request,
+  CParental_RequestPlaytime_Response,
+  CParental_RequestRecoveryCode_Request,
+  CParental_RequestRecoveryCode_Response,
+  CParental_SetParentalSettings_Request,
+  CParental_SetParentalSettings_Response,
+  CParental_ValidatePassword_Request,
+  CParental_ValidatePassword_Response,
+  CParental_ValidateToken_Request,
+  CParental_ValidateToken_Response,
+  CParties_CancelReservation_Request,
+  CParties_CancelReservation_Response,
+  CParties_ChangeNumOpenSlots_Request,
+  CParties_ChangeNumOpenSlots_Response,
+  CParties_CreateBeacon_Request,
+  CParties_CreateBeacon_Response,
+  CParties_DestroyBeacon_Request,
+  CParties_DestroyBeacon_Response,
+  CParties_JoinParty_Request,
+  CParties_JoinParty_Response,
+  CParties_OnReservationCompleted_Request,
+  CParties_OnReservationCompleted_Response,
+  CPartnerApps_Download_Request,
+  CPartnerApps_Download_Response,
+  CPartnerApps_FindDRMUploads_Request,
+  CPartnerApps_FindDRMUploads_Response,
+  CPartnerApps_FinishUpload_Request,
+  CPartnerApps_FinishUpload_Response,
+  CPartnerApps_FinishUploadDepot_Request,
+  CPartnerApps_FinishUploadDepot_Response,
+  CPartnerApps_FinishUploadKVSign_Response,
+  CPartnerApps_FinishUploadLegacyDRM_Request,
+  CPartnerApps_FinishUploadLegacyDRM_Response,
+  CPartnerApps_GetDepotBuildResult_Request,
+  CPartnerApps_GetDepotBuildResult_Response,
+  CPartnerApps_RequestUploadToken_Request,
+  CPartnerApps_RequestUploadToken_Response,
+  CPlayer_AcceptSSA_Request,
+  CPlayer_AcceptSSA_Response,
+  CPlayer_AddFriend_Request,
+  CPlayer_AddFriend_Response,
+  CPlayer_CommunityPreferencesChanged_Notification,
+  CPlayer_DeletePostedStatus_Request,
+  CPlayer_DeletePostedStatus_Response,
+  CPlayer_FriendEquippedProfileItemsChanged_Notification,
+  CPlayer_FriendNicknameChanged_Notification,
+  CPlayer_GetAchievementsProgress_Request,
+  CPlayer_GetAchievementsProgress_Response,
+  CPlayer_GetAnimatedAvatar_Request,
+  CPlayer_GetAnimatedAvatar_Response,
+  CPlayer_GetAvatarFrame_Request,
+  CPlayer_GetAvatarFrame_Response,
+  CPlayer_GetCommunityBadgeProgress_Request,
+  CPlayer_GetCommunityBadgeProgress_Response,
+  CPlayer_GetCommunityPreferences_Request,
+  CPlayer_GetCommunityPreferences_Response,
+  CPlayer_GetDurationControl_Request,
+  CPlayer_GetDurationControl_Response,
+  CPlayer_GetEmoticonList_Request,
+  CPlayer_GetEmoticonList_Response,
+  CPlayer_GetFavoriteBadge_Request,
+  CPlayer_GetFavoriteBadge_Response,
+  CPlayer_GetFriendsGameplayInfo_Request,
+  CPlayer_GetFriendsGameplayInfo_Response,
+  CPlayer_GetGameAchievements_Request,
+  CPlayer_GetGameAchievements_Response,
+  CPlayer_GetGameBadgeLevels_Request,
+  CPlayer_GetGameBadgeLevels_Response,
+  CPlayer_GetGlobalAchievementPercentages_Request,
+  CPlayer_GetGlobalAchievementPercentages_Response,
+  CPlayer_GetLastPlayedTimes_Request,
+  CPlayer_GetLastPlayedTimes_Response,
+  CPlayer_GetMiniProfileBackground_Request,
+  CPlayer_GetMiniProfileBackground_Response,
+  CPlayer_GetMiniprofileData_Request,
+  CPlayer_GetMiniprofileData_Response,
+  CPlayer_GetMutualFriendsForIncomingInvites_Request,
+  CPlayer_GetMutualFriendsForIncomingInvites_Response,
+  CPlayer_GetNewSteamAnnouncementState_Request,
+  CPlayer_GetNewSteamAnnouncementState_Response,
+  CPlayer_GetNicknameList_Request,
+  CPlayer_GetNicknameList_Response,
+  CPlayer_GetOwnedGames_Request,
+  CPlayer_GetOwnedGames_Response,
+  CPlayer_GetPerFriendPreferences_Request,
+  CPlayer_GetPerFriendPreferences_Response,
+  CPlayer_GetPlayerLinkDetails_Request,
+  CPlayer_GetPlayerLinkDetails_Response,
+  CPlayer_GetPlayNext_Request,
+  CPlayer_GetPlayNext_Response,
+  CPlayer_GetPostedStatus_Request,
+  CPlayer_GetPostedStatus_Response,
+  CPlayer_GetPrivacySettings_Request,
+  CPlayer_GetPrivacySettings_Response,
+  CPlayer_GetProfileBackground_Request,
+  CPlayer_GetProfileBackground_Response,
+  CPlayer_GetProfileCustomization_Request,
+  CPlayer_GetProfileCustomization_Response,
+  CPlayer_GetProfileItemsEquipped_Request,
+  CPlayer_GetProfileItemsEquipped_Response,
+  CPlayer_GetProfileItemsOwned_Request,
+  CPlayer_GetProfileItemsOwned_Response,
+  CPlayer_GetProfileThemesAvailable_Request,
+  CPlayer_GetProfileThemesAvailable_Response,
+  CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Request,
+  CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Response,
+  CPlayer_GetPurchasedProfileCustomizations_Request,
+  CPlayer_GetPurchasedProfileCustomizations_Response,
+  CPlayer_GetRecentPlaytimeSessionsForChild_Request,
+  CPlayer_GetRecentPlaytimeSessionsForChild_Response,
+  CPlayer_GetSteamDeckKeyboardSkin_Request,
+  CPlayer_GetSteamDeckKeyboardSkin_Response,
+  CPlayer_GetTextFilterWords_Request,
+  CPlayer_GetTextFilterWords_Response,
+  CPlayer_GetTimeSSAAccepted_Request,
+  CPlayer_GetTimeSSAAccepted_Response,
+  CPlayer_GetTopAchievementsForGames_Request,
+  CPlayer_GetTopAchievementsForGames_Response,
+  CPlayer_GetUserAchievements_Request,
+  CPlayer_GetUserAchievements_Response,
+  CPlayer_GetUserStats_Request,
+  CPlayer_GetUserStats_Response,
+  CPlayer_IgnoreFriend_Request,
+  CPlayer_IgnoreFriend_Response,
+  CPlayer_LastPlayedTimes_Notification,
+  CPlayer_NewSteamAnnouncementState_Notification,
+  CPlayer_PerFriendPreferencesChanged_Notification,
+  CPlayer_PostStatusToFriends_Request,
+  CPlayer_PostStatusToFriends_Response,
+  CPlayer_PrivacySettingsChanged_Notification,
+  CPlayer_RecordDisconnectedPlaytime_Request,
+  CPlayer_RecordDisconnectedPlaytime_Response,
+  CPlayer_RemoveFriend_Request,
+  CPlayer_RemoveFriend_Response,
+  CPlayer_SetAnimatedAvatar_Request,
+  CPlayer_SetAnimatedAvatar_Response,
+  CPlayer_SetAvatarFrame_Request,
+  CPlayer_SetAvatarFrame_Response,
+  CPlayer_SetCommunityPreferences_Request,
+  CPlayer_SetCommunityPreferences_Response,
+  CPlayer_SetEquippedProfileItemFlags_Request,
+  CPlayer_SetEquippedProfileItemFlags_Response,
+  CPlayer_SetFavoriteBadge_Request,
+  CPlayer_SetFavoriteBadge_Response,
+  CPlayer_SetMiniProfileBackground_Request,
+  CPlayer_SetMiniProfileBackground_Response,
+  CPlayer_SetPerFriendPreferences_Request,
+  CPlayer_SetPerFriendPreferences_Response,
+  CPlayer_SetProfileBackground_Request,
+  CPlayer_SetProfileBackground_Response,
+  CPlayer_SetProfilePreferences_Request,
+  CPlayer_SetProfilePreferences_Response,
+  CPlayer_SetProfileTheme_Request,
+  CPlayer_SetProfileTheme_Response,
+  CPlayer_SetSteamDeckKeyboardSkin_Request,
+  CPlayer_SetSteamDeckKeyboardSkin_Response,
+  CPlayer_TextFilterWordsChanged_Notification,
+  CPlayer_UpdateSteamAnnouncementLastRead_Request,
+  CPlayer_UpdateSteamAnnouncementLastRead_Response,
+  CPublishedFile_AcquitPublishedFile_Request,
+  CPublishedFile_AcquitPublishedFile_Response,
+  CPublishedFile_AddAppRelationship_Request,
+  CPublishedFile_AddAppRelationship_Response,
+  CPublishedFile_AddChild_Request,
+  CPublishedFile_AddChild_Response,
+  CPublishedFile_AreFilesInSubscriptionList_Request,
+  CPublishedFile_AreFilesInSubscriptionList_Response,
+  CPublishedFile_CanSubscribe_Request,
+  CPublishedFile_CanSubscribe_Response,
+  CPublishedFile_Delete_Request,
+  CPublishedFile_Delete_Response,
+  CPublishedFile_FileDeleted_Client_Notification,
+  CPublishedFile_FileSubscribed_Notification,
+  CPublishedFile_FileUnsubscribed_Notification,
+  CPublishedFile_GetAppRelationships_Request,
+  CPublishedFile_GetAppRelationships_Response,
+  CPublishedFile_GetAppRelationshipsBatched_Request,
+  CPublishedFile_GetAppRelationshipsBatched_Response,
+  CPublishedFile_GetChangeHistory_Request,
+  CPublishedFile_GetChangeHistory_Response,
+  CPublishedFile_GetChangeHistoryEntry_Request,
+  CPublishedFile_GetChangeHistoryEntry_Response,
+  CPublishedFile_GetContentDescriptors_Request,
+  CPublishedFile_GetContentDescriptors_Response,
+  CPublishedFile_GetDetails_Request,
+  CPublishedFile_GetDetails_Response,
+  CPublishedFile_GetItemChanges_Request,
+  CPublishedFile_GetItemChanges_Response,
+  CPublishedFile_GetItemInfo_Request,
+  CPublishedFile_GetItemInfo_Response,
+  CPublishedFile_GetSubSectionData_Request,
+  CPublishedFile_GetSubSectionData_Response,
+  CPublishedFile_GetUserFiles_Request,
+  CPublishedFile_GetUserFiles_Response,
+  CPublishedFile_GetUserVoteSummary_Request,
+  CPublishedFile_GetUserVoteSummary_Response,
+  CPublishedFile_Publish_Request,
+  CPublishedFile_Publish_Response,
+  CPublishedFile_QueryFiles_Request,
+  CPublishedFile_QueryFiles_Response,
+  CPublishedFile_RefreshVotingQueue_Request,
+  CPublishedFile_RefreshVotingQueue_Response,
+  CPublishedFile_RemoveAppRelationship_Request,
+  CPublishedFile_RemoveAppRelationship_Response,
+  CPublishedFile_RemoveChild_Request,
+  CPublishedFile_RemoveChild_Response,
+  CPublishedFile_SanctionPublishedFile_Request,
+  CPublishedFile_SanctionPublishedFile_Response,
+  CPublishedFile_SetCollectionChildren_Request,
+  CPublishedFile_SetCollectionChildren_Response,
+  CPublishedFile_SetPlaytimeForControllerConfigs_Request,
+  CPublishedFile_SetPlaytimeForControllerConfigs_Response,
+  CPublishedFile_SetSubscriptionListFromCollection_Request,
+  CPublishedFile_SetSubscriptionListFromCollection_Response,
+  CPublishedFile_StartPlaytimeTracking_Request,
+  CPublishedFile_StartPlaytimeTracking_Response,
+  CPublishedFile_StopPlaytimeTracking_Request,
+  CPublishedFile_StopPlaytimeTracking_Response,
+  CPublishedFile_StopPlaytimeTrackingForAllAppItems_Request,
+  CPublishedFile_StopPlaytimeTrackingForAllAppItems_Response,
+  CPublishedFile_Subscribe_Request,
+  CPublishedFile_Subscribe_Response,
+  CPublishedFile_Unsubscribe_Request,
+  CPublishedFile_Unsubscribe_Response,
+  CPublishedFile_Update_Request,
+  CPublishedFile_Update_Response,
+  CPublishedFile_UpdateContentDescriptors_Request,
+  CPublishedFile_UpdateContentDescriptors_Response,
+  CPublishedFile_Vote_Request,
+  CPublishedFile_Vote_Response,
+  CQueryCache_GetDocument_Request,
+  CQueryCache_GetDocument_Response,
+  CQueryCache_SetDocument_Notification,
+  CQueuedMatchmaking_SearchForGame_Request,
+  CQueuedMatchmaking_SearchForGame_Response,
+  CQueuedMatchmakingGameHost_EndGame_Request,
+  CQueuedMatchmakingGameHost_EndGame_Response,
+  CQueuedMatchmakingGameHost_SearchForPlayers_Request,
+  CQueuedMatchmakingGameHost_SearchForPlayers_Response,
+  CQueuedMatchmakingGameHost_SubmitPlayerResult_Request,
+  CQueuedMatchmakingGameHost_SubmitPlayerResult_Response,
+  CRemoteClient_AllocateRelayServer_Request,
+  CRemoteClient_AllocateRelayServer_Response,
+  CRemoteClient_AllocateSDR_Request,
+  CRemoteClient_AllocateSDR_Response,
+  CRemoteClient_CreateRemotePlayTogetherInvitation_Request,
+  CRemoteClient_CreateRemotePlayTogetherInvitation_Response,
+  CRemoteClient_DeleteRemotePlayTogetherInvitation_Request,
+  CRemoteClient_DeleteRemotePlayTogetherInvitation_Response,
+  CRemoteClient_DisableSteamBroadcast_Notification,
+  CRemoteClient_EnableSteamBroadcast_Notification,
+  CRemoteClient_GetPairingInfo_Request,
+  CRemoteClient_GetPairingInfo_Response,
+  CRemoteClient_GetRecentClients_Request,
+  CRemoteClient_GetRecentClients_Response,
+  CRemoteClient_MarkTaskComplete_Request,
+  CRemoteClient_MarkTaskComplete_Response,
+  CRemoteClient_Online_Notification,
+  CRemoteClient_RegisterStatusUpdate_Notification,
+  CRemoteClient_RemotePacket_Notification,
+  CRemoteClient_ReplyPacket_Notification,
+  CRemoteClient_SteamBroadcast_Notification,
+  CRemoteClient_SteamToSteam_Notification,
+  CRemoteClient_TaskList_Notification,
+  CRemoteClient_UnregisterStatusUpdate_Notification,
+  CRemotePlay_SessionStarted_Request,
+  CRemotePlay_SessionStarted_Response,
+  CRemotePlay_SessionStopped_Notification,
+  CRemotePlayTogether_Notification,
+  CScreensaver_ActiveStateChanged_Notification,
+  CScreensaver_ForceScreensaver_Request,
+  CScreensaver_ForceScreensaver_Response,
+  CScreensaver_GetActiveState_Request,
+  CScreensaver_GetActiveState_Response,
+  CScreensaver_GetLocalScreensavers_Request,
+  CScreensaver_GetLocalScreensavers_Response,
+  CShader_GetBucketManifest_Request,
+  CShader_GetBucketManifest_Response,
+  CShader_GetShaderReportingCadence_Request,
+  CShader_GetShaderReportingCadence_Response,
+  CShader_GetStaleBucket_Request,
+  CShader_GetStaleBucket_Response,
+  CShader_RegisterShader_Request,
+  CShader_RegisterShader_Response,
+  CShader_ReportBucketProcessingComplete_Request,
+  CShader_ReportBucketProcessingComplete_Response,
+  CShader_ReportExternalBuild_Request,
+  CShader_ReportExternalBuild_Response,
+  CShader_SendShader_Request,
+  CShader_SendShader_Response,
+  CSharedJSContext_GetDesiredSteamUIWindows_Request,
+  CSharedJSContext_GetDesiredSteamUIWindows_Response,
+  CSiteLicense_ClientGetAvailableSeats_Request,
+  CSiteLicense_ClientGetAvailableSeats_Response,
+  CSiteLicense_ClientSeatCheckout_Notification,
+  CSiteLicense_ClientSeatCheckout_Request,
+  CSiteLicense_ClientSeatCheckout_Response,
+  CSiteLicense_InitiateAssociation_Request,
+  CSiteLicense_InitiateAssociation_Response,
+  CSiteLicense_LCSAssociateUser_Request,
+  CSiteLicense_LCSAssociateUser_Response,
+  CSiteLicense_LCSAuthenticate_Request,
+  CSiteLicense_LCSAuthenticate_Response,
+  CSiteManagerClient_IncomingClient_Request,
+  CSiteManagerClient_IncomingClient_Response,
+  CSleepManager_GetState_Request,
+  CSleepManager_GetState_Response,
+  CSleepManager_RequestSleep_Request,
+  CSleepManager_RequestSleep_Response,
+  CSleepManager_RequestSuspend_Notification,
+  CSleepManager_ResumeFromSuspend_Notification,
+  CSleepManager_ShowPowerMenu_Notification,
+  CSleepManager_StateChanged_Notification,
+  CSleepManager_SwitchToPowerState_Request,
+  CSleepManager_SwitchToPowerState_Response,
+  CSteamDeckCompatibility_SetFeedback_Request,
+  CSteamDeckCompatibility_SetFeedback_Response,
+  CSteamDeckCompatibility_ShouldPrompt_Request,
+  CSteamDeckCompatibility_ShouldPrompt_Response,
+  CSteamEngine_GetGameIDForPID_Request,
+  CSteamEngine_GetGameIDForPID_Response,
+  CSteamEngine_GetTextFilterDictionary_Request,
+  CSteamEngine_GetTextFilterDictionary_Response,
+  CSteamEngine_SearchAppDataCacheByStoreKeywords_Request,
+  CSteamEngine_SearchAppDataCacheByStoreKeywords_Response,
+  CSteamEngine_SetOverlayEscapeKeyHandling_Notification,
+  CSteamEngine_TextFilterDictionaryChanged_Notification,
+  CSteamEngine_UpdateTextFilterDictionary_Notification,
+  CSteamInputService_ControllerAccessibilityStrings_Request,
+  CSteamInputService_ControllerAccessibilityStrings_Response,
+  CSteamInputService_ControllerAxesStateChange_Notification,
+  CSteamInputService_ControllerBatteryState_Notification,
+  CSteamInputService_ControllerButtonStateChanged_Notification,
+  CSteamInputService_ControllerDisconnected_Notification,
+  CSteamInputService_ControllerListChanged_Notification,
+  CSteamInputService_ControllerPairingChanged_Notification,
+  CSteamInputService_ControllerPowerMenu_Notification,
+  CSteamInputService_ControllerStateFlow_Request,
+  CSteamInputService_ControllerStateFlow_Response,
+  CSteamInputService_EnableDockedInput_Request,
+  CSteamInputService_EnableDockedInput_Response,
+  CSteamInputService_EnableQosStatus_Request,
+  CSteamInputService_EnableQosStatus_Response,
+  CSteamInputService_FirstSteamControllerConnection_Notification,
+  CSteamInputService_ForgetDonglePairingBond_Request,
+  CSteamInputService_ForgetDonglePairingBond_Response,
+  CSteamInputService_ForgetTritonPairingBond_Request,
+  CSteamInputService_ForgetTritonPairingBond_Response,
+  CSteamInputService_GetControllerList_Request,
+  CSteamInputService_GetControllerList_Response,
+  CSteamInputService_GetControllerName_Request,
+  CSteamInputService_GetControllerName_Response,
+  CSteamInputService_GetDongles_Request,
+  CSteamInputService_GetDongles_Response,
+  CSteamInputService_GetTritonPairingInfo_Request,
+  CSteamInputService_GetTritonPairingInfo_Response,
+  CSteamInputService_GyroAccelerometerChanged_Notification,
+  CSteamInputService_GyroCalibration_Notification,
+  CSteamInputService_GyroQuaternionChanged_Notification,
+  CSteamInputService_GyroSoftwareCalibration_Request,
+  CSteamInputService_GyroSoftwareCalibration_Response,
+  CSteamInputService_GyroSpeedChanged_Notification,
+  CSteamInputService_PairDongleTritonConnected_Request,
+  CSteamInputService_PairDongleTritonConnected_Response,
+  CSteamInputService_ShouldTritonPairInOobe_Request,
+  CSteamInputService_ShouldTritonPairInOobe_Response,
+  CSteamInputService_SteamDonglesChanged_Notification,
+  CSteamInputService_TritonQos_Notification,
+  CSteamInputService_TritonUndocked_Notification,
+  CSteamInputService_UnpairedTritonDocked_Notification,
+  CSteamInputService_UnpairedTritonPluggedIn_Notification,
+  CSteamInputService_WaitInitialControllerStateEnumerated_Request,
+  CSteamInputService_WaitInitialControllerStateEnumerated_Response,
+  CSteamNotification_NotificationsReceived_Notification,
+  CSteamNotification_PreferencesUpdated_Notification,
+  CSteamOS_GetUserHasPassword_Request,
+  CSteamOS_GetUserHasPassword_Response,
+  CSteamOS_SetUserPassword_Request,
+  CSteamOS_SetUserPassword_Response,
+  CSteamOSManager_ApplyMandatoryUpdate_Request,
+  CSteamOSManager_ApplyMandatoryUpdate_Response,
+  CSteamOSManager_CECWakeAndSetActive_Request,
+  CSteamOSManager_CECWakeAndSetActive_Response,
+  CSteamOSManager_FactoryReset_Request,
+  CSteamOSManager_FactoryReset_Response,
+  CSteamOSManager_GetState_Request,
+  CSteamOSManager_GetState_Response,
+  CSteamOSManager_GetSteamVRPaths_Request,
+  CSteamOSManager_GetSteamVRPaths_Response,
+  CSteamOSManager_OptOutOfSideloadedClient_Request,
+  CSteamOSManager_OptOutOfSideloadedClient_Response,
+  CSteamOSManager_PrepareFactoryImageTest_Request,
+  CSteamOSManager_PrepareFactoryImageTest_Response,
+  CSteamOSManager_RefreshScreenReaderAutoLocale_Request,
+  CSteamOSManager_RefreshScreenReaderAutoLocale_Response,
+  CSteamOSManager_SetDefaultDesktopSession_Request,
+  CSteamOSManager_SetDefaultDesktopSession_Response,
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Request,
+  CSteamOSManager_SetDesktopAsDefaultLoginMode_Response,
+  CSteamOSManager_SetSteamVRPath_Request,
+  CSteamOSManager_SetSteamVRPath_Response,
+  CSteamOSManager_StateChanged_Notification,
+  CSteamOSManager_SwitchToDesktop_Request,
+  CSteamOSManager_SwitchToDesktop_Response,
+  CSteamOSSLS_GetState_Request,
+  CSteamOSSLS_GetState_Response,
+  CSteamOSSLS_SetEnabled_Request,
+  CSteamOSSLS_SetEnabled_Response,
+  CSteamOSSLS_SetPluginEnabled_Request,
+  CSteamOSSLS_SetPluginEnabled_Response,
+  CSteamOSSLS_StateChanged_Notification,
+  CSteamTV_AddChatBan_Request,
+  CSteamTV_AddChatBan_Response,
+  CSteamTV_AddChatModerator_Request,
+  CSteamTV_AddChatModerator_Response,
+  CSteamTV_AddWordBan_Request,
+  CSteamTV_AddWordBan_Response,
+  CSteamTV_AppCheer_Request,
+  CSteamTV_AppCheer_Response,
+  CSteamTV_CreateBroadcastChannel_Request,
+  CSteamTV_CreateBroadcastChannel_Response,
+  CSteamTV_FollowBroadcastChannel_Request,
+  CSteamTV_FollowBroadcastChannel_Response,
+  CSteamTV_GetBroadcastChannelBroadcasters_Request,
+  CSteamTV_GetBroadcastChannelBroadcasters_Response,
+  CSteamTV_GetBroadcastChannelClips_Request,
+  CSteamTV_GetBroadcastChannelClips_Response,
+  CSteamTV_GetBroadcastChannelID_Request,
+  CSteamTV_GetBroadcastChannelID_Response,
+  CSteamTV_GetBroadcastChannelImages_Request,
+  CSteamTV_GetBroadcastChannelImages_Response,
+  CSteamTV_GetBroadcastChannelInteraction_Request,
+  CSteamTV_GetBroadcastChannelInteraction_Response,
+  CSteamTV_GetBroadcastChannelLinks_Request,
+  CSteamTV_GetBroadcastChannelLinks_Response,
+  CSteamTV_GetBroadcastChannelProfile_Request,
+  CSteamTV_GetBroadcastChannelProfile_Response,
+  CSteamTV_GetBroadcastChannelStatus_Request,
+  CSteamTV_GetBroadcastChannelStatus_Response,
+  CSteamTV_GetChannels_Request,
+  CSteamTV_GetChannels_Response,
+  CSteamTV_GetChatBans_Request,
+  CSteamTV_GetChatBans_Response,
+  CSteamTV_GetChatModerators_Request,
+  CSteamTV_GetChatModerators_Response,
+  CSteamTV_GetFollowedChannels_Request,
+  CSteamTV_GetFollowedChannels_Response,
+  CSteamTV_GetGames_Request,
+  CSteamTV_GetGames_Response,
+  CSteamTV_GetHomePageContents_Request,
+  CSteamTV_GetHomePageContents_Response,
+  CSteamTV_GetMyBroadcastChannels_Request,
+  CSteamTV_GetMyBroadcastChannels_Response,
+  CSteamTV_GetSteamTVUserSettings_Request,
+  CSteamTV_GetSteamTVUserSettings_Response,
+  CSteamTV_GetSubscribedChannels_Request,
+  CSteamTV_GetSubscribedChannels_Response,
+  CSteamTV_GetWordBans_Request,
+  CSteamTV_GetWordBans_Response,
+  CSteamTV_JoinChat_Request,
+  CSteamTV_JoinChat_Response,
+  CSteamTV_ReportBroadcastChannel_Request,
+  CSteamTV_ReportBroadcastChannel_Response,
+  CSteamTV_Search_Request,
+  CSteamTV_Search_Response,
+  CSteamTV_SetBroadcastChannelImage_Request,
+  CSteamTV_SetBroadcastChannelImage_Response,
+  CSteamTV_SetBroadcastChannelLinkRegions_Request,
+  CSteamTV_SetBroadcastChannelLinkRegions_Response,
+  CSteamTV_SetBroadcastChannelProfile_Request,
+  CSteamTV_SetBroadcastChannelProfile_Response,
+  CSteamTV_SetSteamTVUserSettings_Request,
+  CSteamTV_SetSteamTVUserSettings_Response,
+  CSteamTV_SubscribeBroadcastChannel_Request,
+  CSteamTV_SubscribeBroadcastChannel_Response,
+  CStorageDeviceManager_Adopt_Request,
+  CStorageDeviceManager_Adopt_Response,
+  CStorageDeviceManager_Eject_Request,
+  CStorageDeviceManager_Eject_Response,
+  CStorageDeviceManager_Format_Request,
+  CStorageDeviceManager_Format_Response,
+  CStorageDeviceManager_GetState_Request,
+  CStorageDeviceManager_GetState_Response,
+  CStorageDeviceManager_IsServiceAvailable_Request,
+  CStorageDeviceManager_IsServiceAvailable_Response,
+  CStorageDeviceManager_StateChanged_Notification,
+  CStorageDeviceManager_TrimAll_Request,
+  CStorageDeviceManager_TrimAll_Response,
+  CStorageDeviceManager_Unmount_Request,
+  CStorageDeviceManager_Unmount_Response,
+  CStore_DeleteReservationPositionMessage_Request,
+  CStore_DeleteReservationPositionMessage_Response,
+  CStore_GetAllReservationPositionMessages_Request,
+  CStore_GetAllReservationPositionMessages_Response,
+  CStore_GetDiscoveryQueue_Request,
+  CStore_GetDiscoveryQueue_Response,
+  CStore_GetDiscoveryQueueSettings_Request,
+  CStore_GetDiscoveryQueueSettings_Response,
+  CStore_GetDiscoveryQueueSkippedApps_Request,
+  CStore_GetDiscoveryQueueSkippedApps_Response,
+  CStore_GetGamesFollowed_Request,
+  CStore_GetGamesFollowed_Response,
+  CStore_GetGamesFollowedCount_Request,
+  CStore_GetGamesFollowedCount_Response,
+  CStore_GetLocalizedNameForTags_Request,
+  CStore_GetLocalizedNameForTags_Response,
+  CStore_GetMostPopularTags_Request,
+  CStore_GetMostPopularTags_Response,
+  CStore_GetRecommendedTagsForUser_Request,
+  CStore_GetRecommendedTagsForUser_Response,
+  CStore_GetStorePreferences_Request,
+  CStore_GetStorePreferences_Response,
+  CStore_GetTagList_Request,
+  CStore_GetTagList_Response,
+  CStore_GetTrendingAppsAmongFriends_Request,
+  CStore_GetTrendingAppsAmongFriends_Response,
+  CStore_GetUserGameInterestState_Request,
+  CStore_GetUserGameInterestState_Response,
+  CStore_GetWishlistDemoEmailStatus_Request,
+  CStore_GetWishlistDemoEmailStatus_Response,
+  CStore_MigratePartnerLinkTracking_Notification,
+  CStore_QueueWishlistDemoEmailToFire_Request,
+  CStore_QueueWishlistDemoEmailToFire_Response,
+  CStore_RegisterCDKey_Request,
+  CStore_RegisterCDKey_Response,
+  CStore_ReloadAllReservationPositionMessages_Notification,
+  CStore_ReportApp_Request,
+  CStore_ReportApp_Response,
+  CStore_SetReservationPositionMessage_Request,
+  CStore_SetReservationPositionMessage_Response,
+  CStore_SkipDiscoveryQueueItem_Request,
+  CStore_SkipDiscoveryQueueItem_Response,
+  CStore_StorePreferencesChanged_Notification,
+  CStore_UpdatePackageReservations_Request,
+  CStore_UpdatePackageReservations_Response,
+  CStoreBrowse_GetContentHubConfig_Request,
+  CStoreBrowse_GetContentHubConfig_Response,
+  CStoreBrowse_GetDLCForApps_Request,
+  CStoreBrowse_GetDLCForApps_Response,
+  CStoreBrowse_GetDLCForAppsSolr_Request,
+  CStoreBrowse_GetDLCForAppsSolr_Response,
+  CStoreBrowse_GetHardwareItems_Request,
+  CStoreBrowse_GetHardwareItems_Response,
+  CStoreBrowse_GetItems_Request,
+  CStoreBrowse_GetItems_Response,
+  CStoreBrowse_GetPriceStops_Request,
+  CStoreBrowse_GetPriceStops_Response,
+  CStoreBrowse_GetStoreCategories_Request,
+  CStoreBrowse_GetStoreCategories_Response,
+  CSystemManager_Hibernate_Request,
+  CSystemManager_Hibernate_Response,
+  CSystemManager_WriteFile_Request,
+  CSystemManager_WriteFile_Response,
+  CSystemReport_Generate_Request,
+  CSystemReport_Generate_Response,
+  CSystemReport_SaveToDesktop_Request,
+  CSystemReport_SaveToDesktop_Response,
+  CSystemReport_Submit_Request,
+  CSystemReport_Submit_Response,
+  CTimedTrial_GetTimeRemaining_Request,
+  CTimedTrial_GetTimeRemaining_Response,
+  CTimedTrial_RecordPlaytime_Request,
+  CTimedTrial_RecordPlaytime_Response,
+  CTimedTrial_ResetPlaytime_Request,
+  CTimedTrial_ResetPlaytime_Response,
+  CTransportAuth_Authenticate_Request,
+  CTransportAuth_Authenticate_Response,
+  CTransportAuth_StartShutdown_Notification,
+  CTransportValidation_AddNumbers_Request,
+  CTransportValidation_AddNumbers_Response,
+  CTransportValidation_AppendToString_Request,
+  CTransportValidation_AppendToString_Response,
+  CTransportValidation_CountOrderedBytes_Request,
+  CTransportValidation_CountOrderedBytes_Response,
+  CTransportValidation_GetLargeResponse_Request,
+  CTransportValidation_GetLargeResponse_Response,
+  CTransportValidation_GetLastNotifyNumber_Request,
+  CTransportValidation_GetLastNotifyNumber_Response,
+  CTransportValidation_NotifyCount_Notification,
+  CTransportValidation_NotifyLarge_Notification,
+  CTransportValidation_NotifyNumber_Notification,
+  CTransportValidation_NotifySyntheticEvent_Notification,
+  CTransportValidation_NotifyText_Notification,
+  CTransportValidation_RequestInvalidBool_Request,
+  CTransportValidation_RequestInvalidBool_Response,
+  CTransportValidation_RequestLargeNotification_Request,
+  CTransportValidation_RequestLargeNotification_Response,
+  CTransportValidation_ThreadedCount_Request,
+  CTransportValidation_ThreadedCount_Response,
+  CTransportValidation_TriggerSyntheticEvents_Request,
+  CTransportValidation_TriggerSyntheticEvents_Response,
+  CTransportValidationClient_AddNumbers_Request,
+  CTransportValidationClient_AddNumbers_Response,
+  CTwoFactor_AddAuthenticator_Request,
+  CTwoFactor_AddAuthenticator_Response,
+  CTwoFactor_FinalizeAddAuthenticator_Request,
+  CTwoFactor_FinalizeAddAuthenticator_Response,
+  CTwoFactor_RemoveAuthenticator_Request,
+  CTwoFactor_RemoveAuthenticator_Response,
+  CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request,
+  CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Response,
+  CTwoFactor_RemoveAuthenticatorViaChallengeStart_Request,
+  CTwoFactor_RemoveAuthenticatorViaChallengeStart_Response,
+  CTwoFactor_Status_Request,
+  CTwoFactor_Status_Response,
+  CTwoFactor_Time_Request,
+  CTwoFactor_Time_Response,
+  CTwoFactor_UpdateTokenVersion_Request,
+  CTwoFactor_UpdateTokenVersion_Response,
+  CUser_GetCachedFriendData_Request,
+  CUser_GetCachedFriendData_Response,
+  CUser_GetSavedHardwareInfo_Request,
+  CUser_GetSavedHardwareInfo_Response,
+  CUser_SaveHardwareInfo_Request,
+  CUser_SaveHardwareInfo_Response,
+  CUserAccount_CancelLicenseForApp_Request,
+  CUserAccount_CancelLicenseForApp_Response,
+  CUserAccount_CreateFriendInviteToken_Request,
+  CUserAccount_CreateFriendInviteToken_Response,
+  CUserAccount_GetAccountLinkStatus_Request,
+  CUserAccount_GetAccountLinkStatus_Response,
+  CUserAccount_GetAvailableValveDiscountPromotions_Request,
+  CUserAccount_GetAvailableValveDiscountPromotions_Response,
+  CUserAccount_GetClientWalletDetails_Request,
+  CUserAccount_GetFriendInviteTokens_Request,
+  CUserAccount_GetFriendInviteTokens_Response,
+  CUserAccount_GetOptOutEmailOptions_Request,
+  CUserAccount_GetOptOutEmailOptions_Response,
+  CUserAccount_GetUserCountry_Request,
+  CUserAccount_GetUserCountry_Response,
+  CUserAccount_GetWalletDetails_Response,
+  CUserAccount_RedeemFriendInviteToken_Request,
+  CUserAccount_RedeemFriendInviteToken_Response,
+  CUserAccount_RegisterCompatTool_Request,
+  CUserAccount_RegisterCompatTool_Response,
+  CUserAccount_RevokeFriendInviteToken_Request,
+  CUserAccount_RevokeFriendInviteToken_Response,
+  CUserAccount_SetOptOutEmailOptions_Request,
+  CUserAccount_SetOptOutEmailOptions_Response,
+  CUserAccount_ViewFriendInviteToken_Request,
+  CUserAccount_ViewFriendInviteToken_Response,
+  CValveHWSurvey_GetSurveySchedule_Request,
+  CValveHWSurvey_GetSurveySchedule_Response,
+  CVideo_BeginGameRecordingSegmentsUpload_Request,
+  CVideo_BeginGameRecordingSegmentsUpload_Response,
+  CVideo_ClientGetVideoURL_Request,
+  CVideo_ClientGetVideoURL_Response,
+  CVideo_CommitGameRecordingSegmentsUpload_Request,
+  CVideo_CommitGameRecordingSegmentsUpload_Response,
+  CVideo_GameRecordingCommitSegmentUploads_Request,
+  CVideo_GameRecordingCommitSegmentUploads_Response,
+  CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Request,
+  CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Response,
+  CVideo_GetVideoBookmarks_Request,
+  CVideo_GetVideoBookmarks_Response,
+  CVideo_SetVideoBookmark_Notification,
+  CVideo_UnlockedH264_Notification,
+  CWorkshop_GetEULAStatus_Request,
+  CWorkshop_GetEULAStatus_Response,
+  GameServerClient_QueryServerData_Request,
+  GameServerClient_QueryServerData_Response,
+  LobbyMatchmakingLegacy_GetLobbyStatus_Request,
+  LobbyMatchmakingLegacy_GetLobbyStatus_Response,
+  WebUINoResponse,
+} from "./protos";
+
+export interface AccountHardwareService {
+  RegisterSteamController(
+    request: CAccountHardware_RegisterSteamController_Request,
+  ): Promise<CAccountHardware_RegisterSteamController_Response>;
+  CompleteSteamControllerRegistration(
+    request: CAccountHardware_CompleteSteamControllerRegistration_Request,
+  ): Promise<CAccountHardware_CompleteSteamControllerRegistration_Response>;
+  QueryAccountsRegisteredToController(
+    request: CAccountHardware_QueryAccountsRegisteredToSerial_Request,
+  ): Promise<CAccountHardware_QueryAccountsRegisteredToSerial_Response>;
+  UpdateControllerUsageReport(
+    request: CAccountHardware_UpdateControllerUsageReport_Request,
+  ): Promise<CAccountHardware_UpdateControllerUsageReport_Response>;
+  SetDesiredControllerConfigForApp(
+    request: CAccountHardware_SteamControllerSetConfig_Request,
+  ): Promise<CAccountHardware_SteamControllerSetConfig_Response>;
+  GetDesiredControllerConfigForApp(
+    request: CAccountHardware_SteamControllerGetConfig_Request,
+  ): Promise<CAccountHardware_SteamControllerGetConfig_Response>;
+  DeRegisterSteamController(
+    request: CAccountHardware_DeRegisterSteamController_Request,
+  ): Promise<CAccountHardware_DeRegisterSteamController_Response>;
+  SetControllerPersonalizationFile(
+    request: CAccountHardware_SetPersonalizationFile_Request,
+  ): Promise<CAccountHardware_SetPersonalizationFile_Response>;
+  GetControllerPersonalizationFile(
+    request: CAccountHardware_GetPersonalizationFile_Request,
+  ): Promise<CAccountHardware_GetPersonalizationFile_Response>;
+  VRCompatibilityCheck(
+    request: CAccountHardware_VRCompatibilityCheck_Request,
+  ): Promise<CAccountHardware_VRCompatibilityCheck_Response>;
+  RegisterValveIndexComponent(
+    request: CAccountHardware_RegisterValveIndexComponent_Request,
+  ): Promise<CAccountHardware_RegisterValveIndexComponent_Response>;
+  GetSteamDeckComponents(
+    request: CAccountHardware_GetSteamDeckComponents_Request,
+  ): Promise<CAccountHardware_GetSteamDeckComponents_Response>;
+  SaveHardware(
+    request: CAccountHardware_SaveHardware_Request,
+  ): Promise<CAccountHardware_SaveHardware_Response>;
+  ManageSavedHardware(
+    request: CAccountHardware_ManageSavedHardware_Request,
+  ): Promise<CAccountHardware_ManageSavedHardware_Response>;
+  GetSavedHardwareList(
+    request: CAccountHardware_GetSavedHardwareList_Request,
+  ): Promise<CAccountHardware_GetSavedHardwareList_Response>;
+  RegisterSteamMachine(
+    request: CAccountHardware_RegisterSteamMachine_Request,
+  ): Promise<CAccountHardware_RegisterSteamMachine_Response>;
+}
+
+export interface AccountHardwarePromotionsService {
+  RedeemFramePromoPackage(
+    request: CAccountHardwarePromotions_RedeemFramePromoPackage_Request,
+  ): Promise<CAccountHardwarePromotions_RedeemFramePromoPackage_Response>;
+}
+
+export interface AchievementsService {
+  GetInfo(request: CAchievements_GetInfo_Request): Promise<CAchievements_GetInfo_Response>;
+  GetUserAchievements(
+    request: CAchievements_GetUserAchievements_Request,
+  ): Promise<CAchievements_GetUserAchievements_Response>;
+  GetGameAchievements(
+    request: CAchievements_GetGameAchievements_Request,
+  ): Promise<CAchievements_GetGameAchievements_Response>;
+}
+
+export interface AppService {
+  GetCachedDetails(request: CApp_GetCachedDetails_Request): Promise<CApp_GetCachedDetails_Response>;
+  SetCachedDetails(request: CApp_SetCachedDetails_Request): Promise<CApp_SetCachedDetails_Response>;
+}
+
+export interface AudioService {
+  GetSupportedFeatures(
+    request: CAudio_GetSupportedFeatures_Request,
+  ): Promise<CAudio_GetSupportedFeatures_Response>;
+  GetMonoDownmixEnabled(
+    request: CAudio_GetMonoDownmixEnabled_Request,
+  ): Promise<CAudio_GetMonoDownmixEnabled_Response>;
+  SetMonoDownmixEnabled(
+    request: CAudio_SetMonoDownmixEnabled_Request,
+  ): Promise<CAudio_SetMonoDownmixEnabled_Response>;
+  GetUseBluetoothForMic(
+    request: CAudio_GetUseBluetoothForMic_Request,
+  ): Promise<CAudio_GetUseBluetoothForMic_Response>;
+  SetUseBluetoothForMic(
+    request: CAudio_SetUseBluetoothForMic_Request,
+  ): Promise<CAudio_SetUseBluetoothForMic_Response>;
+  GetBluetoothAudioPreference(
+    request: CAudio_GetBluetoothAudioPreference_Request,
+  ): Promise<CAudio_GetBluetoothAudioPreference_Response>;
+  SetBluetoothAudioPreference(
+    request: CAudio_SetBluetoothAudioPreference_Request,
+  ): Promise<CAudio_SetBluetoothAudioPreference_Response>;
+  SupportsHdmiCec(
+    request: CAudio_SupportsHdmiCec_Request,
+  ): Promise<CAudio_SupportsHdmiCec_Response>;
+  GetHdmiCecEnabled(
+    request: CAudio_GetHdmiCecEnabled_Request,
+  ): Promise<CAudio_GetHdmiCecEnabled_Response>;
+  GetHdmiCecActive(
+    request: CAudio_GetHdmiCecActive_Request,
+  ): Promise<CAudio_GetHdmiCecActive_Response>;
+  SetHdmiCecEnabled(
+    request: CAudio_SetHdmiCecEnabled_Request,
+  ): Promise<CAudio_SetHdmiCecEnabled_Response>;
+  SendHdmiCecVolume(
+    request: CAudio_SendHdmiCecVolume_Request,
+  ): Promise<CAudio_SendHdmiCecVolume_Response>;
+  ToggleHdmiCecMute(
+    request: CAudio_ToggleHdmiCecMute_Request,
+  ): Promise<CAudio_ToggleHdmiCecMute_Response>;
+  GetSpatializeEnabled(
+    request: CAudio_GetSpatializeEnabled_Request,
+  ): Promise<CAudio_GetSpatializeEnabled_Response>;
+  SetSpatializeEnabled(
+    request: CAudio_SetSpatializeEnabled_Request,
+  ): Promise<CAudio_SetSpatializeEnabled_Response>;
+  GetSpatializeSurroundEnabled(
+    request: CAudio_GetSpatializeSurroundEnabled_Request,
+  ): Promise<CAudio_GetSpatializeSurroundEnabled_Response>;
+  SetSpatializeSurroundEnabled(
+    request: CAudio_SetSpatializeSurroundEnabled_Request,
+  ): Promise<CAudio_SetSpatializeSurroundEnabled_Response>;
+  ResetConfig(request: CAudio_ResetConfig_Request): Promise<CAudio_ResetConfig_Response>;
+  PlaySpeakerTestOnChannel(
+    request: CAudio_PlaySpeakerTestOnChannel_Request,
+  ): Promise<CAudio_PlaySpeakerTestOnChannel_Response>;
+  SetSpeakerConfiguration(
+    request: CAudio_SetSpeakerConfiguration_Request,
+  ): Promise<CAudio_SetSpeakerConfiguration_Response>;
+  GetEchoCancellationEnabledForDevice(
+    request: CAudio_GetEchoCancellationEnabledForDevice_Request,
+  ): Promise<CAudio_GetEchoCancellationEnabledForDevice_Response>;
+  SetEchoCancellationEnabledForDevice(
+    request: CAudio_SetEchoCancellationEnabledForDevice_Request,
+  ): Promise<CAudio_SetEchoCancellationEnabledForDevice_Response>;
+  GetNoiseSuppressionEnabledForDevice(
+    request: CAudio_GetNoiseSuppressionEnabledForDevice_Request,
+  ): Promise<CAudio_GetNoiseSuppressionEnabledForDevice_Response>;
+  SetNoiseSuppressionEnabledForDevice(
+    request: CAudio_SetNoiseSuppressionEnabledForDevice_Request,
+  ): Promise<CAudio_SetNoiseSuppressionEnabledForDevice_Response>;
+}
+
+export interface AuthenticationService {
+  GetPasswordRSAPublicKey(
+    request: CAuthentication_GetPasswordRSAPublicKey_Request,
+  ): Promise<CAuthentication_GetPasswordRSAPublicKey_Response>;
+  BeginAuthSessionViaQR(
+    request: CAuthentication_BeginAuthSessionViaQR_Request,
+  ): Promise<CAuthentication_BeginAuthSessionViaQR_Response>;
+  BeginAuthSessionViaCredentials(
+    request: CAuthentication_BeginAuthSessionViaCredentials_Request,
+  ): Promise<CAuthentication_BeginAuthSessionViaCredentials_Response>;
+  PollAuthSessionStatus(
+    request: CAuthentication_PollAuthSessionStatus_Request,
+  ): Promise<CAuthentication_PollAuthSessionStatus_Response>;
+  GetAuthSessionInfo(
+    request: CAuthentication_GetAuthSessionInfo_Request,
+  ): Promise<CAuthentication_GetAuthSessionInfo_Response>;
+  GetAuthSessionRiskInfo(
+    request: CAuthentication_GetAuthSessionRiskInfo_Request,
+  ): Promise<CAuthentication_GetAuthSessionRiskInfo_Response>;
+  NotifyRiskQuizResults(request: CAuthentication_NotifyRiskQuizResults_Notification): Promise<void>;
+  UpdateAuthSessionWithMobileConfirmation(
+    request: CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,
+  ): Promise<CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response>;
+  UpdateAuthSessionWithSteamGuardCode(
+    request: CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
+  ): Promise<CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response>;
+  GenerateAccessTokenForApp(
+    request: CAuthentication_AccessToken_GenerateForApp_Request,
+  ): Promise<CAuthentication_AccessToken_GenerateForApp_Response>;
+  EnumerateTokens(
+    request: CAuthentication_RefreshToken_Enumerate_Request,
+  ): Promise<CAuthentication_RefreshToken_Enumerate_Response>;
+  GetAuthSessionsForAccount(
+    request: CAuthentication_GetAuthSessionsForAccount_Request,
+  ): Promise<CAuthentication_GetAuthSessionsForAccount_Response>;
+  RevokeToken(
+    request: CAuthentication_Token_Revoke_Request,
+  ): Promise<CAuthentication_Token_Revoke_Response>;
+  RevokeRefreshToken(
+    request: CAuthentication_RefreshToken_Revoke_Request,
+  ): Promise<CAuthentication_RefreshToken_Revoke_Response>;
+}
+
+export interface AuthenticationSupportService {
+  QueryRefreshTokensByAccount(
+    request: CAuthenticationSupport_QueryRefreshTokensByAccount_Request,
+  ): Promise<CAuthenticationSupport_QueryRefreshTokensByAccount_Response>;
+  QueryRefreshTokenByID(
+    request: CAuthenticationSupport_QueryRefreshTokenByID_Request,
+  ): Promise<CAuthenticationSupport_QueryRefreshTokenByID_Response>;
+  RevokeToken(
+    request: CAuthenticationSupport_RevokeToken_Request,
+  ): Promise<CAuthenticationSupport_RevokeToken_Response>;
+  GetTokenHistory(
+    request: CAuthenticationSupport_GetTokenHistory_Request,
+  ): Promise<CAuthenticationSupport_GetTokenHistory_Response>;
+  MarkTokenCompromised(
+    request: CAuthenticationSupport_MarkTokenCompromised_Request,
+  ): Promise<CAuthenticationSupport_MarkTokenCompromised_Response>;
+}
+
+export interface BluetoothManagerService {
+  GetState(
+    request: CBluetoothManager_GetState_Request,
+  ): Promise<CBluetoothManager_GetState_Response>;
+  GetAdapterDetails(
+    request: CBluetoothManager_GetAdapterDetails_Request,
+  ): Promise<CBluetoothManager_GetAdapterDetails_Response>;
+  GetDeviceDetails(
+    request: CBluetoothManager_GetDeviceDetails_Request,
+  ): Promise<CBluetoothManager_GetDeviceDetails_Response>;
+  NotifyStateChanged(
+    request: CBluetoothManager_StateChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  SetDiscovering(
+    request: CBluetoothManager_SetDiscovering_Request,
+  ): Promise<CBluetoothManager_SetDiscovering_Response>;
+  SetLoginAdvertising(
+    request: CBluetoothManager_SetLoginAdvertising_Request,
+  ): Promise<CBluetoothManager_SetLoginAdvertising_Response>;
+  Pair(request: CBluetoothManager_Pair_Request): Promise<CBluetoothManager_Pair_Response>;
+  CancelPair(
+    request: CBluetoothManager_CancelPair_Request,
+  ): Promise<CBluetoothManager_CancelPair_Response>;
+  Forget(request: CBluetoothManager_Forget_Request): Promise<CBluetoothManager_Forget_Response>;
+  Connect(request: CBluetoothManager_Connect_Request): Promise<CBluetoothManager_Connect_Response>;
+  Disconnect(
+    request: CBluetoothManager_Disconnect_Request,
+  ): Promise<CBluetoothManager_Disconnect_Response>;
+  SetWakeAllowed(
+    request: CBluetoothManager_SetWakeAllowed_Request,
+  ): Promise<CBluetoothManager_SetWakeAllowed_Response>;
+  SetTrusted(
+    request: CBluetoothManager_SetTrusted_Request,
+  ): Promise<CBluetoothManager_SetTrusted_Response>;
+}
+
+export interface BroadcastService {
+  BeginBroadcastSession(
+    request: CBroadcast_BeginBroadcastSession_Request,
+  ): Promise<CBroadcast_BeginBroadcastSession_Response>;
+  EndBroadcastSession(
+    request: CBroadcast_EndBroadcastSession_Request,
+  ): Promise<CBroadcast_EndBroadcastSession_Response>;
+  StartBroadcastUpload(
+    request: CBroadcast_StartBroadcastUpload_Request,
+  ): Promise<CBroadcast_StartBroadcastUpload_Response>;
+  NotifyBroadcastUploadStop(
+    request: CBroadcast_NotifyBroadcastUploadStop_Notification,
+  ): Promise<void>;
+  WatchBroadcast(
+    request: CBroadcast_WatchBroadcast_Request,
+  ): Promise<CBroadcast_WatchBroadcast_Response>;
+  HeartbeatBroadcast(request: CBroadcast_HeartbeatBroadcast_Notification): Promise<void>;
+  StopWatchingBroadcast(request: CBroadcast_StopWatchingBroadcast_Notification): Promise<void>;
+  GetBroadcastStatus(
+    request: CBroadcast_GetBroadcastStatus_Request,
+  ): Promise<CBroadcast_GetBroadcastStatus_Response>;
+  GetBroadcastThumbnail(
+    request: CBroadcast_GetBroadcastThumbnail_Request,
+  ): Promise<CBroadcast_GetBroadcastThumbnail_Response>;
+  InviteToBroadcast(
+    request: CBroadcast_InviteToBroadcast_Request,
+  ): Promise<CBroadcast_InviteToBroadcast_Response>;
+  SendBroadcastStateToServer(
+    request: CBroadcast_SendBroadcastStateToServer_Request,
+  ): Promise<CBroadcast_SendBroadcastStateToServer_Response>;
+  NotifyBroadcastSessionHeartbeat(
+    request: CBroadcast_NotifyBroadcastSessionHeartbeat_Notification,
+  ): Promise<void>;
+  GetBroadcastChatInfo(
+    request: CBroadcast_GetBroadcastChatInfo_Request,
+  ): Promise<CBroadcast_GetBroadcastChatInfo_Response>;
+  PostChatMessage(
+    request: CBroadcast_PostChatMessage_Request,
+  ): Promise<CBroadcast_PostChatMessage_Response>;
+  UpdateChatMessageFlair(
+    request: CBroadcast_UpdateChatMessageFlair_Request,
+  ): Promise<CBroadcast_UpdateChatMessageFlair_Response>;
+  MuteBroadcastChatUser(
+    request: CBroadcast_MuteBroadcastChatUser_Request,
+  ): Promise<CBroadcast_MuteBroadcastChatUser_Response>;
+  RemoveUserChatText(
+    request: CBroadcast_RemoveUserChatText_Request,
+  ): Promise<CBroadcast_RemoveUserChatText_Response>;
+  GetBroadcastChatUserNames(
+    request: CBroadcast_GetBroadcastChatUserNames_Request,
+  ): Promise<CBroadcast_GetBroadcastChatUserNames_Response>;
+  StartBuildClip(
+    request: CBroadcast_StartBuildClip_Request,
+  ): Promise<CBroadcast_StartBuildClip_Response>;
+  GetBuildClipStatus(
+    request: CBroadcast_GetBuildClipStatus_Request,
+  ): Promise<CBroadcast_GetBuildClipStatus_Response>;
+  SetClipDetails(
+    request: CBroadcast_SetClipDetails_Request,
+  ): Promise<CBroadcast_SetClipDetails_Response>;
+  GetClipDetails(
+    request: CBroadcast_GetClipDetails_Request,
+  ): Promise<CBroadcast_GetClipDetails_Response>;
+  SetRTMPInfo(request: CBroadcast_SetRTMPInfo_Request): Promise<CBroadcast_SetRTMPInfo_Response>;
+  GetRTMPInfo(request: CBroadcast_GetRTMPInfo_Request): Promise<CBroadcast_GetRTMPInfo_Response>;
+  NotifyWebRTCHaveTURNServer(request: CBroadcast_WebRTCHaveTURNServer_Notification): Promise<void>;
+  WebRTCStartResult(
+    request: CBroadcast_WebRTCStartResult_Request,
+  ): Promise<CBroadcast_WebRTCStartResult_Response>;
+  WebRTCStopped(
+    request: CBroadcast_WebRTCStopped_Request,
+  ): Promise<CBroadcast_WebRTCStopped_Response>;
+  WebRTCSetAnswer(
+    request: CBroadcast_WebRTCSetAnswer_Request,
+  ): Promise<CBroadcast_WebRTCSetAnswer_Response>;
+  WebRTCLookupTURNServer(
+    request: CBroadcast_WebRTCLookupTURNServer_Request,
+  ): Promise<CBroadcast_WebRTCLookupTURNServer_Response>;
+  WebRTCAddHostCandidate(
+    request: CBroadcast_WebRTCAddHostCandidate_Request,
+  ): Promise<CBroadcast_WebRTCAddHostCandidate_Response>;
+  WebRTCAddViewerCandidate(
+    request: CBroadcast_WebRTCAddViewerCandidate_Request,
+  ): Promise<CBroadcast_WebRTCAddViewerCandidate_Response>;
+  WebRTCGetHostCandidates(
+    request: CBroadcast_WebRTCGetHostCandidates_Request,
+  ): Promise<CBroadcast_WebRTCGetHostCandidates_Response>;
+  GetBroadcastUploadStats(
+    request: CBroadcast_GetBroadcastUploadStats_Request,
+  ): Promise<CBroadcast_GetBroadcastUploadStats_Response>;
+  GetBroadcastViewerStats(
+    request: CBroadcast_GetBroadcastViewerStats_Request,
+  ): Promise<CBroadcast_GetBroadcastViewerStats_Response>;
+}
+
+export interface BroadcastClientService {
+  NotifyBroadcastViewerState(request: CBroadcast_BroadcastViewerState_Notification): Promise<void>;
+  NotifyWaitingBroadcastViewer(
+    request: CBroadcast_WaitingBroadcastViewer_Notification,
+  ): Promise<void>;
+  NotifyBroadcastUploadStarted(
+    request: CBroadcast_BroadcastUploadStarted_Notification,
+  ): Promise<void>;
+  NotifyStopBroadcastUpload(request: CBroadcast_StopBroadcastUpload_Notification): Promise<void>;
+  NotifySessionClosed(request: CBroadcast_SessionClosed_Notification): Promise<void>;
+  NotifyViewerBroadcastInvite(
+    request: CBroadcast_ViewerBroadcastInvite_Notification,
+  ): Promise<void>;
+  NotifyBroadcastStatus(request: CBroadcast_BroadcastStatus_Notification): Promise<void>;
+  NotifyBroadcastChannelLive(request: CBroadcast_BroadcastChannelLive_Notification): Promise<void>;
+  SendThumbnailToRelay(request: CBroadcast_SendThumbnailToRelay_Notification): Promise<void>;
+  NotifyWebRTCNeedTURNServer(request: CBroadcast_WebRTCNeedTURNServer_Notification): Promise<void>;
+  NotifyWebRTCStart(request: CBroadcast_WebRTCStart_Notification): Promise<void>;
+  NotifyWebRTCSetAnswer(request: CBroadcast_WebRTCSetAnswer_Notification): Promise<void>;
+  NotifyWebRTCAddViewerCandidate(
+    request: CBroadcast_WebRTCAddViewerCandidate_Notification,
+  ): Promise<void>;
+}
+
+export interface ChatService {
+  RequestFriendPersonaStates(
+    request: CChat_RequestFriendPersonaStates_Request,
+  ): Promise<CChat_RequestFriendPersonaStates_Response>;
+}
+
+export interface ChatRoomService {
+  CreateChatRoomGroup(
+    request: CChatRoom_CreateChatRoomGroup_Request,
+  ): Promise<CChatRoom_CreateChatRoomGroup_Response>;
+  SaveChatRoomGroup(
+    request: CChatRoom_SaveChatRoomGroup_Request,
+  ): Promise<CChatRoom_SaveChatRoomGroup_Response>;
+  RenameChatRoomGroup(
+    request: CChatRoom_RenameChatRoomGroup_Request,
+  ): Promise<CChatRoom_RenameChatRoomGroup_Response>;
+  SetChatRoomGroupTagline(
+    request: CChatRoom_SetChatRoomGroupTagline_Request,
+  ): Promise<CChatRoom_SetChatRoomGroupTagline_Response>;
+  SetChatRoomGroupAvatar(
+    request: CChatRoom_SetChatRoomGroupAvatar_Request,
+  ): Promise<CChatRoom_SetChatRoomGroupAvatar_Response>;
+  SetChatRoomGroupWatchingBroadcast(
+    request: CChatRoom_SetChatRoomGroupWatchingBroadcast_Request,
+  ): Promise<CChatRoom_SetChatRoomGroupWatchingBroadcast_Response>;
+  JoinMiniGameForChatRoomGroup(
+    request: CChatRoom_JoinMiniGameForChatRoomGroup_Request,
+  ): Promise<CChatRoom_JoinMiniGameForChatRoomGroup_Response>;
+  EndMiniGameForChatRoomGroup(
+    request: CChatRoom_EndMiniGameForChatRoomGroup_Request,
+  ): Promise<CChatRoom_EndMiniGameForChatRoomGroup_Response>;
+  MuteUserInGroup(request: CChatRoom_MuteUser_Request): Promise<CChatRoom_MuteUser_Response>;
+  KickUserFromGroup(request: CChatRoom_KickUser_Request): Promise<CChatRoom_KickUser_Response>;
+  SetUserBanState(
+    request: CChatRoom_SetUserBanState_Request,
+  ): Promise<CChatRoom_SetUserBanState_Response>;
+  RevokeInviteToGroup(
+    request: CChatRoom_RevokeInvite_Request,
+  ): Promise<CChatRoom_RevokeInvite_Response>;
+  CreateRole(request: CChatRoom_CreateRole_Request): Promise<CChatRoom_CreateRole_Response>;
+  GetRoles(request: CChatRoom_GetRoles_Request): Promise<CChatRoom_GetRoles_Response>;
+  RenameRole(request: CChatRoom_RenameRole_Request): Promise<CChatRoom_RenameRole_Response>;
+  ReorderRole(request: CChatRoom_ReorderRole_Request): Promise<CChatRoom_ReorderRole_Response>;
+  DeleteRole(request: CChatRoom_DeleteRole_Request): Promise<CChatRoom_DeleteRole_Response>;
+  GetRoleActions(
+    request: CChatRoom_GetRoleActions_Request,
+  ): Promise<CChatRoom_GetRoleActions_Response>;
+  ReplaceRoleActions(
+    request: CChatRoom_ReplaceRoleActions_Request,
+  ): Promise<CChatRoom_ReplaceRoleActions_Response>;
+  AddRoleToUser(
+    request: CChatRoom_AddRoleToUser_Request,
+  ): Promise<CChatRoom_AddRoleToUser_Response>;
+  GetRolesForUser(
+    request: CChatRoom_GetRolesForUser_Request,
+  ): Promise<CChatRoom_GetRolesForUser_Response>;
+  DeleteRoleFromUser(
+    request: CChatRoom_DeleteRoleFromUser_Request,
+  ): Promise<CChatRoom_DeleteRoleFromUser_Response>;
+  JoinChatRoomGroup(
+    request: CChatRoom_JoinChatRoomGroup_Request,
+  ): Promise<CChatRoom_JoinChatRoomGroup_Response>;
+  InviteFriendToChatRoomGroup(
+    request: CChatRoom_InviteFriendToChatRoomGroup_Request,
+  ): Promise<CChatRoom_InviteFriendToChatRoomGroup_Response>;
+  LeaveChatRoomGroup(
+    request: CChatRoom_LeaveChatRoomGroup_Request,
+  ): Promise<CChatRoom_LeaveChatRoomGroup_Response>;
+  CreateChatRoom(
+    request: CChatRoom_CreateChatRoom_Request,
+  ): Promise<CChatRoom_CreateChatRoom_Response>;
+  DeleteChatRoom(
+    request: CChatRoom_DeleteChatRoom_Request,
+  ): Promise<CChatRoom_DeleteChatRoom_Response>;
+  RenameChatRoom(
+    request: CChatRoom_RenameChatRoom_Request,
+  ): Promise<CChatRoom_RenameChatRoom_Response>;
+  ReorderChatRoom(
+    request: CChatRoom_ReorderChatRoom_Request,
+  ): Promise<CChatRoom_ReorderChatRoom_Response>;
+  SendChatMessage(
+    request: CChatRoom_SendChatMessage_Request,
+  ): Promise<CChatRoom_SendChatMessage_Response>;
+  JoinVoiceChat(
+    request: CChatRoom_JoinVoiceChat_Request,
+  ): Promise<CChatRoom_JoinVoiceChat_Response>;
+  LeaveVoiceChat(
+    request: CChatRoom_LeaveVoiceChat_Request,
+  ): Promise<CChatRoom_LeaveVoiceChat_Response>;
+  GetMessageHistory(
+    request: CChatRoom_GetMessageHistory_Request,
+  ): Promise<CChatRoom_GetMessageHistory_Response>;
+  GetMyChatRoomGroups(
+    request: CChatRoom_GetMyChatRoomGroups_Request,
+  ): Promise<CChatRoom_GetMyChatRoomGroups_Response>;
+  GetChatRoomGroupState(
+    request: CChatRoom_GetChatRoomGroupState_Request,
+  ): Promise<CChatRoom_GetChatRoomGroupState_Response>;
+  SetAppChatRoomGroupForceActive(
+    request: CChatRoom_SetAppChatRoomGroupForceActive_Request,
+  ): Promise<CChatRoom_SetAppChatRoomGroupForceActive_Response>;
+  SetAppChatRoomGroupStopForceActive(
+    request: CChatRoom_SetAppChatRoomGroupStopForceActive_Notification,
+  ): Promise<void>;
+  AckChatMessage(request: CChatRoom_AckChatMessage_Notification): Promise<void>;
+  CreateInviteLink(
+    request: CChatRoom_CreateInviteLink_Request,
+  ): Promise<CChatRoom_CreateInviteLink_Response>;
+  GetInviteLinkInfo(
+    request: CChatRoom_GetInviteLinkInfo_Request,
+  ): Promise<CChatRoom_GetInviteLinkInfo_Response>;
+  GetInviteInfo(
+    request: CChatRoom_GetInviteInfo_Request,
+  ): Promise<CChatRoom_GetInviteInfo_Response>;
+  GetInviteLinksForGroup(
+    request: CChatRoom_GetInviteLinksForGroup_Request,
+  ): Promise<CChatRoom_GetInviteLinksForGroup_Response>;
+  GetBanList(request: CChatRoom_GetBanList_Request): Promise<CChatRoom_GetBanList_Response>;
+  GetInviteList(
+    request: CChatRoom_GetInviteList_Request,
+  ): Promise<CChatRoom_GetInviteList_Response>;
+  DeleteInviteLink(
+    request: CChatRoom_DeleteInviteLink_Request,
+  ): Promise<CChatRoom_DeleteInviteLink_Response>;
+  SetSessionActiveChatRoomGroups(
+    request: CChatRoom_SetSessionActiveChatRoomGroups_Request,
+  ): Promise<CChatRoom_SetSessionActiveChatRoomGroups_Response>;
+  SetUserChatGroupPreferences(
+    request: CChatRoom_SetUserChatGroupPreferences_Request,
+  ): Promise<CChatRoom_SetUserChatGroupPreferences_Response>;
+  DeleteChatMessages(
+    request: CChatRoom_DeleteChatMessages_Request,
+  ): Promise<CChatRoom_DeleteChatMessages_Response>;
+  DismissChatRoomNotice(request: CChatRoom_DismissChatRoomNotice_Notification): Promise<void>;
+  UpdateMemberListView(request: CChatRoom_UpdateMemberListView_Notification): Promise<void>;
+  SearchMembers(
+    request: CChatRoom_SearchMembers_Request,
+  ): Promise<CChatRoom_SearchMembers_Response>;
+  UpdateMessageReaction(
+    request: CChatRoom_UpdateMessageReaction_Request,
+  ): Promise<CChatRoom_UpdateMessageReaction_Response>;
+  GetMessageReactionReactors(
+    request: CChatRoom_GetMessageReactionReactors_Request,
+  ): Promise<CChatRoom_GetMessageReactionReactors_Response>;
+  ReportMessage(
+    request: CChatRoom_ReportMessage_Request,
+  ): Promise<CChatRoom_ReportMessage_Response>;
+  ResolveReport(
+    request: CChatRoom_ResolveReport_Request,
+  ): Promise<CChatRoom_ResolveReport_Response>;
+}
+
+export interface ChatRoomClientService {
+  NotifyIncomingChatMessage(request: CChatRoom_IncomingChatMessage_Notification): Promise<void>;
+  NotifyChatMessageModified(request: CChatRoom_ChatMessageModified_Notification): Promise<void>;
+  NotifyMemberStateChange(request: CChatRoom_MemberStateChange_Notification): Promise<void>;
+  NotifyChatRoomHeaderStateChange(
+    request: CChatRoom_ChatRoomHeaderState_Notification,
+  ): Promise<void>;
+  NotifyChatRoomGroupRoomsChange(
+    request: CChatRoom_ChatRoomGroupRoomsChange_Notification,
+  ): Promise<void>;
+  NotifyShouldRejoinChatRoomVoiceChat(
+    request: CChatRoom_NotifyShouldRejoinChatRoomVoiceChat_Notification,
+  ): Promise<void>;
+  NotifyChatGroupUserStateChanged(
+    request: ChatRoomClient_NotifyChatGroupUserStateChanged_Notification,
+  ): Promise<void>;
+  NotifyAckChatMessageEcho(request: CChatRoom_AckChatMessage_Notification): Promise<void>;
+  NotifyChatRoomDisconnect(
+    request: ChatRoomClient_NotifyChatRoomDisconnect_Notification,
+  ): Promise<void>;
+  NotifyMemberListViewUpdated(
+    request: CChatRoomClient_MemberListViewUpdated_Notification,
+  ): Promise<void>;
+  NotifyMessageReaction(request: CChatRoom_MessageReaction_Notification): Promise<void>;
+  NotifyChatRoomNotice(request: CChatRoom_ChatRoomNotice_Notification): Promise<void>;
+}
+
+export interface ChatUsabilityService {
+  NotifyClientUsabilityMetrics(
+    request: CChatUsability_ClientUsabilityMetrics_Notification,
+  ): Promise<void>;
+}
+
+export interface ChatUsabilityClientService {
+  NotifyRequestClientUsabilityMetrics(
+    request: CChatUsability_RequestClientUsabilityMetrics_Notification,
+  ): Promise<void>;
+}
+
+export interface ClanChatRoomsService {
+  GetClanChatRoomInfo(
+    request: CClanChatRooms_GetClanChatRoomInfo_Request,
+  ): Promise<CClanChatRooms_GetClanChatRoomInfo_Response>;
+  SetClanChatRoomPrivate(
+    request: CClanChatRooms_SetClanChatRoomPrivate_Request,
+  ): Promise<CClanChatRooms_SetClanChatRoomPrivate_Response>;
+}
+
+export interface ClientMetricsService {
+  ClientAppInterfaceStatsReport(
+    request: CClientMetrics_AppInterfaceStats_Notification,
+  ): Promise<void>;
+  ClientIPv6ConnectivityReport(
+    request: CClientMetrics_IPv6Connectivity_Notification,
+  ): Promise<void>;
+  SteamPipeWorkStatsReport(request: CClientMetrics_SteamPipeWorkStats_Notification): Promise<void>;
+  ReportReactUsage(request: CClientMetrics_ReportReactUsage_Notification): Promise<void>;
+  ReportClientError(request: CClientMetrics_ReportClientError_Notification): Promise<void>;
+  ClientBootstrapReport(request: CClientMetrics_ClientBootstrap_Notification): Promise<void>;
+  ClientDownloadRatesReport(request: CClientMetrics_DownloadRates_Notification): Promise<void>;
+  ClientContentValidationReport(
+    request: CClientMetrics_ContentValidation_Notification,
+  ): Promise<void>;
+  ClientCloudAppSyncStats(request: CClientMetrics_CloudAppSyncStats_Notification): Promise<void>;
+  ClientDownloadResponseCodeCounts(
+    request: CClientMetrics_ContentDownloadResponse_Counts_Notification,
+  ): Promise<void>;
+  ReportClientArgs(request: CClientMetrics_ReportClientArgs_Notification): Promise<void>;
+  ReportLinuxStats(request: CClientMetrics_ReportLinuxStats_Notification): Promise<void>;
+  ReportAccessibilitySettings(
+    request: CClientMetrics_ReportAccessibilitySettings_Notification,
+  ): Promise<void>;
+  ReportClipShare(request: CClientMetrics_ClipShare_Notification): Promise<void>;
+  ReportClipRange(request: CClientMetrics_ClipRange_Notification): Promise<void>;
+  ReportEndGameRecording(request: CClientMetrics_EndGameRecording_Notification): Promise<void>;
+  ReportGamePerformance(request: CClientMetrics_GamePerformance_Notification): Promise<void>;
+}
+
+export interface CloudService {
+  ClientLogUploadCheck(request: CCloud_ClientLogUploadCheck_Notification): Promise<void>;
+  ClientLogUploadComplete(request: CCloud_ClientLogUploadComplete_Notification): Promise<void>;
+  BeginHTTPUpload(
+    request: CCloud_BeginHTTPUpload_Request,
+  ): Promise<CCloud_BeginHTTPUpload_Response>;
+  CommitHTTPUpload(
+    request: CCloud_CommitHTTPUpload_Request,
+  ): Promise<CCloud_CommitHTTPUpload_Response>;
+  BeginUGCUpload(request: CCloud_BeginUGCUpload_Request): Promise<CCloud_BeginUGCUpload_Response>;
+  CommitUGCUpload(
+    request: CCloud_CommitUGCUpload_Request,
+  ): Promise<CCloud_CommitUGCUpload_Response>;
+  GetFileDetails(request: CCloud_GetFileDetails_Request): Promise<CCloud_GetFileDetails_Response>;
+  GetSingleFileInfo(
+    request: CCloud_GetSingleFileInfo_Request,
+  ): Promise<CCloud_GetSingleFileInfo_Response>;
+  ShareFile(request: CCloud_ShareFile_Request): Promise<CCloud_ShareFile_Response>;
+  EnumerateUserFiles(
+    request: CCloud_EnumerateUserFiles_Request,
+  ): Promise<CCloud_EnumerateUserFiles_Response>;
+  Delete(request: CCloud_Delete_Request): Promise<CCloud_Delete_Response>;
+  GetClientEncryptionKey(
+    request: CCloud_GetClientEncryptionKey_Request,
+  ): Promise<CCloud_GetClientEncryptionKey_Response>;
+  CDNReport(request: CCloud_CDNReport_Notification): Promise<void>;
+  ExternalStorageTransferReport(
+    request: CCloud_ExternalStorageTransferReport_Notification,
+  ): Promise<void>;
+  BeginAppUploadBatch(
+    request: CCloud_BeginAppUploadBatch_Request,
+  ): Promise<CCloud_BeginAppUploadBatch_Response>;
+  CompleteAppUploadBatch(request: CCloud_CompleteAppUploadBatch_Notification): Promise<void>;
+  CompleteAppUploadBatchBlocking(
+    request: CCloud_CompleteAppUploadBatch_Request,
+  ): Promise<CCloud_CompleteAppUploadBatch_Response>;
+  ClientBeginFileUpload(
+    request: CCloud_ClientBeginFileUpload_Request,
+  ): Promise<CCloud_ClientBeginFileUpload_Response>;
+  ClientCommitFileUpload(
+    request: CCloud_ClientCommitFileUpload_Request,
+  ): Promise<CCloud_ClientCommitFileUpload_Response>;
+  ClientFileDownload(
+    request: CCloud_ClientFileDownload_Request,
+  ): Promise<CCloud_ClientFileDownload_Response>;
+  ClientDeleteFile(
+    request: CCloud_ClientDeleteFile_Request,
+  ): Promise<CCloud_ClientDeleteFile_Response>;
+  ClientConflictResolution(request: CCloud_ClientConflictResolution_Notification): Promise<void>;
+  GetAppFileChangelist(
+    request: CCloud_GetAppFileChangelist_Request,
+  ): Promise<CCloud_GetAppFileChangelist_Response>;
+  SuspendAppSession(
+    request: CCloud_AppSessionSuspend_Request,
+  ): Promise<CCloud_AppSessionSuspend_Response>;
+  ResumeAppSession(
+    request: CCloud_AppSessionResume_Request,
+  ): Promise<CCloud_AppSessionResume_Response>;
+  SignalAppLaunchIntent(
+    request: CCloud_AppLaunchIntent_Request,
+  ): Promise<CCloud_AppLaunchIntent_Response>;
+  SignalAppExitSyncDone(request: CCloud_AppExitSyncDone_Notification): Promise<void>;
+  ClientGetAppQuotaUsage(
+    request: CCloud_ClientGetAppQuotaUsage_Request,
+  ): Promise<CCloud_ClientGetAppQuotaUsage_Response>;
+}
+
+export interface CloudClientService {
+  NotifyAppStateChange(request: CCloud_AppCloudStateChange_Notification): Promise<void>;
+  ClientLogUploadRequest(request: CCloud_ClientLogUploadRequest_Notification): Promise<void>;
+}
+
+export interface CloudGamingService {
+  GetTimeRemaining(
+    request: CCloudGaming_GetTimeRemaining_Request,
+  ): Promise<CCloudGaming_GetTimeRemaining_Response>;
+}
+
+export interface CommentModerationService {
+  UpdateCommentReportState(
+    request: CCommentModeration_UpdateCommentReportState_Request,
+  ): Promise<CCommentModeration_UpdateCommentReportState_Response>;
+}
+
+export interface CommunityService {
+  GetApps(request: CCommunity_GetApps_Request): Promise<CCommunity_GetApps_Response>;
+  GetAppRichPresenceLocalization(
+    request: CCommunity_GetAppRichPresenceLocalization_Request,
+  ): Promise<CCommunity_GetAppRichPresenceLocalization_Response>;
+  GetCommentThread(
+    request: CCommunity_GetCommentThread_Request,
+  ): Promise<CCommunity_GetCommentThread_Response>;
+  GetComment(request: CCommunity_GetComment_Request): Promise<CCommunity_GetComment_Response>;
+  SanctionComment(
+    request: CCommunity_SanctionComment_Request,
+  ): Promise<CCommunity_SanctionComment_Response>;
+  PostCommentToThread(
+    request: CCommunity_PostCommentToThread_Request,
+  ): Promise<CCommunity_PostCommentToThread_Response>;
+  DeleteCommentFromThread(
+    request: CCommunity_DeleteCommentFromThread_Request,
+  ): Promise<CCommunity_DeleteCommentFromThread_Response>;
+  RateCommentThread(
+    request: CCommunity_RateCommentThread_Request,
+  ): Promise<CCommunity_RateCommentThread_Response>;
+  GetCommentThreadRatings(
+    request: CCommunity_GetCommentThreadRatings_Request,
+  ): Promise<CCommunity_GetCommentThreadRatings_Response>;
+  VerifyClanMembership(
+    request: CCommunity_VerifyClanMembership_Request,
+  ): Promise<CCommunity_VerifyClanMembership_Response>;
+  RateClanAnnouncement(
+    request: CCommunity_RateClanAnnouncement_Request,
+  ): Promise<CCommunity_RateClanAnnouncement_Response>;
+  GetClanAnnouncementVoteForUser(
+    request: CCommunity_GetClanAnnouncementVoteForUser_Request,
+  ): Promise<CCommunity_GetClanAnnouncementVoteForUser_Response>;
+  GetClanMetadata(
+    request: CCommunity_GetClanMetadata_Request,
+  ): Promise<CCommunity_GetClanMetadata_Response>;
+  GetClanLocGroupImages(
+    request: CCommunity_GetClanLocGroupImages_Request,
+  ): Promise<CCommunity_GetClanLocGroupImages_Response>;
+  GetAvatarHistory(
+    request: CCommunity_GetAvatarHistory_Request,
+  ): Promise<CCommunity_GetAvatarHistory_Response>;
+  GetClanEventCrowdInMetadata(
+    request: CCommunity_GetClanEventCrowdInMetadata_Request,
+  ): Promise<CCommunity_GetClanEventCrowdInMetadata_Response>;
+  GetClanCrowdInMetadata(
+    request: CCommunity_GetClanCrowdInMetadata_Request,
+  ): Promise<CCommunity_GetClanCrowdInMetadata_Response>;
+  FetchTranslationFromCrowdIn(
+    request: CCommunity_FetchTranslationFromCrowdIn_Request,
+  ): Promise<CCommunity_FetchTranslationFromCrowdIn_Response>;
+  HideAndReportComment(
+    request: CCommunity_HideAndReportComment_Request,
+  ): Promise<CCommunity_HideAndReportComment_Response>;
+  GetUserPartnerEventNews(
+    request: CCommunity_GetUserPartnerEventNews_Request,
+  ): Promise<CCommunity_GetUserPartnerEventNews_Response>;
+  GetBestEventsForUser(
+    request: CCommunity_GetBestEventsForUser_Request,
+  ): Promise<CCommunity_GetBestEventsForUser_Response>;
+  MarkPartnerEventsForUser(
+    request: CCommunity_MarkPartnerEventsForUser_Request,
+  ): Promise<CCommunity_MarkPartnerEventsForUser_Response>;
+  GetUserPartnerEventViewStatus(
+    request: CCommunity_GetUserPartnerEventViewStatus_Request,
+  ): Promise<CCommunity_GetUserPartnerEventViewStatus_Response>;
+  PartnerEventsShowMoreForApp(
+    request: CCommunity_PartnerEventsShowMoreForApp_Request,
+  ): Promise<CCommunity_PartnerEventsShowMoreForApp_Response>;
+  PartnerEventsShowLessForApp(
+    request: CCommunity_PartnerEventsShowLessForApp_Request,
+  ): Promise<CCommunity_PartnerEventsShowLessForApp_Response>;
+  ClearUserPartnerEventsAppPriorities(
+    request: CCommunity_ClearUserPartnerEventsAppPriorities_Request,
+  ): Promise<CCommunity_ClearUserPartnerEventsAppPriorities_Response>;
+  GetUserPartnerEventsAppPriorities(
+    request: CCommunity_GetUserPartnerEventsAppPriorities_Request,
+  ): Promise<CCommunity_GetUserPartnerEventsAppPriorities_Response>;
+  ClearSinglePartnerEventsAppPriority(
+    request: CCommunity_ClearSinglePartnerEventsAppPriority_Request,
+  ): Promise<CCommunity_ClearSinglePartnerEventsAppPriority_Response>;
+  SetRecommendationBotReviewStatus(
+    request: CCommunity_SetRecommendationBotReviewStatus_Request,
+  ): Promise<CCommunity_SetRecommendationBotReviewStatus_Response>;
+}
+
+export interface CommunityLinkFilterService {
+  GetLinkFilterHashPrefixes(
+    request: CCommunity_GetLinkFilterHashPrefixes_Request,
+  ): Promise<CCommunity_GetLinkFilterHashPrefixes_Response>;
+  GetLinkFilterHashes(
+    request: CCommunity_GetLinkFilterHashes_Request,
+  ): Promise<CCommunity_GetLinkFilterHashes_Response>;
+  GetLinkFilterListVersion(
+    request: CCommunity_GetLinkFilterListVersion_Request,
+  ): Promise<CCommunity_GetLinkFilterListVersion_Response>;
+}
+
+export interface CompatManagerService {
+  GetCompatTools(
+    request: CCompatManager_GetCompatTools_Request,
+  ): Promise<CCompatManager_GetCompatTools_Response>;
+  SpecifyCompatTool(
+    request: CCompatManager_SpecifyCompatTool_Request,
+  ): Promise<CCompatManager_SpecifyCompatTool_Response>;
+  NotifyStateChanged(request: CCompatManager_StateChanged_Notification): Promise<WebUINoResponse>;
+}
+
+export interface ContentBuilderService {
+  InitDepotBuild(
+    request: CContentBuilder_InitDepotBuild_Request,
+  ): Promise<CContentBuilder_InitDepotBuild_Response>;
+  StartDepotUpload(
+    request: CContentBuilder_StartDepotUpload_Request,
+  ): Promise<CContentBuilder_StartDepotUpload_Response>;
+  GetMissingDepotChunks(
+    request: CContentBuilder_GetMissingDepotChunks_Request,
+  ): Promise<CContentBuilder_GetMissingDepotChunks_Response>;
+  FinishDepotUpload(
+    request: CContentBuilder_FinishDepotUpload_Request,
+  ): Promise<CContentBuilder_FinishDepotUpload_Response>;
+  CommitAppBuild(
+    request: CContentBuilder_CommitAppBuild_Request,
+  ): Promise<CContentBuilder_CommitAppBuild_Response>;
+  SignInstallScript(
+    request: CContentBuilder_SignInstallScript_Request,
+  ): Promise<CContentBuilder_SignInstallScript_Response>;
+}
+
+export interface ContentServerDirectoryService {
+  GetServersForSteamPipe(
+    request: CContentServerDirectory_GetServersForSteamPipe_Request,
+  ): Promise<CContentServerDirectory_GetServersForSteamPipe_Response>;
+  GetDepotPatchInfo(
+    request: CContentServerDirectory_GetDepotPatchInfo_Request,
+  ): Promise<CContentServerDirectory_GetDepotPatchInfo_Response>;
+  GetClientUpdateHosts(
+    request: CContentServerDirectory_GetClientUpdateHosts_Request,
+  ): Promise<CContentServerDirectory_GetClientUpdateHosts_Response>;
+  GetManifestRequestCode(
+    request: CContentServerDirectory_GetManifestRequestCode_Request,
+  ): Promise<CContentServerDirectory_GetManifestRequestCode_Response>;
+  GetCDNAuthToken(
+    request: CContentServerDirectory_GetCDNAuthToken_Request,
+  ): Promise<CContentServerDirectory_GetCDNAuthToken_Response>;
+  RequestPeerContentServer(
+    request: CContentServerDirectory_RequestPeerContentServer_Request,
+  ): Promise<CContentServerDirectory_RequestPeerContentServer_Response>;
+  GetPeerContentInfo(
+    request: CContentServerDirectory_GetPeerContentInfo_Request,
+  ): Promise<CContentServerDirectory_GetPeerContentInfo_Response>;
+}
+
+export interface CredentialsService {
+  GetSteamGuardDetails(
+    request: CCredentials_GetSteamGuardDetails_Request,
+  ): Promise<CCredentials_GetSteamGuardDetails_Response>;
+  ValidateEmailAddress(
+    request: CCredentials_ValidateEmailAddress_Request,
+  ): Promise<CCredentials_ValidateEmailAddress_Response>;
+  SteamGuardPhishingReport(
+    request: CCredentials_SteamGuardPhishingReport_Request,
+  ): Promise<CCredentials_SteamGuardPhishingReport_Response>;
+  GetCredentialChangeTimeDetails(
+    request: CCredentials_LastCredentialChangeTime_Request,
+  ): Promise<CCredentials_LastCredentialChangeTime_Response>;
+  GetAccountAuthSecret(
+    request: CCredentials_GetAccountAuthSecret_Request,
+  ): Promise<CCredentials_GetAccountAuthSecret_Response>;
+}
+
+export interface DataPublisherService {
+  ClientContentCorruptionReport(
+    request: CDataPublisher_ClientContentCorruptionReport_Notification,
+  ): Promise<void>;
+  ClientUpdateAppJobReport(request: CDataPublisher_ClientUpdateAppJob_Notification): Promise<void>;
+  GetVRDeviceInfo(
+    request: CDataPublisher_GetVRDeviceInfo_Request,
+  ): Promise<CDataPublisher_GetVRDeviceInfo_Response>;
+  SetVRDeviceInfoAggregationReference(
+    request: CDataPublisher_SetVRDeviceInfoAggregationReference_Request,
+  ): Promise<CDataPublisher_SetVRDeviceInfoAggregationReference_Response>;
+  AddVRDeviceInfo(
+    request: CDataPublisher_AddVRDeviceInfo_Request,
+  ): Promise<CDataPublisher_AddVRDeviceInfo_Response>;
+}
+
+export interface DepotContentDetectionService {
+  GetAllDetectedAppContent(
+    request: CDepotContentDetection_GetAllDetectedAppContent_Request,
+  ): Promise<CDepotContentDetection_GetAllDetectedAppContent_Response>;
+}
+
+export interface EconService {
+  GetInventoryItemsWithDescriptions(
+    request: CEcon_GetInventoryItemsWithDescriptions_Request,
+  ): Promise<CEcon_GetInventoryItemsWithDescriptions_Response>;
+  GetTradeOfferAccessToken(
+    request: CEcon_GetTradeOfferAccessToken_Request,
+  ): Promise<CEcon_GetTradeOfferAccessToken_Response>;
+  ClientGetItemShopOverlayAuthURL(
+    request: CEcon_ClientGetItemShopOverlayAuthURL_Request,
+  ): Promise<CEcon_ClientGetItemShopOverlayAuthURL_Response>;
+  GetAssetClassInfo(
+    request: CEcon_GetAssetClassInfo_Request,
+  ): Promise<CEcon_GetAssetClassInfo_Response>;
+  GetAssetPropertySchema(
+    request: CEcon_GetAssetPropertySchema_Request,
+  ): Promise<CEcon_GetAssetPropertySchema_Response>;
+}
+
+export interface EconMarketService {
+  IsMarketplaceAllowed(
+    request: CEconMarket_IsMarketplaceAllowed_Request,
+  ): Promise<CEconMarket_IsMarketplaceAllowed_Response>;
+}
+
+export interface EmbeddedClientService {
+  AuthorizeCurrentDevice(
+    request: CEmbeddedClient_AuthorizeCurrentDevice_Request,
+  ): Promise<CEmbeddedClient_AuthorizeDevice_Response>;
+}
+
+export interface FamilyGroupsService {
+  CreateFamilyGroup(
+    request: CFamilyGroups_CreateFamilyGroup_Request,
+  ): Promise<CFamilyGroups_CreateFamilyGroup_Response>;
+  GetFamilyGroup(
+    request: CFamilyGroups_GetFamilyGroup_Request,
+  ): Promise<CFamilyGroups_GetFamilyGroup_Response>;
+  GetFamilyGroupForUser(
+    request: CFamilyGroups_GetFamilyGroupForUser_Request,
+  ): Promise<CFamilyGroups_GetFamilyGroupForUser_Response>;
+  ModifyFamilyGroupDetails(
+    request: CFamilyGroups_ModifyFamilyGroupDetails_Request,
+  ): Promise<CFamilyGroups_ModifyFamilyGroupDetails_Response>;
+  InviteToFamilyGroup(
+    request: CFamilyGroups_InviteToFamilyGroup_Request,
+  ): Promise<CFamilyGroups_InviteToFamilyGroup_Response>;
+  ConfirmInviteToFamilyGroup(
+    request: CFamilyGroups_ConfirmInviteToFamilyGroup_Request,
+  ): Promise<CFamilyGroups_ConfirmInviteToFamilyGroup_Response>;
+  ResendInvitationToFamilyGroup(
+    request: CFamilyGroups_ResendInvitationToFamilyGroup_Request,
+  ): Promise<CFamilyGroups_ResendInvitationToFamilyGroup_Response>;
+  JoinFamilyGroup(
+    request: CFamilyGroups_JoinFamilyGroup_Request,
+  ): Promise<CFamilyGroups_JoinFamilyGroup_Response>;
+  ConfirmJoinFamilyGroup(
+    request: CFamilyGroups_ConfirmJoinFamilyGroup_Request,
+  ): Promise<CFamilyGroups_ConfirmJoinFamilyGroup_Response>;
+  RemoveFromFamilyGroup(
+    request: CFamilyGroups_RemoveFromFamilyGroup_Request,
+  ): Promise<CFamilyGroups_RemoveFromFamilyGroup_Response>;
+  CancelFamilyGroupInvite(
+    request: CFamilyGroups_CancelFamilyGroupInvite_Request,
+  ): Promise<CFamilyGroups_CancelFamilyGroupInvite_Response>;
+  GetUsersSharingDevice(
+    request: CFamilyGroups_GetUsersSharingDevice_Request,
+  ): Promise<CFamilyGroups_GetUsersSharingDevice_Response>;
+  DeleteFamilyGroup(
+    request: CFamilyGroups_DeleteFamilyGroup_Request,
+  ): Promise<CFamilyGroups_DeleteFamilyGroup_Response>;
+  UndeleteFamilyGroup(
+    request: CFamilyGroups_UndeleteFamilyGroup_Request,
+  ): Promise<CFamilyGroups_UndeleteFamilyGroup_Response>;
+  GetPlaytimeSummary(
+    request: CFamilyGroups_GetPlaytimeSummary_Request,
+  ): Promise<CFamilyGroups_GetPlaytimeSummary_Response>;
+  RequestPurchase(
+    request: CFamilyGroups_RequestPurchase_Request,
+  ): Promise<CFamilyGroups_RequestPurchase_Response>;
+  GetPurchaseRequests(
+    request: CFamilyGroups_GetPurchaseRequests_Request,
+  ): Promise<CFamilyGroups_GetPurchaseRequests_Response>;
+  RespondToRequestedPurchase(
+    request: CFamilyGroups_RespondToRequestedPurchase_Request,
+  ): Promise<CFamilyGroups_RespondToRequestedPurchase_Response>;
+  GetChangeLog(
+    request: CFamilyGroups_GetChangeLog_Request,
+  ): Promise<CFamilyGroups_GetChangeLog_Response>;
+  SetFamilyCooldownOverrides(
+    request: CFamilyGroups_SetFamilyCooldownOverrides_Request,
+  ): Promise<CFamilyGroups_SetFamilyCooldownOverrides_Response>;
+  GetSharedLibraryApps(
+    request: CFamilyGroups_GetSharedLibraryApps_Request,
+  ): Promise<CFamilyGroups_GetSharedLibraryApps_Response>;
+  SetPreferredLender(
+    request: CFamilyGroups_SetPreferredLender_Request,
+  ): Promise<CFamilyGroups_SetPreferredLender_Response>;
+  GetPreferredLenders(
+    request: CFamilyGroups_GetPreferredLenders_Request,
+  ): Promise<CFamilyGroups_GetPreferredLenders_Response>;
+  ForceAcceptInvite(
+    request: CFamilyGroups_ForceAcceptInvite_Request,
+  ): Promise<CFamilyGroups_ForceAcceptInvite_Response>;
+  GetInviteCheckResults(
+    request: CFamilyGroups_GetInviteCheckResults_Request,
+  ): Promise<CFamilyGroups_GetInviteCheckResults_Response>;
+  ClearCooldownSkip(
+    request: CFamilyGroups_ClearCooldownSkip_Request,
+  ): Promise<CFamilyGroups_ClearCooldownSkip_Response>;
+  RollbackFamilyGroup(
+    request: CFamilyGroups_RollbackFamilyGroup_Request,
+  ): Promise<CFamilyGroups_RollbackFamilyGroup_Response>;
+}
+
+export interface FamilyGroupsClientService {
+  NotifyRunningApps(request: CFamilyGroupsClient_NotifyRunningApps_Notification): Promise<void>;
+  NotifyInviteStatus(request: CFamilyGroupsClient_InviteStatus_Notification): Promise<void>;
+  NotifyGroupChanged(request: CFamilyGroupsClient_GroupChanged_Notification): Promise<void>;
+}
+
+export interface FileVerificationService {
+  SignatureCheck(
+    request: CFileVerification_SignatureCheck_Request,
+  ): Promise<CFileVerification_SignatureCheck_Response>;
+  SteamServiceCheck(
+    request: CFileVerification_SteamServiceCheck_Request,
+  ): Promise<CFileVerification_SteamServiceCheck_Response>;
+}
+
+export interface FovasVideoService {
+  ClientGetOPFSettings(
+    request: CFovasVideo_ClientGetOPFSettings_Request,
+  ): Promise<CFovasVideo_ClientGetOPFSettings_Response>;
+}
+
+export interface FriendMessagesService {
+  GetRecentMessages(
+    request: CFriendMessages_GetRecentMessages_Request,
+  ): Promise<CFriendMessages_GetRecentMessages_Response>;
+  GetActiveMessageSessions(
+    request: CFriendsMessages_GetActiveMessageSessions_Request,
+  ): Promise<CFriendsMessages_GetActiveMessageSessions_Response>;
+  SendMessage(
+    request: CFriendMessages_SendMessage_Request,
+  ): Promise<CFriendMessages_SendMessage_Response>;
+  AckMessage(request: CFriendMessages_AckMessage_Notification): Promise<void>;
+  IsInFriendsUIBeta(
+    request: CFriendMessages_IsInFriendsUIBeta_Request,
+  ): Promise<CFriendMessages_IsInFriendsUIBeta_Response>;
+  GetPartnerSharedChatGroup(
+    request: CFriendMessages_GetPartnerSharedChatGroup_Request,
+  ): Promise<CFriendMessages_GetPartnerSharedChatGroup_Response>;
+  UpdateMessageReaction(
+    request: CFriendMessages_UpdateMessageReaction_Request,
+  ): Promise<CFriendMessages_UpdateMessageReaction_Response>;
+  ReportMessage(
+    request: CFriendMessages_ReportMessage_Request,
+  ): Promise<CFriendMessages_ReportMessage_Response>;
+  ResolveReport(
+    request: CFriendMessages_ResolveReport_Request,
+  ): Promise<CFriendMessages_ResolveReport_Response>;
+  DismissSessionNotice(request: CFriendMessages_DismissSessionNotice_Notification): Promise<void>;
+}
+
+export interface FriendMessagesClientService {
+  IncomingMessage(request: CFriendMessages_IncomingMessage_Notification): Promise<void>;
+  NotifyAckMessageEcho(request: CFriendMessages_AckMessage_Notification): Promise<void>;
+  MessageReaction(request: CFriendMessages_MessageReaction_Notification): Promise<void>;
+  SessionNotice(request: CFriendMessages_SessionNotice_Notification): Promise<void>;
+}
+
+export interface GameNetworkingService {
+  AllocateFakeIP(
+    request: CGameNetworking_AllocateFakeIP_Request,
+  ): Promise<CGameNetworking_AllocateFakeIP_Response>;
+  NotifyReleaseFakeIP(request: CGameNetworking_ReleaseFakeIP_Notification): Promise<void>;
+}
+
+export interface GameNotesService {
+  UploadImage(request: CGameNotes_UploadImage_Request): Promise<CGameNotes_UploadImage_Response>;
+}
+
+export interface GameNotificationsService {
+  UserCreateSession(
+    request: CGameNotifications_CreateSession_Request,
+  ): Promise<CGameNotifications_CreateSession_Response>;
+  UserDeleteSession(
+    request: CGameNotifications_DeleteSession_Request,
+  ): Promise<CGameNotifications_DeleteSession_Response>;
+  UserUpdateSession(
+    request: CGameNotifications_UpdateSession_Request,
+  ): Promise<CGameNotifications_UpdateSession_Response>;
+  EnumerateSessions(
+    request: CGameNotifications_EnumerateSessions_Request,
+  ): Promise<CGameNotifications_EnumerateSessions_Response>;
+  GetSessionDetails(
+    request: CGameNotifications_GetSessionDetails_Request,
+  ): Promise<CGameNotifications_GetSessionDetails_Response>;
+  UpdateNotificationSettings(
+    request: CGameNotifications_UpdateNotificationSettings_Request,
+  ): Promise<CGameNotifications_UpdateNotificationSettings_Response>;
+}
+
+export interface GameNotificationsClientService {
+  OnNotificationsRequested(
+    request: CGameNotifications_OnNotificationsRequested_Notification,
+  ): Promise<void>;
+  OnUserStatusChanged(request: CGameNotifications_OnUserStatusChanged_Notification): Promise<void>;
+}
+
+export interface GameRecordingService {
+  GetAppsWithBackgroundVideo(
+    request: CGameRecording_GetAppsWithBackgroundVideo_Request,
+  ): Promise<CGameRecording_GetAppsWithBackgroundVideo_Response>;
+  GetTimelinesForApp(
+    request: CGameRecording_GetTimelinesForApp_Request,
+  ): Promise<CGameRecording_GetTimelinesForApp_Response>;
+  GetTimelinesForClip(
+    request: CGameRecording_GetTimelinesForClip_Request,
+  ): Promise<CGameRecording_GetTimelinesForClip_Response>;
+  QueryPhases(
+    request: CGameRecording_QueryPhases_Request,
+  ): Promise<CGameRecording_QueryPhases_Response>;
+  GetTags(request: CGameRecording_GetTags_Request): Promise<CGameRecording_GetTags_Response>;
+  GetEnoughDiskSpace(
+    request: CGameRecording_GetEnoughDiskSpace_Request,
+  ): Promise<CGameRecording_GetEnoughDiskSpace_Response>;
+  GetAvailableDiskSpace(
+    request: CGameRecording_GetAvailableDiskSpace_Request,
+  ): Promise<CGameRecording_GetAvailableDiskSpace_Response>;
+  SaveClip(request: CGameRecording_SaveClip_Request): Promise<CGameRecording_SaveClip_Response>;
+  DeleteClip(
+    request: CGameRecording_DeleteClip_Request,
+  ): Promise<CGameRecording_DeleteClip_Response>;
+  GetClips(request: CGameRecording_GetClips_Request): Promise<CGameRecording_GetClips_Response>;
+  UploadClipToSteam(
+    request: CGameRecording_UploadClipToSteam_Request,
+  ): Promise<CGameRecording_UploadClipToSteam_Response>;
+  ExportClip(
+    request: CGameRecording_ExportClip_Request,
+  ): Promise<CGameRecording_ExportClip_Response>;
+  ExportClipPreview(
+    request: CGameRecording_ExportClipPreview_Request,
+  ): Promise<CGameRecording_ExportClipPreview_Response>;
+  TakeScreenshot(
+    request: CGameRecording_TakeScreenshot_Request,
+  ): Promise<CGameRecording_TakeScreenshot_Response>;
+  ZipClip(request: CGameRecording_ZipClip_Request): Promise<CGameRecording_ZipClip_Response>;
+  StartRecording(
+    request: CGameRecording_StartRecording_Request,
+  ): Promise<CGameRecording_StartRecording_Response>;
+  StopRecording(
+    request: CGameRecording_StopRecording_Request,
+  ): Promise<CGameRecording_StopRecording_Response>;
+  GetBackgroundRecordingFileSize(
+    request: CGameRecording_GetRecordingSize_Request,
+  ): Promise<CGameRecording_GetRecordingSize_Response>;
+  CleanupBackgroundRecordings(
+    request: CGameRecording_CleanupBackgroundRecordings_Request,
+  ): Promise<CGameRecording_CleanupBackgroundRecordings_Response>;
+  GetAndTrimPostGameHighlights(
+    request: CGameRecording_GetAndTrimPostGameHighlights_Request,
+  ): Promise<CGameRecording_GetAndTrimPostGameHighlights_Response>;
+  GetThumbnails(
+    request: CGameRecording_GetThumbnails_Request,
+  ): Promise<CGameRecording_GetThumbnails_Response>;
+  GetPlatformCapabilities(
+    request: CGameRecording_GetPlatformCapabilities_Request,
+  ): Promise<CGameRecording_GetPlatformCapabilities_Response>;
+  NotifyTimelineChanged(
+    request: CGameRecording_TimelineChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyRecordingSessionChanged(
+    request: CGameRecording_RecordingSessionChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyTimelineEntryChanged(
+    request: CGameRecording_TimelineEntryChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyTimelineEntryRemoved(
+    request: CGameRecording_TimelineEntryRemoved_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyClipCreated(request: CGameRecording_ClipCreated_Notification): Promise<WebUINoResponse>;
+  NotifyClipDeleted(request: CGameRecording_ClipDeleted_Notification): Promise<WebUINoResponse>;
+  NotifyExportProgress(
+    request: CGameRecording_ExportProgress_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyUploadProgress(
+    request: CGameRecording_UploadProgress_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyLowDiskSpace(request: CGameRecording_LowDiskSpace_Notification): Promise<WebUINoResponse>;
+  NotifyPostGameHighlightsChanged(
+    request: CGameRecording_PostGameHighlightsChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyOpenOverlayToGamePhase(
+    request: CGameRecording_OpenOverlayToGamePhase_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyOpenOverlayToTimelineEvent(
+    request: CGameRecording_OpenOverlayToTimelineEvent_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyPhaseListChanged(
+    request: CGameRecording_PhaseListChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  GetPerGameSettings(
+    request: CGameRecording_GetPerGameSettings_Request,
+  ): Promise<CGameRecording_GetPerGameSettings_Response>;
+  SetPerGameSettings(
+    request: CGameRecording_SetPerGameSettings_Request,
+  ): Promise<CGameRecording_SetPerGameSettings_Response>;
+  DeletePerGameSettings(
+    request: CGameRecording_DeletePerGameSettings_Request,
+  ): Promise<CGameRecording_DeletePerGameSettings_Response>;
+  UserAddTimelineEntry(
+    request: CGameRecording_UserAddTimelineEntry_Request,
+  ): Promise<CGameRecording_UserAddTimelineEntry_Response>;
+  UserUpdateTimelineEntry(
+    request: CGameRecording_UserUpdateTimelineEntry_Request,
+  ): Promise<CGameRecording_UserUpdateTimelineEntry_Response>;
+  UserRemoveTimelineEntry(
+    request: CGameRecording_UserRemoveTimelineEntry_Request,
+  ): Promise<CGameRecording_UserRemoveTimelineEntry_Response>;
+  ManuallyDeleteRecordingsForApps(
+    request: CGameRecording_ManuallyDeleteRecordingsForApps_Request,
+  ): Promise<CGameRecording_ManuallyDeleteRecordingsForApps_Response>;
+  GetTotalDiskSpaceUsage(
+    request: CGameRecording_GetTotalDiskSpaceUsage_Request,
+  ): Promise<CGameRecording_GetTotalDiskSpaceUsage_Response>;
+  SwitchBackgroundRecordingGame(
+    request: CGameRecording_SwitchBackgroundRecordingGame_Request,
+  ): Promise<CGameRecording_SwitchBackgroundRecordingGame_Response>;
+  GetState(request: CGameRecording_GetState_Request): Promise<CGameRecording_GetState_Response>;
+  NotifyStateChanged(request: CGameRecording_StateChanged_Notification): Promise<WebUINoResponse>;
+}
+
+export interface GameRecordingClipService {
+  CreateShareClip(
+    request: CGameRecording_CreateShareClip_Request,
+  ): Promise<CGameRecording_CreateShareClip_Response>;
+  DeleteSharedClip(
+    request: CGameRecording_DeleteSharedClip_Request,
+  ): Promise<CGameRecording_DeleteSharedClip_Response>;
+  GetSingleSharedClip(
+    request: CGameRecording_GetSingleSharedClip_Request,
+  ): Promise<CGameRecording_GetSingleSharedClip_Response>;
+}
+
+export interface GamescopeService {
+  GetState(request: CGamescope_GetState_Request): Promise<CGamescope_GetState_Response>;
+  NotifyStateChanged(request: CGamescope_StateChanged_Notification): Promise<WebUINoResponse>;
+  SetBlurParams(
+    request: CGamescope_SetBlurParams_Request,
+  ): Promise<CGamescope_SetBlurParams_Response>;
+  ReArmMuraCalibration(
+    request: CGamescope_ReArmMuraCalibration_Request,
+  ): Promise<CGamescope_ReArmMuraCalibration_Response>;
+  SetDisplayPowerState(
+    request: CGamescope_SetDisplayPowerState_Request,
+  ): Promise<CGamescope_SetDisplayPowerState_Response>;
+}
+
+export interface GameServerClientService {
+  QueryServerData(
+    request: GameServerClient_QueryServerData_Request,
+  ): Promise<GameServerClient_QueryServerData_Response>;
+}
+
+export interface GameServersService {
+  GetServerSteamIDsByIP(
+    request: CGameServers_GetServerSteamIDsByIP_Request,
+  ): Promise<CGameServers_IPsWithSteamIDs_Response>;
+  GetServerIPsBySteamID(
+    request: CGameServers_GetServerIPsBySteamID_Request,
+  ): Promise<CGameServers_IPsWithSteamIDs_Response>;
+  QueryByFakeIP(
+    request: CGameServers_QueryByFakeIP_Request,
+  ): Promise<CGameServers_GameServerQuery_Response>;
+  FriendsQuery(
+    request: CGameServers_FriendsQuery_Request,
+  ): Promise<CGameServers_FriendsQuery_Response>;
+  QueryListedServer(
+    request: CGameServers_QueryListedServer_Request,
+  ): Promise<CGameServers_GameServerQuery_Response>;
+  ReportServerPingReply(request: CGameServers_ReportServerPingReply_Notification): Promise<void>;
+  MasterServerQuery(
+    request: CGameServers_MasterServerQuery_Request,
+  ): Promise<CGameServers_MasterServerQuery_Response>;
+  RestrictPlayersToSteamClan(
+    request: CGameServers_RestrictPlayersToSteamClan_Request,
+  ): Promise<CGameServers_RestrictPlayersToSteamClan_Response>;
+}
+
+export interface HardwareUpdateService {
+  GetState(request: CHardwareUpdate_GetState_Request): Promise<CHardwareUpdate_GetState_Response>;
+  NotifyStateChanged(request: CHardwareUpdate_StateChanged_Notification): Promise<WebUINoResponse>;
+  EnumerateDevices(
+    request: CHardwareUpdate_EnumerateDevices_Request,
+  ): Promise<CHardwareUpdate_EnumerateDevices_Response>;
+  CheckForUpdates(
+    request: CHardwareUpdate_CheckForUpdates_Request,
+  ): Promise<CHardwareUpdate_CheckForUpdates_Response>;
+  PrepForUpdate(
+    request: CHardwareUpdate_PrepForUpdate_Request,
+  ): Promise<CHardwareUpdate_PrepForUpdate_Response>;
+  Update(request: CHardwareUpdate_Update_Request): Promise<CHardwareUpdate_Update_Response>;
+  NotifyUpdateProgress(
+    request: CHardwareUpdate_UpdateProgress_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyUpdateStateChanged(
+    request: CHardwareUpdate_UpdateStateChanged_Notification,
+  ): Promise<WebUINoResponse>;
+}
+
+export interface InventoryService {
+  GetInventory(request: CInventory_GetInventory_Request): Promise<CInventory_Response>;
+  ExchangeItem(request: CInventory_ExchangeItem_Request): Promise<CInventory_Response>;
+  GetEligiblePromoItemDefIDs(
+    request: CInventory_GetEligiblePromoItemDefIDs_Request,
+  ): Promise<CInventory_GetEligiblePromoItemDefIDs_Response>;
+  AddPromoItem(request: CInventory_AddItem_Request): Promise<CInventory_Response>;
+  SafeModifyItems(request: CInventory_ModifyItems_Request): Promise<CInventory_Response>;
+  ConsumePlaytime(request: CInventory_ConsumePlaytime_Request): Promise<CInventory_Response>;
+  ConsumeItem(request: CInventory_ConsumeItem_Request): Promise<CInventory_Response>;
+  DevGenerateItem(request: CInventory_AddItem_Request): Promise<CInventory_Response>;
+  DevSetNextDrop(request: CInventory_DevSetNextDrop_Request): Promise<CInventory_Response>;
+  SplitItemStack(request: CInventory_SplitItemStack_Request): Promise<CInventory_Response>;
+  CombineItemStacks(request: CInventory_CombineItemStacks_Request): Promise<CInventory_Response>;
+  GetItemDefMeta(
+    request: CInventory_GetItemDefMeta_Request,
+  ): Promise<CInventory_GetItemDefMeta_Response>;
+  GetUserPurchaseInfo(
+    request: CInventory_GetUserPurchaseInfo_Request,
+  ): Promise<CInventory_GetUserPurchaseInfo_Response>;
+  PurchaseInit(request: CInventory_PurchaseInit_Request): Promise<CInventory_PurchaseInit_Response>;
+  PurchaseFinalize(request: CInventory_PurchaseFinalize_Request): Promise<CInventory_Response>;
+  InspectItem(request: CInventory_InspectItem_Request): Promise<CInventory_Response>;
+}
+
+export interface InventoryClientService {
+  NotifyNewItems(request: CInventoryClient_NewItems_Notification): Promise<void>;
+}
+
+export interface LEDManagerService {
+  GetState(request: CLEDManager_GetState_Request): Promise<CLEDManager_GetState_Response>;
+  NotifyStateChanged(request: CLEDManager_StateChanged_Notification): Promise<WebUINoResponse>;
+  SetEnabled(request: CLEDManager_SetEnabled_Request): Promise<CLEDManager_SetEnabled_Response>;
+  SetColor(request: CLEDManager_SetColor_Request): Promise<CLEDManager_SetColor_Response>;
+  SetEffect(request: CLEDManager_SetEffect_Request): Promise<CLEDManager_SetEffect_Response>;
+  SetSpeed(request: CLEDManager_SetSpeed_Request): Promise<CLEDManager_SetSpeed_Response>;
+  SetBrightness(
+    request: CLEDManager_SetBrightness_Request,
+  ): Promise<CLEDManager_SetBrightness_Response>;
+  SetStartupBrightness(
+    request: CLEDManager_SetStartupBrightness_Request,
+  ): Promise<CLEDManager_SetStartupBrightness_Response>;
+  SetManagerMode(
+    request: CLEDManager_SetManagerMode_Request,
+  ): Promise<CLEDManager_SetManagerMode_Response>;
+}
+
+export interface LobbyMatchmakingLegacyService {
+  GetLobbyStatus(
+    request: LobbyMatchmakingLegacy_GetLobbyStatus_Request,
+  ): Promise<LobbyMatchmakingLegacy_GetLobbyStatus_Response>;
+}
+
+export interface MarketingMessagesService {
+  GetActiveMarketingMessages(
+    request: CMarketingMessages_GetActiveMarketingMessages_Request,
+  ): Promise<CMarketingMessages_GetActiveMarketingMessages_Response>;
+  GetPastMarketingMessages(
+    request: CMarketingMessages_GetPastMarketingMessages_Request,
+  ): Promise<CMarketingMessages_GetPastMarketingMessages_Response>;
+  GetMarketingMessagesForUser(
+    request: CMarketingMessages_GetMarketingMessagesForUser_Request,
+  ): Promise<CMarketingMessages_GetMarketingMessagesForUser_Response>;
+  DoesUserHavePendingMarketingMessages(
+    request: CMarketingMessages_DoesUserHavePendingMarketingMessages_Request,
+  ): Promise<CMarketingMessages_DoesUserHavePendingMarketingMessages_Response>;
+  GetDisplayMarketingMessage(
+    request: CMarketingMessages_GetDisplayMarketingMessage_Request,
+  ): Promise<CMarketingMessages_GetDisplayMarketingMessage_Response>;
+  GetDisplayMarketingMessageForUser(
+    request: CMarketingMessages_GetDisplayMarketingMessage_Request,
+  ): Promise<CMarketingMessages_GetDisplayMarketingMessage_Response>;
+  GetDisplayMarketingMessageAdmin(
+    request: CMarketingMessages_GetDisplayMarketingMessage_Request,
+  ): Promise<CMarketingMessages_GetDisplayMarketingMessage_Response>;
+  MarkMessageSeen(request: CMarketingMessages_MarkMessageSeen_Notification): Promise<void>;
+  MarkMessageClicked(request: CMarketingMessages_MarkMessageClicked_Notification): Promise<void>;
+  GetMarketingMessage(
+    request: CMarketingMessages_GetMarketingMessage_Request,
+  ): Promise<CMarketingMessages_GetMarketingMessage_Response>;
+  CreateMarketingMessage(
+    request: CMarketingMessages_CreateMarketingMessage_Request,
+  ): Promise<CMarketingMessages_CreateMarketingMessage_Response>;
+  UpdateMarketingMessage(
+    request: CMarketingMessages_UpdateMarketingMessage_Request,
+  ): Promise<CMarketingMessages_UpdateMarketingMessage_Response>;
+  DeleteMarketingMessage(
+    request: CMarketingMessages_DeleteMarketingMessage_Request,
+  ): Promise<CMarketingMessages_DeleteMarketingMessage_Response>;
+  FindMarketingMessages(
+    request: CMarketingMessages_FindMarketingMessages_Request,
+  ): Promise<CMarketingMessages_FindMarketingMessages_Response>;
+  GetMarketingMessageViewerStats(
+    request: CMarketingMessages_GetMarketingMessageViewerStats_Request,
+  ): Promise<CMarketingMessages_GetMarketingMessageViewerStats_Response>;
+  GetMarketingMessagesViewerRangeStats(
+    request: CMarketingMessages_GetMarketingMessagesViewerRangeStats_Request,
+  ): Promise<CMarketingMessages_GetMarketingMessagesViewerRangeStats_Response>;
+  GetMarketingMessageClickedStats(
+    request: CMarketingMessages_GetMarketingMessageClickedStats_Request,
+  ): Promise<CMarketingMessages_GetMarketingMessageClickedStats_Response>;
+  GetPartnerReadyToPublishMessages(
+    request: CMarketingMessages_GetPartnerReadyToPublishMessages_Request,
+  ): Promise<CMarketingMessages_GetPartnerReadyToPublishMessages_Response>;
+  PublishPartnerMessage(
+    request: CMarketingMessages_PartnerPublishMessage_Request,
+  ): Promise<CMarketingMessages_PartnerPublishMessage_Response>;
+  GetPartnerMessagePreview(
+    request: CMarketingMessages_GetPartnerMessagePreview_Request,
+  ): Promise<CMarketingMessages_GetPartnerMessagePreview_Response>;
+  GetMarketingMessagesForPartner(
+    request: CMarketingMessage_GetMarketingMessagesForPartner_Request,
+  ): Promise<CMarketingMessage_GetMarketingMessagesForPartner_Response>;
+  GetMarketingMessagesForApps(
+    request: CMarketingMessage_GetMarketingMessagesForApps_Request,
+  ): Promise<CMarketingMessage_GetMarketingMessagesForApps_Response>;
+}
+
+export interface OfflineService {
+  GetOfflineLogonTicket(
+    request: COffline_GetOfflineLogonTicket_Request,
+  ): Promise<COffline_GetOfflineLogonTicket_Response>;
+  GetUnsignedOfflineLogonTicket(
+    request: COffline_GetUnsignedOfflineLogonTicket_Request,
+  ): Promise<COffline_GetUnsignedOfflineLogonTicket_Response>;
+}
+
+export interface ParentalService {
+  EnableParentalSettings(
+    request: CParental_EnableParentalSettings_Request,
+  ): Promise<CParental_EnableParentalSettings_Response>;
+  DisableParentalSettings(
+    request: CParental_DisableParentalSettings_Request,
+  ): Promise<CParental_DisableParentalSettings_Response>;
+  GetParentalSettings(
+    request: CParental_GetParentalSettings_Request,
+  ): Promise<CParental_GetParentalSettings_Response>;
+  GetSignedParentalSettings(
+    request: CParental_GetSignedParentalSettings_Request,
+  ): Promise<CParental_GetSignedParentalSettings_Response>;
+  SetParentalSettings(
+    request: CParental_SetParentalSettings_Request,
+  ): Promise<CParental_SetParentalSettings_Response>;
+  ValidateToken(
+    request: CParental_ValidateToken_Request,
+  ): Promise<CParental_ValidateToken_Response>;
+  ValidatePassword(
+    request: CParental_ValidatePassword_Request,
+  ): Promise<CParental_ValidatePassword_Response>;
+  LockClient(request: CParental_LockClient_Request): Promise<CParental_LockClient_Response>;
+  RequestRecoveryCode(
+    request: CParental_RequestRecoveryCode_Request,
+  ): Promise<CParental_RequestRecoveryCode_Response>;
+  RequestFeatureAccess(
+    request: CParental_RequestFeatureAccess_Request,
+  ): Promise<CParental_RequestFeatureAccess_Response>;
+  ApproveFeatureAccess(
+    request: CParental_ApproveFeatureAccess_Request,
+  ): Promise<CParental_ApproveFeatureAccess_Response>;
+  RequestPlaytime(
+    request: CParental_RequestPlaytime_Request,
+  ): Promise<CParental_RequestPlaytime_Response>;
+  ApprovePlaytime(
+    request: CParental_ApprovePlaytime_Request,
+  ): Promise<CParental_ApprovePlaytime_Response>;
+  GetRequests(request: CParental_GetRequests_Request): Promise<CParental_GetRequests_Response>;
+  ReportPlaytimeAndNotify(
+    request: CParental_ReportPlaytimeAndNotify_Request,
+  ): Promise<CParental_ReportPlaytimeAndNotify_Response>;
+}
+
+export interface ParentalClientService {
+  NotifySettingsChange(request: CParental_ParentalSettingsChange_Notification): Promise<void>;
+  NotifyUnlock(request: CParental_ParentalUnlock_Notification): Promise<void>;
+  NotifyLock(request: CParental_ParentalLock_Notification): Promise<void>;
+  NotifyPlaytimeUsed(request: CParental_PlaytimeUsed_Notification): Promise<void>;
+}
+
+export interface PartiesService {
+  JoinParty(request: CParties_JoinParty_Request): Promise<CParties_JoinParty_Response>;
+  CreateBeacon(request: CParties_CreateBeacon_Request): Promise<CParties_CreateBeacon_Response>;
+  OnReservationCompleted(
+    request: CParties_OnReservationCompleted_Request,
+  ): Promise<CParties_OnReservationCompleted_Response>;
+  CancelReservation(
+    request: CParties_CancelReservation_Request,
+  ): Promise<CParties_CancelReservation_Response>;
+  ChangeNumOpenSlots(
+    request: CParties_ChangeNumOpenSlots_Request,
+  ): Promise<CParties_ChangeNumOpenSlots_Response>;
+  DestroyBeacon(request: CParties_DestroyBeacon_Request): Promise<CParties_DestroyBeacon_Response>;
+}
+
+export interface PartnerAppsService {
+  RequestKVSignUploadToken(
+    request: CPartnerApps_RequestUploadToken_Request,
+  ): Promise<CPartnerApps_RequestUploadToken_Response>;
+  RequestDRMUploadToken(
+    request: CPartnerApps_RequestUploadToken_Request,
+  ): Promise<CPartnerApps_RequestUploadToken_Response>;
+  RequestCEGUploadToken(
+    request: CPartnerApps_RequestUploadToken_Request,
+  ): Promise<CPartnerApps_RequestUploadToken_Response>;
+  RequestDepotUploadToken(
+    request: CPartnerApps_RequestUploadToken_Request,
+  ): Promise<CPartnerApps_RequestUploadToken_Response>;
+  FinishUploadKVSign(
+    request: CPartnerApps_FinishUpload_Request,
+  ): Promise<CPartnerApps_FinishUploadKVSign_Response>;
+  FinishUploadDRMUpload(
+    request: CPartnerApps_FinishUploadLegacyDRM_Request,
+  ): Promise<CPartnerApps_FinishUploadLegacyDRM_Response>;
+  FinishUploadCEGUpload(
+    request: CPartnerApps_FinishUpload_Request,
+  ): Promise<CPartnerApps_FinishUpload_Response>;
+  FinishUploadDepotUpload(
+    request: CPartnerApps_FinishUploadDepot_Request,
+  ): Promise<CPartnerApps_FinishUploadDepot_Response>;
+  GetDepotBuildResult(
+    request: CPartnerApps_GetDepotBuildResult_Request,
+  ): Promise<CPartnerApps_GetDepotBuildResult_Response>;
+  FindDRMUploads(
+    request: CPartnerApps_FindDRMUploads_Request,
+  ): Promise<CPartnerApps_FindDRMUploads_Response>;
+  Download(request: CPartnerApps_Download_Request): Promise<CPartnerApps_Download_Response>;
+}
+
+export interface PlayerService {
+  GetRecentPlaytimeSessionsForChild(
+    request: CPlayer_GetRecentPlaytimeSessionsForChild_Request,
+  ): Promise<CPlayer_GetRecentPlaytimeSessionsForChild_Response>;
+  GetPlayerLinkDetails(
+    request: CPlayer_GetPlayerLinkDetails_Request,
+  ): Promise<CPlayer_GetPlayerLinkDetails_Response>;
+  GetMutualFriendsForIncomingInvites(
+    request: CPlayer_GetMutualFriendsForIncomingInvites_Request,
+  ): Promise<CPlayer_GetMutualFriendsForIncomingInvites_Response>;
+  GetOwnedGames(request: CPlayer_GetOwnedGames_Request): Promise<CPlayer_GetOwnedGames_Response>;
+  GetPlayNext(request: CPlayer_GetPlayNext_Request): Promise<CPlayer_GetPlayNext_Response>;
+  GetFriendsGameplayInfo(
+    request: CPlayer_GetFriendsGameplayInfo_Request,
+  ): Promise<CPlayer_GetFriendsGameplayInfo_Response>;
+  GetGameBadgeLevels(
+    request: CPlayer_GetGameBadgeLevels_Request,
+  ): Promise<CPlayer_GetGameBadgeLevels_Response>;
+  GetProfileBackground(
+    request: CPlayer_GetProfileBackground_Request,
+  ): Promise<CPlayer_GetProfileBackground_Response>;
+  SetProfileBackground(
+    request: CPlayer_SetProfileBackground_Request,
+  ): Promise<CPlayer_SetProfileBackground_Response>;
+  GetMiniProfileBackground(
+    request: CPlayer_GetMiniProfileBackground_Request,
+  ): Promise<CPlayer_GetMiniProfileBackground_Response>;
+  SetMiniProfileBackground(
+    request: CPlayer_SetMiniProfileBackground_Request,
+  ): Promise<CPlayer_SetMiniProfileBackground_Response>;
+  GetAvatarFrame(request: CPlayer_GetAvatarFrame_Request): Promise<CPlayer_GetAvatarFrame_Response>;
+  SetAvatarFrame(request: CPlayer_SetAvatarFrame_Request): Promise<CPlayer_SetAvatarFrame_Response>;
+  GetAnimatedAvatar(
+    request: CPlayer_GetAnimatedAvatar_Request,
+  ): Promise<CPlayer_GetAnimatedAvatar_Response>;
+  SetAnimatedAvatar(
+    request: CPlayer_SetAnimatedAvatar_Request,
+  ): Promise<CPlayer_SetAnimatedAvatar_Response>;
+  GetSteamDeckKeyboardSkin(
+    request: CPlayer_GetSteamDeckKeyboardSkin_Request,
+  ): Promise<CPlayer_GetSteamDeckKeyboardSkin_Response>;
+  SetSteamDeckKeyboardSkin(
+    request: CPlayer_SetSteamDeckKeyboardSkin_Request,
+  ): Promise<CPlayer_SetSteamDeckKeyboardSkin_Response>;
+  GetProfileItemsOwned(
+    request: CPlayer_GetProfileItemsOwned_Request,
+  ): Promise<CPlayer_GetProfileItemsOwned_Response>;
+  GetProfileItemsEquipped(
+    request: CPlayer_GetProfileItemsEquipped_Request,
+  ): Promise<CPlayer_GetProfileItemsEquipped_Response>;
+  SetEquippedProfileItemFlags(
+    request: CPlayer_SetEquippedProfileItemFlags_Request,
+  ): Promise<CPlayer_SetEquippedProfileItemFlags_Response>;
+  GetEmoticonList(
+    request: CPlayer_GetEmoticonList_Request,
+  ): Promise<CPlayer_GetEmoticonList_Response>;
+  GetCommunityBadgeProgress(
+    request: CPlayer_GetCommunityBadgeProgress_Request,
+  ): Promise<CPlayer_GetCommunityBadgeProgress_Response>;
+  GetTopAchievementsForGames(
+    request: CPlayer_GetTopAchievementsForGames_Request,
+  ): Promise<CPlayer_GetTopAchievementsForGames_Response>;
+  GetAchievementsProgress(
+    request: CPlayer_GetAchievementsProgress_Request,
+  ): Promise<CPlayer_GetAchievementsProgress_Response>;
+  GetGameAchievements(
+    request: CPlayer_GetGameAchievements_Request,
+  ): Promise<CPlayer_GetGameAchievements_Response>;
+  GetUserAchievements(
+    request: CPlayer_GetUserAchievements_Request,
+  ): Promise<CPlayer_GetUserAchievements_Response>;
+  GetGlobalAchievementPercentages(
+    request: CPlayer_GetGlobalAchievementPercentages_Request,
+  ): Promise<CPlayer_GetGlobalAchievementPercentages_Response>;
+  GetUserStats(request: CPlayer_GetUserStats_Request): Promise<CPlayer_GetUserStats_Response>;
+  GetFavoriteBadge(
+    request: CPlayer_GetFavoriteBadge_Request,
+  ): Promise<CPlayer_GetFavoriteBadge_Response>;
+  SetFavoriteBadge(
+    request: CPlayer_SetFavoriteBadge_Request,
+  ): Promise<CPlayer_SetFavoriteBadge_Response>;
+  GetProfileCustomization(
+    request: CPlayer_GetProfileCustomization_Request,
+  ): Promise<CPlayer_GetProfileCustomization_Response>;
+  GetPurchasedProfileCustomizations(
+    request: CPlayer_GetPurchasedProfileCustomizations_Request,
+  ): Promise<CPlayer_GetPurchasedProfileCustomizations_Response>;
+  GetPurchasedAndUpgradedProfileCustomizations(
+    request: CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Request,
+  ): Promise<CPlayer_GetPurchasedAndUpgradedProfileCustomizations_Response>;
+  GetProfileThemesAvailable(
+    request: CPlayer_GetProfileThemesAvailable_Request,
+  ): Promise<CPlayer_GetProfileThemesAvailable_Response>;
+  SetProfileTheme(
+    request: CPlayer_SetProfileTheme_Request,
+  ): Promise<CPlayer_SetProfileTheme_Response>;
+  SetProfilePreferences(
+    request: CPlayer_SetProfilePreferences_Request,
+  ): Promise<CPlayer_SetProfilePreferences_Response>;
+  PostStatusToFriends(
+    request: CPlayer_PostStatusToFriends_Request,
+  ): Promise<CPlayer_PostStatusToFriends_Response>;
+  GetPostedStatus(
+    request: CPlayer_GetPostedStatus_Request,
+  ): Promise<CPlayer_GetPostedStatus_Response>;
+  DeletePostedStatus(
+    request: CPlayer_DeletePostedStatus_Request,
+  ): Promise<CPlayer_DeletePostedStatus_Response>;
+  ClientGetLastPlayedTimes(
+    request: CPlayer_GetLastPlayedTimes_Request,
+  ): Promise<CPlayer_GetLastPlayedTimes_Response>;
+  GetTimeSSAAccepted(
+    request: CPlayer_GetTimeSSAAccepted_Request,
+  ): Promise<CPlayer_GetTimeSSAAccepted_Response>;
+  AcceptSSA(request: CPlayer_AcceptSSA_Request): Promise<CPlayer_AcceptSSA_Response>;
+  GetNicknameList(
+    request: CPlayer_GetNicknameList_Request,
+  ): Promise<CPlayer_GetNicknameList_Response>;
+  GetPerFriendPreferences(
+    request: CPlayer_GetPerFriendPreferences_Request,
+  ): Promise<CPlayer_GetPerFriendPreferences_Response>;
+  SetPerFriendPreferences(
+    request: CPlayer_SetPerFriendPreferences_Request,
+  ): Promise<CPlayer_SetPerFriendPreferences_Response>;
+  AddFriend(request: CPlayer_AddFriend_Request): Promise<CPlayer_AddFriend_Response>;
+  RemoveFriend(request: CPlayer_RemoveFriend_Request): Promise<CPlayer_RemoveFriend_Response>;
+  IgnoreFriend(request: CPlayer_IgnoreFriend_Request): Promise<CPlayer_IgnoreFriend_Response>;
+  GetCommunityPreferences(
+    request: CPlayer_GetCommunityPreferences_Request,
+  ): Promise<CPlayer_GetCommunityPreferences_Response>;
+  SetCommunityPreferences(
+    request: CPlayer_SetCommunityPreferences_Request,
+  ): Promise<CPlayer_SetCommunityPreferences_Response>;
+  GetTextFilterWords(
+    request: CPlayer_GetTextFilterWords_Request,
+  ): Promise<CPlayer_GetTextFilterWords_Response>;
+  GetNewSteamAnnouncementState(
+    request: CPlayer_GetNewSteamAnnouncementState_Request,
+  ): Promise<CPlayer_GetNewSteamAnnouncementState_Response>;
+  UpdateSteamAnnouncementLastRead(
+    request: CPlayer_UpdateSteamAnnouncementLastRead_Request,
+  ): Promise<CPlayer_UpdateSteamAnnouncementLastRead_Response>;
+  GetPrivacySettings(
+    request: CPlayer_GetPrivacySettings_Request,
+  ): Promise<CPlayer_GetPrivacySettings_Response>;
+  GetDurationControl(
+    request: CPlayer_GetDurationControl_Request,
+  ): Promise<CPlayer_GetDurationControl_Response>;
+  RecordDisconnectedPlaytime(
+    request: CPlayer_RecordDisconnectedPlaytime_Request,
+  ): Promise<CPlayer_RecordDisconnectedPlaytime_Response>;
+  GetMiniprofileData(
+    request: CPlayer_GetMiniprofileData_Request,
+  ): Promise<CPlayer_GetMiniprofileData_Response>;
+}
+
+export interface PlayerClientService {
+  NotifyLastPlayedTimes(request: CPlayer_LastPlayedTimes_Notification): Promise<void>;
+  NotifyFriendNicknameChanged(request: CPlayer_FriendNicknameChanged_Notification): Promise<void>;
+  NotifyFriendEquippedProfileItemsChanged(
+    request: CPlayer_FriendEquippedProfileItemsChanged_Notification,
+  ): Promise<void>;
+  NotifyNewSteamAnnouncementState(
+    request: CPlayer_NewSteamAnnouncementState_Notification,
+  ): Promise<void>;
+  NotifyCommunityPreferencesChanged(
+    request: CPlayer_CommunityPreferencesChanged_Notification,
+  ): Promise<void>;
+  NotifyTextFilterWordsChanged(request: CPlayer_TextFilterWordsChanged_Notification): Promise<void>;
+  NotifyPerFriendPreferencesChanged(
+    request: CPlayer_PerFriendPreferencesChanged_Notification,
+  ): Promise<void>;
+  NotifyPrivacyPrivacySettingsChanged(
+    request: CPlayer_PrivacySettingsChanged_Notification,
+  ): Promise<void>;
+}
+
+export interface PublishedFileService {
+  Vote(request: CPublishedFile_Vote_Request): Promise<CPublishedFile_Vote_Response>;
+  Subscribe(request: CPublishedFile_Subscribe_Request): Promise<CPublishedFile_Subscribe_Response>;
+  Unsubscribe(
+    request: CPublishedFile_Unsubscribe_Request,
+  ): Promise<CPublishedFile_Unsubscribe_Response>;
+  CanSubscribe(
+    request: CPublishedFile_CanSubscribe_Request,
+  ): Promise<CPublishedFile_CanSubscribe_Response>;
+  GetSubSectionData(
+    request: CPublishedFile_GetSubSectionData_Request,
+  ): Promise<CPublishedFile_GetSubSectionData_Response>;
+  Publish(request: CPublishedFile_Publish_Request): Promise<CPublishedFile_Publish_Response>;
+  GetDetails(
+    request: CPublishedFile_GetDetails_Request,
+  ): Promise<CPublishedFile_GetDetails_Response>;
+  GetItemInfo(
+    request: CPublishedFile_GetItemInfo_Request,
+  ): Promise<CPublishedFile_GetItemInfo_Response>;
+  GetUserFiles(
+    request: CPublishedFile_GetUserFiles_Request,
+  ): Promise<CPublishedFile_GetUserFiles_Response>;
+  GetUserFileCount(
+    request: CPublishedFile_GetUserFiles_Request,
+  ): Promise<CPublishedFile_GetUserFiles_Response>;
+  AreFilesInSubscriptionList(
+    request: CPublishedFile_AreFilesInSubscriptionList_Request,
+  ): Promise<CPublishedFile_AreFilesInSubscriptionList_Response>;
+  Update(request: CPublishedFile_Update_Request): Promise<CPublishedFile_Update_Response>;
+  Delete(request: CPublishedFile_Delete_Request): Promise<CPublishedFile_Delete_Response>;
+  GetChangeHistoryEntry(
+    request: CPublishedFile_GetChangeHistoryEntry_Request,
+  ): Promise<CPublishedFile_GetChangeHistoryEntry_Response>;
+  GetChangeHistory(
+    request: CPublishedFile_GetChangeHistory_Request,
+  ): Promise<CPublishedFile_GetChangeHistory_Response>;
+  RefreshVotingQueue(
+    request: CPublishedFile_RefreshVotingQueue_Request,
+  ): Promise<CPublishedFile_RefreshVotingQueue_Response>;
+  QueryFiles(
+    request: CPublishedFile_QueryFiles_Request,
+  ): Promise<CPublishedFile_QueryFiles_Response>;
+  AddAppRelationship(
+    request: CPublishedFile_AddAppRelationship_Request,
+  ): Promise<CPublishedFile_AddAppRelationship_Response>;
+  RemoveAppRelationship(
+    request: CPublishedFile_RemoveAppRelationship_Request,
+  ): Promise<CPublishedFile_RemoveAppRelationship_Response>;
+  GetAppRelationships(
+    request: CPublishedFile_GetAppRelationships_Request,
+  ): Promise<CPublishedFile_GetAppRelationships_Response>;
+  GetAppRelationshipsBatched(
+    request: CPublishedFile_GetAppRelationshipsBatched_Request,
+  ): Promise<CPublishedFile_GetAppRelationshipsBatched_Response>;
+  StartPlaytimeTracking(
+    request: CPublishedFile_StartPlaytimeTracking_Request,
+  ): Promise<CPublishedFile_StartPlaytimeTracking_Response>;
+  StopPlaytimeTracking(
+    request: CPublishedFile_StopPlaytimeTracking_Request,
+  ): Promise<CPublishedFile_StopPlaytimeTracking_Response>;
+  StopPlaytimeTrackingForAllAppItems(
+    request: CPublishedFile_StopPlaytimeTrackingForAllAppItems_Request,
+  ): Promise<CPublishedFile_StopPlaytimeTrackingForAllAppItems_Response>;
+  SetPlaytimeForControllerConfigs(
+    request: CPublishedFile_SetPlaytimeForControllerConfigs_Request,
+  ): Promise<CPublishedFile_SetPlaytimeForControllerConfigs_Response>;
+  AddChild(request: CPublishedFile_AddChild_Request): Promise<CPublishedFile_AddChild_Response>;
+  RemoveChild(
+    request: CPublishedFile_RemoveChild_Request,
+  ): Promise<CPublishedFile_RemoveChild_Response>;
+  SetCollectionChildren(
+    request: CPublishedFile_SetCollectionChildren_Request,
+  ): Promise<CPublishedFile_SetCollectionChildren_Response>;
+  SetSubscriptionListFromCollection(
+    request: CPublishedFile_SetSubscriptionListFromCollection_Request,
+  ): Promise<CPublishedFile_SetSubscriptionListFromCollection_Response>;
+  GetUserVoteSummary(
+    request: CPublishedFile_GetUserVoteSummary_Request,
+  ): Promise<CPublishedFile_GetUserVoteSummary_Response>;
+  GetItemChanges(
+    request: CPublishedFile_GetItemChanges_Request,
+  ): Promise<CPublishedFile_GetItemChanges_Response>;
+  GetContentDescriptors(
+    request: CPublishedFile_GetContentDescriptors_Request,
+  ): Promise<CPublishedFile_GetContentDescriptors_Response>;
+  UpdateContentDescriptors(
+    request: CPublishedFile_UpdateContentDescriptors_Request,
+  ): Promise<CPublishedFile_UpdateContentDescriptors_Response>;
+  SanctionPublishedFile(
+    request: CPublishedFile_SanctionPublishedFile_Request,
+  ): Promise<CPublishedFile_SanctionPublishedFile_Response>;
+  AcquitPublishedFile(
+    request: CPublishedFile_AcquitPublishedFile_Request,
+  ): Promise<CPublishedFile_AcquitPublishedFile_Response>;
+}
+
+export interface PublishedFileClientService {
+  NotifyFileSubscribed(request: CPublishedFile_FileSubscribed_Notification): Promise<void>;
+  NotifyFileUnsubscribed(request: CPublishedFile_FileUnsubscribed_Notification): Promise<void>;
+  NotifyFileDeleted(request: CPublishedFile_FileDeleted_Client_Notification): Promise<void>;
+}
+
+export interface QueryCacheService {
+  GetDocument(request: CQueryCache_GetDocument_Request): Promise<CQueryCache_GetDocument_Response>;
+  SetDocument(request: CQueryCache_SetDocument_Notification): Promise<WebUINoResponse>;
+}
+
+export interface QueuedMatchmakingService {
+  SearchForGame(
+    request: CQueuedMatchmaking_SearchForGame_Request,
+  ): Promise<CQueuedMatchmaking_SearchForGame_Response>;
+}
+
+export interface QueuedMatchmakingGameHostService {
+  SearchForPlayers(
+    request: CQueuedMatchmakingGameHost_SearchForPlayers_Request,
+  ): Promise<CQueuedMatchmakingGameHost_SearchForPlayers_Response>;
+  SubmitPlayerResult(
+    request: CQueuedMatchmakingGameHost_SubmitPlayerResult_Request,
+  ): Promise<CQueuedMatchmakingGameHost_SubmitPlayerResult_Response>;
+  EndGame(
+    request: CQueuedMatchmakingGameHost_EndGame_Request,
+  ): Promise<CQueuedMatchmakingGameHost_EndGame_Response>;
+}
+
+export interface RemoteClientService {
+  GetPairingInfo(
+    request: CRemoteClient_GetPairingInfo_Request,
+  ): Promise<CRemoteClient_GetPairingInfo_Response>;
+  NotifyOnline(request: CRemoteClient_Online_Notification): Promise<void>;
+  GetRecentClients(
+    request: CRemoteClient_GetRecentClients_Request,
+  ): Promise<CRemoteClient_GetRecentClients_Response>;
+  MarkTaskComplete(
+    request: CRemoteClient_MarkTaskComplete_Request,
+  ): Promise<CRemoteClient_MarkTaskComplete_Response>;
+  NotifyReplyPacket(request: CRemoteClient_ReplyPacket_Notification): Promise<void>;
+  AllocateRelayServer(
+    request: CRemoteClient_AllocateRelayServer_Request,
+  ): Promise<CRemoteClient_AllocateRelayServer_Response>;
+  AllocateSDR(
+    request: CRemoteClient_AllocateSDR_Request,
+  ): Promise<CRemoteClient_AllocateSDR_Response>;
+  SendSteamBroadcastPacket(request: CRemoteClient_SteamBroadcast_Notification): Promise<void>;
+  SendSteamToSteamPacket(request: CRemoteClient_SteamToSteam_Notification): Promise<void>;
+  SendRemotePlaySessionStarted(
+    request: CRemotePlay_SessionStarted_Request,
+  ): Promise<CRemotePlay_SessionStarted_Response>;
+  SendRemotePlaySessionStopped(request: CRemotePlay_SessionStopped_Notification): Promise<void>;
+  SendRemotePlayTogetherPacket(request: CRemotePlayTogether_Notification): Promise<void>;
+  CreateRemotePlayTogetherInvitation(
+    request: CRemoteClient_CreateRemotePlayTogetherInvitation_Request,
+  ): Promise<CRemoteClient_CreateRemotePlayTogetherInvitation_Response>;
+  DeleteRemotePlayTogetherInvitation(
+    request: CRemoteClient_DeleteRemotePlayTogetherInvitation_Request,
+  ): Promise<CRemoteClient_DeleteRemotePlayTogetherInvitation_Response>;
+}
+
+export interface RemoteClientSteamClientService {
+  NotifyRegisterStatusUpdate(
+    request: CRemoteClient_RegisterStatusUpdate_Notification,
+  ): Promise<void>;
+  NotifyUnregisterStatusUpdate(
+    request: CRemoteClient_UnregisterStatusUpdate_Notification,
+  ): Promise<void>;
+  NotifyRemotePacket(request: CRemoteClient_RemotePacket_Notification): Promise<void>;
+  NotifyEnableSteamBroadcast(
+    request: CRemoteClient_EnableSteamBroadcast_Notification,
+  ): Promise<void>;
+  NotifyDisableSteamBroadcast(
+    request: CRemoteClient_DisableSteamBroadcast_Notification,
+  ): Promise<void>;
+  NotifySteamBroadcastPacket(request: CRemoteClient_SteamBroadcast_Notification): Promise<void>;
+  NotifySteamToSteamPacket(request: CRemoteClient_SteamToSteam_Notification): Promise<void>;
+  NotifyRemotePlayTogetherPacket(request: CRemotePlayTogether_Notification): Promise<void>;
+  NotifyTaskList(request: CRemoteClient_TaskList_Notification): Promise<void>;
+}
+
+export interface ScreensaverService {
+  GetActiveState(
+    request: CScreensaver_GetActiveState_Request,
+  ): Promise<CScreensaver_GetActiveState_Response>;
+  NotifyActiveStateChanged(
+    request: CScreensaver_ActiveStateChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  GetLocalScreensavers(
+    request: CScreensaver_GetLocalScreensavers_Request,
+  ): Promise<CScreensaver_GetLocalScreensavers_Response>;
+  ForceScreensaver(
+    request: CScreensaver_ForceScreensaver_Request,
+  ): Promise<CScreensaver_ForceScreensaver_Response>;
+}
+
+export interface SecretsService {
+  KeyEscrow(request: CKeyEscrow_Request): Promise<CKeyEscrow_Response>;
+}
+
+export interface ShaderService {
+  GetShaderReportingCadence(
+    request: CShader_GetShaderReportingCadence_Request,
+  ): Promise<CShader_GetShaderReportingCadence_Response>;
+  RegisterShader(request: CShader_RegisterShader_Request): Promise<CShader_RegisterShader_Response>;
+  SendShader(request: CShader_SendShader_Request): Promise<CShader_SendShader_Response>;
+  GetBucketManifest(
+    request: CShader_GetBucketManifest_Request,
+  ): Promise<CShader_GetBucketManifest_Response>;
+  GetStaleBucket(request: CShader_GetStaleBucket_Request): Promise<CShader_GetStaleBucket_Response>;
+  ReportExternalBuild(
+    request: CShader_ReportExternalBuild_Request,
+  ): Promise<CShader_ReportExternalBuild_Response>;
+  ReportBucketProcessingComplete(
+    request: CShader_ReportBucketProcessingComplete_Request,
+  ): Promise<CShader_ReportBucketProcessingComplete_Response>;
+}
+
+export interface SharedJSContextService {
+  GetDesiredSteamUIWindows(
+    request: CSharedJSContext_GetDesiredSteamUIWindows_Request,
+  ): Promise<CSharedJSContext_GetDesiredSteamUIWindows_Response>;
+}
+
+export interface SiteLicenseService {
+  InitiateAssociation(
+    request: CSiteLicense_InitiateAssociation_Request,
+  ): Promise<CSiteLicense_InitiateAssociation_Response>;
+  LCSAuthenticate(
+    request: CSiteLicense_LCSAuthenticate_Request,
+  ): Promise<CSiteLicense_LCSAuthenticate_Response>;
+  LCSAssociateUser(
+    request: CSiteLicense_LCSAssociateUser_Request,
+  ): Promise<CSiteLicense_LCSAssociateUser_Response>;
+  ClientSeatCheckout(
+    request: CSiteLicense_ClientSeatCheckout_Request,
+  ): Promise<CSiteLicense_ClientSeatCheckout_Response>;
+  ClientGetAvailableSeats(
+    request: CSiteLicense_ClientGetAvailableSeats_Request,
+  ): Promise<CSiteLicense_ClientGetAvailableSeats_Response>;
+}
+
+export interface SiteManagerClientService {
+  IncomingClient(
+    request: CSiteManagerClient_IncomingClient_Request,
+  ): Promise<CSiteManagerClient_IncomingClient_Response>;
+  ClientSeatCheckoutNotification(
+    request: CSiteLicense_ClientSeatCheckout_Notification,
+  ): Promise<void>;
+}
+
+export interface SleepManagerService {
+  GetState(request: CSleepManager_GetState_Request): Promise<CSleepManager_GetState_Response>;
+  NotifyStateChanged(request: CSleepManager_StateChanged_Notification): Promise<WebUINoResponse>;
+  NotifyRequestSuspend(
+    request: CSleepManager_RequestSuspend_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyResumeFromSuspend(
+    request: CSleepManager_ResumeFromSuspend_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyShowPowerMenu(request: CSleepManager_ShowPowerMenu_Notification): Promise<WebUINoResponse>;
+  SwitchToPowerState(
+    request: CSleepManager_SwitchToPowerState_Request,
+  ): Promise<CSleepManager_SwitchToPowerState_Response>;
+  RequestSleep(
+    request: CSleepManager_RequestSleep_Request,
+  ): Promise<CSleepManager_RequestSleep_Response>;
+}
+
+export interface SteamEngineService {
+  UpdateTextFilterDictionary(
+    request: CSteamEngine_UpdateTextFilterDictionary_Notification,
+  ): Promise<WebUINoResponse>;
+  GetTextFilterDictionary(
+    request: CSteamEngine_GetTextFilterDictionary_Request,
+  ): Promise<CSteamEngine_GetTextFilterDictionary_Response>;
+  NotifyTextFilterDictionaryChanged(
+    request: CSteamEngine_TextFilterDictionaryChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  GetGameIDForPID(
+    request: CSteamEngine_GetGameIDForPID_Request,
+  ): Promise<CSteamEngine_GetGameIDForPID_Response>;
+  SetOverlayEscapeKeyHandling(
+    request: CSteamEngine_SetOverlayEscapeKeyHandling_Notification,
+  ): Promise<WebUINoResponse>;
+  SearchAppDataCacheByStoreKeywords(
+    request: CSteamEngine_SearchAppDataCacheByStoreKeywords_Request,
+  ): Promise<CSteamEngine_SearchAppDataCacheByStoreKeywords_Response>;
+}
+
+export interface SteamInputManagerService {
+  NotifyButtonStateChanged(
+    request: CSteamInputService_ControllerButtonStateChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyAxesStateChanged(
+    request: CSteamInputService_ControllerAxesStateChange_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyGyroQuaternionStateChanged(
+    request: CSteamInputService_GyroQuaternionChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyGyroSpeedStateChanged(
+    request: CSteamInputService_GyroSpeedChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyGyroAccelerometerStateChanged(
+    request: CSteamInputService_GyroAccelerometerChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyGyroCalibrationStateChanged(
+    request: CSteamInputService_GyroCalibration_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyControllerPowerMenu(
+    request: CSteamInputService_ControllerPowerMenu_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyUnpairedTritonPluggedIn(
+    request: CSteamInputService_UnpairedTritonPluggedIn_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyUnpairedTritonDocked(
+    request: CSteamInputService_UnpairedTritonDocked_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyTritonUndocked(
+    request: CSteamInputService_TritonUndocked_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifySteamDonglesChanged(
+    request: CSteamInputService_SteamDonglesChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyControllerDisconnected(
+    request: CSteamInputService_ControllerDisconnected_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyControllerPairingChanged(
+    request: CSteamInputService_ControllerPairingChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyControllerListChanged(
+    request: CSteamInputService_ControllerListChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyControllerBatteryState(
+    request: CSteamInputService_ControllerBatteryState_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyFirstSteamControllerConnection(
+    request: CSteamInputService_FirstSteamControllerConnection_Notification,
+  ): Promise<WebUINoResponse>;
+  NotifyTritonQos(request: CSteamInputService_TritonQos_Notification): Promise<WebUINoResponse>;
+  StartControllerStateFlow(
+    request: CSteamInputService_ControllerStateFlow_Request,
+  ): Promise<CSteamInputService_ControllerStateFlow_Response>;
+  EndControllerStateFlow(
+    request: CSteamInputService_ControllerStateFlow_Request,
+  ): Promise<CSteamInputService_ControllerStateFlow_Response>;
+  GetControllerAccessibilityStrings(
+    request: CSteamInputService_ControllerAccessibilityStrings_Request,
+  ): Promise<CSteamInputService_ControllerAccessibilityStrings_Response>;
+  StartGyroSoftwareCalibration(
+    request: CSteamInputService_GyroSoftwareCalibration_Request,
+  ): Promise<CSteamInputService_GyroSoftwareCalibration_Response>;
+  CancelGyroSoftwareCalibration(
+    request: CSteamInputService_GyroSoftwareCalibration_Request,
+  ): Promise<CSteamInputService_GyroSoftwareCalibration_Response>;
+  PairDongleTritonConnected(
+    request: CSteamInputService_PairDongleTritonConnected_Request,
+  ): Promise<CSteamInputService_PairDongleTritonConnected_Response>;
+  GetDongles(
+    request: CSteamInputService_GetDongles_Request,
+  ): Promise<CSteamInputService_GetDongles_Response>;
+  ShouldTritonPairInOobe(
+    request: CSteamInputService_ShouldTritonPairInOobe_Request,
+  ): Promise<CSteamInputService_ShouldTritonPairInOobe_Response>;
+  WaitInitialControllerStateEnumerated(
+    request: CSteamInputService_WaitInitialControllerStateEnumerated_Request,
+  ): Promise<CSteamInputService_WaitInitialControllerStateEnumerated_Response>;
+  GetTritonPairingInfo(
+    request: CSteamInputService_GetTritonPairingInfo_Request,
+  ): Promise<CSteamInputService_GetTritonPairingInfo_Response>;
+  ForgetTritonPairingBond(
+    request: CSteamInputService_ForgetTritonPairingBond_Request,
+  ): Promise<CSteamInputService_ForgetTritonPairingBond_Response>;
+  ForgetDonglePairingBond(
+    request: CSteamInputService_ForgetDonglePairingBond_Request,
+  ): Promise<CSteamInputService_ForgetDonglePairingBond_Response>;
+  GetControllerName(
+    request: CSteamInputService_GetControllerName_Request,
+  ): Promise<CSteamInputService_GetControllerName_Response>;
+  GetControllerList(
+    request: CSteamInputService_GetControllerList_Request,
+  ): Promise<CSteamInputService_GetControllerList_Response>;
+  EnableDockedInput(
+    request: CSteamInputService_EnableDockedInput_Request,
+  ): Promise<CSteamInputService_EnableDockedInput_Response>;
+  EnableQosStatus(
+    request: CSteamInputService_EnableQosStatus_Request,
+  ): Promise<CSteamInputService_EnableQosStatus_Response>;
+}
+
+export interface SteamNotificationClientService {
+  NotificationsReceived(
+    request: CSteamNotification_NotificationsReceived_Notification,
+  ): Promise<void>;
+  PreferencesUpdated(request: CSteamNotification_PreferencesUpdated_Notification): Promise<void>;
+}
+
+export interface SteamOSManagerService {
+  GetState(request: CSteamOSManager_GetState_Request): Promise<CSteamOSManager_GetState_Response>;
+  NotifyStateChanged(request: CSteamOSManager_StateChanged_Notification): Promise<WebUINoResponse>;
+  OptOutOfSideloadedClient(
+    request: CSteamOSManager_OptOutOfSideloadedClient_Request,
+  ): Promise<CSteamOSManager_OptOutOfSideloadedClient_Response>;
+  ApplyMandatoryUpdate(
+    request: CSteamOSManager_ApplyMandatoryUpdate_Request,
+  ): Promise<CSteamOSManager_ApplyMandatoryUpdate_Response>;
+  FactoryReset(
+    request: CSteamOSManager_FactoryReset_Request,
+  ): Promise<CSteamOSManager_FactoryReset_Response>;
+  PrepareFactoryImageTest(
+    request: CSteamOSManager_PrepareFactoryImageTest_Request,
+  ): Promise<CSteamOSManager_PrepareFactoryImageTest_Response>;
+  RefreshScreenReaderAutoLocale(
+    request: CSteamOSManager_RefreshScreenReaderAutoLocale_Request,
+  ): Promise<CSteamOSManager_RefreshScreenReaderAutoLocale_Response>;
+  SetUserPassword(
+    request: CSteamOS_SetUserPassword_Request,
+  ): Promise<CSteamOS_SetUserPassword_Response>;
+  GetUserHasPassword(
+    request: CSteamOS_GetUserHasPassword_Request,
+  ): Promise<CSteamOS_GetUserHasPassword_Response>;
+  SwitchToDesktop(
+    request: CSteamOSManager_SwitchToDesktop_Request,
+  ): Promise<CSteamOSManager_SwitchToDesktop_Response>;
+  SetDefaultDesktopSession(
+    request: CSteamOSManager_SetDefaultDesktopSession_Request,
+  ): Promise<CSteamOSManager_SetDefaultDesktopSession_Response>;
+  CECWakeAndSetActive(
+    request: CSteamOSManager_CECWakeAndSetActive_Request,
+  ): Promise<CSteamOSManager_CECWakeAndSetActive_Response>;
+  SetDesktopAsDefaultLoginMode(
+    request: CSteamOSManager_SetDesktopAsDefaultLoginMode_Request,
+  ): Promise<CSteamOSManager_SetDesktopAsDefaultLoginMode_Response>;
+  GetSteamVRPaths(
+    request: CSteamOSManager_GetSteamVRPaths_Request,
+  ): Promise<CSteamOSManager_GetSteamVRPaths_Response>;
+  SetSteamVRPath(
+    request: CSteamOSManager_SetSteamVRPath_Request,
+  ): Promise<CSteamOSManager_SetSteamVRPath_Response>;
+}
+
+export interface SteamOSSLSService {
+  GetState(request: CSteamOSSLS_GetState_Request): Promise<CSteamOSSLS_GetState_Response>;
+  NotifyStateChanged(request: CSteamOSSLS_StateChanged_Notification): Promise<WebUINoResponse>;
+  SetEnabled(request: CSteamOSSLS_SetEnabled_Request): Promise<CSteamOSSLS_SetEnabled_Response>;
+  SetPluginEnabled(
+    request: CSteamOSSLS_SetPluginEnabled_Request,
+  ): Promise<CSteamOSSLS_SetPluginEnabled_Response>;
+}
+
+export interface SteamTVService {
+  CreateBroadcastChannel(
+    request: CSteamTV_CreateBroadcastChannel_Request,
+  ): Promise<CSteamTV_CreateBroadcastChannel_Response>;
+  GetBroadcastChannelID(
+    request: CSteamTV_GetBroadcastChannelID_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelID_Response>;
+  SetBroadcastChannelProfile(
+    request: CSteamTV_SetBroadcastChannelProfile_Request,
+  ): Promise<CSteamTV_SetBroadcastChannelProfile_Response>;
+  GetBroadcastChannelProfile(
+    request: CSteamTV_GetBroadcastChannelProfile_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelProfile_Response>;
+  SetBroadcastChannelImage(
+    request: CSteamTV_SetBroadcastChannelImage_Request,
+  ): Promise<CSteamTV_SetBroadcastChannelImage_Response>;
+  GetBroadcastChannelImages(
+    request: CSteamTV_GetBroadcastChannelImages_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelImages_Response>;
+  SetBroadcastChannelLinkRegions(
+    request: CSteamTV_SetBroadcastChannelLinkRegions_Request,
+  ): Promise<CSteamTV_SetBroadcastChannelLinkRegions_Response>;
+  GetBroadcastChannelLinks(
+    request: CSteamTV_GetBroadcastChannelLinks_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelLinks_Response>;
+  GetBroadcastChannelBroadcasters(
+    request: CSteamTV_GetBroadcastChannelBroadcasters_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelBroadcasters_Response>;
+  GetFollowedChannels(
+    request: CSteamTV_GetFollowedChannels_Request,
+  ): Promise<CSteamTV_GetFollowedChannels_Response>;
+  GetSubscribedChannels(
+    request: CSteamTV_GetSubscribedChannels_Request,
+  ): Promise<CSteamTV_GetSubscribedChannels_Response>;
+  GetBroadcastChannelStatus(
+    request: CSteamTV_GetBroadcastChannelStatus_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelStatus_Response>;
+  FollowBroadcastChannel(
+    request: CSteamTV_FollowBroadcastChannel_Request,
+  ): Promise<CSteamTV_FollowBroadcastChannel_Response>;
+  SubscribeBroadcastChannel(
+    request: CSteamTV_SubscribeBroadcastChannel_Request,
+  ): Promise<CSteamTV_SubscribeBroadcastChannel_Response>;
+  GetBroadcastChannelClips(
+    request: CSteamTV_GetBroadcastChannelClips_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelClips_Response>;
+  ReportBroadcastChannel(
+    request: CSteamTV_ReportBroadcastChannel_Request,
+  ): Promise<CSteamTV_ReportBroadcastChannel_Response>;
+  GetBroadcastChannelInteraction(
+    request: CSteamTV_GetBroadcastChannelInteraction_Request,
+  ): Promise<CSteamTV_GetBroadcastChannelInteraction_Response>;
+  GetGames(request: CSteamTV_GetGames_Request): Promise<CSteamTV_GetGames_Response>;
+  GetChannels(request: CSteamTV_GetChannels_Request): Promise<CSteamTV_GetChannels_Response>;
+  AddChatBan(request: CSteamTV_AddChatBan_Request): Promise<CSteamTV_AddChatBan_Response>;
+  GetChatBans(request: CSteamTV_GetChatBans_Request): Promise<CSteamTV_GetChatBans_Response>;
+  AddChatModerator(
+    request: CSteamTV_AddChatModerator_Request,
+  ): Promise<CSteamTV_AddChatModerator_Response>;
+  GetChatModerators(
+    request: CSteamTV_GetChatModerators_Request,
+  ): Promise<CSteamTV_GetChatModerators_Response>;
+  AddWordBan(request: CSteamTV_AddWordBan_Request): Promise<CSteamTV_AddWordBan_Response>;
+  GetWordBans(request: CSteamTV_GetWordBans_Request): Promise<CSteamTV_GetWordBans_Response>;
+  JoinChat(request: CSteamTV_JoinChat_Request): Promise<CSteamTV_JoinChat_Response>;
+  Search(request: CSteamTV_Search_Request): Promise<CSteamTV_Search_Response>;
+  GetSteamTVUserSettings(
+    request: CSteamTV_GetSteamTVUserSettings_Request,
+  ): Promise<CSteamTV_GetSteamTVUserSettings_Response>;
+  SetSteamTVUserSettings(
+    request: CSteamTV_SetSteamTVUserSettings_Request,
+  ): Promise<CSteamTV_SetSteamTVUserSettings_Response>;
+  GetMyBroadcastChannels(
+    request: CSteamTV_GetMyBroadcastChannels_Request,
+  ): Promise<CSteamTV_GetMyBroadcastChannels_Response>;
+  GetHomePageContents(
+    request: CSteamTV_GetHomePageContents_Request,
+  ): Promise<CSteamTV_GetHomePageContents_Response>;
+  AppCheer(request: CSteamTV_AppCheer_Request): Promise<CSteamTV_AppCheer_Response>;
+}
+
+export interface StorageDeviceManagerService {
+  IsServiceAvailable(
+    request: CStorageDeviceManager_IsServiceAvailable_Request,
+  ): Promise<CStorageDeviceManager_IsServiceAvailable_Response>;
+  GetState(
+    request: CStorageDeviceManager_GetState_Request,
+  ): Promise<CStorageDeviceManager_GetState_Response>;
+  NotifyStateChanged(
+    request: CStorageDeviceManager_StateChanged_Notification,
+  ): Promise<WebUINoResponse>;
+  Adopt(
+    request: CStorageDeviceManager_Adopt_Request,
+  ): Promise<CStorageDeviceManager_Adopt_Response>;
+  Eject(
+    request: CStorageDeviceManager_Eject_Request,
+  ): Promise<CStorageDeviceManager_Eject_Response>;
+  Format(
+    request: CStorageDeviceManager_Format_Request,
+  ): Promise<CStorageDeviceManager_Format_Response>;
+  Unmount(
+    request: CStorageDeviceManager_Unmount_Request,
+  ): Promise<CStorageDeviceManager_Unmount_Response>;
+  TrimAll(
+    request: CStorageDeviceManager_TrimAll_Request,
+  ): Promise<CStorageDeviceManager_TrimAll_Response>;
+}
+
+export interface StoreService {
+  RegisterCDKey(request: CStore_RegisterCDKey_Request): Promise<CStore_RegisterCDKey_Response>;
+  GetRecommendedTagsForUser(
+    request: CStore_GetRecommendedTagsForUser_Request,
+  ): Promise<CStore_GetRecommendedTagsForUser_Response>;
+  GetMostPopularTags(
+    request: CStore_GetMostPopularTags_Request,
+  ): Promise<CStore_GetMostPopularTags_Response>;
+  GetLocalizedNameForTags(
+    request: CStore_GetLocalizedNameForTags_Request,
+  ): Promise<CStore_GetLocalizedNameForTags_Response>;
+  GetTagList(request: CStore_GetTagList_Request): Promise<CStore_GetTagList_Response>;
+  GetDiscoveryQueue(
+    request: CStore_GetDiscoveryQueue_Request,
+  ): Promise<CStore_GetDiscoveryQueue_Response>;
+  GetDiscoveryQueueSettings(
+    request: CStore_GetDiscoveryQueueSettings_Request,
+  ): Promise<CStore_GetDiscoveryQueueSettings_Response>;
+  SkipDiscoveryQueueItem(
+    request: CStore_SkipDiscoveryQueueItem_Request,
+  ): Promise<CStore_SkipDiscoveryQueueItem_Response>;
+  GetUserGameInterestState(
+    request: CStore_GetUserGameInterestState_Request,
+  ): Promise<CStore_GetUserGameInterestState_Response>;
+  GetGamesFollowed(
+    request: CStore_GetGamesFollowed_Request,
+  ): Promise<CStore_GetGamesFollowed_Response>;
+  GetGamesFollowedCount(
+    request: CStore_GetGamesFollowedCount_Request,
+  ): Promise<CStore_GetGamesFollowedCount_Response>;
+  GetDiscoveryQueueSkippedApps(
+    request: CStore_GetDiscoveryQueueSkippedApps_Request,
+  ): Promise<CStore_GetDiscoveryQueueSkippedApps_Response>;
+  ReportApp(request: CStore_ReportApp_Request): Promise<CStore_ReportApp_Response>;
+  GetStorePreferences(
+    request: CStore_GetStorePreferences_Request,
+  ): Promise<CStore_GetStorePreferences_Response>;
+  GetTrendingAppsAmongFriends(
+    request: CStore_GetTrendingAppsAmongFriends_Request,
+  ): Promise<CStore_GetTrendingAppsAmongFriends_Response>;
+  MigratePartnerLinkTracking(
+    request: CStore_MigratePartnerLinkTracking_Notification,
+  ): Promise<void>;
+  UpdatePackageReservations(
+    request: CStore_UpdatePackageReservations_Request,
+  ): Promise<CStore_UpdatePackageReservations_Response>;
+  GetWishlistDemoEmailStatus(
+    request: CStore_GetWishlistDemoEmailStatus_Request,
+  ): Promise<CStore_GetWishlistDemoEmailStatus_Response>;
+  QueueWishlistDemoEmailToFire(
+    request: CStore_QueueWishlistDemoEmailToFire_Request,
+  ): Promise<CStore_QueueWishlistDemoEmailToFire_Response>;
+  SetReservationPositionMessage(
+    request: CStore_SetReservationPositionMessage_Request,
+  ): Promise<CStore_SetReservationPositionMessage_Response>;
+  DeleteReservationPositionMessage(
+    request: CStore_DeleteReservationPositionMessage_Request,
+  ): Promise<CStore_DeleteReservationPositionMessage_Response>;
+  GetAllReservationPositionMessages(
+    request: CStore_GetAllReservationPositionMessages_Request,
+  ): Promise<CStore_GetAllReservationPositionMessages_Response>;
+  ReloadAllReservationPositionMessages(
+    request: CStore_ReloadAllReservationPositionMessages_Notification,
+  ): Promise<void>;
+  SetCompatibilityFeedback(
+    request: CSteamDeckCompatibility_SetFeedback_Request,
+  ): Promise<CSteamDeckCompatibility_SetFeedback_Response>;
+  ShouldPromptForCompatibilityFeedback(
+    request: CSteamDeckCompatibility_ShouldPrompt_Request,
+  ): Promise<CSteamDeckCompatibility_ShouldPrompt_Response>;
+}
+
+export interface StoreBrowseService {
+  GetItems(request: CStoreBrowse_GetItems_Request): Promise<CStoreBrowse_GetItems_Response>;
+  GetStoreCategories(
+    request: CStoreBrowse_GetStoreCategories_Request,
+  ): Promise<CStoreBrowse_GetStoreCategories_Response>;
+  GetContentHubConfig(
+    request: CStoreBrowse_GetContentHubConfig_Request,
+  ): Promise<CStoreBrowse_GetContentHubConfig_Response>;
+  GetPriceStops(
+    request: CStoreBrowse_GetPriceStops_Request,
+  ): Promise<CStoreBrowse_GetPriceStops_Response>;
+  GetDLCForApps(
+    request: CStoreBrowse_GetDLCForApps_Request,
+  ): Promise<CStoreBrowse_GetDLCForApps_Response>;
+  GetDLCForAppsSolr(
+    request: CStoreBrowse_GetDLCForAppsSolr_Request,
+  ): Promise<CStoreBrowse_GetDLCForAppsSolr_Response>;
+  GetHardwareItems(
+    request: CStoreBrowse_GetHardwareItems_Request,
+  ): Promise<CStoreBrowse_GetHardwareItems_Response>;
+}
+
+export interface StoreClientService {
+  NotifyStorePreferencesChanged(
+    request: CStore_StorePreferencesChanged_Notification,
+  ): Promise<void>;
+}
+
+export interface SystemManagerService {
+  Hibernate(request: CSystemManager_Hibernate_Request): Promise<CSystemManager_Hibernate_Response>;
+  WriteFile(request: CSystemManager_WriteFile_Request): Promise<CSystemManager_WriteFile_Response>;
+}
+
+export interface SystemReportService {
+  Generate(request: CSystemReport_Generate_Request): Promise<CSystemReport_Generate_Response>;
+  Submit(request: CSystemReport_Submit_Request): Promise<CSystemReport_Submit_Response>;
+  SaveToDesktop(
+    request: CSystemReport_SaveToDesktop_Request,
+  ): Promise<CSystemReport_SaveToDesktop_Response>;
+}
+
+export interface TestExternalPrivilegeService {
+  CallClient(request: CMsgTest_NoBody_Request): Promise<CMsgTest_CallClient_Response>;
+}
+
+export interface TestServerFromClientService {
+  MessageToServer(
+    request: CMsgTest_MessageToServer_Request,
+  ): Promise<CMsgTest_MessageToServer_Response>;
+  NotifyServer(request: CMsgTest_NotifyServer_Notification): Promise<void>;
+  ClientCallAuthed1(
+    request: CMsgTest_TestClientCall_Request,
+  ): Promise<CMsgTest_TestClientCall_Response>;
+  ClientCallAuthed2(
+    request: CMsgTest_TestClientCall_Request,
+  ): Promise<CMsgTest_TestClientCall_Response>;
+  ClientCallAuthed3(
+    request: CMsgTest_TestClientCall_Request,
+  ): Promise<CMsgTest_TestClientCall_Response>;
+  ClientCallAuthed4(
+    request: CMsgTest_TestClientCall_Request,
+  ): Promise<CMsgTest_TestClientCall_Response>;
+}
+
+export interface TestSteamClientService {
+  MessageToClient(
+    request: CMsgTest_MessageToClient_Request,
+  ): Promise<CMsgTest_MessageToClient_Response>;
+  NotifyClient(request: CMsgTest_NotifyClient_Notification): Promise<void>;
+}
+
+export interface TimedTrialService {
+  GetTimeRemaining(
+    request: CTimedTrial_GetTimeRemaining_Request,
+  ): Promise<CTimedTrial_GetTimeRemaining_Response>;
+  RecordPlaytime(
+    request: CTimedTrial_RecordPlaytime_Request,
+  ): Promise<CTimedTrial_RecordPlaytime_Response>;
+  ResetPlaytime(
+    request: CTimedTrial_ResetPlaytime_Request,
+  ): Promise<CTimedTrial_ResetPlaytime_Response>;
+}
+
+export interface TransportAuthService {
+  Authenticate(
+    request: CTransportAuth_Authenticate_Request,
+  ): Promise<CTransportAuth_Authenticate_Response>;
+  NotifyStartShutdown(request: CTransportAuth_StartShutdown_Notification): Promise<WebUINoResponse>;
+}
+
+export interface TransportValidationService {
+  AppendToString(
+    request: CTransportValidation_AppendToString_Request,
+  ): Promise<CTransportValidation_AppendToString_Response>;
+  AddNumbers(
+    request: CTransportValidation_AddNumbers_Request,
+  ): Promise<CTransportValidation_AddNumbers_Response>;
+  AddNumbersStatic(
+    request: CTransportValidation_AddNumbers_Request,
+  ): Promise<CTransportValidation_AddNumbers_Response>;
+  NotifyText(request: CTransportValidation_NotifyText_Notification): Promise<WebUINoResponse>;
+  NotifyNumber(request: CTransportValidation_NotifyNumber_Notification): Promise<WebUINoResponse>;
+  GetLastNotifyNumber(
+    request: CTransportValidation_GetLastNotifyNumber_Request,
+  ): Promise<CTransportValidation_GetLastNotifyNumber_Response>;
+  NotifySyntheticEvent(
+    request: CTransportValidation_NotifySyntheticEvent_Notification,
+  ): Promise<WebUINoResponse>;
+  TriggerSyntheticEvents(
+    request: CTransportValidation_TriggerSyntheticEvents_Request,
+  ): Promise<CTransportValidation_TriggerSyntheticEvents_Response>;
+  CountOrderedBytes(
+    request: CTransportValidation_CountOrderedBytes_Request,
+  ): Promise<CTransportValidation_CountOrderedBytes_Response>;
+  ThreadedCount(
+    request: CTransportValidation_ThreadedCount_Request,
+  ): Promise<CTransportValidation_ThreadedCount_Response>;
+  NotifyCount(request: CTransportValidation_NotifyCount_Notification): Promise<WebUINoResponse>;
+  RequestInvalidBool(
+    request: CTransportValidation_RequestInvalidBool_Request,
+  ): Promise<CTransportValidation_RequestInvalidBool_Response>;
+  GetLargeResponse(
+    request: CTransportValidation_GetLargeResponse_Request,
+  ): Promise<CTransportValidation_GetLargeResponse_Response>;
+  RequestLargeNotification(
+    request: CTransportValidation_RequestLargeNotification_Request,
+  ): Promise<CTransportValidation_RequestLargeNotification_Response>;
+  NotifyLarge(request: CTransportValidation_NotifyLarge_Notification): Promise<WebUINoResponse>;
+}
+
+export interface TransportValidationClientService {
+  AddNumbers(
+    request: CTransportValidationClient_AddNumbers_Request,
+  ): Promise<CTransportValidationClient_AddNumbers_Response>;
+}
+
+export interface TwoFactorService {
+  QueryTime(request: CTwoFactor_Time_Request): Promise<CTwoFactor_Time_Response>;
+  QueryStatus(request: CTwoFactor_Status_Request): Promise<CTwoFactor_Status_Response>;
+  AddAuthenticator(
+    request: CTwoFactor_AddAuthenticator_Request,
+  ): Promise<CTwoFactor_AddAuthenticator_Response>;
+  FinalizeAddAuthenticator(
+    request: CTwoFactor_FinalizeAddAuthenticator_Request,
+  ): Promise<CTwoFactor_FinalizeAddAuthenticator_Response>;
+  UpdateTokenVersion(
+    request: CTwoFactor_UpdateTokenVersion_Request,
+  ): Promise<CTwoFactor_UpdateTokenVersion_Response>;
+  RemoveAuthenticator(
+    request: CTwoFactor_RemoveAuthenticator_Request,
+  ): Promise<CTwoFactor_RemoveAuthenticator_Response>;
+  RemoveAuthenticatorViaChallengeStart(
+    request: CTwoFactor_RemoveAuthenticatorViaChallengeStart_Request,
+  ): Promise<CTwoFactor_RemoveAuthenticatorViaChallengeStart_Response>;
+  RemoveAuthenticatorViaChallengeContinue(
+    request: CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Request,
+  ): Promise<CTwoFactor_RemoveAuthenticatorViaChallengeContinue_Response>;
+}
+
+export interface UserService {
+  SaveHardwareInfo(
+    request: CUser_SaveHardwareInfo_Request,
+  ): Promise<CUser_SaveHardwareInfo_Response>;
+  GetSavedHardwareInfo(
+    request: CUser_GetSavedHardwareInfo_Request,
+  ): Promise<CUser_GetSavedHardwareInfo_Response>;
+  GetCachedFriendData(
+    request: CUser_GetCachedFriendData_Request,
+  ): Promise<CUser_GetCachedFriendData_Response>;
+}
+
+export interface UserAccountService {
+  GetAvailableValveDiscountPromotions(
+    request: CUserAccount_GetAvailableValveDiscountPromotions_Request,
+  ): Promise<CUserAccount_GetAvailableValveDiscountPromotions_Response>;
+  GetOptOutEmailOptions(
+    request: CUserAccount_GetOptOutEmailOptions_Request,
+  ): Promise<CUserAccount_GetOptOutEmailOptions_Response>;
+  SetOptOutEmailOptions(
+    request: CUserAccount_SetOptOutEmailOptions_Request,
+  ): Promise<CUserAccount_SetOptOutEmailOptions_Response>;
+  GetClientWalletDetails(
+    request: CUserAccount_GetClientWalletDetails_Request,
+  ): Promise<CUserAccount_GetWalletDetails_Response>;
+  GetAccountLinkStatus(
+    request: CUserAccount_GetAccountLinkStatus_Request,
+  ): Promise<CUserAccount_GetAccountLinkStatus_Response>;
+  CancelLicenseForApp(
+    request: CUserAccount_CancelLicenseForApp_Request,
+  ): Promise<CUserAccount_CancelLicenseForApp_Response>;
+  GetUserCountry(
+    request: CUserAccount_GetUserCountry_Request,
+  ): Promise<CUserAccount_GetUserCountry_Response>;
+  CreateFriendInviteToken(
+    request: CUserAccount_CreateFriendInviteToken_Request,
+  ): Promise<CUserAccount_CreateFriendInviteToken_Response>;
+  GetFriendInviteTokens(
+    request: CUserAccount_GetFriendInviteTokens_Request,
+  ): Promise<CUserAccount_GetFriendInviteTokens_Response>;
+  ViewFriendInviteToken(
+    request: CUserAccount_ViewFriendInviteToken_Request,
+  ): Promise<CUserAccount_ViewFriendInviteToken_Response>;
+  RedeemFriendInviteToken(
+    request: CUserAccount_RedeemFriendInviteToken_Request,
+  ): Promise<CUserAccount_RedeemFriendInviteToken_Response>;
+  RevokeFriendInviteToken(
+    request: CUserAccount_RevokeFriendInviteToken_Request,
+  ): Promise<CUserAccount_RevokeFriendInviteToken_Response>;
+  RegisterCompatTool(
+    request: CUserAccount_RegisterCompatTool_Request,
+  ): Promise<CUserAccount_RegisterCompatTool_Response>;
+}
+
+export interface ValveHWSurveyService {
+  GetSurveySchedule(
+    request: CValveHWSurvey_GetSurveySchedule_Request,
+  ): Promise<CValveHWSurvey_GetSurveySchedule_Response>;
+}
+
+export interface VideoService {
+  ClientGetVideoURL(
+    request: CVideo_ClientGetVideoURL_Request,
+  ): Promise<CVideo_ClientGetVideoURL_Response>;
+  SetVideoBookmark(request: CVideo_SetVideoBookmark_Notification): Promise<void>;
+  GetVideoBookmarks(
+    request: CVideo_GetVideoBookmarks_Request,
+  ): Promise<CVideo_GetVideoBookmarks_Response>;
+}
+
+export interface VideoClientService {
+  NotifyUnlockedH264(request: CVideo_UnlockedH264_Notification): Promise<void>;
+}
+
+export interface VideoClipService {
+  BeginGameRecordingSegmentsUpload(
+    request: CVideo_BeginGameRecordingSegmentsUpload_Request,
+  ): Promise<CVideo_BeginGameRecordingSegmentsUpload_Response>;
+  CommitGameRecordingSegmentsUpload(
+    request: CVideo_CommitGameRecordingSegmentsUpload_Request,
+  ): Promise<CVideo_CommitGameRecordingSegmentsUpload_Response>;
+  GetNextBatchOfSegmentsToUpload(
+    request: CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Request,
+  ): Promise<CVideo_GameRecordingGetNextBatchOfSegmentsToUpload_Response>;
+  CommitSegmentUploads(
+    request: CVideo_GameRecordingCommitSegmentUploads_Request,
+  ): Promise<CVideo_GameRecordingCommitSegmentUploads_Response>;
+}
+
+export interface WorkshopService {
+  GetEULAStatus(
+    request: CWorkshop_GetEULAStatus_Request,
+  ): Promise<CWorkshop_GetEULAStatus_Response>;
+}
+
+export interface SteamServices {
+  AccountHardwareService: AccountHardwareService;
+  AccountHardwarePromotionsService: AccountHardwarePromotionsService;
+  AchievementsService: AchievementsService;
+  AppService: AppService;
+  AudioService: AudioService;
+  AuthenticationService: AuthenticationService;
+  AuthenticationSupportService: AuthenticationSupportService;
+  BluetoothManagerService: BluetoothManagerService;
+  BroadcastService: BroadcastService;
+  BroadcastClientService: BroadcastClientService;
+  ChatService: ChatService;
+  ChatRoomService: ChatRoomService;
+  ChatRoomClientService: ChatRoomClientService;
+  ChatUsabilityService: ChatUsabilityService;
+  ChatUsabilityClientService: ChatUsabilityClientService;
+  ClanChatRoomsService: ClanChatRoomsService;
+  ClientMetricsService: ClientMetricsService;
+  CloudService: CloudService;
+  CloudClientService: CloudClientService;
+  CloudGamingService: CloudGamingService;
+  CommentModerationService: CommentModerationService;
+  CommunityService: CommunityService;
+  CommunityLinkFilterService: CommunityLinkFilterService;
+  CompatManagerService: CompatManagerService;
+  ContentBuilderService: ContentBuilderService;
+  ContentServerDirectoryService: ContentServerDirectoryService;
+  CredentialsService: CredentialsService;
+  DataPublisherService: DataPublisherService;
+  DepotContentDetectionService: DepotContentDetectionService;
+  EconService: EconService;
+  EconMarketService: EconMarketService;
+  EmbeddedClientService: EmbeddedClientService;
+  FamilyGroupsService: FamilyGroupsService;
+  FamilyGroupsClientService: FamilyGroupsClientService;
+  FileVerificationService: FileVerificationService;
+  FovasVideoService: FovasVideoService;
+  FriendMessagesService: FriendMessagesService;
+  FriendMessagesClientService: FriendMessagesClientService;
+  GameNetworkingService: GameNetworkingService;
+  GameNotesService: GameNotesService;
+  GameNotificationsService: GameNotificationsService;
+  GameNotificationsClientService: GameNotificationsClientService;
+  GameRecordingService: GameRecordingService;
+  GameRecordingClipService: GameRecordingClipService;
+  GamescopeService: GamescopeService;
+  GameServerClientService: GameServerClientService;
+  GameServersService: GameServersService;
+  HardwareUpdateService: HardwareUpdateService;
+  InventoryService: InventoryService;
+  InventoryClientService: InventoryClientService;
+  LEDManagerService: LEDManagerService;
+  LobbyMatchmakingLegacyService: LobbyMatchmakingLegacyService;
+  MarketingMessagesService: MarketingMessagesService;
+  OfflineService: OfflineService;
+  ParentalService: ParentalService;
+  ParentalClientService: ParentalClientService;
+  PartiesService: PartiesService;
+  PartnerAppsService: PartnerAppsService;
+  PlayerService: PlayerService;
+  PlayerClientService: PlayerClientService;
+  PublishedFileService: PublishedFileService;
+  PublishedFileClientService: PublishedFileClientService;
+  QueryCacheService: QueryCacheService;
+  QueuedMatchmakingService: QueuedMatchmakingService;
+  QueuedMatchmakingGameHostService: QueuedMatchmakingGameHostService;
+  RemoteClientService: RemoteClientService;
+  RemoteClientSteamClientService: RemoteClientSteamClientService;
+  ScreensaverService: ScreensaverService;
+  SecretsService: SecretsService;
+  ShaderService: ShaderService;
+  SharedJSContextService: SharedJSContextService;
+  SiteLicenseService: SiteLicenseService;
+  SiteManagerClientService: SiteManagerClientService;
+  SleepManagerService: SleepManagerService;
+  SteamEngineService: SteamEngineService;
+  SteamInputManagerService: SteamInputManagerService;
+  SteamNotificationClientService: SteamNotificationClientService;
+  SteamOSManagerService: SteamOSManagerService;
+  SteamOSSLSService: SteamOSSLSService;
+  SteamTVService: SteamTVService;
+  StorageDeviceManagerService: StorageDeviceManagerService;
+  StoreService: StoreService;
+  StoreBrowseService: StoreBrowseService;
+  StoreClientService: StoreClientService;
+  SystemManagerService: SystemManagerService;
+  SystemReportService: SystemReportService;
+  TestExternalPrivilegeService: TestExternalPrivilegeService;
+  TestServerFromClientService: TestServerFromClientService;
+  TestSteamClientService: TestSteamClientService;
+  TimedTrialService: TimedTrialService;
+  TransportAuthService: TransportAuthService;
+  TransportValidationService: TransportValidationService;
+  TransportValidationClientService: TransportValidationClientService;
+  TwoFactorService: TwoFactorService;
+  UserService: UserService;
+  UserAccountService: UserAccountService;
+  ValveHWSurveyService: ValveHWSurveyService;
+  VideoService: VideoService;
+  VideoClientService: VideoClientService;
+  VideoClipService: VideoClipService;
+  WorkshopService: WorkshopService;
+}

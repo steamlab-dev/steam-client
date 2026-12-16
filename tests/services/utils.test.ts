@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { EAuthSessionGuardType } from "@/common/steam-language/protos-definitions/steam/steammessages_auth.steamclient";
+import { EAuthSessionGuardType } from "@/common/steam-language/steam/enums";
 import {
   createMachineId,
   createMachineName,

@@ -27,9 +27,9 @@ export interface SteamClientContext {
    * Shared protobuf registry/cache.
    *
    * When omitted, each `SteamClient` creates its own `new ProtoManager("steam")` and
-   * loads/parses all `.proto` definitions from disk. Pass a single shared `ProtoManager`
-   * across all clients in multi-account processes to avoid duplicating the protobuf AST
-   * and cache in memory.
+   * instantiates the pre-compiled protobuf descriptors. Pass a single shared `ProtoManager`
+   * across all clients in multi-account processes to avoid duplicating the protobuf
+   * registry and caches in memory.
    */
   protos?: ProtoManager;
 

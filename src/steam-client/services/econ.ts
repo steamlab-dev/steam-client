@@ -9,8 +9,8 @@ import type {
   CEcon_GetInventoryItemsWithDescriptions_Response,
   CEcon_GetTradeOfferAccessToken_Request,
   CEcon_GetTradeOfferAccessToken_Response,
-  EconService as IEconService,
-} from "@/common/steam-language/protos-definitions/steam/steammessages_econ.steamclient";
+} from "@/common/steam-language/steam/protos";
+import type { EconService as IEconService } from "@/common/steam-language/steam/services";
 import SteamClientError from "@/steam-client/error";
 
 export default class EconService implements IEconService {

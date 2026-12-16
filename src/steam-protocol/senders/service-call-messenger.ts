@@ -1,4 +1,4 @@
-import { EMsg, type SteamProtos } from "@/common/steam-language";
+import { EMsg, ServiceCallTargetJobNameMap, type SteamProtos } from "@/common/steam-language";
 import type Connection from "@/connection/connection";
 import SteamProtoConstants from "../constants";
 import { SteamProtocolError } from "../error";
@@ -21,19 +21,6 @@ export class ServiceCallMessengerError extends SteamProtocolError {
 
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallMessenger";
-
-/**
- * Explicit RPC target_job_name overrides for Steam service calls whose
- * proto request name does not map 1:1 to `Service.Method#1`.
- */
-const SERVICE_RPC_NAME_OVERRIDES: Readonly<Record<string, string>> = {
-  CAuthentication_Token_Revoke_Request: "Authentication.RevokeToken#1",
-  CAuthentication_AccessToken_GenerateForApp_Request: "Authentication.GenerateAccessTokenForApp#1",
-  CAuthentication_RefreshToken_Enumerate_Request: "Authentication.EnumerateTokens#1",
-  CAuthentication_RefreshToken_Revoke_Request: "Authentication.RevokeRefreshToken#1",
-};
-
-const TARGET_JOB_NAME_CACHE = new Map<string, string>();
 
 export default class ServiceCallMessenger {
   private lastGeneratedId = 0n;
@@ -126,31 +113,13 @@ export default class ServiceCallMessenger {
     this.pendingRequest.cleanUp(new ServiceCallMessengerError(CLEANUP_ERROR_MESSAGE));
   }
 
-  private splitServiceAndMethod(input: string): { service: string; method: string } {
-    const match = /^C([A-Za-z0-9]+)_([A-Za-z0-9_]+)_Request$/.exec(input);
-    const service = match?.[1];
-    const method = match?.[2];
-    if (!service || !method) {
-      throw new ServiceCallMessengerError(`Invalid proto message format: '${input}'`);
-    }
-    return { service, method };
-  }
-
   private buildTargetJobName(protoMessageName: string): string {
-    const cached = TARGET_JOB_NAME_CACHE.get(protoMessageName);
-    if (cached !== undefined) {
-      return cached;
+    const targetJobName =
+      ServiceCallTargetJobNameMap[protoMessageName as keyof typeof ServiceCallTargetJobNameMap];
+    if (!targetJobName) {
+      throw new ServiceCallMessengerError(`Unknown service call message: '${protoMessageName}'`);
     }
-
-    const resolved = Object.hasOwn(SERVICE_RPC_NAME_OVERRIDES, protoMessageName)
-      ? (SERVICE_RPC_NAME_OVERRIDES[protoMessageName] as string)
-      : (() => {
-          const { service, method } = this.splitServiceAndMethod(protoMessageName);
-          return `${service}.${method}#1`;
-        })();
-
-    TARGET_JOB_NAME_CACHE.set(protoMessageName, resolved);
-    return resolved;
+    return targetJobName;
   }
 
   private resolveCallEMsg(): EMsg {

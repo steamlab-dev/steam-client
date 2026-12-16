@@ -35,15 +35,7 @@ export type ProtoResponseMessage<
 type ServiceCallToResMapType = typeof ServiceCallToResMap;
 export type ServiceCallNamesWithResponse = keyof ServiceCallToResMapType;
 
-interface ServiceCallProtoOverrides {
-  CAuthentication_Token_Revoke_Response: Record<string, never>;
-}
-
-type ProtoOrUnknown<K> = K extends keyof ServiceCallProtoOverrides
-  ? ServiceCallProtoOverrides[K]
-  : K extends keyof SteamProtos
-    ? SteamProtos[K]
-    : unknown;
+type ProtoOrUnknown<K> = K extends keyof SteamProtos ? SteamProtos[K] : unknown;
 
 export type ServiceCallRequestPayload<
   K extends ServiceCallsWithOutRes | ServiceCallNamesWithResponse,

@@ -113,8 +113,8 @@ import type {
   CPlayer_SetSteamDeckKeyboardSkin_Response,
   CPlayer_UpdateSteamAnnouncementLastRead_Request,
   CPlayer_UpdateSteamAnnouncementLastRead_Response,
-  PlayerService as IPlayerService,
-} from "@/common/steam-language/protos-definitions/steam/steammessages_player.steamclient";
+} from "@/common/steam-language/steam/protos";
+import type { PlayerService as IPlayerService } from "@/common/steam-language/steam/services";
 import SteamClientError from "@/steam-client/error";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
 

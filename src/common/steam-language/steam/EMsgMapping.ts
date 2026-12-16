@@ -2,8 +2,8 @@
  * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!
  */
 
-import { EMsg } from "../protos-definitions/steam/enums_clientserver";
-import type { SteamProtos } from "./protoTypesBundle";
+import { EMsg } from "./enums";
+import type { SteamProtos } from "./protos";
 
 function invertRecord<const T extends Record<number, string>>(record: T) {
   return Object.fromEntries(Object.entries(record).map(([key, value]) => [value, Number(key)])) as {

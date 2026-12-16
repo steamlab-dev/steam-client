@@ -1,6 +1,6 @@
 import { constants, createPublicKey, publicEncrypt, randomBytes, randomInt } from "node:crypto";
 import type { SteamProtos } from "@/common/steam-language";
-import { EAuthSessionGuardType } from "@/common/steam-language/protos-definitions/steam/steammessages_auth.steamclient";
+import { EAuthSessionGuardType } from "@/common/steam-language/steam/enums";
 
 const STEAM_GUARD_TYPE_MAP = {
   [EAuthSessionGuardType.k_EAuthSessionGuardType_Unknown]: "unknown",

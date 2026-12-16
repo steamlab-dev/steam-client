@@ -1,16 +1,16 @@
 /**
  * Fetch Steam Protos
- * Build Steam Language (enums and proto types)
+ * Build Steam Language (enums, proto types, services, mappings, and descriptors)
  */
 
 import fs from "node:fs/promises";
-import buildSteamLanguage from "./build-language-bundles";
 import downloadEResult from "./eresult-downloader";
 import formatDirectory from "./format-code";
-import buildServiceReqResMapping from "./gen-steam-service-maps";
 import generateEMsgProtoMap from "./generate-emsg-proto-maps";
+import generateServiceMaps from "./generate-service-maps";
+import generateSteamLanguage from "./generate-steam-language";
+import { generateProtoDescriptors, loadAllNamespaceASTs } from "./proto-ast-loader";
 import downloadProtos from "./protos-downloader";
-import generateTs from "./typescript-generator";
 
 (async () => {
   await fs.rm("protos", { recursive: true, force: true });
@@ -18,10 +18,17 @@ import generateTs from "./typescript-generator";
 
   await downloadProtos();
   await downloadEResult();
-  await generateTs();
-  await buildSteamLanguage();
-  await generateEMsgProtoMap();
-  buildServiceReqResMapping();
+
+  const namespaces = await loadAllNamespaceASTs();
+  const steamAst = namespaces.find((ns) => ns.namespace === "steam");
+  if (!steamAst) {
+    throw new Error("Missing steam protobuf AST");
+  }
+
+  await generateSteamLanguage(namespaces);
+  await generateEMsgProtoMap(steamAst);
+  await generateServiceMaps(steamAst);
+  await generateProtoDescriptors(namespaces);
 
   formatDirectory("src/common/steam-language");
 
