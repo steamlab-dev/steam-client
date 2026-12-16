@@ -1,4 +1,9 @@
-import { EMsg, ServiceCallTargetJobNameMap, type SteamProtos } from "@/common/steam-language";
+import {
+  EMsg,
+  type ServiceCallsWithOutRes,
+  ServiceCallTargetJobNameMap,
+  type SteamProtos,
+} from "@/common/steam-language";
 import type Connection from "@/connection/connection";
 import SteamProtoConstants from "../constants";
 import { SteamProtocolError } from "../error";
@@ -39,22 +44,11 @@ export default class ServiceCallMessenger {
   public sendWithResponse<K extends ServiceCallNamesWithResponse>(
     req: ServiceCallRequestWithResponse<K>,
   ): Promise<ServiceCallResponsePayload<K>> {
-    let targetJobName: string;
     let jobIdSource: bigint;
     let packet: Buffer;
     try {
-      targetJobName = this.buildTargetJobName(req.message);
       jobIdSource = this.genUniqueJobIdSource();
-      const eMsg = this.resolveCallEMsg();
-      const body = this.protos.encode(req.message, req.payload as Record<string, unknown>);
-      const header = {
-        target_job_name: targetJobName,
-        jobid_source: jobIdSource,
-      };
-      packet =
-        typeof this.headerBuilder.buildPacket === "function"
-          ? this.headerBuilder.buildPacket(eMsg, body, header)
-          : Buffer.concat([this.headerBuilder.build(eMsg, header), body]);
+      packet = this.buildServiceCallPacket(req.message, req.payload, jobIdSource);
     } catch (err) {
       return Promise.reject(err);
     }
@@ -83,8 +77,14 @@ export default class ServiceCallMessenger {
     return promise;
   }
 
-  public send(_req: ServiceCallRequest): void {
-    // TODO
+  public send<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
+    const packet = this.buildServiceCallPacket(req.message, req.payload);
+    const sendResult = this.connection.send(packet);
+    if (sendResult && typeof sendResult.catch === "function") {
+      sendResult.catch(() => {
+        // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
+      });
+    }
   }
 
   public resolveRequest(
@@ -111,6 +111,19 @@ export default class ServiceCallMessenger {
 
   public cleanUp(): void {
     this.pendingRequest.cleanUp(new ServiceCallMessengerError(CLEANUP_ERROR_MESSAGE));
+  }
+
+  private buildServiceCallPacket(message: string, payload: unknown, jobIdSource?: bigint): Buffer {
+    const targetJobName = this.buildTargetJobName(message);
+    const eMsg = this.resolveCallEMsg();
+    const body = this.protos.encode(message, payload as Record<string, unknown>);
+    const header: Partial<SteamProtos["CMsgProtoBufHeader"]> = jobIdSource
+      ? { target_job_name: targetJobName, jobid_source: jobIdSource }
+      : { target_job_name: targetJobName };
+
+    return typeof this.headerBuilder.buildPacket === "function"
+      ? this.headerBuilder.buildPacket(eMsg, body, header)
+      : Buffer.concat([this.headerBuilder.build(eMsg, header), body]);
   }
 
   private buildTargetJobName(protoMessageName: string): string {

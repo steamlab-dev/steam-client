@@ -551,10 +551,17 @@ export default class AuthenticationService implements IAuthenticationService {
   ): Promise<CAuthentication_GetAuthSessionRiskInfo_Response> {
     return this.notImplemented("GetAuthSessionRiskInfo");
   }
-  NotifyRiskQuizResults(
-    _request: CAuthentication_NotifyRiskQuizResults_Notification,
+  async NotifyRiskQuizResults(
+    payload: CAuthentication_NotifyRiskQuizResults_Notification,
   ): Promise<void> {
-    return this.notImplemented("NotifyRiskQuizResults");
+    try {
+      this.steamProtocol.sendServiceCall({
+        message: "CAuthentication_NotifyRiskQuizResults_Notification",
+        payload,
+      });
+    } catch (error) {
+      this.wrapServiceError("Failed to notify risk quiz results", error);
+    }
   }
   UpdateAuthSessionWithMobileConfirmation(
     _request: CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,

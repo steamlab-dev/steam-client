@@ -55,6 +55,7 @@ describe("AuthenticationService", () => {
 
   const createService = () => {
     const steamProtocol = {
+      sendServiceCall: vi.fn(),
       sendServiceCallWithRes: vi.fn(),
       sendWithResponse: vi.fn().mockResolvedValue({ eresult: 1 }),
       setSteamId: vi.fn(),
@@ -494,6 +495,7 @@ describe("AuthenticationService", () => {
     } as never);
     await service.GetAuthSessionInfo({ q: 1 } as never);
     await service.RevokeToken({ token: "t" } as never);
+    await service.NotifyRiskQuizResults({ client_id: 42n, did_confirm_login: true });
 
     expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(1, {
       message: "CAuthentication_GetPasswordRSAPublicKey_Request",
@@ -534,6 +536,24 @@ describe("AuthenticationService", () => {
     expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(6, {
       message: "CAuthentication_Token_Revoke_Request",
       payload: { token: "t" },
+    });
+    expect(steamProtocol.sendServiceCall).toHaveBeenCalledWith({
+      message: "CAuthentication_NotifyRiskQuizResults_Notification",
+      payload: { client_id: 42n, did_confirm_login: true },
+    });
+  });
+
+  it("NotifyRiskQuizResults wraps sendServiceCall errors in SteamClientError", async () => {
+    const { service, steamProtocol } = createService();
+    steamProtocol.sendServiceCall.mockImplementationOnce(() => {
+      throw new Error("Not Connected");
+    });
+
+    await expect(
+      service.NotifyRiskQuizResults({ client_id: 42n, did_confirm_login: false }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("Failed to notify risk quiz results"),
+      subsystem: "services",
     });
   });
 

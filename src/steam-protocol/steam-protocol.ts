@@ -1,4 +1,4 @@
-import { EMsg } from "@/common/steam-language";
+import { EMsg, type ServiceCallsWithOutRes } from "@/common/steam-language";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
 import SteamProtoConstants from "./constants";
@@ -208,7 +208,7 @@ export default class SteamProtocol {
     this.requireConnectedContext().session.setSteamId(steamId);
   }
 
-  sendServiceCall(req: ServiceCallRequest) {
+  sendServiceCall<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
     this.requireConnectedContext().serviceCallMessenger.send(req);
   }
 

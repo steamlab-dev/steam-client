@@ -180,4 +180,40 @@ describe("ServiceCallMessenger", () => {
       }),
     ).rejects.toThrow("socket closed");
   });
+
+  it("send dispatches fire-and-forget service notifications without tracking pending requests", () => {
+    const { messenger, connection, headerBuilder, pendingRequest } = createMessenger(true);
+
+    messenger.send({
+      message: "CAuthentication_NotifyRiskQuizResults_Notification",
+      payload: { client_id: 1n, did_confirm_login: true },
+    });
+
+    expect(headerBuilder.build).toHaveBeenCalledWith(EMsg.k_EMsgServiceMethodCallFromClient, {
+      target_job_name: "Authentication.NotifyRiskQuizResults#1",
+    });
+    expect(connection.send).toHaveBeenCalledWith(Buffer.from([0xdd, 0xcc]));
+    expect(pendingRequest.add).not.toHaveBeenCalled();
+  });
+
+  it("send uses non-authed eMsg when not logged in and throws for unknown notification", () => {
+    const { messenger, headerBuilder } = createMessenger(false);
+
+    messenger.send({
+      message: "CAuthentication_NotifyRiskQuizResults_Notification",
+      payload: { selected_action: "allow" },
+    });
+
+    expect(headerBuilder.build).toHaveBeenCalledWith(
+      EMsg.k_EMsgServiceMethodCallFromClientNonAuthed,
+      { target_job_name: "Authentication.NotifyRiskQuizResults#1" },
+    );
+
+    expect(() =>
+      messenger.send({
+        message: "Unknown_Notification" as never,
+        payload: {} as never,
+      }),
+    ).toThrow(ServiceCallMessengerError);
+  });
 });
