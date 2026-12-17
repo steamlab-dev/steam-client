@@ -6,6 +6,7 @@ import ContextCreator from "./context-creator";
 import { SteamProtocolError } from "./error";
 import type { MsgHandler } from "./message-handler/types";
 import type {
+  MessengerRequestOptions,
   ProtoRequestMessage,
   ProtoResponseMessage,
   ServiceCallNamesWithResponse,
@@ -200,8 +201,9 @@ export default class SteamProtocol {
 
   sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
     req: ProtoRequestMessage<K, T>,
+    options?: MessengerRequestOptions,
   ): Promise<ProtoResponseMessage<K, T>> {
-    return this.requireConnectedContext().protoMessenger.sendWithResponse(req);
+    return this.requireConnectedContext().protoMessenger.sendWithResponse(req, options);
   }
 
   setSteamId(steamId: bigint) {
@@ -214,8 +216,9 @@ export default class SteamProtocol {
 
   sendServiceCallWithRes<K extends ServiceCallNamesWithResponse>(
     req: ServiceCallRequestWithResponse<K>,
+    options?: MessengerRequestOptions,
   ): Promise<ServiceCallResponsePayload<K>> {
-    return this.requireConnectedContext().serviceCallMessenger.sendWithResponse(req);
+    return this.requireConnectedContext().serviceCallMessenger.sendWithResponse(req, options);
   }
 
   private requireContext(): SteamProtoContext {

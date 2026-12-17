@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMsg, EResult } from "@/common/steam-language";
-import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import ProtoResponseHandler from "@/steam-protocol/message-handler/handlers/proto-handler";
 
 describe("ProtoResponseHandler", () => {
@@ -94,7 +94,7 @@ describe("ProtoResponseHandler", () => {
     expect((rejectedError as Error).message).toContain("EResult.Unknown=999999");
   });
 
-  it("throws when eMsg->proto mapping is missing", () => {
+  it("throws UnsupportedSteamMessageError when eMsg->proto mapping is missing", () => {
     const protos = { decode: vi.fn() };
     const protoMessenger = {
       resolveRequest: vi.fn(),
@@ -111,6 +111,6 @@ describe("ProtoResponseHandler", () => {
         rawBody: Buffer.alloc(0),
         header: {},
       } as never),
-    ).toThrow(SteamProtocolError);
+    ).toThrow(UnsupportedSteamMessageError);
   });
 });

@@ -50,6 +50,7 @@ import type {
 } from "@/common/steam-language/steam/protos";
 import type { StoreService as IStoreService } from "@/common/steam-language/steam/services";
 import SteamClientError from "@/steam-client/error";
+import { SteamProtocolEResultError } from "@/steam-protocol/error";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
 
 export default class StoreService implements IStoreService {
@@ -71,7 +72,7 @@ export default class StoreService implements IStoreService {
         },
       });
     } catch (error) {
-      if (error instanceof SteamClientError) {
+      if (error instanceof SteamClientError || error instanceof SteamProtocolEResultError) {
         throw error;
       }
       throw new SteamClientError("Failed to register CD key", "services", error);

@@ -518,6 +518,23 @@ describe("WebSocketDataParser", () => {
         streamParser.cleanUp();
         stream.destroy();
       });
+
+      it("does not emit dataParseError or reset buffer when a downstream data listener throws", () => {
+        const parseErrorSpy = vi.fn();
+        emitter.on("dataParseError", parseErrorSpy);
+        emitter.on("data", () => {
+          throw new Error("downstream listener error");
+        });
+
+        const frame = createWebSocketFrame(Buffer.from("ok"));
+        const partialTail = Buffer.from([0x82, 0x05]); // Incomplete second frame
+
+        expect(() => mockSocket.emit("data", Buffer.concat([frame, partialTail]))).toThrow(
+          "downstream listener error",
+        );
+        expect(parseErrorSpy).not.toHaveBeenCalled();
+        expect(parser.getBufferSize()).toBe(2);
+      });
     });
   });
 });

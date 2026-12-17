@@ -1,5 +1,5 @@
 import { EMsgMapToProtoName, EResult } from "@/common/steam-language";
-import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import type ProtoManager from "@/steam-protocol/proto-manager";
 import type ProtoMessenger from "@/steam-protocol/senders/proto-messenger";
 import type { DecodedProtoMessage, MsgHandler, ParsedMessage, ProtoMessage } from "../types";
@@ -34,9 +34,8 @@ export default class ProtoResponseHandler implements MsgHandler {
 
   handle(message: ProtoMessage): DecodedProtoMessage {
     if (!isKeyOf(EMsgMapToProtoName, message.eMsg)) {
-      throw new SteamProtocolError(
+      throw new UnsupportedSteamMessageError(
         `EMsg to Proto name not found: ${formatMessageSummary(message)}`,
-        "handler",
       );
     }
 

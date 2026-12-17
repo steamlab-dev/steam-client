@@ -3,6 +3,7 @@ import {
   type ConnectionOptions as TlsConnectionOptions,
   connect as tlsConnect,
 } from "node:tls";
+import { HTTP_HEADER_TERMINATOR, parseHttpHead } from "@/connection/common/http-response";
 import {
   destroySocketSafely,
   isIpLiteral,
@@ -10,14 +11,15 @@ import {
 } from "@/connection/common/socket-operations";
 import socketRace from "@/connection/common/socket-race";
 import ConnectorFactory from "@/connection/connectors/factory";
+import ConnectionOptionsValidator from "@/connection/options-validator";
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
 import SteamClientError from "@/steam-client/error";
 import type { CMDirectoryResponse, CMDirectoryServer, CMDiscoveryOptions } from "./types";
 
 const DEFAULT_STEAM_CM_API_URL =
   "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/";
-const HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MiB safety cap
+const MAX_RESPONSE_HEADER_BYTES = 32 * 1024;
 
 export function buildCMDirectoryUrl(apiUrl = DEFAULT_STEAM_CM_API_URL, cellId = 0): URL {
   const url = new URL(apiUrl);
@@ -101,7 +103,12 @@ export function parseCMDirectoryResponse(payload: CMDirectoryResponse): SteamCMS
   return result;
 }
 
-function decodeChunkedBody(rawBody: Buffer): Buffer {
+/**
+ * Incrementally checks whether `rawBody` contains a complete HTTP chunked stream.
+ * Returns the decoded body Buffer when complete, `null` when more bytes are needed,
+ * or throws on malformed chunk framing.
+ */
+function tryDecodeChunkedBody(rawBody: Buffer): Buffer | null {
   const chunks: Buffer[] = [];
   let totalLength = 0;
   let offset = 0;
@@ -109,7 +116,7 @@ function decodeChunkedBody(rawBody: Buffer): Buffer {
   while (offset < rawBody.length) {
     const lineEnd = rawBody.indexOf("\r\n", offset);
     if (lineEnd === -1) {
-      throw new SteamClientError("Malformed chunked HTTP response from CM directory", "client");
+      return null;
     }
 
     const sizeToken = rawBody.subarray(offset, lineEnd).toString("ascii").split(";", 1)[0]?.trim();
@@ -121,30 +128,43 @@ function decodeChunkedBody(rawBody: Buffer): Buffer {
     offset = lineEnd + 2;
 
     if (chunkSize === 0) {
-      break;
+      // Final chunk: wait for trailing CRLF (or optional trailers ending in \r\n\r\n).
+      if (
+        offset + 2 <= rawBody.length &&
+        rawBody[offset] === 0x0d &&
+        rawBody[offset + 1] === 0x0a
+      ) {
+        return Buffer.concat(chunks, totalLength);
+      }
+      const trailerEnd = rawBody.indexOf(HTTP_HEADER_TERMINATOR, offset - 2);
+      if (trailerEnd === -1) {
+        return null;
+      }
+      return Buffer.concat(chunks, totalLength);
     }
 
-    if (offset + chunkSize > rawBody.length) {
-      throw new SteamClientError("Truncated chunked HTTP response from CM directory", "client");
+    if (offset + chunkSize + 2 > rawBody.length) {
+      return null;
+    }
+
+    if (rawBody[offset + chunkSize] !== 0x0d || rawBody[offset + chunkSize + 1] !== 0x0a) {
+      throw new SteamClientError("Malformed chunked HTTP response from CM directory", "client");
     }
 
     chunks.push(rawBody.subarray(offset, offset + chunkSize));
     totalLength += chunkSize;
-    offset += chunkSize + 2; // Skip trailing \r\n
+    offset += chunkSize + 2;
   }
 
-  return Buffer.concat(chunks, totalLength);
+  return null;
 }
 
-function parseRawHttpResponse(rawResponse: Buffer): { statusCode: number; body: string } {
-  const headerEnd = rawResponse.indexOf(HEADER_TERMINATOR);
-  if (headerEnd === -1) {
-    throw new SteamClientError("Incomplete HTTP response from CM directory", "client");
-  }
-
-  const headerText = rawResponse.subarray(0, headerEnd).toString("latin1");
-  const rawBody = rawResponse.subarray(headerEnd + HEADER_TERMINATOR.length);
-  const [statusLine = "", ...headerLines] = headerText.split("\r\n");
+function parseHttpResponseHead(headerText: string): {
+  statusCode: number;
+  isChunked: boolean;
+  contentLength: number | null;
+} {
+  const { statusLine, headers } = parseHttpHead(headerText);
 
   const statusMatch = /^HTTP\/1\.[01]\s+(\d{3})/.exec(statusLine);
   const statusCode = statusMatch?.[1] ? Number.parseInt(statusMatch[1], 10) : Number.NaN;
@@ -152,17 +172,159 @@ function parseRawHttpResponse(rawResponse: Buffer): { statusCode: number; body: 
     throw new SteamClientError(`Invalid HTTP status from CM directory: ${statusLine}`, "client");
   }
 
-  const headers = new Map<string, string>();
-  for (const line of headerLines) {
-    const sep = line.indexOf(":");
-    if (sep > 0) {
-      headers.set(line.slice(0, sep).trim().toLowerCase(), line.slice(sep + 1).trim());
+  const transferEncoding = headers.get("transfer-encoding")?.toLowerCase() ?? "";
+  const isChunked = transferEncoding.includes("chunked");
+
+  let contentLength: number | null = null;
+  const contentLengthHeader = headers.get("content-length");
+  if (!isChunked && contentLengthHeader !== undefined) {
+    if (!/^\d+$/.test(contentLengthHeader)) {
+      throw new SteamClientError("Invalid Content-Length header from CM directory", "client");
+    }
+    contentLength = Number.parseInt(contentLengthHeader, 10);
+    if (contentLength > MAX_RESPONSE_BYTES) {
+      throw new SteamClientError("CM directory response exceeded maximum size", "client");
     }
   }
 
-  const transferEncoding = headers.get("transfer-encoding")?.toLowerCase() ?? "";
-  const bodyBuffer = transferEncoding.includes("chunked") ? decodeChunkedBody(rawBody) : rawBody;
-  return { statusCode, body: bodyBuffer.toString("utf8") };
+  return { statusCode, isChunked, contentLength };
+}
+
+function readHttpJsonOverSocket(
+  activeSocket: import("node:net").Socket,
+  requestText: string,
+): Promise<CMDirectoryResponse> {
+  return new Promise<CMDirectoryResponse>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let totalLength = 0;
+    let settled = false;
+    let head: ReturnType<typeof parseHttpResponseHead> | null = null;
+    let headerByteLength = 0;
+
+    const cleanup = () => {
+      activeSocket.off("data", onData);
+      activeSocket.off("end", onEnd);
+    };
+
+    const fail = (err: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
+    const finishWithBody = (bodyBuffer: Buffer) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      try {
+        resolve(JSON.parse(bodyBuffer.toString("utf8")) as CMDirectoryResponse);
+      } catch (err) {
+        reject(err);
+      }
+    };
+
+    const checkComplete = () => {
+      const combined =
+        chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
+
+      if (!head) {
+        const headerEnd = combined.indexOf(HTTP_HEADER_TERMINATOR);
+        if (headerEnd === -1) {
+          if (totalLength > MAX_RESPONSE_HEADER_BYTES) {
+            fail(
+              new SteamClientError("CM directory response headers exceeded maximum size", "client"),
+            );
+          }
+          return;
+        }
+
+        headerByteLength = headerEnd + HTTP_HEADER_TERMINATOR.length;
+        const headerText = combined.subarray(0, headerEnd).toString("latin1");
+        try {
+          head = parseHttpResponseHead(headerText);
+        } catch (err) {
+          fail(err);
+          return;
+        }
+
+        if (head.statusCode < 200 || head.statusCode >= 300) {
+          fail(
+            new SteamClientError(
+              `CM directory request failed with HTTP ${head.statusCode}`,
+              "client",
+            ),
+          );
+          return;
+        }
+      }
+
+      const rawBody = combined.subarray(headerByteLength);
+      if (head.isChunked) {
+        try {
+          const decoded = tryDecodeChunkedBody(rawBody);
+          if (decoded !== null) {
+            finishWithBody(decoded);
+          }
+        } catch (err) {
+          fail(err);
+        }
+        return;
+      }
+
+      if (head.contentLength !== null && rawBody.length >= head.contentLength) {
+        finishWithBody(rawBody.subarray(0, head.contentLength));
+      }
+    };
+
+    const onData = (chunk: Buffer) => {
+      totalLength += chunk.length;
+      if (totalLength > MAX_RESPONSE_BYTES + MAX_RESPONSE_HEADER_BYTES) {
+        fail(new SteamClientError("CM directory response exceeded maximum size", "client"));
+        return;
+      }
+      chunks.push(chunk);
+      checkComplete();
+    };
+
+    const onEnd = () => {
+      if (settled) {
+        return;
+      }
+      const combined =
+        chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
+
+      if (!head) {
+        fail(new SteamClientError("Incomplete HTTP response from CM directory", "client"));
+        return;
+      }
+
+      const rawBody = combined.subarray(headerByteLength);
+      if (head.isChunked) {
+        fail(new SteamClientError("Malformed chunked HTTP response from CM directory", "client"));
+        return;
+      }
+
+      if (head.contentLength !== null && rawBody.length < head.contentLength) {
+        fail(new SteamClientError("Truncated HTTP response from CM directory", "client"));
+        return;
+      }
+
+      finishWithBody(rawBody);
+    };
+
+    activeSocket.on("data", onData);
+    activeSocket.once("end", onEnd);
+    activeSocket.write(requestText, (err) => {
+      if (err) {
+        fail(new SteamClientError("Failed to write CM directory request", "client", err));
+      }
+    });
+  });
 }
 
 async function fetchJsonViaProxy(
@@ -173,19 +335,16 @@ async function fetchJsonViaProxy(
   const isHttps = url.protocol === "https:";
   const targetHost = url.hostname.replace(/^\[|\]$/g, "");
   const targetPort = url.port ? Number.parseInt(url.port, 10) : isHttps ? 443 : 80;
+  const connectionOptions = {
+    steamCM: { host: targetHost, port: targetPort },
+    proxy,
+    timeout,
+  };
+  ConnectionOptionsValidator.validate(connectionOptions);
+
   const deadline = Date.now() + timeout;
-
-  const connector = ConnectorFactory.create({
-    steamCM: { host: targetHost, port: targetPort },
-    proxy,
-    timeout,
-  });
-
-  const rawSocket = await connector.connect({
-    steamCM: { host: targetHost, port: targetPort },
-    proxy,
-    timeout,
-  });
+  const connector = ConnectorFactory.create(connectionOptions);
+  const rawSocket = await connector.connect(connectionOptions);
 
   let activeSocket = rawSocket;
   let tlsSocket: TLSSocket | undefined;
@@ -219,50 +378,11 @@ async function fetchJsonViaProxy(
       "",
     ].join("\r\n");
 
-    const responseBuffer = await socketRace({
+    return await socketRace({
       socket: activeSocket,
       timeoutMs: Math.max(1, deadline - Date.now()),
-      operation: new Promise<Buffer>((resolve, reject) => {
-        const chunks: Buffer[] = [];
-        let totalLength = 0;
-
-        const onData = (chunk: Buffer) => {
-          totalLength += chunk.length;
-          if (totalLength > MAX_RESPONSE_BYTES) {
-            cleanup();
-            reject(new SteamClientError("CM directory response exceeded maximum size", "client"));
-            return;
-          }
-          chunks.push(chunk);
-        };
-
-        const onEnd = () => {
-          cleanup();
-          resolve(Buffer.concat(chunks, totalLength));
-        };
-
-        const cleanup = () => {
-          activeSocket.off("data", onData);
-          activeSocket.off("end", onEnd);
-        };
-
-        activeSocket.on("data", onData);
-        activeSocket.once("end", onEnd);
-        activeSocket.write(requestText, (err) => {
-          if (err) {
-            cleanup();
-            reject(new SteamClientError("Failed to write CM directory request", "client", err));
-          }
-        });
-      }),
+      operation: readHttpJsonOverSocket(activeSocket, requestText),
     });
-
-    const { statusCode, body } = parseRawHttpResponse(responseBuffer);
-    if (statusCode < 200 || statusCode >= 300) {
-      throw new SteamClientError(`CM directory request failed with HTTP ${statusCode}`, "client");
-    }
-
-    return JSON.parse(body) as CMDirectoryResponse;
   } finally {
     destroySocketSafely(tlsSocket);
     destroySocketSafely(rawSocket);

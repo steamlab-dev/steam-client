@@ -5,8 +5,15 @@ import type { DataSender } from "./types";
 
 const RESOLVED_PROMISE: Promise<void> = Promise.resolve();
 const MASK_POOL_SIZE = 8192;
+const MAX_QUEUED_BYTES = 16 * 1024 * 1024;
 const maskPool = Buffer.allocUnsafe(MASK_POOL_SIZE);
 let maskPoolOffset = MASK_POOL_SIZE;
+
+interface QueuedWrite {
+  frame: Buffer;
+  resolve: () => void;
+  reject: (err: DataSenderError) => void;
+}
 
 function nextMaskOffset(): number {
   if (maskPoolOffset >= MASK_POOL_SIZE) {
@@ -27,6 +34,8 @@ export default class WebSocketDataSender implements DataSender {
   private drainHandler: (() => void) | null = null;
   private drainAbortHandler: ((err?: Error) => void) | null = null;
   private drainReject: ((err: DataSenderError) => void) | null = null;
+  private writeQueue: QueuedWrite[] = [];
+  private queuedBytes = 0;
 
   /**
    * Attaches a socket to the sender for future data transmission.
@@ -57,24 +66,22 @@ export default class WebSocketDataSender implements DataSender {
     this.drainReject = null;
     this.socket = null;
 
+    const cleanupError = new DataSenderError("Socket cleaned up while awaiting drain.");
     if (drainReject) {
-      drainReject(new DataSenderError("Socket cleaned up while awaiting drain."));
+      drainReject(cleanupError);
     }
+    this.rejectQueue(cleanupError);
   }
 
   /**
    * Frames, masks, and sends a data buffer over the attached socket.
-   * Returns a cached resolved Promise on the synchronous fast path and awaits
-   * 'drain' only under socket backpressure.
+   * Returns a cached resolved Promise on the synchronous fast path, awaits
+   * 'drain' under socket backpressure, and queues concurrent writes in order.
    */
   public send(data: Buffer): Promise<void> {
     const socket = this.socket;
     if (!socket) {
       return Promise.reject(new DataSenderError("Socket is not attached"));
-    }
-
-    if (this.drainHandler) {
-      return Promise.reject(new DataSenderError("Cannot send new data while awaiting drain."));
     }
 
     if (!socket.writable) {
@@ -88,38 +95,120 @@ export default class WebSocketDataSender implements DataSender {
       return Promise.reject(error);
     }
 
-    if (socket.write(frame)) {
+    if (this.drainHandler) {
+      if (this.queuedBytes + frame.length > MAX_QUEUED_BYTES) {
+        return Promise.reject(
+          new DataSenderError(`Send queue exceeded maximum size of ${MAX_QUEUED_BYTES} bytes`),
+        );
+      }
+      return new Promise<void>((resolve, reject) => {
+        this.queuedBytes += frame.length;
+        this.writeQueue.push({ frame, resolve, reject });
+      });
+    }
+
+    let wrote: boolean;
+    try {
+      wrote = socket.write(frame);
+    } catch (error) {
+      return Promise.reject(
+        error instanceof DataSenderError
+          ? error
+          : new DataSenderError("Failed to write WebSocket frame.", error),
+      );
+    }
+
+    if (wrote) {
       return RESOLVED_PROMISE;
     }
 
     return new Promise<void>((resolve, reject) => {
-      const clearDrainListeners = () => {
-        if (this.drainHandler) {
-          socket.off("drain", this.drainHandler);
-        }
-        if (this.drainAbortHandler) {
-          socket.off("close", this.drainAbortHandler);
-          socket.off("error", this.drainAbortHandler);
-        }
-        this.drainHandler = null;
-        this.drainAbortHandler = null;
-        this.drainReject = null;
-      };
-
-      this.drainReject = reject;
-      this.drainHandler = () => {
-        clearDrainListeners();
-        resolve();
-      };
-      this.drainAbortHandler = (err?: Error) => {
-        clearDrainListeners();
-        reject(new DataSenderError("Socket closed or errored while awaiting drain.", err));
-      };
-
-      socket.once("drain", this.drainHandler);
-      socket.once("close", this.drainAbortHandler);
-      socket.once("error", this.drainAbortHandler);
+      this.awaitDrain(socket, resolve, reject);
     });
+  }
+
+  private awaitDrain(
+    socket: Socket,
+    resolve: () => void,
+    reject: (err: DataSenderError) => void,
+  ): void {
+    const clearDrainListeners = () => {
+      if (this.drainHandler) {
+        socket.off("drain", this.drainHandler);
+      }
+      if (this.drainAbortHandler) {
+        socket.off("close", this.drainAbortHandler);
+        socket.off("error", this.drainAbortHandler);
+      }
+      this.drainHandler = null;
+      this.drainAbortHandler = null;
+      this.drainReject = null;
+    };
+
+    this.drainReject = reject;
+    this.drainHandler = () => {
+      clearDrainListeners();
+      resolve();
+      this.flushQueue();
+    };
+    this.drainAbortHandler = (err?: Error) => {
+      clearDrainListeners();
+      const abortError = new DataSenderError("Socket closed or errored while awaiting drain.", err);
+      reject(abortError);
+      this.rejectQueue(abortError);
+    };
+
+    socket.once("drain", this.drainHandler);
+    socket.once("close", this.drainAbortHandler);
+    socket.once("error", this.drainAbortHandler);
+  }
+
+  private flushQueue(): void {
+    while (this.writeQueue.length > 0 && !this.drainHandler) {
+      const socket = this.socket;
+      if (!socket?.writable) {
+        this.rejectQueue(new DataSenderError("Socket is not writable"));
+        return;
+      }
+
+      const next = this.writeQueue.shift();
+      if (!next) {
+        continue;
+      }
+      this.queuedBytes = Math.max(0, this.queuedBytes - next.frame.length);
+
+      let wrote: boolean;
+      try {
+        wrote = socket.write(next.frame);
+      } catch (error) {
+        const writeError =
+          error instanceof DataSenderError
+            ? error
+            : new DataSenderError("Failed to write WebSocket frame.", error);
+        next.reject(writeError);
+        this.rejectQueue(writeError);
+        return;
+      }
+
+      if (wrote) {
+        next.resolve();
+      } else {
+        this.awaitDrain(socket, next.resolve, next.reject);
+        return;
+      }
+    }
+  }
+
+  private rejectQueue(error: DataSenderError): void {
+    if (this.writeQueue.length === 0) {
+      return;
+    }
+    const pending = this.writeQueue;
+    this.writeQueue = [];
+    this.queuedBytes = 0;
+    for (const item of pending) {
+      item.reject(error);
+    }
   }
 
   /**

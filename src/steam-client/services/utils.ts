@@ -1,6 +1,22 @@
 import { constants, createPublicKey, publicEncrypt, randomBytes, randomInt } from "node:crypto";
 import type { SteamProtos } from "@/common/steam-language";
 import { EAuthSessionGuardType } from "@/common/steam-language/steam/enums";
+import SteamProtoConstants from "@/steam-protocol/constants";
+
+const buildClientLogonPayload = (
+  req: SteamProtos["CMsgClientLogon"],
+): SteamProtos["CMsgClientLogon"] => ({
+  protocol_version: SteamProtoConstants.ProtocolVersion,
+  cell_id: 4294967295,
+  client_package_version: 1751405894,
+  client_language: "english",
+  client_os_type: SteamProtoConstants.Win11,
+  should_remember_password: true,
+  qos_level: 2,
+  supports_rate_limit_response: true,
+  priority_reason: 11,
+  ...req,
+});
 
 const STEAM_GUARD_TYPE_MAP = {
   [EAuthSessionGuardType.k_EAuthSessionGuardType_Unknown]: "unknown",
@@ -100,6 +116,7 @@ const hasConfirmationType = (
 };
 
 export {
+  buildClientLogonPayload,
   createMachineId,
   createMachineName,
   encryptRsaPassword,

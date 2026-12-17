@@ -216,4 +216,41 @@ describe("ServiceCallMessenger", () => {
       }),
     ).toThrow(ServiceCallMessengerError);
   });
+
+  it("forwards timeoutMs and signal options to pendingRequest.add", async () => {
+    const { messenger, pendingRequest } = createMessenger(true);
+    const controller = new AbortController();
+
+    await messenger.sendWithResponse(
+      {
+        message: "CAuthentication_BeginAuthSessionViaQR_Request",
+        payload: {} as never,
+      },
+      { timeoutMs: 5_000, signal: controller.signal },
+    );
+
+    expect(pendingRequest.add).toHaveBeenCalledWith("1", {
+      timeoutMs: 5_000,
+      signal: controller.signal,
+    });
+  });
+
+  it("does not encode or send when signal is already aborted", async () => {
+    const { messenger, connection, headerBuilder } = createMessenger(true);
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      messenger.sendWithResponse(
+        {
+          message: "CAuthentication_BeginAuthSessionViaQR_Request",
+          payload: {} as never,
+        },
+        { signal: controller.signal },
+      ),
+    ).rejects.toThrow("Service call aborted");
+
+    expect(connection.send).not.toHaveBeenCalled();
+    expect(headerBuilder.build).not.toHaveBeenCalled();
+  });
 });

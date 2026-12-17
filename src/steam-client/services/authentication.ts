@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import { EMsg, type SteamProtos } from "@/common/steam-language";
+import { EMsg, EResult, type SteamProtos } from "@/common/steam-language";
 import {
   EAuthSessionGuardType,
   EAuthTokenPlatformType,
@@ -40,8 +40,11 @@ import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { jwtToJson } from "@/common/utils";
 import SteamClientError, { type SteamClientSubsystem } from "@/steam-client/error";
 import SteamProtoConstants from "@/steam-protocol/constants";
+import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtoError } from "@/steam-protocol/proto-manager";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
 import {
+  buildClientLogonPayload,
   createMachineId,
   createMachineName,
   encryptRsaPassword,
@@ -54,16 +57,35 @@ export interface LoginViaCredentialsReq {
   account_name: string;
   password: string;
   device_details?: CAuthentication_DeviceDetails;
+  guard_data?: string;
+  persistence?: ESessionPersistence;
+  website_id?: string;
+  remember_login?: boolean;
+}
+
+export interface LoginOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  preferred2faMethod?: "code" | "confirmation";
 }
 
 export interface SteamAuthTokens {
   refreshToken: string;
   accessToken: string;
+  guardData?: string;
 }
 
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
+const DEFAULT_POLL_TIMEOUT_MS = 120_000;
+const DEFAULT_MAX_TRANSIENT_POLL_ERRORS = 2;
 const MIN_POLL_INTERVAL_MS = 2_000;
 const MAX_POLL_INTERVAL_MS = 10_000;
+
+const RETRYABLE_POLL_ERESULTS = new Set<number>([
+  EResult.Busy,
+  EResult.Timeout,
+  EResult.ServiceUnavailable,
+]);
 
 const resolvePollIntervalMs = (intervalSeconds?: number): number => {
   if (typeof intervalSeconds !== "number" || !Number.isFinite(intervalSeconds)) {
@@ -74,7 +96,9 @@ const resolvePollIntervalMs = (intervalSeconds?: number): number => {
 
 export interface PollAuthSessionOptions {
   intervalMs?: number;
+  timeoutMs?: number;
   signal?: AbortSignal;
+  maxTransientErrors?: number;
 }
 
 export interface AuthenticationEvents {
@@ -100,7 +124,11 @@ export default class AuthenticationService implements IAuthenticationService {
 
   async loginViaQr(
     req: CAuthentication_DeviceDetails = {},
+    options?: LoginOptions,
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
+    if (options?.signal?.aborted) {
+      throw new SteamClientError("Polling cancelled", "session", options.signal.reason);
+    }
     this.acquireLock();
 
     const device_details: CAuthentication_DeviceDetails = {
@@ -111,7 +139,9 @@ export default class AuthenticationService implements IAuthenticationService {
 
     try {
       // 1. Begin authentication via QR
-      const beginAuthRes = await this.BeginAuthSessionViaQR({ device_details });
+      const beginAuthRes = options?.signal
+        ? await this.BeginAuthSessionViaQR({ device_details }, { signal: options.signal })
+        : await this.BeginAuthSessionViaQR({ device_details });
 
       // 2. Send confirmation QR to user
       const challengeUrl = beginAuthRes.challenge_url;
@@ -138,7 +168,11 @@ export default class AuthenticationService implements IAuthenticationService {
           client_id,
           request_id,
         },
-        { intervalMs: resolvePollIntervalMs(beginAuthRes.interval) },
+        {
+          intervalMs: resolvePollIntervalMs(beginAuthRes.interval),
+          signal: options?.signal,
+          timeoutMs: options?.timeoutMs,
+        },
       );
 
       // 4 & 5. Emit tokens, set steamId, and perform logon while holding the lock.
@@ -152,8 +186,12 @@ export default class AuthenticationService implements IAuthenticationService {
 
   async loginViaCredentials(
     req: LoginViaCredentialsReq,
-    onSteamGuardRequired: SteamGuardCodeProvider,
+    onSteamGuardRequired?: SteamGuardCodeProvider,
+    options?: LoginOptions,
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
+    if (options?.signal?.aborted) {
+      throw new SteamClientError("Polling cancelled", "session", options.signal.reason);
+    }
     this.acquireLock();
 
     const device_details: CAuthentication_DeviceDetails = {
@@ -167,21 +205,29 @@ export default class AuthenticationService implements IAuthenticationService {
         throw new SteamClientError("account_name and password are required", "validation");
       }
 
+      const rsaReq = { account_name: req.account_name };
       // 1. Get RSA mod and key
-      const rsaKeyRes = await this.GetPasswordRSAPublicKey({
-        account_name: req.account_name,
-      });
+      const rsaKeyRes = options?.signal
+        ? await this.GetPasswordRSAPublicKey(rsaReq, { signal: options.signal })
+        : await this.GetPasswordRSAPublicKey(rsaReq);
 
       // 2. Encrypt password
       const encrypted_password = await encryptRsaPassword(req.password, rsaKeyRes);
 
       // 3. Begin auth via credentials
-      const res = await this.BeginAuthSessionViaCredentials({
+      const beginCredsReq = {
         account_name: req.account_name,
         encrypted_password,
         encryption_timestamp: rsaKeyRes.timestamp,
         device_details,
-      });
+        ...(req.guard_data !== undefined ? { guard_data: req.guard_data } : {}),
+        ...(req.persistence !== undefined ? { persistence: req.persistence } : {}),
+        ...(req.website_id !== undefined ? { website_id: req.website_id } : {}),
+        ...(req.remember_login !== undefined ? { remember_login: req.remember_login } : {}),
+      };
+      const res = options?.signal
+        ? await this.BeginAuthSessionViaCredentials(beginCredsReq, { signal: options.signal })
+        : await this.BeginAuthSessionViaCredentials(beginCredsReq);
 
       // 4. Handle login confirmations
       await this.handleLoginConfirmations(
@@ -189,6 +235,7 @@ export default class AuthenticationService implements IAuthenticationService {
         res.client_id,
         res.steamid,
         onSteamGuardRequired,
+        options?.preferred2faMethod,
       );
 
       // 5. Start polling for user login confirmation
@@ -204,7 +251,11 @@ export default class AuthenticationService implements IAuthenticationService {
           client_id: res.client_id,
           request_id: res.request_id,
         },
-        { intervalMs: resolvePollIntervalMs(res.interval) },
+        {
+          intervalMs: resolvePollIntervalMs(res.interval),
+          signal: options?.signal,
+          timeoutMs: options?.timeoutMs,
+        },
       );
 
       // 6 & 7. Emit tokens, set steamId, and perform logon while holding the lock.
@@ -228,6 +279,7 @@ export default class AuthenticationService implements IAuthenticationService {
       tokens: {
         refreshToken: pollingRes.refresh_token,
         accessToken: pollingRes.access_token,
+        ...(pollingRes.new_guard_data ? { guardData: pollingRes.new_guard_data } : {}),
       },
     });
 
@@ -257,26 +309,19 @@ export default class AuthenticationService implements IAuthenticationService {
     confirmations: SteamProtos["CAuthentication_AllowedConfirmation"][],
     client_id: bigint | undefined,
     steamid: bigint | undefined,
-    onSteamGuardRequired: SteamGuardCodeProvider,
+    onSteamGuardRequired?: SteamGuardCodeProvider,
+    preferred2faMethod?: LoginOptions["preferred2faMethod"],
   ): Promise<void> {
     const GuardType = EAuthSessionGuardType;
 
-    // Device or email confirmation (no code required, just notification)
-    if (hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_DeviceConfirmation)) {
-      this.emitter.emit("authentication-2fa-required", {
-        guardType: mapSteamGuardToString(GuardType.k_EAuthSessionGuardType_DeviceConfirmation),
-      });
-      return;
-    }
-
-    if (hasConfirmationType(confirmations, GuardType.k_EAuthSessionGuardType_EmailConfirmation)) {
-      this.emitter.emit("authentication-2fa-required", {
-        guardType: mapSteamGuardToString(GuardType.k_EAuthSessionGuardType_EmailConfirmation),
-      });
-      return;
-    }
-
-    // Steam Guard code required (device or email)
+    const hasDeviceConfirmation = hasConfirmationType(
+      confirmations,
+      GuardType.k_EAuthSessionGuardType_DeviceConfirmation,
+    );
+    const hasEmailConfirmation = hasConfirmationType(
+      confirmations,
+      GuardType.k_EAuthSessionGuardType_EmailConfirmation,
+    );
     const hasDeviceCode = hasConfirmationType(
       confirmations,
       GuardType.k_EAuthSessionGuardType_DeviceCode,
@@ -286,7 +331,15 @@ export default class AuthenticationService implements IAuthenticationService {
       GuardType.k_EAuthSessionGuardType_EmailCode,
     );
 
-    if (hasDeviceCode || hasEmailCode) {
+    const preferCode =
+      preferred2faMethod === "code" ||
+      (preferred2faMethod === undefined && onSteamGuardRequired !== undefined);
+
+    const submitGuardCode = async (): Promise<boolean> => {
+      if (!hasDeviceCode && !hasEmailCode) {
+        return false;
+      }
+
       const guardType = hasDeviceCode
         ? GuardType.k_EAuthSessionGuardType_DeviceCode
         : GuardType.k_EAuthSessionGuardType_EmailCode;
@@ -294,6 +347,13 @@ export default class AuthenticationService implements IAuthenticationService {
       if (client_id === undefined || steamid === undefined) {
         throw new SteamClientError(
           "Missing client_id or steamid required to submit Steam Guard code",
+          "validation",
+        );
+      }
+
+      if (!onSteamGuardRequired) {
+        throw new SteamClientError(
+          "onSteamGuardRequired callback is required for Steam Guard code authentication",
           "validation",
         );
       }
@@ -313,7 +373,39 @@ export default class AuthenticationService implements IAuthenticationService {
         client_id,
         steamid,
       });
-      return;
+      return true;
+    };
+
+    const waitForConfirmation = (): boolean => {
+      if (hasDeviceConfirmation) {
+        this.emitter.emit("authentication-2fa-required", {
+          guardType: mapSteamGuardToString(GuardType.k_EAuthSessionGuardType_DeviceConfirmation),
+        });
+        return true;
+      }
+      if (hasEmailConfirmation) {
+        this.emitter.emit("authentication-2fa-required", {
+          guardType: mapSteamGuardToString(GuardType.k_EAuthSessionGuardType_EmailConfirmation),
+        });
+        return true;
+      }
+      return false;
+    };
+
+    if (preferCode) {
+      if (await submitGuardCode()) {
+        return;
+      }
+      if (waitForConfirmation()) {
+        return;
+      }
+    } else {
+      if (waitForConfirmation()) {
+        return;
+      }
+      if (await submitGuardCode()) {
+        return;
+      }
     }
 
     // Only reject machine-token methods when no supported confirmation method is available.
@@ -333,29 +425,22 @@ export default class AuthenticationService implements IAuthenticationService {
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
     return this.steamProtocol.sendWithResponse({
       eMsg: EMsg.k_EMsgClientLogon,
-      payload: {
-        protocol_version: SteamProtoConstants.ProtocolVersion,
-        cell_id: 4294967295,
-        client_package_version: 1751405894,
-        client_language: "english",
-        client_os_type: SteamProtoConstants.Win11,
-        should_remember_password: true,
-        qos_level: 2,
-        supports_rate_limit_response: true,
-        priority_reason: 11,
-        ...req,
-      },
+      payload: buildClientLogonPayload(req),
     });
   }
 
   async GetPasswordRSAPublicKey(
     _request: CAuthentication_GetPasswordRSAPublicKey_Request,
+    options?: { signal?: AbortSignal },
   ): Promise<CAuthentication_GetPasswordRSAPublicKey_Response> {
     try {
-      return await this.steamProtocol.sendServiceCallWithRes({
-        message: "CAuthentication_GetPasswordRSAPublicKey_Request",
+      const req = {
+        message: "CAuthentication_GetPasswordRSAPublicKey_Request" as const,
         payload: _request,
-      });
+      };
+      return options?.signal
+        ? await this.steamProtocol.sendServiceCallWithRes(req, { signal: options.signal })
+        : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to get password RSA public key", error);
     }
@@ -363,10 +448,11 @@ export default class AuthenticationService implements IAuthenticationService {
 
   async BeginAuthSessionViaQR(
     _request: CAuthentication_BeginAuthSessionViaQR_Request,
+    options?: { signal?: AbortSignal },
   ): Promise<CAuthentication_BeginAuthSessionViaQR_Response> {
     try {
-      return await this.steamProtocol.sendServiceCallWithRes({
-        message: "CAuthentication_BeginAuthSessionViaQR_Request",
+      const req = {
+        message: "CAuthentication_BeginAuthSessionViaQR_Request" as const,
         payload: {
           ..._request,
           device_details: {
@@ -376,7 +462,10 @@ export default class AuthenticationService implements IAuthenticationService {
             ...(_request.device_details ?? {}),
           },
         },
-      });
+      };
+      return options?.signal
+        ? await this.steamProtocol.sendServiceCallWithRes(req, { signal: options.signal })
+        : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to begin auth session via QR", error);
     }
@@ -384,6 +473,7 @@ export default class AuthenticationService implements IAuthenticationService {
 
   async BeginAuthSessionViaCredentials(
     _request: CAuthentication_BeginAuthSessionViaCredentials_Request,
+    options?: { signal?: AbortSignal },
   ): Promise<CAuthentication_BeginAuthSessionViaCredentials_Response> {
     const req: CAuthentication_BeginAuthSessionViaCredentials_Request = {
       remember_login: true,
@@ -399,10 +489,13 @@ export default class AuthenticationService implements IAuthenticationService {
     };
 
     try {
-      return await this.steamProtocol.sendServiceCallWithRes({
-        message: "CAuthentication_BeginAuthSessionViaCredentials_Request",
+      const serviceReq = {
+        message: "CAuthentication_BeginAuthSessionViaCredentials_Request" as const,
         payload: req,
-      });
+      };
+      return options?.signal
+        ? await this.steamProtocol.sendServiceCallWithRes(serviceReq, { signal: options.signal })
+        : await this.steamProtocol.sendServiceCallWithRes(serviceReq);
     } catch (error) {
       this.wrapServiceError("Failed to begin auth session via credentials", error);
     }
@@ -413,7 +506,20 @@ export default class AuthenticationService implements IAuthenticationService {
     options?: PollAuthSessionOptions,
   ): Promise<CAuthentication_PollAuthSessionStatus_Response> {
     const pollInterval = options?.intervalMs ?? DEFAULT_POLL_INTERVAL_MS;
-    const maxDuration = 120_000; // 2 minutes
+    if (typeof pollInterval !== "number" || !Number.isFinite(pollInterval) || pollInterval <= 0) {
+      throw new SteamClientError(
+        "Polling intervalMs must be a positive finite number",
+        "validation",
+      );
+    }
+    const maxDuration = options?.timeoutMs ?? DEFAULT_POLL_TIMEOUT_MS;
+    if (typeof maxDuration !== "number" || !Number.isFinite(maxDuration) || maxDuration <= 0) {
+      throw new SteamClientError(
+        "Polling timeoutMs must be a positive finite number",
+        "validation",
+      );
+    }
+    const maxTransientErrors = options?.maxTransientErrors ?? DEFAULT_MAX_TRANSIENT_POLL_ERRORS;
 
     const timeoutController = new AbortController();
     const timeoutTimer = globalThis.setTimeout(() => {
@@ -437,15 +543,21 @@ export default class AuthenticationService implements IAuthenticationService {
       signals.push(options.signal);
     }
     const signal = AbortSignal.any(signals);
+    const forwardRpcSignal = options?.signal !== undefined || options?.timeoutMs !== undefined;
     const pollRequest: CAuthentication_PollAuthSessionStatus_Request = { ..._request };
+    let consecutiveTransientErrors = 0;
 
     try {
       while (!signal.aborted) {
         try {
-          const response = await this.steamProtocol.sendServiceCallWithRes({
-            message: "CAuthentication_PollAuthSessionStatus_Request",
+          const serviceReq = {
+            message: "CAuthentication_PollAuthSessionStatus_Request" as const,
             payload: pollRequest,
-          });
+          };
+          const response = forwardRpcSignal
+            ? await this.steamProtocol.sendServiceCallWithRes(serviceReq, { signal })
+            : await this.steamProtocol.sendServiceCallWithRes(serviceReq);
+          consecutiveTransientErrors = 0;
 
           // Check if we have both tokens - authentication is complete
           if (response.refresh_token && response.access_token) {
@@ -485,7 +597,35 @@ export default class AuthenticationService implements IAuthenticationService {
             );
           }
 
-          // Otherwise, re-throw the original error (e.g., a network failure).
+          if (this.isRetryablePollError(error) && consecutiveTransientErrors < maxTransientErrors) {
+            consecutiveTransientErrors += 1;
+            try {
+              await setTimeout(pollInterval, undefined, { signal });
+              continue;
+            } catch (waitError) {
+              if (disconnectController.signal.aborted) {
+                throw disconnectController.signal.reason instanceof SteamClientError
+                  ? disconnectController.signal.reason
+                  : new SteamClientError(
+                      "Disconnected while polling auth status",
+                      "session",
+                      waitError,
+                    );
+              }
+              if (options?.signal?.aborted) {
+                throw new SteamClientError("Polling cancelled", "session", waitError);
+              }
+              if (timeoutController.signal.aborted || signal.aborted) {
+                throw new SteamClientError(
+                  `Polling timed out after ${maxDuration / 1000} seconds.`,
+                  "session",
+                  error,
+                );
+              }
+            }
+          }
+
+          // Otherwise, re-throw the original error (e.g., fatal EResult or exhausted retries).
           this.wrapServiceError("Failed to poll auth session status", error);
         }
       }
@@ -505,6 +645,19 @@ export default class AuthenticationService implements IAuthenticationService {
       globalThis.clearTimeout(timeoutTimer);
       emitterWithLifecycle.off?.("disconnected", onDisconnected);
     }
+  }
+
+  private isRetryablePollError(error: unknown): boolean {
+    if (error instanceof SteamClientError || error instanceof SteamProtoError) {
+      return false;
+    }
+    if (error instanceof SteamProtocolEResultError) {
+      return RETRYABLE_POLL_ERESULTS.has(error.eresultCode);
+    }
+    if (error instanceof SteamProtocolError) {
+      return error.subsystem === "pending-request" && !error.message.includes("aborted");
+    }
+    return true;
   }
 
   async UpdateAuthSessionWithSteamGuardCode(
@@ -583,11 +736,11 @@ export default class AuthenticationService implements IAuthenticationService {
   ): Promise<CAuthentication_GetAuthSessionsForAccount_Response> {
     return this.notImplemented("GetAuthSessionsForAccount");
   }
-  MigrateMobileSession(
-    _request: import("@/common/steam-language/webui/protos").CAuthentication_MigrateMobileSession_Request,
-  ): Promise<
-    import("@/common/steam-language/webui/protos").CAuthentication_MigrateMobileSession_Response
-  > {
+  MigrateMobileSession(_request: {
+    steamid?: bigint;
+    token?: string;
+    signature?: string;
+  }): Promise<{ refresh_token?: string; access_token?: string }> {
     return this.notImplemented("MigrateMobileSession");
   }
   RevokeRefreshToken(
@@ -613,7 +766,7 @@ export default class AuthenticationService implements IAuthenticationService {
     err: unknown,
     subsystem: SteamClientSubsystem = "services",
   ): never {
-    if (err instanceof SteamClientError) {
+    if (err instanceof SteamClientError || err instanceof SteamProtocolEResultError) {
       throw err;
     }
     throw new SteamClientError(message, subsystem, err);

@@ -3,6 +3,7 @@ import SteamClientError from "@/steam-client/error";
 import Credentials from "@/steam-client/services/credentials";
 import EconService from "@/steam-client/services/econ";
 import StoreService from "@/steam-client/services/store";
+import { SteamProtocolEResultError } from "@/steam-protocol/error";
 
 describe("Store/Credentials/Econ services", () => {
   it("StoreService.RegisterCDKey rejects empty activation_code and sends valid requests", async () => {
@@ -53,6 +54,21 @@ describe("Store/Credentials/Econ services", () => {
     } catch (err) {
       expect(err).toBe(existing);
     }
+  });
+
+  it("StoreService.RegisterCDKey rethrows SteamProtocolEResultError unchanged", async () => {
+    const eresultError = new SteamProtocolEResultError({
+      protoName: "CStore_RegisterCDKey_Response",
+      eresultCode: 84,
+    });
+    const steamProtocol = {
+      sendServiceCallWithRes: vi.fn().mockRejectedValueOnce(eresultError),
+    };
+    const service = new StoreService(steamProtocol as never);
+
+    await expect(service.RegisterCDKey({ activation_code: "ABC-123" } as never)).rejects.toBe(
+      eresultError,
+    );
   });
 
   it("StoreService not-implemented methods reject with SteamClientError", async () => {

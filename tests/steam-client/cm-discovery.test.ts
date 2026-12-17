@@ -216,6 +216,146 @@ describe("CMServerDiscovery & helpers", () => {
       );
       expect(servers).toEqual([{ host: "proxied-cm.steam", port: 27019 }]);
     });
+
+    it("resolves proxied Content-Length and chunked responses immediately without waiting for socket end", async () => {
+      const jsonBody = JSON.stringify({
+        response: {
+          serverlist: [{ endpoint: "keepalive-cm.steam:27019", type: "websockets", wtd_load: 1 }],
+        },
+      });
+      const proxy: ProxyConfiguration = { protocol: "http", host: "127.0.0.1", port: 8080 };
+
+      // 1. Content-Length without socket 'end'
+      const contentLengthHttp = [
+        "HTTP/1.1 200 OK",
+        `Content-Length: ${Buffer.byteLength(jsonBody, "utf8")}`,
+        "",
+        jsonBody,
+      ].join("\r\n");
+
+      const clSocket = Object.assign(new EventEmitter(), {
+        destroyed: false,
+        destroy: vi.fn(),
+        write: vi.fn((_req: string, cb?: (err?: Error) => void) => {
+          cb?.();
+          queueMicrotask(() => {
+            clSocket.emit("data", Buffer.from(contentLengthHttp, "utf8"));
+            // Intentionally do NOT emit 'end'
+          });
+        }),
+      }) as unknown as Socket & EventEmitter;
+
+      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+        connect: vi.fn().mockResolvedValue(clSocket),
+      });
+
+      const clServers = await fetchSteamCMServers({
+        proxy,
+        timeout: 5_000,
+        apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+      });
+      expect(clServers).toEqual([{ host: "keepalive-cm.steam", port: 27019 }]);
+
+      // 2. Chunked without socket 'end'
+      const chunkHex = Buffer.byteLength(jsonBody, "utf8").toString(16);
+      const chunkedHttp = [
+        "HTTP/1.1 200 OK",
+        "Transfer-Encoding: chunked",
+        "",
+        `${chunkHex}\r\n${jsonBody}\r\n0\r\n\r\n`,
+      ].join("\r\n");
+
+      const chunkSocket = Object.assign(new EventEmitter(), {
+        destroyed: false,
+        destroy: vi.fn(),
+        write: vi.fn((_req: string, cb?: (err?: Error) => void) => {
+          cb?.();
+          queueMicrotask(() => {
+            chunkSocket.emit("data", Buffer.from(chunkedHttp, "utf8"));
+          });
+        }),
+      }) as unknown as Socket & EventEmitter;
+
+      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+        connect: vi.fn().mockResolvedValue(chunkSocket),
+      });
+
+      const chunkServers = await fetchSteamCMServers({
+        proxy,
+        timeout: 5_000,
+        apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+      });
+      expect(chunkServers).toEqual([{ host: "keepalive-cm.steam", port: 27019 }]);
+    });
+
+    it("validates proxy options before connecting in fetchSteamCMServers", async () => {
+      await expect(
+        fetchSteamCMServers({
+          proxy: { protocol: "http", host: "", port: 8080 },
+          timeout: 5_000,
+        }),
+      ).rejects.toThrow("Proxy host and port are required");
+    });
+
+    it("handles HTTP errors, malformed/truncated responses, and write errors in proxied fetch", async () => {
+      const proxy: ProxyConfiguration = { protocol: "http", host: "127.0.0.1", port: 8080 };
+      const runProxiedResponse = (chunks: string[], emitEnd = true, writeErr?: Error) => {
+        const sock = Object.assign(new EventEmitter(), {
+          destroyed: false,
+          destroy: vi.fn(),
+          write: vi.fn((_req: string, cb?: (err?: Error) => void) => {
+            cb?.(writeErr);
+            if (!writeErr) {
+              queueMicrotask(() => {
+                for (const c of chunks) {
+                  sock.emit("data", Buffer.from(c, "utf8"));
+                }
+                if (emitEnd) {
+                  sock.emit("end");
+                }
+              });
+            }
+          }),
+        }) as unknown as Socket & EventEmitter;
+
+        vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+          connect: vi.fn().mockResolvedValue(sock),
+        });
+        return fetchSteamCMServers({
+          proxy,
+          timeout: 5_000,
+          apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+        });
+      };
+
+      await expect(runProxiedResponse(["HTTP/1.1 503 Unavailable\r\n\r\n"], false)).rejects.toThrow(
+        "HTTP 503",
+      );
+      await expect(runProxiedResponse(["BAD STATUS\r\n\r\n"], false)).rejects.toThrow(
+        "Invalid HTTP status",
+      );
+      await expect(
+        runProxiedResponse(["HTTP/1.1 200 OK\r\nContent-Length: abc\r\n\r\n"], false),
+      ).rejects.toThrow("Invalid Content-Length");
+      await expect(
+        runProxiedResponse(["HTTP/1.1 200 OK\r\nContent-Length: 99999999\r\n\r\n"], false),
+      ).rejects.toThrow("exceeded maximum size");
+      await expect(
+        runProxiedResponse(["HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{}"], true),
+      ).rejects.toThrow("Truncated HTTP response");
+      await expect(
+        runProxiedResponse(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n"], false),
+      ).rejects.toThrow("Invalid chunk size");
+      await expect(
+        runProxiedResponse(["HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab"], true),
+      ).rejects.toThrow("Malformed chunked HTTP response");
+      await expect(runProxiedResponse(["HTTP/1.1 200 OK\r\n"], true)).rejects.toThrow(
+        "Incomplete HTTP response",
+      );
+      await expect(runProxiedResponse([], false, new Error("write fail"))).rejects.toThrow(
+        "Failed to write CM directory request",
+      );
+    });
   });
 
   describe("CMServerDiscovery", () => {

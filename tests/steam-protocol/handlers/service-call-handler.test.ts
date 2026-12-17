@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMsg, EResult } from "@/common/steam-language";
-import { SteamProtocolEResultError } from "@/steam-protocol/error";
+import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import ServiceMethodResponseHandler from "@/steam-protocol/message-handler/handlers/service-call-handler";
+import { SteamProtoError } from "@/steam-protocol/proto-manager";
 
 describe("ServiceMethodResponseHandler", () => {
   it("derives response proto name and resolves pending service call by jobid_target", () => {
@@ -236,5 +237,29 @@ describe("ServiceMethodResponseHandler", () => {
       "CCustomSvc_Method1029_Response",
       Buffer.from([1]),
     );
+  });
+
+  it("throws UnsupportedSteamMessageError when a k_EMsgServiceMethod notification proto is unknown", () => {
+    const protos = {
+      decode: vi.fn().mockImplementation(() => {
+        throw new SteamProtoError("Protocol buffer type CUnknown_Notify_Notification not found");
+      }),
+    };
+    const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    expect(() =>
+      handler.handle({
+        eMsg: EMsg.k_EMsgServiceMethod,
+        isProto: true,
+        msgName: "ServiceMethod",
+        rawBody: Buffer.from([1]),
+        header: { target_job_name: "Unknown.Notify#1" },
+      } as never),
+    ).toThrow(UnsupportedSteamMessageError);
+    expect(serviceCallMessenger.rejectRequest).not.toHaveBeenCalled();
   });
 });

@@ -3,9 +3,8 @@ import type Connection from "@/connection/connection";
 import SteamProtoConstants from "@/steam-protocol/constants";
 import type SteamProtoManager from "@/steam-protocol/proto-manager";
 import { SteamProtocolError } from "../error";
-import PendingRequestMap from "./common/pending-request-map";
 import type ProtoHeaderBuilder from "./common/proto-header-builder";
-import type { ProtoRequestMessage, ProtoResponseMessage } from "./types";
+import type { MessengerRequestOptions, ProtoRequestMessage, ProtoResponseMessage } from "./types";
 
 export class ProtoMessengerError extends SteamProtocolError {
   constructor(messageOrCause: unknown, cause?: unknown) {
@@ -14,62 +13,114 @@ export class ProtoMessengerError extends SteamProtocolError {
 }
 
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
+const MAX_PENDING_REQUESTS = 1_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoMessenger";
+
+type PendingProtoEntry = {
+  jobId: bigint;
+  eMsgRes: EMsg;
+  resolve: (value: Record<string, unknown>) => void;
+  reject: (reason?: unknown) => void;
+  timeout: NodeJS.Timeout;
+  abortCleanup?: () => void;
+};
 
 export default class ProtoMessenger {
   private lastJobId = 0n;
-  private readonly pendingByJobId = new PendingRequestMap<bigint, Record<string, unknown>>(
-    PENDING_REQUEST_TIMEOUT_MS,
-  );
+  private readonly pendingByJobId = new Map<bigint, PendingProtoEntry>();
+  private readonly pendingByEMsg = new Map<EMsg, PendingProtoEntry[]>();
 
   constructor(
     private readonly protos: SteamProtoManager,
     private readonly connection: Connection,
     private readonly headerBuilder: ProtoHeaderBuilder,
-    private readonly pendingRequest: PendingRequestMap<
-      EMsg,
-      Record<string, unknown>
-    > = new PendingRequestMap(PENDING_REQUEST_TIMEOUT_MS),
   ) {}
 
   sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
     req: ProtoRequestMessage<K, T>,
+    options?: MessengerRequestOptions,
   ): Promise<ProtoResponseMessage<K, T>> {
     const eMsgRes = this.resolveResponseEMsg(req);
+    const effectiveTimeout = options?.timeoutMs ?? PENDING_REQUEST_TIMEOUT_MS;
+    if (
+      typeof effectiveTimeout !== "number" ||
+      !Number.isFinite(effectiveTimeout) ||
+      effectiveTimeout <= 0
+    ) {
+      throw new ProtoMessengerError("timeoutMs must be a positive finite number");
+    }
+    if (this.pendingByJobId.size >= MAX_PENDING_REQUESTS) {
+      throw new ProtoMessengerError(`Maximum pending requests (${MAX_PENDING_REQUESTS}) exceeded`);
+    }
+
     const jobIdSource = this.nextJobId();
     const packet = this.encodeProtoPacket(req.eMsg, req.payload, jobIdSource);
 
-    // Steam echoes `jobid_target` on some proto responses and omits it on others (correlating
-    // only by response EMsg). Racing both maps resolves on whichever key matches first and
-    // cleans up the sibling entry so no pending timer leaks.
-    const byJobPromise = this.pendingByJobId.add(jobIdSource);
-
-    let byEMsgPromise: Promise<Record<string, unknown>> | undefined;
-    try {
-      byEMsgPromise = this.pendingRequest.add(eMsgRes);
-    } catch {
-      // Concurrent request for the same eMsgRes: correlate via jobid_target.
+    if (options?.signal?.aborted) {
+      return Promise.reject(
+        new ProtoMessengerError(`Request aborted for eMsg: ${req.eMsg}`, options.signal.reason),
+      );
     }
 
-    const ownsEMsgEntry = byEMsgPromise !== undefined;
-    const resultPromise = byEMsgPromise
-      ? Promise.race([
-          byJobPromise.finally(() => {
-            this.pendingRequest.resolve(eMsgRes, {});
-          }),
-          byEMsgPromise.finally(() => {
-            this.pendingByJobId.resolve(jobIdSource, {});
-          }),
-        ])
-      : byJobPromise;
+    // Steam echoes `jobid_target` on some proto responses and omits it on others.
+    // Track each request by both its unique jobId and a FIFO queue per expected eMsgRes,
+    // removing from both synchronously on settlement so concurrent calls never collide.
+    let entry!: PendingProtoEntry;
+    const resultPromise = new Promise<Record<string, unknown>>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        if (!this.pendingByJobId.has(jobIdSource)) {
+          return;
+        }
+        this.removeEntry(entry);
+        reject(
+          new ProtoMessengerError(
+            `Timeout waiting for response for eMsg ${eMsgRes} (jobId ${jobIdSource}) after ${effectiveTimeout}ms`,
+          ),
+        );
+      }, effectiveTimeout);
+      timeout?.unref?.();
+
+      let abortCleanup: (() => void) | undefined;
+      if (options?.signal) {
+        const signal = options.signal;
+        const onAbort = () => {
+          if (!this.pendingByJobId.has(jobIdSource)) {
+            return;
+          }
+          this.removeEntry(entry);
+          reject(new ProtoMessengerError(`Request aborted for eMsg: ${req.eMsg}`, signal.reason));
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        abortCleanup = () => {
+          signal.removeEventListener("abort", onAbort);
+        };
+      }
+
+      entry = {
+        jobId: jobIdSource,
+        eMsgRes,
+        resolve,
+        reject,
+        timeout,
+        abortCleanup,
+      };
+      this.pendingByJobId.set(jobIdSource, entry);
+      const queue = this.pendingByEMsg.get(eMsgRes);
+      if (queue) {
+        queue.push(entry);
+      } else {
+        this.pendingByEMsg.set(eMsgRes, [entry]);
+      }
+    });
 
     const failPending = (err: unknown) => {
+      if (!this.pendingByJobId.has(jobIdSource)) {
+        return;
+      }
       const sendErr =
         err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err);
-      this.pendingByJobId.reject(jobIdSource, sendErr);
-      if (ownsEMsgEntry) {
-        this.pendingRequest.reject(eMsgRes, sendErr);
-      }
+      this.removeEntry(entry);
+      entry.reject(sendErr);
     };
 
     try {
@@ -99,33 +150,77 @@ export default class ProtoMessenger {
     payload: Record<string, unknown>,
     jobIdTarget?: bigint,
   ): boolean {
-    if (
-      jobIdTarget !== undefined &&
-      jobIdTarget > 0n &&
-      jobIdTarget !== SteamProtoConstants.JobNone &&
-      this.pendingByJobId.resolve(jobIdTarget, payload)
-    ) {
-      return true;
+    const entry = this.takeEntry(eMsg, jobIdTarget);
+    if (!entry) {
+      return false;
     }
-    return this.pendingRequest.resolve(eMsg, payload);
+    entry.resolve(payload);
+    return true;
   }
 
   public rejectRequest(eMsg: EMsg, error: Error, jobIdTarget?: bigint): boolean {
-    if (
-      jobIdTarget !== undefined &&
-      jobIdTarget > 0n &&
-      jobIdTarget !== SteamProtoConstants.JobNone &&
-      this.pendingByJobId.reject(jobIdTarget, error)
-    ) {
-      return true;
+    const entry = this.takeEntry(eMsg, jobIdTarget);
+    if (!entry) {
+      return false;
     }
-    return this.pendingRequest.reject(eMsg, error);
+    entry.reject(error);
+    return true;
   }
 
   public cleanUp(): void {
+    const entries = [...this.pendingByJobId.values()];
+    this.pendingByJobId.clear();
+    this.pendingByEMsg.clear();
     const err = new ProtoMessengerError(CLEANUP_ERROR_MESSAGE);
-    this.pendingByJobId.cleanUp(err);
-    this.pendingRequest.cleanUp(err);
+    for (const entry of entries) {
+      clearTimeout(entry.timeout);
+      entry.abortCleanup?.();
+      entry.reject(err);
+    }
+  }
+
+  private takeEntry(eMsg: EMsg, jobIdTarget?: bigint): PendingProtoEntry | undefined {
+    if (
+      jobIdTarget !== undefined &&
+      jobIdTarget > 0n &&
+      jobIdTarget !== SteamProtoConstants.JobNone
+    ) {
+      const byJob = this.pendingByJobId.get(jobIdTarget);
+      if (byJob && byJob.eMsgRes === eMsg) {
+        this.removeEntry(byJob);
+        return byJob;
+      }
+    }
+
+    const queue = this.pendingByEMsg.get(eMsg);
+    const oldest = queue?.[0];
+    if (!oldest) {
+      return undefined;
+    }
+    this.removeEntry(oldest);
+    return oldest;
+  }
+
+  private removeEntry(entry: PendingProtoEntry): void {
+    this.pendingByJobId.delete(entry.jobId);
+    clearTimeout(entry.timeout);
+    entry.abortCleanup?.();
+
+    const queue = this.pendingByEMsg.get(entry.eMsgRes);
+    if (!queue) {
+      return;
+    }
+    if (queue[0] === entry) {
+      queue.shift();
+    } else {
+      const idx = queue.indexOf(entry);
+      if (idx !== -1) {
+        queue.splice(idx, 1);
+      }
+    }
+    if (queue.length === 0) {
+      this.pendingByEMsg.delete(entry.eMsgRes);
+    }
   }
 
   private encodeProtoPacket(eMsg: EMsg, payload: unknown, jobIdSource?: bigint): Buffer {

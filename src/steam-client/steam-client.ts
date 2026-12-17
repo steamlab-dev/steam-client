@@ -5,7 +5,9 @@ import type { ConnectionOptions } from "@/connection/types";
 import type CMServerDiscovery from "@/steam-client/cm-discovery";
 import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
 import initiateServices, { type Services } from "@/steam-client/services";
+import { buildClientLogonPayload } from "@/steam-client/services/utils";
 import SteamProtoConstants from "@/steam-protocol/constants";
+import { SteamProtocolEResultError } from "@/steam-protocol/error";
 import ProtoManager from "@/steam-protocol/proto-manager";
 import SteamProtocol from "@/steam-protocol/steam-protocol";
 import type { MsgHandler } from "@/steam-protocol/types";
@@ -13,7 +15,7 @@ import SteamClientError from "./error";
 import GamesPlayedTracker from "./games-played-tracker";
 import ClientPlayingSessionState from "./message-handlers/ClientPlayingSessionState";
 import SessionManager from "./session-manager";
-import type { SteamClientEvents, SteamClientOptions } from "./types";
+import type { LogonRequestOptions, SteamClientEvents, SteamClientOptions } from "./types";
 
 /**
  * Optional dependency overrides injected into a {@link SteamClient} instance.
@@ -206,7 +208,7 @@ export default class SteamClient {
       if (tracked) {
         this.gamesPlayedTracker.untrack(gameId);
       }
-      if (err instanceof SteamClientError) {
+      if (err instanceof SteamClientError || err instanceof SteamProtocolEResultError) {
         throw err;
       }
       throw new SteamClientError("Failed to start playing", "gameplay", err);
@@ -262,6 +264,7 @@ export default class SteamClient {
    */
   async logonRequest(
     req: SteamProtos["CMsgClientLogon"],
+    logonOptions?: LogonRequestOptions,
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
     if (!req.access_token) {
       throw new SteamClientError("access_token is required", "validation");
@@ -277,24 +280,16 @@ export default class SteamClient {
 
       const res = await this.steamProtocol.sendWithResponse({
         eMsg: EMsg.k_EMsgClientLogon,
-        payload: {
-          protocol_version: SteamProtoConstants.ProtocolVersion,
-          cell_id: 4294967295,
-          client_package_version: 1751405894,
-          client_language: "english",
-          client_os_type: SteamProtoConstants.Win11,
-          should_remember_password: true,
-          qos_level: 2,
-          supports_rate_limit_response: true,
-          priority_reason: 11,
-          ...req,
-        },
+        payload: buildClientLogonPayload(req),
       });
 
-      this.steamProtocol.send({
-        eMsg: EMsg.k_EMsgClientChangeStatus,
-        payload: { persona_state: 1 },
-      });
+      const personaState = logonOptions?.personaState === undefined ? 1 : logonOptions.personaState;
+      if (personaState !== null) {
+        this.steamProtocol.send({
+          eMsg: EMsg.k_EMsgClientChangeStatus,
+          payload: { persona_state: personaState },
+        });
+      }
 
       // Steam sends this message after logon
       if (this.recentReauthentication) {
@@ -322,7 +317,7 @@ export default class SteamClient {
 
       return res;
     } catch (err) {
-      if (err instanceof SteamClientError) {
+      if (err instanceof SteamClientError || err instanceof SteamProtocolEResultError) {
         throw err;
       }
       throw new SteamClientError("Failed logon request", "protocol", err);
@@ -346,7 +341,17 @@ export default class SteamClient {
   }
 
   private addDefaultMsgHandlers() {
-    this.addMsgHandler(new ClientPlayingSessionState(this.session));
+    const loggedOffHandler: MsgHandler = {
+      canHandle: (message) => message.eMsg === EMsg.k_EMsgClientLoggedOff,
+      handle: () => {
+        this.resetClientState();
+        return undefined;
+      },
+    };
+    this.addMsgHandler(
+      new ClientPlayingSessionState(this.session, this.gamesPlayedTracker),
+      loggedOffHandler,
+    );
   }
 
   private resetClientState() {

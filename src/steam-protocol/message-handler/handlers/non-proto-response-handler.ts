@@ -1,5 +1,5 @@
 import { EMsg } from "@/common/steam-language";
-import { SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtocolError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import type {
   ClientUpdateGuestPassesListBody,
   ClientVacBanStatusBody,
@@ -34,7 +34,7 @@ export default class NonProtoResponseHandler implements MsgHandler {
           body: this.decodeClientUpdateGuestPassesList(rawBody),
         };
       default:
-        throw new SteamProtocolError(
+        throw new UnsupportedSteamMessageError(
           `Unhandled non proto message: ${JSON.stringify(
             {
               eMsg: message.eMsg,
@@ -43,7 +43,6 @@ export default class NonProtoResponseHandler implements MsgHandler {
             null,
             2,
           )}`,
-          "handler",
         );
     }
   }

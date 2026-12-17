@@ -14,6 +14,7 @@ export type {
   SteamMessage,
   SteamMessageName,
   SteamMessages,
+  SteamMessageWarning,
 } from "./message-handler/types";
 
 export interface SteamProtocolEvents extends MessageHandlerEvents {

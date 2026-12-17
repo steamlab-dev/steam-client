@@ -51,6 +51,11 @@ export type ServiceCallRequestWithResponse<
   payload: ServiceCallRequestPayload<K>;
 };
 
+export interface MessengerRequestOptions {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
 export type ServiceCallRequest<K extends ServiceCallsWithOutRes = ServiceCallsWithOutRes> = {
   message: K;
   payload: ServiceCallRequestPayload<K>;

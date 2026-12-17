@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { ProtoManager, SteamClient } from "@steamlab/steam-client";
+import { csgoEnums } from "@steamlab/steam-client/csgo";
 
 async function runTests() {
   // Test 1: Package exports correctly
@@ -45,6 +46,15 @@ async function runTests() {
 
   if (!existsSync(typesPath)) {
     console.error("❌ Type definitions not found at:", typesPath);
+    process.exit(1);
+  }
+  const esmTypesPath = resolve(packagePath, "./dist/index.d.mts");
+  if (!existsSync(esmTypesPath)) {
+    console.error("❌ ESM type definitions not found at:", esmTypesPath);
+    process.exit(1);
+  }
+  if (!csgoEnums) {
+    console.error("❌ csgoEnums subpath export missing");
     process.exit(1);
   }
 

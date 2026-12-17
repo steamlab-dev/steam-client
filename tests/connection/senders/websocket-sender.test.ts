@@ -153,18 +153,82 @@ describe("WebSocketDataSender", () => {
       expect(mockSocket.write).toHaveBeenCalledOnce();
     });
 
-    it("should throw when sending while awaiting a drain event", async () => {
+    it("should queue concurrent sends while awaiting drain and flush them in order", async () => {
+      sender.attach(mockSocket);
+      mockSocket.write.mockReturnValueOnce(false).mockReturnValue(true);
+
+      const firstSend = sender.send(Buffer.from("first"));
+      const secondSend = sender.send(Buffer.from("second"));
+      const thirdSend = sender.send(Buffer.from("third"));
+
+      expect(mockSocket.write).toHaveBeenCalledTimes(1);
+
+      mockSocket.emit("drain");
+      await Promise.all([firstSend, secondSend, thirdSend]);
+
+      expect(mockSocket.write).toHaveBeenCalledTimes(3);
+    });
+
+    it("rejects queued sends when cleanUp or socket close occurs during drain", async () => {
+      sender.attach(mockSocket);
+      mockSocket.write.mockReturnValueOnce(false);
+
+      const firstSend = sender.send(Buffer.from("first"));
+      const secondSend = sender.send(Buffer.from("second"));
+
+      sender.cleanUp();
+
+      await expect(firstSend).rejects.toThrow("Socket cleaned up while awaiting drain.");
+      await expect(secondSend).rejects.toThrow("Socket cleaned up while awaiting drain.");
+
+      const freshSender = new WebSocketDataSender();
+      const freshSocket = createMockSocket();
+      freshSender.attach(freshSocket);
+      freshSocket.write.mockReturnValueOnce(false);
+
+      const s1 = freshSender.send(Buffer.from("a"));
+      const s2 = freshSender.send(Buffer.from("b"));
+      freshSocket.emit("close");
+
+      await expect(s1).rejects.toThrow("Socket closed or errored while awaiting drain.");
+      await expect(s2).rejects.toThrow("Socket closed or errored while awaiting drain.");
+    });
+
+    it("rejects queued send when queue exceeds maximum buffered size", async () => {
       sender.attach(mockSocket);
       mockSocket.write.mockReturnValue(false);
 
-      const firstSend = sender.send(Buffer.from("first"));
+      const firstSend = sender.send(Buffer.from("init"));
+      const oversized = Buffer.alloc(17 * 1024 * 1024);
 
-      await expect(sender.send(Buffer.from("second"))).rejects.toThrow(
-        "Cannot send new data while awaiting drain.",
-      );
+      await expect(sender.send(oversized)).rejects.toThrow("Send queue exceeded maximum size");
 
       mockSocket.emit("drain");
       await firstSend;
+    });
+
+    it("handles synchronous throws from socket.write in send and flushQueue", async () => {
+      sender.attach(mockSocket);
+      mockSocket.write.mockImplementationOnce(() => {
+        throw new Error("sync write boom");
+      });
+
+      await expect(sender.send(Buffer.from("fail-fast"))).rejects.toThrow(
+        "Failed to write WebSocket frame.",
+      );
+
+      mockSocket.write.mockReturnValueOnce(false).mockImplementationOnce(() => {
+        throw new Error("queue write boom");
+      });
+
+      const first = sender.send(Buffer.from("first"));
+      const second = sender.send(Buffer.from("second"));
+      const third = sender.send(Buffer.from("third"));
+
+      mockSocket.emit("drain");
+      await expect(first).resolves.toBeUndefined();
+      await expect(second).rejects.toThrow("Failed to write WebSocket frame.");
+      await expect(third).rejects.toThrow("Failed to write WebSocket frame.");
     });
   });
 

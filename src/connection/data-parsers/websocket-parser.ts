@@ -93,15 +93,7 @@ export default class WebSocketDataParser implements DataParser {
    */
   private setupDataHandler(): void {
     this.dataHandler = (data: Buffer) => {
-      try {
-        this.processIncomingChunk(data);
-      } catch (error) {
-        this.resetBuffer();
-        this.emitter.emit(
-          "dataParseError",
-          new ParserError("Failed to parse WebSocket frame", error),
-        );
-      }
+      this.processIncomingChunk(data);
     };
 
     this.socket?.on("data", this.dataHandler);
@@ -113,6 +105,8 @@ export default class WebSocketDataParser implements DataParser {
   /**
    * Appends incoming data and emits all complete WebSocket frames directly,
    * stopping immediately if a listener detaches the parser mid-chunk.
+   * Isolates frame-parsing errors from downstream `"data"` listener errors so
+   * user-land listener exceptions do not corrupt parser state or trigger `dataParseError`.
    */
   private processIncomingChunk(data: Buffer): void {
     if (!data.length) {
@@ -120,14 +114,33 @@ export default class WebSocketDataParser implements DataParser {
     }
 
     if (this.bufferedBytes + data.length > MAX_BUFFER_SIZE) {
-      throw new ParserError(`WebSocket buffer exceeded maximum size of ${MAX_BUFFER_SIZE} bytes`);
+      this.resetBuffer();
+      this.emitter.emit(
+        "dataParseError",
+        new ParserError(
+          "Failed to parse WebSocket frame",
+          new ParserError(`WebSocket buffer exceeded maximum size of ${MAX_BUFFER_SIZE} bytes`),
+        ),
+      );
+      return;
     }
 
     this.chunks.push(data);
     this.bufferedBytes += data.length;
 
     while (this.isAttached && this.bufferedBytes >= 2) {
-      const frame = this.parseNextFrame();
+      let frame: Buffer | "control" | null;
+      try {
+        frame = this.parseNextFrame();
+      } catch (error) {
+        this.resetBuffer();
+        this.emitter.emit(
+          "dataParseError",
+          new ParserError("Failed to parse WebSocket frame", error),
+        );
+        return;
+      }
+
       if (frame === null) {
         break;
       }
@@ -137,7 +150,7 @@ export default class WebSocketDataParser implements DataParser {
     }
 
     // Prevent a tiny partial frame tail from pinning a large backing ArrayBuffer (e.g. 256 KiB TLS/frame slab).
-    if (this.chunks.length - this.chunkIndex === 1 && this.bufferedBytes > 0) {
+    if (this.isAttached && this.chunks.length - this.chunkIndex === 1 && this.bufferedBytes > 0) {
       const head = this.chunks[this.chunkIndex];
       if (
         head &&

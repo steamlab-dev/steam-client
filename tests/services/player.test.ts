@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import SteamClientError from "@/steam-client/error";
 import PlayerService from "@/steam-client/services/player";
+import { SteamProtocolEResultError } from "@/steam-protocol/error";
 
 describe("PlayerService", () => {
   const createService = () => {
@@ -82,6 +83,17 @@ describe("PlayerService", () => {
     } catch (err) {
       expect(err).toBe(existing);
     }
+  });
+
+  it("rethrows SteamProtocolEResultError from GetOwnedGames without wrapping", async () => {
+    const { service, steamProtocol } = createService();
+    const eresultError = new SteamProtocolEResultError({
+      protoName: "CPlayer_GetOwnedGames_Response",
+      eresultCode: 15,
+    });
+    steamProtocol.sendServiceCallWithRes.mockRejectedValueOnce(eresultError);
+
+    await expect(service.GetOwnedGames()).rejects.toBe(eresultError);
   });
 
   it("throws SteamClientError for not implemented methods", async () => {

@@ -116,6 +116,7 @@ import type {
 } from "@/common/steam-language/steam/protos";
 import type { PlayerService as IPlayerService } from "@/common/steam-language/steam/services";
 import SteamClientError from "@/steam-client/error";
+import { SteamProtocolEResultError } from "@/steam-protocol/error";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
 
 export default class PlayerService implements IPlayerService {
@@ -171,7 +172,7 @@ export default class PlayerService implements IPlayerService {
         },
       });
     } catch (error) {
-      if (error instanceof SteamClientError) {
+      if (error instanceof SteamClientError || error instanceof SteamProtocolEResultError) {
         throw error;
       }
       throw new SteamClientError("Failed to get owned games", "services", error);

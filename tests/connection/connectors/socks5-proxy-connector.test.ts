@@ -316,4 +316,61 @@ describe("Socks5ProxyConnector", () => {
     await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
     expect(mockSocket.destroy).not.toHaveBeenCalled();
   });
+
+  it("rejects partial or empty-password SOCKS5 credentials and socket write failures", async () => {
+    const partialCredOpts: ConnectionOptions = {
+      ...options,
+      proxy: { protocol: "socks5", host: "proxy.example.com", port: 1080, username: "user" },
+    };
+    await expectSocks5Failure(
+      Socks5ProxyConnector.connect(partialCredOpts),
+      partialCredOpts,
+      "requires both non-empty username and password",
+    );
+
+    const writeErr = new Error("EPIPE");
+    vi.mocked(mockSocket.write).mockImplementationOnce((...args: unknown[]) => {
+      const cb = args.find((a) => typeof a === "function") as ((err?: Error) => void) | undefined;
+      cb?.(writeErr);
+      return false;
+    });
+    await expectSocks5Failure(
+      Socks5ProxyConnector.connect(options),
+      options,
+      "Failed to write SOCKS5 request",
+    );
+  });
+
+  it("pauses socket before unshifting trailing bytes and rejects on premature socket end", async () => {
+    const pause = vi.fn();
+    let unshiftedBytes = Buffer.alloc(0);
+    const unshift = vi.fn((buf: Buffer) => {
+      unshiftedBytes = Buffer.concat([buf, unshiftedBytes]);
+    });
+    (mockSocket as unknown as { pause?: () => void }).pause = pause;
+    (mockSocket as unknown as { unshift?: (b: Buffer) => void }).unshift = unshift;
+
+    const connectPromise = Socks5ProxyConnector.connect(options);
+    await flushMicrotasks();
+    // Coalesce method-selection response with first byte of connect reply
+    mockSocket.emit("data", Buffer.from([0x05, 0x00, 0x05]));
+    await flushMicrotasks();
+    mockSocket.emit(
+      "data",
+      Buffer.concat([unshiftedBytes, SOCKS5_CONNECT_SUCCESS_RESPONSE.subarray(1)]),
+    );
+
+    await expect(connectPromise).resolves.toBe(mockSocket);
+    expect(pause).toHaveBeenCalled();
+    expect(unshift).toHaveBeenCalledWith(Buffer.from([0x05]));
+
+    const endConnect = Socks5ProxyConnector.connect(options);
+    await flushMicrotasks();
+    mockSocket.emit("end");
+    await expectSocks5Failure(
+      endConnect,
+      options,
+      "Socket ended before SOCKS5 response completed.",
+    );
+  });
 });

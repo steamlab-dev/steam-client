@@ -5,7 +5,7 @@ import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
 import SteamClientError from "@/steam-client/error";
 import SteamClient from "@/steam-client/steam-client";
 import type { SteamClientEvents } from "@/steam-client/types";
-import { SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
 
 vi.mock("@/steam-protocol/proto-manager", () => ({
   default: vi.fn(),
@@ -125,7 +125,7 @@ describe("SteamClient", () => {
 
     expect(steamProtocol.sendWithResponse).toHaveBeenCalledWith({
       eMsg: EMsg.k_EMsgClientKickPlayingSession,
-      eMsgRes: EMsg.k_EMsgClientConcurrentSessionsBase,
+      eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
       payload: { only_stop_game: false },
     });
     expect(tracker.track).toHaveBeenCalled();
@@ -341,5 +341,49 @@ describe("SteamClient", () => {
       timeout: 5000,
       cellId: 99,
     });
+  });
+
+  it("supports custom personaState or skipping ClientChangeStatus on logonRequest, and propagates SteamProtocolEResultError", async () => {
+    steamProtocol.sendWithResponse.mockResolvedValue({ eresult: 1 });
+    const client = new SteamClient(options as never);
+
+    await client.logonRequest({ access_token: "token" }, { personaState: 7 });
+    expect(steamProtocol.send).toHaveBeenCalledWith({
+      eMsg: EMsg.k_EMsgClientChangeStatus,
+      payload: { persona_state: 7 },
+    });
+
+    vi.clearAllMocks();
+    steamProtocol.sendWithResponse.mockResolvedValue({ eresult: 1 });
+    await client.logonRequest({ access_token: "token" }, { personaState: null });
+    expect(steamProtocol.send).not.toHaveBeenCalledWith(
+      expect.objectContaining({ eMsg: EMsg.k_EMsgClientChangeStatus }),
+    );
+
+    const eresultError = new SteamProtocolEResultError({
+      protoName: "CMsgClientLogOnResponse",
+      eresultCode: 5,
+    });
+    steamProtocol.sendWithResponse.mockRejectedValueOnce(eresultError);
+    await expect(client.logonRequest({ access_token: "token" })).rejects.toBe(eresultError);
+  });
+
+  it("resets client state when k_EMsgClientLoggedOff is handled", () => {
+    new SteamClient(options as never);
+    const registeredHandlers = steamProtocol.addMessageHandler.mock.calls[0] as {
+      canHandle?: (msg: { eMsg: EMsg }) => boolean;
+      handle?: (msg: { eMsg: EMsg }) => unknown;
+    }[];
+    const loggedOffHandler = registeredHandlers.find(
+      (h) =>
+        typeof h?.canHandle === "function" && h.canHandle({ eMsg: EMsg.k_EMsgClientLoggedOff }),
+    );
+    expect(loggedOffHandler).toBeDefined();
+
+    session.playingBlocked = false;
+    loggedOffHandler?.handle?.({ eMsg: EMsg.k_EMsgClientLoggedOff });
+
+    expect(tracker.clear).toHaveBeenCalled();
+    expect(session.playingBlocked).toBe(true);
   });
 });

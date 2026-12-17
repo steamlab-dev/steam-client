@@ -351,18 +351,166 @@ describe("AuthenticationService", () => {
     );
   });
 
-  it("preserves SteamProtocolEResultError in cause for service failures", async () => {
+  it("rethrows SteamProtocolEResultError directly without wrapping in SteamClientError", async () => {
     const { service } = createService();
-    const eresultCause = new SteamProtocolEResultError({
+    const eresultError = new SteamProtocolEResultError({
       protoName: "CAuthentication_BeginAuthSessionViaQR_Response",
       eresultCode: 5,
       eMsg: 7512,
     });
 
-    vi.spyOn(service, "BeginAuthSessionViaQR").mockRejectedValue(eresultCause);
+    vi.spyOn(service, "BeginAuthSessionViaQR").mockRejectedValue(eresultError);
 
-    const err = await expectRejectedServiceError(() => service.loginViaQr(), eresultCause);
-    expect(err.cause).toBeInstanceOf(SteamProtocolEResultError);
+    await expect(service.loginViaQr()).rejects.toBe(eresultError);
+  });
+
+  it("prefers DeviceCode over DeviceConfirmation when both are offered and callback is provided, or honors preferred2faMethod", async () => {
+    const { service, emitter } = createService();
+    mockCredentialFlow(service, {
+      confirmations: [
+        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation },
+        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode },
+      ],
+      pollResponse: {
+        refresh_token: "refresh-token",
+        access_token: "access-token",
+        new_guard_data: "machine-guard-xyz",
+      },
+    });
+    const onSteamGuardRequired = vi.fn(async () => "654321");
+
+    await service.loginViaCredentials(
+      { ...credentials, guard_data: "old-guard" },
+      onSteamGuardRequired,
+    );
+
+    expect(service.BeginAuthSessionViaCredentials).toHaveBeenCalledWith(
+      expect.objectContaining({ guard_data: "old-guard" }),
+    );
+    expect(onSteamGuardRequired).toHaveBeenCalledWith("device_code");
+    expect(service.UpdateAuthSessionWithSteamGuardCode).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "654321" }),
+    );
+    expect(emitter.emit).toHaveBeenCalledWith("steam-auth-tokens", {
+      tokens: {
+        refreshToken: "refresh-token",
+        accessToken: "access-token",
+        guardData: "machine-guard-xyz",
+      },
+    });
+
+    vi.clearAllMocks();
+    mockCredentialFlow(service, {
+      confirmations: [
+        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation },
+        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode },
+      ],
+    });
+    const unusedCodeProvider = vi.fn(async () => "000000");
+
+    await service.loginViaCredentials(credentials, unusedCodeProvider, {
+      preferred2faMethod: "confirmation",
+    });
+
+    expect(unusedCodeProvider).not.toHaveBeenCalled();
+    expect(emitter.emit).toHaveBeenCalledWith("authentication-2fa-required", {
+      guardType: "device_confirmation",
+    });
+  });
+
+  it("throws validation error if DeviceCode is required without onSteamGuardRequired callback", async () => {
+    const { service } = createService();
+    mockCredentialFlow(service, {
+      confirmations: [
+        { confirmation_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode },
+      ],
+    });
+
+    await expect(service.loginViaCredentials(credentials)).rejects.toMatchObject({
+      message: "onSteamGuardRequired callback is required for Steam Guard code authentication",
+      subsystem: "validation",
+    });
+  });
+
+  it("passes AbortSignal and timeoutMs from loginViaQr/loginViaCredentials to PollAuthSessionStatus", async () => {
+    const { service } = createService();
+    const controller = new AbortController();
+    vi.spyOn(service, "BeginAuthSessionViaQR").mockResolvedValue({
+      challenge_url: "https://challenge",
+      client_id: 1n,
+      request_id: Buffer.from("req"),
+    } as never);
+    const pollSpy = vi.spyOn(service, "PollAuthSessionStatus").mockResolvedValue({
+      refresh_token: "refresh-token",
+      access_token: "access-token",
+    } as never);
+
+    await service.loginViaQr({}, { signal: controller.signal, timeoutMs: 30_000 });
+    expect(pollSpy).toHaveBeenCalledWith(
+      { client_id: 1n, request_id: Buffer.from("req") },
+      expect.objectContaining({ signal: controller.signal, timeoutMs: 30_000 }),
+    );
+  });
+
+  it("PollAuthSessionStatus retries transient errors and fails fast on fatal EResult errors", async () => {
+    const { service, steamProtocol } = createService();
+    steamProtocol.sendServiceCallWithRes
+      .mockRejectedValueOnce(new Error("temporary glitch"))
+      .mockRejectedValueOnce(
+        new SteamProtocolEResultError({
+          protoName: "CAuthentication_PollAuthSessionStatus_Response",
+          eresultCode: 20, // ServiceUnavailable
+        }),
+      )
+      .mockResolvedValueOnce({ refresh_token: "refresh", access_token: "access" });
+
+    const res = await service.PollAuthSessionStatus(pollRequest as never);
+    expect(res).toEqual({ refresh_token: "refresh", access_token: "access" });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledTimes(3);
+
+    const fatalError = new SteamProtocolEResultError({
+      protoName: "CAuthentication_PollAuthSessionStatus_Response",
+      eresultCode: 27, // Expired
+    });
+    steamProtocol.sendServiceCallWithRes.mockReset();
+    steamProtocol.sendServiceCallWithRes.mockRejectedValueOnce(fatalError);
+
+    await expect(service.PollAuthSessionStatus(pollRequest as never)).rejects.toBe(fatalError);
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects pre-aborted signal on loginViaQr/loginViaCredentials without locking and does not retry Not Connected", async () => {
+    const { service, steamProtocol } = createService();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(service.loginViaQr({}, { signal: controller.signal })).rejects.toMatchObject({
+      message: expect.stringContaining("Polling cancelled"),
+      subsystem: "session",
+    });
+    await expect(
+      service.loginViaCredentials(credentials, undefined, { signal: controller.signal }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("Polling cancelled"),
+      subsystem: "session",
+    });
+    expect(steamProtocol.sendServiceCallWithRes).not.toHaveBeenCalled();
+
+    const { SteamProtocolError } = await import("@/steam-protocol/error");
+    steamProtocol.sendServiceCallWithRes.mockRejectedValueOnce(
+      new SteamProtocolError("Not Connected", "protocol"),
+    );
+    await expect(service.PollAuthSessionStatus(pollRequest as never)).rejects.toMatchObject({
+      message: expect.stringContaining("Failed to poll auth session status"),
+    });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledTimes(1);
+
+    await expect(
+      service.PollAuthSessionStatus(pollRequest as never, { intervalMs: 0 }),
+    ).rejects.toMatchObject({
+      message: "Polling intervalMs must be a positive finite number",
+      subsystem: "validation",
+    });
   });
 
   it("PollAuthSessionStatus throws timeout when signal aborts inside wait", async () => {

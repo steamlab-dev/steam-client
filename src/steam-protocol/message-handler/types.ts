@@ -47,9 +47,18 @@ export type SteamMessageName = keyof SteamMessagesByName;
 export type PublicSteamMessage = SteamMessagesByName[SteamMessageName];
 export type SteamMessages = Partial<SteamMessagesByName>;
 
+export interface SteamMessageWarning {
+  eMsg: EMsg;
+  msgName?: string;
+  isProto: boolean;
+  rawBody: Buffer;
+  message: string;
+}
+
 export interface MessageHandlerEvents {
   "steam-messages": (steamMessages: SteamMessages) => void;
   "steam-message-error": (error: MessageHandlerError) => void;
+  "steam-message-warning": (warning: SteamMessageWarning) => void;
 }
 
 // Header for non-protobuf messages

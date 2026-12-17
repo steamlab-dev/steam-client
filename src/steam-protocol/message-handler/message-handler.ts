@@ -1,7 +1,7 @@
 import { EMsg } from "@/common/steam-language";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type Connection from "@/connection/connection";
-import { SteamProtocolError } from "../error";
+import { SteamProtocolError, UnsupportedSteamMessageError } from "../error";
 import type MessageParser from "./parser";
 import type {
   MessageHandlerEvents,
@@ -171,7 +171,7 @@ export default class MessageHandler {
             const msgName = decoded.msgName as SteamMessageName;
             // Flush current batch before overwriting an existing msgName so no messages are lost.
             if (currentBatch !== null && msgName in currentBatch) {
-              this.emitter.emit("steam-messages", currentBatch);
+              this.emitMessageBatch(currentBatch);
               if (this.cleanedUp) {
                 return;
               }
@@ -183,6 +183,17 @@ export default class MessageHandler {
             currentBatch[msgName] = decoded as never;
           }
         } catch (error) {
+          if (error instanceof UnsupportedSteamMessageError) {
+            this.emitter.emit("steam-message-warning", {
+              eMsg: message.eMsg,
+              msgName: message.msgName,
+              isProto: message.isProto,
+              rawBody: message.rawBody,
+              message: error.message,
+            });
+            break;
+          }
+
           const handlerError =
             error instanceof MessageHandlerError
               ? error
@@ -194,7 +205,20 @@ export default class MessageHandler {
     }
 
     if (!this.cleanedUp && currentBatch !== null) {
-      this.emitter.emit("steam-messages", currentBatch);
+      this.emitMessageBatch(currentBatch);
+    }
+  }
+
+  private emitMessageBatch(batch: SteamMessages): void {
+    try {
+      this.emitter.emit("steam-messages", batch);
+    } catch (error) {
+      if (!this.cleanedUp) {
+        this.emitter.emit(
+          "steam-message-error",
+          new MessageHandlerError("Unhandled error in steam-messages listener", undefined, error),
+        );
+      }
     }
   }
 

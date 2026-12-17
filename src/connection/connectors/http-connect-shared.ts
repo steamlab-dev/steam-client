@@ -1,9 +1,9 @@
 import type { Socket } from "node:net";
+import { readHttpHeadBytes } from "../common/http-response";
 import { formatHostPort } from "../common/socket-operations";
 import type { ProxyConfiguration } from "../types";
 import ConnectorError from "./error";
 
-const HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Explicitly rejects ASCII control chars for CRLF/header injection defense
 const INVALID_HOST_CHARS = /[\x00-\x20\x7f]/;
 
@@ -25,7 +25,14 @@ export function buildConnectRequest(
   const authority = formatHostPort(host, port);
   let request = `CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n`;
 
-  if (proxy.username && proxy.password) {
+  const hasUsername = proxy.username !== undefined;
+  const hasPassword = proxy.password !== undefined;
+  if (hasUsername || hasPassword) {
+    if (!proxy.username || proxy.password === undefined) {
+      throw new ConnectorError(
+        "HTTP proxy authentication requires a non-empty username and a password",
+      );
+    }
     const credentials = Buffer.from(`${proxy.username}:${proxy.password}`).toString("base64");
     request += `Proxy-Authorization: Basic ${credentials}\r\n`;
   }
@@ -38,44 +45,30 @@ export function buildConnectRequest(
  * Reads incoming proxy response headers until the HTTP header terminator is received.
  * Preserves any trailing bytes after `\r\n\r\n` by unshifting them back onto the socket.
  */
-export function readHttpHeadersUntilTerminator(
+export async function readHttpHeadersUntilTerminator(
   socket: Socket,
   maxHeaderSize: number,
+  signal?: AbortSignal,
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let totalLength = 0;
-
-    const cleanup = () => {
-      socket.removeListener("data", onData);
-    };
-
-    const onData = (chunk: Buffer) => {
-      chunks.push(chunk);
-      totalLength += chunk.length;
-
-      if (totalLength > maxHeaderSize) {
-        cleanup();
-        reject(new ConnectorError("Proxy response headers too large or malformed."));
-        return;
-      }
-
-      const receivedBuffer =
-        chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
-      const headerEnd = receivedBuffer.indexOf(HEADER_TERMINATOR);
-      if (headerEnd !== -1) {
-        cleanup();
-        const headerByteLength = headerEnd + HEADER_TERMINATOR.length;
-        const headerStr = receivedBuffer.subarray(0, headerByteLength).toString("latin1");
-        if (headerByteLength < receivedBuffer.length && typeof socket.unshift === "function") {
-          socket.unshift(receivedBuffer.subarray(headerByteLength));
-        }
-        resolve(headerStr);
-      }
-    };
-
-    socket.on("data", onData);
-  });
+  const { headerText, trailing } = await readHttpHeadBytes(
+    socket,
+    maxHeaderSize,
+    () => new ConnectorError("Proxy response headers too large or malformed."),
+    "latin1",
+    {
+      signal,
+      onEndError: () => new ConnectorError("Socket closed before proxy CONNECT headers completed."),
+    },
+  );
+  if (trailing.length > 0) {
+    if (typeof socket.pause === "function") {
+      socket.pause();
+    }
+    if (typeof socket.unshift === "function") {
+      socket.unshift(trailing);
+    }
+  }
+  return headerText;
 }
 
 /**
@@ -91,7 +84,12 @@ export async function performHttpConnect(
   maxHeaderSize: number,
 ): Promise<void> {
   const connectRequest = buildConnectRequest(targetHost, targetPort, proxy);
-  const responsePromise = readHttpHeadersUntilTerminator(socket, maxHeaderSize);
+  const abortController = new AbortController();
+  const responsePromise = readHttpHeadersUntilTerminator(
+    socket,
+    maxHeaderSize,
+    abortController.signal,
+  );
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -104,6 +102,7 @@ export async function performHttpConnect(
       });
     });
   } catch (error) {
+    abortController.abort(error);
     // Prevent unhandled rejection from responsePromise when write fails
     responsePromise.catch(() => {});
     throw error;

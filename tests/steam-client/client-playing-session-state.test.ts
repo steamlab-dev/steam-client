@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import ClientPlayingSessionState from "@/steam-client/message-handlers/ClientPlayingSessionState";
 import SessionManager from "@/steam-client/session-manager";
@@ -11,13 +11,15 @@ describe("ClientPlayingSessionState", () => {
     expect(handler.canHandle({ eMsg: EMsg.k_EMsgClientHello } as never)).toBe(false);
   });
 
-  it("updates session.playingBlocked from decoded body and ignores undecoded messages", () => {
+  it("updates session.playingBlocked, clears tracked games when blocked, and ignores undecoded messages", () => {
     const session = new SessionManager();
-    const handler = new ClientPlayingSessionState(session);
+    const gamesPlayedTracker = { clear: vi.fn() };
+    const handler = new ClientPlayingSessionState(session, gamesPlayedTracker as never);
 
     // Undecoded message (no body) is safely ignored
     expect(handler.handle({ eMsg: EMsg.k_EMsgClientPlayingSessionState } as never)).toBeUndefined();
     expect(session.playingBlocked).toBe(true);
+    expect(gamesPlayedTracker.clear).not.toHaveBeenCalled();
 
     // Decoded body with playing_blocked = false
     handler.handle({
@@ -25,6 +27,7 @@ describe("ClientPlayingSessionState", () => {
       body: { playing_blocked: false },
     } as never);
     expect(session.playingBlocked).toBe(false);
+    expect(gamesPlayedTracker.clear).not.toHaveBeenCalled();
 
     // Decoded body with playing_blocked = true
     handler.handle({
@@ -32,5 +35,6 @@ describe("ClientPlayingSessionState", () => {
       body: { playing_blocked: true },
     } as never);
     expect(session.playingBlocked).toBe(true);
+    expect(gamesPlayedTracker.clear).toHaveBeenCalledOnce();
   });
 });

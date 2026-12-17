@@ -5,6 +5,7 @@ import {
   type ConnectionOptions as TlsConnectionOptions,
   connect as tlsConnect,
 } from "node:tls";
+import { HTTP_HEADER_TERMINATOR, parseHttpHead } from "../common/http-response";
 import {
   destroySocketSafely,
   formatHostPort,
@@ -15,8 +16,6 @@ import socketRace from "../common/socket-race";
 import type { ConnectionOptions } from "../types";
 import TransportError from "./error";
 import type { Transport } from "./types";
-
-const HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
 
 /**
  * A static utility class to handle WebSocket connections over a given socket.
@@ -106,21 +105,18 @@ const WebSocketTransport: Transport = class WebSocketTransport {
         chunks.push(data);
         totalLength += data.length;
 
-        if (totalLength > WebSocketTransport.MAX_HEADER_SIZE) {
-          cleanup();
-          reject(new TransportError("WebSocket handshake response headers too large"));
-          return;
-        }
-
         const responseBuffer =
           chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
-        const headerEnd = responseBuffer.indexOf(HEADER_TERMINATOR);
+        const headerEnd = responseBuffer.indexOf(HTTP_HEADER_TERMINATOR);
 
         if (headerEnd !== -1) {
           cleanup();
 
           try {
-            const headerByteLength = headerEnd + HEADER_TERMINATOR.length;
+            const headerByteLength = headerEnd + HTTP_HEADER_TERMINATOR.length;
+            if (headerByteLength > WebSocketTransport.MAX_HEADER_SIZE) {
+              throw new TransportError("WebSocket handshake response headers too large");
+            }
             const headersOnly = responseBuffer.subarray(0, headerByteLength);
             WebSocketTransport.validateHandshakeResponse(headersOnly, expectedAccept);
 
@@ -136,6 +132,12 @@ const WebSocketTransport: Transport = class WebSocketTransport {
           } catch (error) {
             reject(error);
           }
+          return;
+        }
+
+        if (totalLength > WebSocketTransport.MAX_HEADER_SIZE) {
+          cleanup();
+          reject(new TransportError("WebSocket handshake response headers too large"));
         }
       };
 
@@ -198,8 +200,7 @@ const WebSocketTransport: Transport = class WebSocketTransport {
    * @throws {TransportError} If the status code or headers are invalid.
    */
   private static validateHandshakeResponse(responseBuffer: Buffer, expectedAccept: string): void {
-    const responseStr = responseBuffer.toString("utf8");
-    const [statusLine = "", ...headerLines] = responseStr.split("\r\n");
+    const { statusLine, headers } = parseHttpHead(responseBuffer.toString("utf8"));
 
     const statusMatch = statusLine.match(/^HTTP\/1\.1 (\d{3})/);
     const statusText = statusMatch?.[1];
@@ -212,30 +213,7 @@ const WebSocketTransport: Transport = class WebSocketTransport {
       throw new TransportError(`WebSocket handshake failed with status: ${statusLine}`);
     }
 
-    const headers = WebSocketTransport.parseHeaders(headerLines);
     WebSocketTransport.validateHandshakeHeaders(headers, expectedAccept);
-  }
-
-  /**
-   * Parses an array of HTTP header strings into a case-insensitive map,
-   * joining duplicate header lines with `, ` per RFC 9110 §5.3.
-   */
-  private static parseHeaders(headerLines: string[]): Map<string, string> {
-    const headers = new Map<string, string>();
-
-    for (const line of headerLines) {
-      const separatorIndex = line.indexOf(":");
-      if (separatorIndex === -1) {
-        continue;
-      }
-
-      const key = line.substring(0, separatorIndex).trim().toLowerCase();
-      const value = line.substring(separatorIndex + 1).trim();
-      const existing = headers.get(key);
-      headers.set(key, existing !== undefined ? `${existing}, ${value}` : value);
-    }
-
-    return headers;
   }
 
   /**

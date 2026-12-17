@@ -93,4 +93,22 @@ describe("PendingRequestMap", () => {
     expect(pending.size()).toBe(0);
     expect(pending.pendingKeys()).toEqual([]);
   });
+
+  it("supports per-call timeoutMs and AbortSignal", async () => {
+    const pending = new PendingRequestMap<string, unknown>(10_000);
+    const shortTimeout = pending.add("short", { timeoutMs: 200 });
+    const shortAssertion = expect(shortTimeout).rejects.toThrow("after 200ms");
+    await vi.advanceTimersByTimeAsync(201);
+    await shortAssertion;
+
+    const controller = new AbortController();
+    const aborted = pending.add("abort-mid", { signal: controller.signal });
+    controller.abort();
+    await expect(aborted).rejects.toThrow("Request aborted for key: abort-mid");
+    expect(pending.size()).toBe(0);
+
+    await expect(pending.add("abort-pre", { signal: controller.signal })).rejects.toThrow(
+      "Request aborted for key: abort-pre",
+    );
+  });
 });

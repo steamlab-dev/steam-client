@@ -112,6 +112,12 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
 
       const cleanup = () => {
         socket.off("data", onData);
+        socket.off("end", onEnd);
+      };
+
+      const onEnd = () => {
+        cleanup();
+        reject(new ConnectorError("Socket ended before SOCKS5 response completed."));
       };
 
       const onData = (chunk: Buffer) => {
@@ -134,8 +140,13 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
           }
 
           cleanup();
-          if (receivedBuffer.length > expectedLength && typeof socket.unshift === "function") {
-            socket.unshift(receivedBuffer.subarray(expectedLength));
+          if (receivedBuffer.length > expectedLength) {
+            if (typeof socket.pause === "function") {
+              socket.pause();
+            }
+            if (typeof socket.unshift === "function") {
+              socket.unshift(receivedBuffer.subarray(expectedLength));
+            }
           }
           resolve(receivedBuffer.subarray(0, expectedLength));
         } catch (error) {
@@ -145,7 +156,13 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
       };
 
       socket.on("data", onData);
-      socket.write(request);
+      socket.once("end", onEnd);
+      socket.write(request, (err) => {
+        if (err) {
+          cleanup();
+          reject(new ConnectorError("Failed to write SOCKS5 request.", err));
+        }
+      });
     });
   }
 
@@ -157,7 +174,14 @@ const Socks5ProxyConnector: Connector = class Socks5ProxyConnector {
     socket: Socket,
     proxy: { username?: string; password?: string },
   ): Promise<void> {
-    const needsAuth = Boolean(proxy.username && proxy.password);
+    const hasUsername = proxy.username !== undefined;
+    const hasPassword = proxy.password !== undefined;
+    const needsAuth = hasUsername || hasPassword;
+    if (needsAuth && (!proxy.username || !proxy.password)) {
+      throw new ConnectorError(
+        "SOCKS5 authentication requires both non-empty username and password.",
+      );
+    }
     const methodRequest = Socks5ProxyConnector.createMethodSelectionRequest(needsAuth);
     const response = await Socks5ProxyConnector.readSocks5Response(socket, methodRequest, (buf) =>
       buf.length >= 2 ? 2 : null,

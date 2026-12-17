@@ -5,8 +5,9 @@ import {
   ServiceCallResProtoByTargetJobName,
   type SteamProtos,
 } from "@/common/steam-language";
-import { SteamProtocolEResultError } from "@/steam-protocol/error";
+import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import type ProtoManager from "@/steam-protocol/proto-manager";
+import { SteamProtoError } from "@/steam-protocol/proto-manager";
 import type ServiceCallMessenger from "@/steam-protocol/senders/service-call-messenger";
 import type {
   DecodedServiceMethodMessage,
@@ -64,6 +65,14 @@ export default class ServiceMethodResponseHandler implements MsgHandler {
           msgName: protoName,
           body: {},
         } as DecodedServiceMethodMessage;
+      }
+
+      if (
+        isNotification &&
+        error instanceof SteamProtoError &&
+        error.message.includes("not found")
+      ) {
+        throw new UnsupportedSteamMessageError(error.message, error);
       }
 
       if (message.header?.jobid_target) {

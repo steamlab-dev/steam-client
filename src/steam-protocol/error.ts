@@ -22,6 +22,12 @@ export class SteamProtocolError extends GenericError {
   }
 }
 
+export class UnsupportedSteamMessageError extends SteamProtocolError {
+  constructor(message: string, cause?: unknown) {
+    super(message, "handler", cause);
+  }
+}
+
 const ERESULT_NAME_MAP = new Map<number, string>(
   Object.entries(EResult).map(([name, value]) => [value, name]),
 );

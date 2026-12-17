@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMsg } from "@/common/steam-language";
+import { UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import NonProtoResponseHandler from "@/steam-protocol/message-handler/handlers/non-proto-response-handler";
 
 describe("NonProtoResponseHandler", () => {
@@ -52,7 +53,7 @@ describe("NonProtoResponseHandler", () => {
     });
   });
 
-  it("throws for unhandled non-proto messages", () => {
+  it("throws UnsupportedSteamMessageError for unhandled non-proto messages", () => {
     expect(() =>
       handler.handle({
         eMsg: EMsg.k_EMsgClientLogon,
@@ -61,7 +62,7 @@ describe("NonProtoResponseHandler", () => {
         rawBody: Buffer.alloc(0),
         header: {},
       } as never),
-    ).toThrow("Unhandled non proto message");
+    ).toThrow(UnsupportedSteamMessageError);
   });
 
   it("throws for truncated VAC ban status bodies", () => {

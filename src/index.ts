@@ -13,12 +13,21 @@ import {
   SteamProtocolEResultError,
   SteamProtocolError,
   type SteamProtocolSubsystem,
+  UnsupportedSteamMessageError,
 } from "./steam-protocol/error";
 import ProtoManager from "./steam-protocol/proto-manager";
 
 // Consumer-facing type exports
-export * from "./common/steam-language";
-export { steamEnums as SteamEnums } from "./common/steam-language";
+export { EResult } from "./common/steam-language/EResult";
+export * from "./common/steam-language/steam/EMsgMapping";
+export {
+  EMsg,
+  steamEnums,
+  steamEnums as SteamEnums,
+} from "./common/steam-language/steam/enums";
+export type { SteamProtos } from "./common/steam-language/steam/protos";
+export * from "./common/steam-language/steam/ServiceReqtoResMap";
+export type { SteamServices } from "./common/steam-language/steam/services";
 export type {
   ConnectionEvents,
   ConnectionOptions,
@@ -34,17 +43,21 @@ export type {
 } from "./steam-client/cm-discovery";
 export type {
   AuthenticationEvents,
+  LoginOptions,
   LoginViaCredentialsReq,
+  LogonRequestOptions,
   SteamAuthTokens,
   SteamClientEvents,
   SteamClientOptions,
 } from "./steam-client/types";
+export type { MessengerRequestOptions } from "./steam-protocol/senders/types";
 export type {
   MsgHandler,
   SteamJWT,
   SteamMessage,
   SteamMessageName,
   SteamMessages,
+  SteamMessageWarning,
   SteamProtocolEvents,
 } from "./steam-protocol/types";
 export type {
@@ -69,4 +82,5 @@ export {
   SteamProtocolEResultError,
   SteamProtocolError,
   TypedEventEmitter,
+  UnsupportedSteamMessageError,
 };

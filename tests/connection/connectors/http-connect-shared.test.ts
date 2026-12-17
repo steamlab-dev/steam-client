@@ -1,9 +1,10 @@
 import type { Socket } from "node:net";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ConnectorError from "@/connection/connectors/error";
 import {
   buildConnectRequest,
   parseHttpStatusCode,
+  performHttpConnect,
   readHttpHeadersUntilTerminator,
   validateProxyConnectStatus,
 } from "@/connection/connectors/http-connect-shared";
@@ -27,6 +28,22 @@ describe("http-connect-shared", () => {
 
     expect(request).not.toContain("Proxy-Authorization");
     expect(request).toContain("CONNECT steam.example.com:27017 HTTP/1.1");
+  });
+
+  it("supports empty password and rejects partial/empty-username proxy credentials", () => {
+    const emptyPassReq = buildConnectRequest("steam.example.com", 27017, {
+      username: "user",
+      password: "",
+    });
+    expect(emptyPassReq).toContain("Proxy-Authorization: Basic dXNlcjo=");
+
+    expect(() => buildConnectRequest("steam.example.com", 27017, { username: "user" })).toThrow(
+      "HTTP proxy authentication requires a non-empty username and a password",
+    );
+
+    expect(() =>
+      buildConnectRequest("steam.example.com", 27017, { username: "", password: "pw" }),
+    ).toThrow("HTTP proxy authentication requires a non-empty username and a password");
   });
 
   it("reads response headers that arrive in multiple chunks", async () => {
@@ -112,5 +129,44 @@ describe("http-connect-shared", () => {
     } as unknown as string;
 
     expect(() => parseHttpStatusCode(fakeResponse)).toThrow("Invalid HTTP response from proxy");
+  });
+
+  it("pauses socket before unshifting trailing bytes and allows trailing bytes past maxHeaderSize", async () => {
+    const pause = vi.fn();
+    const unshift = vi.fn();
+    const socket = createEventEmitterSocket() as unknown as Socket &
+      EventEmitterSocket & { pause: () => void; unshift: (b: Buffer) => void };
+    socket.pause = pause;
+    socket.unshift = unshift;
+
+    const responsePromise = readHttpHeadersUntilTerminator(socket, 25);
+    const trailing = Buffer.from("TRAILING_BYTES_LONGER_THAN_HEADER_CAP");
+    socket.emit("data", Buffer.concat([Buffer.from("HTTP/1.1 200 OK\r\n\r\n"), trailing]));
+
+    await expect(responsePromise).resolves.toBe("HTTP/1.1 200 OK\r\n\r\n");
+    expect(pause).toHaveBeenCalledOnce();
+    expect(unshift).toHaveBeenCalledWith(trailing);
+  });
+
+  it("cleans up listeners on write failure in performHttpConnect and premature end", async () => {
+    const socket = createEventEmitterSocket() as unknown as Socket & EventEmitterSocket;
+    socket.write.mockImplementation((...args: unknown[]) => {
+      const cb = args.find((a) => typeof a === "function") as ((err?: Error) => void) | undefined;
+      cb?.(new Error("write error"));
+      return false;
+    });
+
+    await expect(
+      performHttpConnect(socket, "steam.example.com", 27017, {}, "HTTP", 8192),
+    ).rejects.toThrow("Failed to write CONNECT request to proxy");
+    expect(socket.removeListener).toHaveBeenCalledWith("data", expect.any(Function));
+    expect(socket.removeListener).toHaveBeenCalledWith("end", expect.any(Function));
+
+    const socket2 = createEventEmitterSocket() as unknown as Socket & EventEmitterSocket;
+    const endPromise = readHttpHeadersUntilTerminator(socket2, 8192);
+    socket2.emit("end");
+    await expect(endPromise).rejects.toThrow(
+      "Socket closed before proxy CONNECT headers completed.",
+    );
   });
 });

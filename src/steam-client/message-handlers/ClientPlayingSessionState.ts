@@ -1,10 +1,14 @@
 import { EMsg, type SteamProtos } from "@/common/steam-language";
+import type GamesPlayedTracker from "@/steam-client/games-played-tracker";
 import type SessionManager from "@/steam-client/session-manager";
 import type { ParsedMessage } from "@/steam-protocol/message-handler/types";
 import type { MsgHandler, SteamMessage } from "@/steam-protocol/types";
 
 export default class ClientPlayingSessionState implements MsgHandler {
-  constructor(private readonly session: SessionManager) {}
+  constructor(
+    private readonly session: SessionManager,
+    private readonly gamesPlayedTracker?: GamesPlayedTracker,
+  ) {}
 
   canHandle(message: ParsedMessage): boolean {
     return message.eMsg === EMsg.k_EMsgClientPlayingSessionState;
@@ -15,8 +19,12 @@ export default class ClientPlayingSessionState implements MsgHandler {
       return undefined;
     }
     const body = message.body as SteamProtos["CMsgClientPlayingSessionState"];
-    // play is blocked by another remote playing session
-    this.session.playingBlocked = Boolean(body.playing_blocked);
+    const playingBlocked = Boolean(body.playing_blocked);
+    // Play is blocked by another remote playing session; clear local tracked games so they stay in sync.
+    this.session.playingBlocked = playingBlocked;
+    if (playingBlocked) {
+      this.gamesPlayedTracker?.clear();
+    }
     return undefined;
   }
 }

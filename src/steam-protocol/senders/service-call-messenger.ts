@@ -12,6 +12,7 @@ import type SessionManager from "../session-manager";
 import PendingRequestMap from "./common/pending-request-map";
 import type ProtoHeaderBuilder from "./common/proto-header-builder";
 import type {
+  MessengerRequestOptions,
   ServiceCallNamesWithResponse,
   ServiceCallRequest,
   ServiceCallRequestWithResponse,
@@ -43,7 +44,17 @@ export default class ServiceCallMessenger {
 
   public sendWithResponse<K extends ServiceCallNamesWithResponse>(
     req: ServiceCallRequestWithResponse<K>,
+    options?: MessengerRequestOptions,
   ): Promise<ServiceCallResponsePayload<K>> {
+    if (options?.signal?.aborted) {
+      return Promise.reject(
+        new ServiceCallMessengerError(
+          `Service call aborted for message: '${req.message}'`,
+          options.signal.reason,
+        ),
+      );
+    }
+
     let jobIdSource: bigint;
     let packet: Buffer;
     try {
@@ -54,7 +65,7 @@ export default class ServiceCallMessenger {
     }
 
     const key = jobIdSource.toString();
-    const promise = this.pendingRequest.add(key) as Promise<ServiceCallResponsePayload<K>>;
+    const promise = this.pendingRequest.add(key, options) as Promise<ServiceCallResponsePayload<K>>;
 
     const failPending = (err: unknown) => {
       this.pendingRequest.reject(

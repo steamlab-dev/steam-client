@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import MessageHandler, {
   MessageHandlerError,
 } from "@/steam-protocol/message-handler/message-handler";
@@ -14,7 +15,10 @@ describe("MessageHandler", () => {
       emit: vi.fn(),
     };
 
-    const parser = {
+    const parser: {
+      parse: ReturnType<typeof vi.fn>;
+      parseSyncOrAsync?: ReturnType<typeof vi.fn>;
+    } = {
       parse: vi.fn(),
     };
 
@@ -353,5 +357,91 @@ describe("MessageHandler", () => {
     const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
     await onData(Buffer.from([1]));
     expect(emitter.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it("emits steam-message-warning for UnsupportedSteamMessageError and continues processing batch", async () => {
+    const { emitter, parser, handler, onData } = createBase();
+    const unsupportedMsg = {
+      eMsg: 999999,
+      msgName: "Unknown",
+      isProto: true,
+      rawBody: Buffer.from([0x01]),
+      header: {},
+    };
+    const supportedMsg = {
+      eMsg: 1,
+      msgName: "ClientLogOnResponse",
+      isProto: true,
+      rawBody: Buffer.from([0x02]),
+      header: {},
+    };
+    parser.parseSyncOrAsync = vi.fn().mockReturnValue([unsupportedMsg, supportedMsg]);
+
+    handler.addHandler({
+      canHandle: () => true,
+      handle: (msg: { eMsg: number }) => {
+        if (msg.eMsg === 999999) {
+          throw new UnsupportedSteamMessageError("Unsupported EMsg 999999");
+        }
+        return { ...supportedMsg, body: { ok: true } } as never;
+      },
+    } as never);
+
+    await onData?.(Buffer.from([1]));
+
+    expect(emitter.emit).toHaveBeenCalledWith("steam-message-warning", {
+      eMsg: 999999,
+      msgName: "Unknown",
+      isProto: true,
+      rawBody: Buffer.from([0x01]),
+      message: "Unsupported EMsg 999999",
+    });
+    expect(emitter.emit).not.toHaveBeenCalledWith("steam-message-error", expect.anything());
+    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", {
+      ClientLogOnResponse: expect.objectContaining({ body: { ok: true } }),
+    });
+  });
+
+  it("isolates steam-messages listener exceptions and continues dispatching remaining batch messages", async () => {
+    const { emitter, parser, handler, onData } = createBase();
+    parser.parseSyncOrAsync = vi.fn().mockReturnValue([
+      { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+      { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+    ]);
+
+    let seq = 0;
+    handler.addHandler({
+      canHandle: () => true,
+      handle: () => ({
+        eMsg: 1,
+        isProto: true,
+        msgName: "ClientLogOnResponse",
+        rawBody: Buffer.alloc(0),
+        header: {},
+        body: { seq: ++seq },
+      }),
+    } as never);
+
+    const listenerErr = new Error("user callback exploded");
+    let threw = false;
+    emitter.emit.mockImplementation((event: string) => {
+      if (event === "steam-messages" && !threw) {
+        threw = true;
+        throw listenerErr;
+      }
+      return true;
+    });
+
+    await expect(onData?.(Buffer.from([1]))).resolves.toBeUndefined();
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "steam-message-error",
+      expect.objectContaining({
+        message: expect.stringContaining("Unhandled error in steam-messages listener"),
+        cause: listenerErr,
+      }),
+    );
+    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", {
+      ClientLogOnResponse: expect.objectContaining({ body: { seq: 2 } }),
+    });
   });
 });
