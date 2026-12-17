@@ -1,7 +1,11 @@
+/**
+ * Decodes standard protobuf Steam packets and resolves any matching pending requests on `ProtoMessenger`.
+ */
+
 import { EMsgMapToProtoName, EResult } from "@/common/steam-language";
 import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
-import type ProtoManager from "@/steam-protocol/proto-manager";
-import type ProtoMessenger from "@/steam-protocol/senders/proto-messenger";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
+import type { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
 import type { DecodedProtoMessage, MsgHandler, ParsedMessage, ProtoMessage } from "../types";
 import {
   extractEResult,
@@ -22,11 +26,14 @@ function stripCMsgPrefix(protoName: string): string {
   return stripped;
 }
 
-export default class ProtoResponseHandler implements MsgHandler {
-  constructor(
-    private readonly protos: ProtoManager,
-    private readonly protoMessenger: ProtoMessenger,
-  ) {}
+export class ProtoResponseHandler implements MsgHandler {
+  private readonly protos: ProtoManager;
+  private readonly protoMessenger: ProtoMessenger;
+
+  constructor(protos: ProtoManager, protoMessenger: ProtoMessenger) {
+    this.protos = protos;
+    this.protoMessenger = protoMessenger;
+  }
 
   canHandle(message: ParsedMessage): boolean {
     return isRegularProtoMessage(message);

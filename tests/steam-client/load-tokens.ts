@@ -1,3 +1,7 @@
+/**
+ * Helper for loading and persisting Steam auth tokens in `.env` files during manual live integration tests.
+ */
+
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -108,4 +112,3 @@ export function applyToProcessEnv(tokens: Tokens): void {
 const _tokens = loadTokens();
 export const refreshToken = _tokens.refreshToken;
 export const accessToken = _tokens.accessToken;
-export default refreshToken;

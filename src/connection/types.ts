@@ -1,15 +1,42 @@
+/**
+ * Shared TypeScript interfaces and event contracts for the `connection` module and its pipeline context.
+ */
+
 import type { Socket } from "node:net";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { Connector } from "./connectors/types";
 import type { DataParser, DataParserEvents } from "./data-parsers/types";
 import type { DataSender } from "./data-senders/types";
-import type EventManager from "./event-manager";
-import type { DisconnectMsg } from "./event-manager";
-import type ConnectionOptionsValidator from "./options-validator";
+import type { ConnectionError } from "./error";
+import type { EventManager } from "./event-manager";
+import type { ConnectionOptionsValidator } from "./options-validator";
 import type { Transport } from "./protocol-transports/types";
-import type StateManager from "./state-manager";
+import type { StateManager } from "./state-manager";
 
-export type { DisconnectMsg } from "./event-manager";
+/**
+ * Defines the structure of the message emitted on a 'disconnected' event.
+ */
+export interface DisconnectMsg {
+  error: ConnectionError;
+  source: "socket" | "parser";
+}
+
+/**
+ * Defines the flags that represent the various stages of a connection.
+ */
+export interface ConnectionState {
+  connecting: boolean;
+  connected: boolean;
+  steamConnected: boolean;
+  proxyConnected: boolean;
+  transportReady: boolean;
+}
+
+/** Parsed HTTP response header status line and lower-cased header map. */
+export interface ParsedHttpHead {
+  statusLine: string;
+  headers: Map<string, string>;
+}
 
 /**
  * Represents a SteamCM server (host/port pair).

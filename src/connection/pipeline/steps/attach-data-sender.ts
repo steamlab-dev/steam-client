@@ -1,7 +1,11 @@
+/**
+ * Pipeline step that binds the outbound frame sender once the transport socket is ready.
+ */
+
 import type { ConnectionContext } from "@/connection/types";
 import type { ConnectionStep } from "../types";
 
-export default class AttachDataSenderStep implements ConnectionStep {
+export class AttachDataSenderStep implements ConnectionStep {
   readonly name = "data-sender";
 
   shouldExecute(context: ConnectionContext): boolean {

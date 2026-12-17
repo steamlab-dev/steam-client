@@ -1,25 +1,22 @@
+/**
+ * Opens a tunneled TCP socket to a Steam CM server through a plaintext HTTP proxy via `CONNECT`.
+ */
+
 import { Socket } from "node:net";
 import { connectSocket, destroySocketSafely } from "../common/socket-operations";
-import socketRace from "../common/socket-race";
+import { socketRace } from "../common/socket-race";
 import type { ConnectionOptions } from "../types";
-import ConnectorError from "./error";
+import { ConnectorError } from "./error";
 import { performHttpConnect } from "./http-connect-shared";
 import type { Connector } from "./types";
 
+const MAX_HEADER_SIZE = 8192;
+
 /**
- * Handles establishing a TCP connection through an HTTP proxy
+ * Handles establishing a TCP connection through an HTTP proxy.
  */
-const HttpProxyConnector: Connector = class HttpProxyConnector {
-  private static readonly MAX_HEADER_SIZE = 8192;
-
-  private constructor() {}
-
-  /**
-   * Establishes a connection to a target host through an HTTP proxy by sending a
-   * CONNECT request and validating the response.
-   * @throws {ConnectorError} If proxy configuration is missing or if any stage of the connection fails.
-   */
-  public static async connect(options: ConnectionOptions): Promise<Socket> {
+const HttpProxyConnector: Connector = {
+  async connect(options: ConnectionOptions): Promise<Socket> {
     if (!options.proxy) {
       throw new ConnectorError("Proxy configuration is required for HttpProxyConnector");
     }
@@ -30,14 +27,7 @@ const HttpProxyConnector: Connector = class HttpProxyConnector {
 
     const startOperation = async () => {
       await connectSocket(socket, proxy.host, proxy.port);
-      await performHttpConnect(
-        socket,
-        host,
-        port,
-        proxy,
-        "HTTP",
-        HttpProxyConnector.MAX_HEADER_SIZE,
-      );
+      await performHttpConnect(socket, host, port, proxy, "HTTP", MAX_HEADER_SIZE);
     };
 
     try {
@@ -55,7 +45,7 @@ const HttpProxyConnector: Connector = class HttpProxyConnector {
     }
 
     return socket;
-  }
+  },
 };
 
-export default HttpProxyConnector;
+export { HttpProxyConnector };

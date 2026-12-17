@@ -1,3 +1,7 @@
+/**
+ * TypeScript interfaces for Steam directory CM responses, discovery options, and cache selection filters.
+ */
+
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
 
 export interface CMDirectoryServer {
@@ -29,6 +33,12 @@ export interface CMDiscoveryOptions {
   force?: boolean;
   /** Freshness TTL in milliseconds before `refresh()` hits the Steam directory again. */
   refreshTtlMs?: number;
+}
+
+export interface PickRandomOptions {
+  exclude?: SteamCMServer;
+  allowQuarantined?: boolean;
+  now?: number;
 }
 
 export type CMFetcher = (options: CMDiscoveryOptions) => Promise<SteamCMServer[]>;

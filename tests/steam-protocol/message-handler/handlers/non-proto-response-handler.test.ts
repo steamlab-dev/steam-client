@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `NonProtoResponseHandler` decoding of legacy binary Steam client packets.
+ */
+
 import { describe, expect, it } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import { UnsupportedSteamMessageError } from "@/steam-protocol/error";
-import NonProtoResponseHandler from "@/steam-protocol/message-handler/handlers/non-proto-response-handler";
+import { NonProtoResponseHandler } from "@/steam-protocol/message-handler/handlers/non-proto-response-handler";
 
 describe("NonProtoResponseHandler", () => {
   const handler = new NonProtoResponseHandler();

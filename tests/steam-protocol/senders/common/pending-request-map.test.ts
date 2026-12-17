@@ -1,7 +1,10 @@
+/**
+ * Unit tests for `PendingRequestMap` bounded queues, timeouts, AbortSignal cancellation, and resolution.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PendingRequestMap, {
-  PendingRequestMapError,
-} from "@/steam-protocol/senders/common/pending-request-map";
+import { PendingRequestMapError } from "@/steam-protocol/error";
+import { PendingRequestMap } from "@/steam-protocol/senders/common/pending-request-map";
 
 describe("PendingRequestMap", () => {
   beforeEach(() => {
@@ -110,5 +113,15 @@ describe("PendingRequestMap", () => {
     await expect(pending.add("abort-pre", { signal: controller.signal })).rejects.toThrow(
       "Request aborted for key: abort-pre",
     );
+  });
+
+  it("supports Symbol.dispose to reject pending entries", async () => {
+    let pendingPromise: Promise<unknown>;
+    {
+      using pending = new PendingRequestMap<string, unknown>(10_000);
+      pendingPromise = pending.add("disposed");
+    }
+
+    await expect(pendingPromise).rejects.toThrow("PendingRequestMap disposed");
   });
 });

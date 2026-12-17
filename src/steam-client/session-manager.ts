@@ -1,4 +1,8 @@
-export default class SessionManager {
+/**
+ * Tracks client-level session flags (such as whether another Steam session is blocking gameplay).
+ */
+
+export class SessionManager {
   private _playingBlocked = true;
 
   get playingBlocked() {

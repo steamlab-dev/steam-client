@@ -1,3 +1,7 @@
+/**
+ * Unit tests for authentication service helpers (machine IDs, RSA encryption, and Steam Guard mapping).
+ */
+
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { EAuthSessionGuardType } from "@/common/steam-language/steam/enums";

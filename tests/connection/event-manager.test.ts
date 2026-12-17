@@ -1,11 +1,15 @@
+/**
+ * Unit tests for `EventManager` socket/parser listener attachment, disconnect deduplication, and cleanup.
+ */
+
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import DataParserError from "@/connection/data-parsers/error";
+import { DataParserError } from "@/connection/data-parsers/error";
 import type { DataParser } from "@/connection/data-parsers/types";
-import ConnectionError from "@/connection/error";
-import EventManager, { type DisconnectMsg, EventManagerError } from "@/connection/event-manager";
-import type { ConnectionContext, ConnectionEvents } from "@/connection/types";
+import { ConnectionError, EventManagerError } from "@/connection/error";
+import { EventManager } from "@/connection/event-manager";
+import type { ConnectionContext, ConnectionEvents, DisconnectMsg } from "@/connection/types";
 
 // --- Mock helpers ---
 const createMockSocket = () => {

@@ -1,3 +1,7 @@
+/**
+ * Local TLS + WebSocket mock Steam CM server that handles logon and Steam protocol framing for integration tests.
+ */
+
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -5,8 +9,8 @@ import path from "node:path";
 import { createServer, type TLSSocket } from "node:tls";
 import { fileURLToPath } from "node:url";
 import { EMsg } from "@/common/steam-language";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import ProtoManager from "@/steam-protocol/proto-manager";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import { ProtoManager } from "@/steam-protocol/proto-manager";
 
 export const MOCK_CM_PERSONA_NAME = "MockSteamCM";
 

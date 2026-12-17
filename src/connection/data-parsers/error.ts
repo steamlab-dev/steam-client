@@ -1,6 +1,10 @@
-import ConnectionError from "../error";
+/**
+ * Subsystem-scoped error thrown when incoming transport framing or payload parsing fails.
+ */
 
-export default class DataParserError extends ConnectionError {
+import { ConnectionError } from "../error";
+
+export class DataParserError extends ConnectionError {
   constructor(messageOrCause: string | unknown, cause?: unknown) {
     super(messageOrCause, "parser", cause);
   }

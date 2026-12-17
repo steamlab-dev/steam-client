@@ -1,7 +1,12 @@
+/**
+ * Shared authentication utilities for building `CMsgClientLogon` payloads, RSA password encryption, and machine IDs.
+ */
+
 import { constants, createPublicKey, publicEncrypt, randomBytes, randomInt } from "node:crypto";
 import type { SteamProtos } from "@/common/steam-language";
 import { EAuthSessionGuardType } from "@/common/steam-language/steam/enums";
-import SteamProtoConstants from "@/steam-protocol/constants";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import type { SteamGuardType } from "./types";
 
 const buildClientLogonPayload = (
   req: SteamProtos["CMsgClientLogon"],
@@ -27,9 +32,7 @@ const STEAM_GUARD_TYPE_MAP = {
   [EAuthSessionGuardType.k_EAuthSessionGuardType_EmailConfirmation]: "email_confirmation",
   [EAuthSessionGuardType.k_EAuthSessionGuardType_MachineToken]: "machine_token",
   [EAuthSessionGuardType.k_EAuthSessionGuardType_LegacyMachineAuth]: "legacy_machine_auth",
-} as const satisfies Record<EAuthSessionGuardType, string>;
-
-export type SteamGuardType = (typeof STEAM_GUARD_TYPE_MAP)[EAuthSessionGuardType];
+} as const satisfies Record<EAuthSessionGuardType, SteamGuardType>;
 
 const HEX_REGEX = /^[0-9a-fA-F]+$/;
 const MIN_RSA_MODULUS_BYTES = 128; // 1024-bit minimum (Steam uses 1024/2048-bit RSA keys)

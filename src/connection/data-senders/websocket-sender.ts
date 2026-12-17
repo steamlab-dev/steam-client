@@ -1,6 +1,10 @@
+/**
+ * Frames and masks outbound Steam payloads as WebSocket binary frames with backpressure queuing.
+ */
+
 import { randomFillSync } from "node:crypto";
 import type { Socket } from "node:net";
-import DataSenderError from "./error";
+import { DataSenderError } from "./error";
 import type { DataSender } from "./types";
 
 const RESOLVED_PROMISE: Promise<void> = Promise.resolve();
@@ -29,7 +33,7 @@ function nextMaskOffset(): number {
  * Handles sending data over a WebSocket connection by properly framing
  * and masking the payload according to the WebSocket protocol.
  */
-export default class WebSocketDataSender implements DataSender {
+export class WebSocketDataSender implements DataSender {
   private socket: Socket | null = null;
   private drainHandler: (() => void) | null = null;
   private drainAbortHandler: ((err?: Error) => void) | null = null;
@@ -71,6 +75,11 @@ export default class WebSocketDataSender implements DataSender {
       drainReject(cleanupError);
     }
     this.rejectQueue(cleanupError);
+  }
+
+  /** Detaches socket drain listeners and rejects pending writes for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 
   /**

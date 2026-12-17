@@ -1,3 +1,7 @@
+/**
+ * Lightweight EventEmitter-based mock socket factories used across unit tests in `connection` and `steam-protocol`.
+ */
+
 import { EventEmitter } from "node:events";
 import { type Mock, vi } from "vitest";
 

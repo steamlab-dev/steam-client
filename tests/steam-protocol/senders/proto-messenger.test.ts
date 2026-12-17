@@ -1,6 +1,11 @@
+/**
+ * Unit tests for `ProtoMessenger` encoding, job-ID/EMsg response matching, timeouts, and cancellation.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import ProtoMessenger, { ProtoMessengerError } from "@/steam-protocol/senders/proto-messenger";
+import { ProtoMessengerError } from "@/steam-protocol/error";
+import { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
 
 describe("ProtoMessenger", () => {
   const createMessenger = () => {

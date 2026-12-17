@@ -1,24 +1,9 @@
-import ConnectionError from "./error";
-
 /**
- * Custom error type for invalid connection state transitions.
+ * Enforces valid multi-stage connection state transitions (connecting -> proxy -> steam -> transport -> connected).
  */
-export class ConnectionStateError extends ConnectionError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
-    super(messageOrCause, "pipeline", cause);
-  }
-}
 
-/**
- * Defines the flags that represent the various stages of a connection.
- */
-export interface ConnectionState {
-  connecting: boolean;
-  connected: boolean;
-  steamConnected: boolean;
-  proxyConnected: boolean;
-  transportReady: boolean;
-}
+import { ConnectionStateError } from "./error";
+import type { ConnectionState } from "./types";
 
 const createDisconnectedState = (): ConnectionState => ({
   connecting: false,
@@ -35,7 +20,7 @@ const createDisconnectedState = (): ConnectionState => ({
  * 1. client → connecting → proxy → steam → transport handshake → fully connected
  * 2. client → connecting → steam → transport handshake → fully connected
  * */
-export default class StateManager {
+export class StateManager {
   private _state: ConnectionState = createDisconnectedState();
 
   /**

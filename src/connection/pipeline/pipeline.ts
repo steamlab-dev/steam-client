@@ -1,26 +1,21 @@
-import ConnectionError from "../error";
+/**
+ * Runs ordered connection setup steps against a shared `ConnectionContext` and wraps step failures.
+ */
+
+import { ConnectionPipelineError } from "../error";
 import type { ConnectionContext } from "../types";
 import type { ConnectionStep } from "./types";
-
-/**
- * Custom error type for failures occurring within the connection pipeline.
- */
-export class ConnectionPipelineError extends ConnectionError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
-    super(messageOrCause, "pipeline", cause);
-  }
-}
 
 /**
  * Manages and executes a sequence of steps to establish a connection.
  * Each step is processed in order, and its execution can be conditional
  * based on the current connection context.
  */
-export default class ConnectionPipeline {
+export class ConnectionPipeline {
   /**
    * Stores the ordered list of connection steps to be executed.
    */
-  private steps: ConnectionStep[] = [];
+  private readonly steps: ConnectionStep[] = [];
 
   /**
    * Adds a new step to the end of the connection pipeline.

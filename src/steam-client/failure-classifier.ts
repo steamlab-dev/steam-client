@@ -1,12 +1,17 @@
+/**
+ * Classifies connection, protocol, and `EResult` failures into `infra`, `cm_rotate`, or `fatal` reconnect policies.
+ */
+
 import { EResult } from "@/common/steam-language/EResult";
-import ConnectionError from "@/connection/error";
-import SteamClientError from "@/steam-client/error";
+import { ConnectionError } from "@/connection/error";
+import { SteamClientError } from "@/steam-client/error";
+import type { FailureCategory } from "@/steam-client/types";
 import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
 
-export type FailureCategory = "cm_rotate" | "infra" | "rate_limit" | "fatal" | "cancelled";
-
+/** Single-CM problems that warrant rotating to a different CM without treating Steam as down. */
 const CM_ROTATE_ERESULTS = new Set<number>([EResult.TryAnotherCM, EResult.Busy]);
 
+/** Transient infrastructure/Steam-edge problems safe to retry through the outage coordinator. */
 const INFRA_ERESULTS = new Set<number>([
   EResult.NoConnection,
   EResult.Timeout,
@@ -14,48 +19,45 @@ const INFRA_ERESULTS = new Set<number>([
   EResult.Fail,
 ]);
 
-const FATAL_ERESULTS = new Set<number>([
-  EResult.InvalidPassword,
-  EResult.LoggedInElsewhere,
-  EResult.Expired,
-  EResult.LogonSessionReplaced,
-  EResult.AccountDisabled,
-  EResult.AlreadyLoggedInElsewhere,
-  EResult.ExpiredLoginAuthCode,
-  EResult.AccountLockedDown,
-  EResult.AccountLoginDeniedThrottle,
-]);
-
+/** Walks nested `SteamClientError.cause` chains to extract an underlying Steam `EResult` code. */
 export function extractEResultCode(error: unknown): number | undefined {
-  if (error instanceof SteamProtocolEResultError) {
-    return error.eresultCode;
+  let current: unknown = error;
+  const seen = new Set<unknown>();
+
+  while (current !== undefined && !seen.has(current)) {
+    if (current instanceof SteamProtocolEResultError) {
+      return current.eresultCode;
+    }
+    if (!(current instanceof SteamClientError) || current.cause === undefined) {
+      return undefined;
+    }
+    seen.add(current);
+    current = current.cause;
   }
-  if (error instanceof SteamClientError && error.cause !== undefined) {
-    return extractEResultCode(error.cause);
-  }
+
   return undefined;
 }
 
+/**
+ * Classifies a Steam `EResult` into a reconnect/outage handling category.
+ * Auth, session-takeover (`LoggedInElsewhere`, `LogonSessionReplaced`, `AlreadyLoggedInElsewhere`),
+ * and unrecognized codes default to `"fatal"` to prevent kick wars and retry floods.
+ */
 export function classifyEResult(eresult?: number): FailureCategory {
-  if (eresult === undefined) {
+  if (eresult === undefined || INFRA_ERESULTS.has(eresult)) {
     return "infra";
   }
   if (CM_ROTATE_ERESULTS.has(eresult)) {
     return "cm_rotate";
   }
-  if (INFRA_ERESULTS.has(eresult)) {
-    return "infra";
-  }
   if (eresult === EResult.RateLimitExceeded) {
     return "rate_limit";
-  }
-  if (FATAL_ERESULTS.has(eresult)) {
-    return "fatal";
   }
   return "fatal";
 }
 
-export function classifyFailure(error: unknown): FailureCategory {
+/** Classifies arbitrary connection, protocol, or service errors into a `FailureCategory`. */
+export function classifyFailure(error: unknown, seen = new Set<unknown>()): FailureCategory {
   const eresultCode = extractEResultCode(error);
   if (eresultCode !== undefined) {
     return classifyEResult(eresultCode);
@@ -69,14 +71,15 @@ export function classifyFailure(error: unknown): FailureCategory {
     if (error.subsystem === "validation") {
       return "fatal";
     }
-    if (
-      error.message.includes("cancelled") ||
-      error.message.includes("Disconnected while logging in")
-    ) {
-      return "cancelled";
+    if (error.subsystem === "client" || error.subsystem === "session") {
+      const msg = error.message;
+      if (msg.includes("cancelled") || msg.includes("Disconnected while logging in")) {
+        return "cancelled";
+      }
     }
-    if (error.cause !== undefined && error.cause !== error) {
-      return classifyFailure(error.cause);
+    if (error.cause !== undefined && !seen.has(error)) {
+      seen.add(error);
+      return classifyFailure(error.cause, seen);
     }
   }
 
@@ -85,11 +88,4 @@ export function classifyFailure(error: unknown): FailureCategory {
   }
 
   return "infra";
-}
-
-export function classifyLoggedOffEResult(eresult?: number): FailureCategory {
-  if (eresult === undefined) {
-    return "infra";
-  }
-  return classifyEResult(eresult);
 }

@@ -1,3 +1,7 @@
+/**
+ * Low-level TCP/TLS socket utilities (connect, teardown, and IP/host formatting) shared by all connectors.
+ */
+
 import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";
 

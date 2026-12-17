@@ -1,6 +1,10 @@
+/**
+ * Unit tests for `ConnectionPipeline` step ordering, conditional execution, and error wrapping.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ConnectionError from "@/connection/error";
-import ConnectionPipeline, { ConnectionPipelineError } from "@/connection/pipeline/pipeline";
+import { ConnectionError, ConnectionPipelineError } from "@/connection/error";
+import { ConnectionPipeline } from "@/connection/pipeline/pipeline";
 import type { ConnectionStep } from "@/connection/pipeline/types";
 import type { ConnectionContext } from "@/connection/types";
 

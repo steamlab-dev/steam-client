@@ -1,3 +1,7 @@
+/**
+ * Smoke-test script verifying that the packed tarball exposes valid package metadata and ESM/CJS exports.
+ */
+
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { ProtoManager, SteamClient } from "@steamlab/steam-client";

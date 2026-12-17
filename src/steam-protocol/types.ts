@@ -1,13 +1,17 @@
+/**
+ * Public and internal TypeScript types for `SteamProtocol` sessions, events, hooks, and runtime context.
+ */
+
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
-import type Connection from "@/connection/connection";
+import type { Connection } from "@/connection/connection";
 import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
-import type HeartBeatManager from "./heartbeat-manager";
-import type MessageHandler from "./message-handler/message-handler";
+import type { HeartBeatManager } from "./heartbeat-manager";
+import type { MessageHandler } from "./message-handler/message-handler";
 import type { MessageHandlerLifecycleEvents, SteamMessageEvents } from "./message-handler/types";
-import type ProtoManager from "./proto-manager";
-import type ProtoMessenger from "./senders/proto-messenger";
-import type ServiceCallMessenger from "./senders/service-call-messenger";
-import type SessionManager from "./session-manager";
+import type { ProtoManager } from "./proto-manager";
+import type { ProtoMessenger } from "./senders/proto-messenger";
+import type { ServiceCallMessenger } from "./senders/service-call-messenger";
+import type { SessionManager } from "./session-manager";
 
 export type {
   MessageHandlerLifecycleEvents,
@@ -18,6 +22,12 @@ export type {
   SteamMessagesByName,
   SteamMessageWarning,
 } from "./message-handler/types";
+
+export interface SteamProtocolSession {
+  steamId: bigint;
+  clientId: number;
+  isLoggedIn: boolean;
+}
 
 export interface SteamProtocolLifecycleEvents extends MessageHandlerLifecycleEvents {
   disconnected: (msg: DisconnectMsg) => void;

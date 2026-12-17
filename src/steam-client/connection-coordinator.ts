@@ -1,35 +1,17 @@
+/**
+ * Shared circuit-breaker and canary-probe coordinator preventing thundering-herd reconnect storms across concurrent clients.
+ */
+
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
 import { toScopeKey } from "@/steam-client/cm-discovery/cm-cache";
-import SteamClientError from "@/steam-client/error";
-
-export type CoordinatorPhase = "connect" | "logon";
-export type CoordinatorOutcome =
-  "success" | "infra_failure" | "cm_failure" | "rate_limit" | "neutral";
-
-export interface AcquireOptions {
-  proxy?: ProxyConfiguration;
-  signal?: AbortSignal;
-  phase?: CoordinatorPhase;
-}
-
-export interface CoordinatorPermit {
-  readonly isCanary: boolean;
-  reportOutcome(phase: CoordinatorPhase, outcome: CoordinatorOutcome): void;
-  release(): void;
-}
-
-export interface ConnectionCoordinatorOptions {
-  maxConcurrentPerScope?: number;
-  minSpacingMs?: number;
-  spacingJitterMs?: number;
-  failureThreshold?: number;
-  baseOutageDelayMs?: number;
-  maxOutageDelayMs?: number;
-  rateLimitCooldownMs?: number;
-  canaryLeaseTimeoutMs?: number;
-  now?: () => number;
-  random?: () => number;
-}
+import { SteamClientError } from "@/steam-client/error";
+import type {
+  AcquireOptions,
+  ConnectionCoordinatorOptions,
+  CoordinatorOutcome,
+  CoordinatorPermit,
+  CoordinatorPhase,
+} from "@/steam-client/types";
 
 type BreakerState = "CLOSED" | "OPEN" | "HALF_OPEN";
 
@@ -43,6 +25,25 @@ class CircuitBreaker {
   probeTimer?: NodeJS.Timeout;
   canaryLeaseTimer?: NodeJS.Timeout;
 
+  reset(): void {
+    this.clearTimers();
+    this.state = "CLOSED";
+    this.consecutiveFailures = 0;
+    this.openCount = 0;
+    this.nextProbeAt = 0;
+    this.canaryActive = false;
+  }
+
+  releaseCanary(): void {
+    if (this.canaryLeaseTimer) {
+      clearTimeout(this.canaryLeaseTimer);
+      this.canaryLeaseTimer = undefined;
+    }
+    if (this.state === "HALF_OPEN") {
+      this.canaryActive = false;
+    }
+  }
+
   clearTimers(): void {
     if (this.probeTimer) {
       clearTimeout(this.probeTimer);
@@ -55,7 +56,7 @@ class CircuitBreaker {
   }
 }
 
-interface ScopeState {
+interface EgressScope {
   key: string;
   breaker: CircuitBreaker;
   activeCount: number;
@@ -65,16 +66,17 @@ interface ScopeState {
   pacingTimer?: NodeJS.Timeout;
 }
 
-interface Waiter {
+interface QueuedWaiter {
   scopeKey: string;
   phase: CoordinatorPhase;
   signal?: AbortSignal;
   resolve: (permit: CoordinatorPermit) => void;
   reject: (reason?: unknown) => void;
   abortHandler?: () => void;
+  cancelled?: boolean;
 }
 
-const DEFAULT_OPTIONS: Required<Omit<ConnectionCoordinatorOptions, "now" | "random">> = {
+const DEFAULT_CONFIG: Required<Omit<ConnectionCoordinatorOptions, "now" | "random">> = {
   maxConcurrentPerScope: 4,
   minSpacingMs: 150,
   spacingJitterMs: 150,
@@ -85,47 +87,59 @@ const DEFAULT_OPTIONS: Required<Omit<ConnectionCoordinatorOptions, "now" | "rand
   canaryLeaseTimeoutMs: 30_000,
 };
 
+const MULTI_SCOPE_WINDOW_MS = 30_000;
+const MAX_TRACKED_SCOPES = 1_000;
+
 /**
- * Coordinates connection and logon concurrency, backoff pacing, per-egress circuit breaking,
- * and Steam-wide outage recovery (with single-canary probing) across all `SteamClient` instances
- * in the current process without requiring caller wiring.
+ * Coordinates connection pacing, per-egress circuit breaking, and Steam-wide outage recovery
+ * across all `SteamClient` instances in the current process without requiring caller wiring.
+ *
+ * Outage detection uses two layers:
+ * 1. Per egress scope (direct or proxy): enforces concurrency caps, jittered pacing,
+ *    `RateLimitExceeded` cooldowns, and isolated proxy outage detection.
+ * 2. Global Steam outage breaker: opens when infrastructure failures span multiple distinct
+ *    egress scopes, pausing waiting clients until a single `HALF_OPEN` canary verifies recovery.
  */
-export default class ConnectionCoordinator {
+export class ConnectionCoordinator {
   private readonly config: Required<Omit<ConnectionCoordinatorOptions, "now" | "random">>;
   private readonly now: () => number;
   private readonly random: () => number;
   private readonly globalBreaker = new CircuitBreaker();
   private readonly recentFailedScopes = new Map<string, number>();
-  private readonly scopes = new Map<string, ScopeState>();
-  private readonly waiters: Waiter[] = [];
+  private readonly scopes = new Map<string, EgressScope>();
+  private queue: QueuedWaiter[] = [];
 
   constructor(options: ConnectionCoordinatorOptions = {}) {
     this.config = {
       maxConcurrentPerScope: Math.max(
         1,
-        options.maxConcurrentPerScope ?? DEFAULT_OPTIONS.maxConcurrentPerScope,
+        options.maxConcurrentPerScope ?? DEFAULT_CONFIG.maxConcurrentPerScope,
       ),
-      minSpacingMs: Math.max(0, options.minSpacingMs ?? DEFAULT_OPTIONS.minSpacingMs),
-      spacingJitterMs: Math.max(0, options.spacingJitterMs ?? DEFAULT_OPTIONS.spacingJitterMs),
-      failureThreshold: Math.max(1, options.failureThreshold ?? DEFAULT_OPTIONS.failureThreshold),
+      minSpacingMs: Math.max(0, options.minSpacingMs ?? DEFAULT_CONFIG.minSpacingMs),
+      spacingJitterMs: Math.max(0, options.spacingJitterMs ?? DEFAULT_CONFIG.spacingJitterMs),
+      failureThreshold: Math.max(1, options.failureThreshold ?? DEFAULT_CONFIG.failureThreshold),
       baseOutageDelayMs: Math.max(
         100,
-        options.baseOutageDelayMs ?? DEFAULT_OPTIONS.baseOutageDelayMs,
+        options.baseOutageDelayMs ?? DEFAULT_CONFIG.baseOutageDelayMs,
       ),
-      maxOutageDelayMs: Math.max(100, options.maxOutageDelayMs ?? DEFAULT_OPTIONS.maxOutageDelayMs),
+      maxOutageDelayMs: Math.max(100, options.maxOutageDelayMs ?? DEFAULT_CONFIG.maxOutageDelayMs),
       rateLimitCooldownMs: Math.max(
         100,
-        options.rateLimitCooldownMs ?? DEFAULT_OPTIONS.rateLimitCooldownMs,
+        options.rateLimitCooldownMs ?? DEFAULT_CONFIG.rateLimitCooldownMs,
       ),
       canaryLeaseTimeoutMs: Math.max(
         100,
-        options.canaryLeaseTimeoutMs ?? DEFAULT_OPTIONS.canaryLeaseTimeoutMs,
+        options.canaryLeaseTimeoutMs ?? DEFAULT_CONFIG.canaryLeaseTimeoutMs,
       ),
     };
     this.now = options.now ?? (() => Date.now());
     this.random = options.random ?? (() => Math.random());
   }
 
+  /**
+   * Acquires a connect/logon permit for the given proxy scope, waiting transparently if
+   * concurrency pacing, rate-limit cooldowns, or an outage circuit breaker requires it.
+   */
   public acquire(options: AcquireOptions = {}): Promise<CoordinatorPermit> {
     if (options.signal?.aborted) {
       return Promise.reject(
@@ -137,7 +151,7 @@ export default class ConnectionCoordinator {
     const phase = options.phase ?? "connect";
 
     return new Promise<CoordinatorPermit>((resolve, reject) => {
-      const waiter: Waiter = {
+      const waiter: QueuedWaiter = {
         scopeKey,
         phase,
         signal: options.signal,
@@ -147,10 +161,8 @@ export default class ConnectionCoordinator {
 
       if (options.signal) {
         const onAbort = () => {
-          const idx = this.waiters.indexOf(waiter);
-          if (idx !== -1) {
-            this.waiters.splice(idx, 1);
-          }
+          waiter.cancelled = true;
+          this.removeCancelledWaiter(waiter);
           reject(
             new SteamClientError("Connection wait cancelled", "client", options.signal?.reason),
           );
@@ -160,14 +172,14 @@ export default class ConnectionCoordinator {
         options.signal.addEventListener("abort", onAbort, { once: true });
       }
 
-      this.waiters.push(waiter);
+      this.queue.push(waiter);
       this.scheduleDispatch();
     });
   }
 
   /**
-   * Records a cluster-wide or scope-level failure signal occurring outside an active acquire/permit
-   * lifecycle (for example, an unexpected `CMsgClientLoggedOff` outage wave across live sessions).
+   * Records a failure observed outside an active permit (e.g., an unexpected socket drop or
+   * transient `CMsgClientLoggedOff` wave across live sessions).
    */
   public recordOutageSignal(
     proxy: ProxyConfiguration | undefined,
@@ -176,32 +188,29 @@ export default class ConnectionCoordinator {
     server?: SteamCMServer,
   ): void {
     const scope = this.getOrCreateScope(toScopeKey(proxy));
-    this.applyFailure(scope, phase, outcome, server);
+    this.recordFailure(scope, phase, outcome, server);
     this.scheduleDispatch();
   }
 
+  /** Returns a point-in-time view of breaker and queue state for diagnostics and testing. */
   public getSnapshot(proxy?: ProxyConfiguration): {
     globalState: BreakerState;
     scopeState: BreakerState;
     activeInScope: number;
     queuedWaiters: number;
   } {
-    const scopeKey = toScopeKey(proxy);
-    const scope = this.scopes.get(scopeKey);
+    const scope = this.scopes.get(toScopeKey(proxy));
     return {
       globalState: this.globalBreaker.state,
       scopeState: scope?.breaker.state ?? "CLOSED",
       activeInScope: scope?.activeCount ?? 0,
-      queuedWaiters: this.waiters.length,
+      queuedWaiters: this.queue.length,
     };
   }
 
+  /** Clears all breaker state and timers and rejects any currently queued waiters. */
   public reset(): void {
-    this.globalBreaker.clearTimers();
-    this.globalBreaker.state = "CLOSED";
-    this.globalBreaker.consecutiveFailures = 0;
-    this.globalBreaker.openCount = 0;
-    this.globalBreaker.canaryActive = false;
+    this.globalBreaker.reset();
     this.recentFailedScopes.clear();
 
     for (const scope of this.scopes.values()) {
@@ -213,7 +222,8 @@ export default class ConnectionCoordinator {
     }
     this.scopes.clear();
 
-    const cancelled = this.waiters.splice(0, this.waiters.length);
+    const cancelled = this.queue;
+    this.queue = [];
     for (const waiter of cancelled) {
       if (waiter.abortHandler && waiter.signal) {
         waiter.signal.removeEventListener("abort", waiter.abortHandler);
@@ -222,9 +232,24 @@ export default class ConnectionCoordinator {
     }
   }
 
-  private getOrCreateScope(scopeKey: string): ScopeState {
+  /** Resets all coordinator timers and rejects queued waiters for `using` cleanup. */
+  [Symbol.dispose](): void {
+    this.reset();
+  }
+
+  private removeCancelledWaiter(target: QueuedWaiter): void {
+    const idx = this.queue.indexOf(target);
+    if (idx !== -1) {
+      this.queue.splice(idx, 1);
+    }
+  }
+
+  private getOrCreateScope(scopeKey: string): EgressScope {
     let scope = this.scopes.get(scopeKey);
     if (!scope) {
+      if (this.scopes.size >= MAX_TRACKED_SCOPES) {
+        this.pruneIdleScopes(this.now());
+      }
       scope = {
         key: scopeKey,
         breaker: new CircuitBreaker(),
@@ -238,8 +263,24 @@ export default class ConnectionCoordinator {
     return scope;
   }
 
+  private pruneIdleScopes(now: number): void {
+    for (const [key, scope] of this.scopes) {
+      const idle =
+        scope.activeCount === 0 &&
+        scope.breaker.state === "CLOSED" &&
+        scope.rateLimitUntil <= now &&
+        !scope.pacingTimer;
+      if (idle) {
+        this.scopes.delete(key);
+        if (this.scopes.size < MAX_TRACKED_SCOPES) {
+          return;
+        }
+      }
+    }
+  }
+
   private scheduleDispatch(): void {
-    if (this.waiters.length === 0) {
+    if (this.queue.length === 0) {
       return;
     }
 
@@ -247,85 +288,96 @@ export default class ConnectionCoordinator {
     this.advanceBreakerIfDue(this.globalBreaker, now);
 
     if (this.globalBreaker.state === "OPEN") {
-      this.armProbeTimer(this.globalBreaker, now, () => this.scheduleDispatch());
+      this.armProbeTimer(this.globalBreaker, now);
       return;
     }
 
     if (this.globalBreaker.state === "HALF_OPEN") {
-      if (this.globalBreaker.canaryActive) {
-        return;
-      }
-      for (let i = 0; i < this.waiters.length; i++) {
-        const waiter = this.waiters[i];
-        if (!waiter) {
-          continue;
-        }
-        const scope = this.getOrCreateScope(waiter.scopeKey);
-        if (scope.rateLimitUntil > now) {
-          this.armPacingTimer(scope, scope.rateLimitUntil, now);
-          continue;
-        }
-        if (scope.activeCount >= this.config.maxConcurrentPerScope) {
-          continue;
-        }
-        this.waiters.splice(i, 1);
-        this.grantPermit(waiter, scope, true, false, now);
-        return;
-      }
+      this.dispatchGlobalCanary(now);
       return;
     }
 
-    // Global breaker is CLOSED: dispatch eligible waiters per scope respecting pacing & scope breakers.
-    for (let i = 0; i < this.waiters.length; ) {
-      const waiter = this.waiters[i];
-      if (!waiter) {
-        i++;
+    this.dispatchOpenScopes(now);
+  }
+
+  private dispatchGlobalCanary(now: number): void {
+    if (this.globalBreaker.canaryActive) {
+      return;
+    }
+
+    for (let i = 0; i < this.queue.length; i++) {
+      const waiter = this.queue[i];
+      if (!waiter || waiter.cancelled) {
         continue;
       }
+      const scope = this.getOrCreateScope(waiter.scopeKey);
+      if (scope.rateLimitUntil > now) {
+        this.armPacingTimer(scope, scope.rateLimitUntil, now);
+        continue;
+      }
+      if (scope.activeCount >= this.config.maxConcurrentPerScope) {
+        continue;
+      }
+      this.queue.splice(i, 1);
+      this.grantPermit(waiter, scope, true, false, now);
+      return;
+    }
+  }
+
+  private dispatchOpenScopes(now: number): void {
+    // Compact remaining waiters in a single linear pass to keep large queue drains O(N).
+    const remaining: QueuedWaiter[] = [];
+
+    for (let i = 0; i < this.queue.length; i++) {
+      const waiter = this.queue[i];
+      if (!waiter || waiter.cancelled) {
+        continue;
+      }
+
       const scope = this.getOrCreateScope(waiter.scopeKey);
       this.advanceBreakerIfDue(scope.breaker, now);
 
       if (scope.breaker.state === "OPEN") {
-        this.armProbeTimer(scope.breaker, now, () => this.scheduleDispatch());
-        i++;
+        this.armProbeTimer(scope.breaker, now);
+        remaining.push(waiter);
         continue;
       }
 
       if (scope.breaker.state === "HALF_OPEN") {
         if (scope.breaker.canaryActive) {
-          i++;
+          remaining.push(waiter);
           continue;
         }
         if (scope.rateLimitUntil > now) {
           this.armPacingTimer(scope, scope.rateLimitUntil, now);
-          i++;
+          remaining.push(waiter);
           continue;
         }
-        this.waiters.splice(i, 1);
         this.grantPermit(waiter, scope, false, true, now);
         continue;
       }
 
       if (scope.activeCount >= this.config.maxConcurrentPerScope) {
-        i++;
+        remaining.push(waiter);
         continue;
       }
 
       const readyAt = Math.max(scope.nextSlotAt, scope.rateLimitUntil);
       if (now < readyAt) {
         this.armPacingTimer(scope, readyAt, now);
-        i++;
+        remaining.push(waiter);
         continue;
       }
 
-      this.waiters.splice(i, 1);
       this.grantPermit(waiter, scope, false, false, now);
     }
+
+    this.queue = remaining;
   }
 
   private grantPermit(
-    waiter: Waiter,
-    scope: ScopeState,
+    waiter: QueuedWaiter,
+    scope: EgressScope,
     isGlobalCanary: boolean,
     isScopeCanary: boolean,
     now: number,
@@ -350,6 +402,15 @@ export default class ConnectionCoordinator {
     let released = false;
     let outcomeReported = false;
 
+    const releaseCanariesNeutral = () => {
+      if (isGlobalCanary) {
+        this.globalBreaker.releaseCanary();
+      }
+      if (isScopeCanary) {
+        scope.breaker.releaseCanary();
+      }
+    };
+
     const releaseInternal = () => {
       if (released) {
         return;
@@ -358,8 +419,7 @@ export default class ConnectionCoordinator {
       scope.activeCount = Math.max(0, scope.activeCount - 1);
 
       if (!outcomeReported) {
-        // Released without explicit outcome (e.g., caller aborted/threw unexpectedly): treat as neutral.
-        this.releaseCanaryNeutral(isGlobalCanary, isScopeCanary, scope);
+        releaseCanariesNeutral();
       }
 
       this.scheduleDispatch();
@@ -367,13 +427,14 @@ export default class ConnectionCoordinator {
 
     const permit: CoordinatorPermit = {
       isCanary: isGlobalCanary || isScopeCanary,
-      reportOutcome: (phase, outcome) => {
+      reportOutcome: (phase, outcome, server) => {
         if (outcomeReported) {
           return;
         }
 
         if (outcome === "success") {
-          // A logon-triggered outage breaker must only close when logon itself succeeds.
+          // Steam maintenance edges often accept WebSockets before rejecting ClientLogon;
+          // wait for an actual logon OK before closing a logon-triggered outage breaker.
           if (isGlobalCanary && this.globalBreaker.outagePhase === "logon" && phase === "connect") {
             return;
           }
@@ -382,16 +443,16 @@ export default class ConnectionCoordinator {
           }
 
           outcomeReported = true;
-          this.handleSuccess(scope, isGlobalCanary, isScopeCanary);
+          this.handleSuccess(scope, isGlobalCanary);
           releaseInternal();
           return;
         }
 
         outcomeReported = true;
         if (outcome === "neutral") {
-          this.releaseCanaryNeutral(isGlobalCanary, isScopeCanary, scope);
+          releaseCanariesNeutral();
         } else {
-          this.applyFailure(scope, phase, outcome);
+          this.recordFailure(scope, phase, outcome, server);
         }
         releaseInternal();
       },
@@ -401,51 +462,18 @@ export default class ConnectionCoordinator {
     waiter.resolve(permit);
   }
 
-  private handleSuccess(scope: ScopeState, isGlobalCanary: boolean, isScopeCanary: boolean): void {
+  private handleSuccess(scope: EgressScope, isGlobalCanary: boolean): void {
     this.recentFailedScopes.delete(scope.key);
     scope.failedCMs.clear();
-
-    scope.breaker.clearTimers();
-    scope.breaker.state = "CLOSED";
-    scope.breaker.consecutiveFailures = 0;
-    scope.breaker.openCount = 0;
-    scope.breaker.canaryActive = false;
+    scope.breaker.reset();
 
     if (isGlobalCanary || this.globalBreaker.state !== "CLOSED") {
-      this.globalBreaker.clearTimers();
-      this.globalBreaker.state = "CLOSED";
-      this.globalBreaker.consecutiveFailures = 0;
-      this.globalBreaker.openCount = 0;
-      this.globalBreaker.canaryActive = false;
-    }
-    if (isScopeCanary) {
-      scope.breaker.canaryActive = false;
+      this.globalBreaker.reset();
     }
   }
 
-  private releaseCanaryNeutral(
-    isGlobalCanary: boolean,
-    isScopeCanary: boolean,
-    scope: ScopeState,
-  ): void {
-    if (isGlobalCanary && this.globalBreaker.state === "HALF_OPEN") {
-      if (this.globalBreaker.canaryLeaseTimer) {
-        clearTimeout(this.globalBreaker.canaryLeaseTimer);
-        this.globalBreaker.canaryLeaseTimer = undefined;
-      }
-      this.globalBreaker.canaryActive = false;
-    }
-    if (isScopeCanary && scope.breaker.state === "HALF_OPEN") {
-      if (scope.breaker.canaryLeaseTimer) {
-        clearTimeout(scope.breaker.canaryLeaseTimer);
-        scope.breaker.canaryLeaseTimer = undefined;
-      }
-      scope.breaker.canaryActive = false;
-    }
-  }
-
-  private applyFailure(
-    scope: ScopeState,
+  private recordFailure(
+    scope: EgressScope,
     phase: CoordinatorPhase,
     outcome: Exclude<CoordinatorOutcome, "success" | "neutral">,
     server?: SteamCMServer,
@@ -456,11 +484,8 @@ export default class ConnectionCoordinator {
 
     if (outcome === "rate_limit") {
       scope.rateLimitUntil = Math.max(scope.rateLimitUntil, now + this.config.rateLimitCooldownMs);
-      this.releaseCanaryNeutral(
-        this.globalBreaker.state === "HALF_OPEN",
-        scope.breaker.state === "HALF_OPEN",
-        scope,
-      );
+      scope.breaker.releaseCanary();
+      this.globalBreaker.releaseCanary();
       return;
     }
 
@@ -468,7 +493,7 @@ export default class ConnectionCoordinator {
       scope.failedCMs.add(`${server.host}:${server.port}`);
     }
 
-    // Check scope-level circuit breaker (never re-open / escalate backoff while already OPEN).
+    // Never re-open an already-OPEN breaker so simultaneous disconnect waves don't spike backoff.
     scope.breaker.consecutiveFailures += 1;
     if (scope.breaker.state !== "OPEN") {
       const scopeShouldOpen =
@@ -482,20 +507,16 @@ export default class ConnectionCoordinator {
       }
     }
 
-    // Check global Steam-wide outage breaker: requires either multi-scope failures in the recent
-    // window or an active HALF_OPEN global canary failing.
-    if (outcome === "infra_failure" || outcome === "cm_failure") {
-      this.recentFailedScopes.set(scope.key, now);
-      this.pruneRecentFailedScopes(now);
+    this.recentFailedScopes.set(scope.key, now);
+    this.pruneRecentFailedScopes(now);
 
-      const multiScopeFailure = this.recentFailedScopes.size >= 2;
-      if (this.globalBreaker.state === "HALF_OPEN") {
+    const multiScopeOutage = this.recentFailedScopes.size >= 2;
+    if (this.globalBreaker.state === "HALF_OPEN") {
+      this.openBreaker(this.globalBreaker, phase, now);
+    } else if (this.globalBreaker.state === "CLOSED" && multiScopeOutage) {
+      this.globalBreaker.consecutiveFailures += 1;
+      if (this.globalBreaker.consecutiveFailures >= this.config.failureThreshold) {
         this.openBreaker(this.globalBreaker, phase, now);
-      } else if (this.globalBreaker.state === "CLOSED" && multiScopeFailure) {
-        this.globalBreaker.consecutiveFailures += 1;
-        if (this.globalBreaker.consecutiveFailures >= this.config.failureThreshold) {
-          this.openBreaker(this.globalBreaker, phase, now);
-        }
       }
     }
   }
@@ -524,14 +545,14 @@ export default class ConnectionCoordinator {
     }
   }
 
-  private armProbeTimer(breaker: CircuitBreaker, now: number, onDue: () => void): void {
+  private armProbeTimer(breaker: CircuitBreaker, now: number): void {
     if (breaker.probeTimer) {
       return;
     }
     const delay = Math.max(1, breaker.nextProbeAt - now);
     breaker.probeTimer = setTimeout(() => {
       breaker.probeTimer = undefined;
-      onDue();
+      this.scheduleDispatch();
     }, delay);
     breaker.probeTimer.unref?.();
   }
@@ -550,7 +571,7 @@ export default class ConnectionCoordinator {
     breaker.canaryLeaseTimer.unref?.();
   }
 
-  private armPacingTimer(scope: ScopeState, targetAt: number, now: number): void {
+  private armPacingTimer(scope: EgressScope, targetAt: number, now: number): void {
     if (scope.pacingTimer) {
       return;
     }
@@ -563,8 +584,8 @@ export default class ConnectionCoordinator {
   }
 
   private pruneRecentFailedScopes(now: number): void {
-    for (const [key, failedAt] of this.recentFailedScopes.entries()) {
-      if (now - failedAt > 30_000) {
+    for (const [key, failedAt] of this.recentFailedScopes) {
+      if (now - failedAt > MULTI_SCOPE_WINDOW_MS) {
         this.recentFailedScopes.delete(key);
       }
     }

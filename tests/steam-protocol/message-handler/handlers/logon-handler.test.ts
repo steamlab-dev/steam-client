@@ -1,6 +1,10 @@
+/**
+ * Unit tests for `LogOnResponseHandler` session updates and heartbeat lifecycle triggers.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { EMsg, EResult } from "@/common/steam-language";
-import LogOnResponseHandler from "@/steam-protocol/message-handler/handlers/logon-handler";
+import { LogOnResponseHandler } from "@/steam-protocol/message-handler/handlers/logon-handler";
 
 describe("LogOnResponseHandler", () => {
   const baseMessage = {

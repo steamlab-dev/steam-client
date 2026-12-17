@@ -1,24 +1,25 @@
-import { EMsg, type SteamProtos } from "@/common/steam-language";
-import { SteamProtocolError } from "./error";
-import type ProtoMessenger from "./senders/proto-messenger";
+/**
+ * Sends periodic `k_EMsgClientHeartBeat` keep-alive packets so Steam does not time out an active session.
+ */
 
-export class HeartbeatError extends SteamProtocolError {
-  constructor(messageOrCause: unknown, cause?: unknown) {
-    super(messageOrCause, "heartbeat", cause);
-  }
-}
+import { EMsg, type SteamProtos } from "@/common/steam-language";
+import { HeartbeatError } from "./error";
+import type { ProtoMessenger } from "./senders/proto-messenger";
 
 /**
  * Manages sending periodic heartbeat messages to the Steam servers to keep a session alive.
  */
-export default class HeartBeatManager {
+export class HeartBeatManager {
   private interval?: NodeJS.Timeout;
+  private readonly protoMessenger: ProtoMessenger;
 
   /**
    * Creates an instance of HeartBeatManager.
    * @param protoMessenger The messenger instance used to dispatch heartbeat messages.
    */
-  constructor(private readonly protoMessenger: ProtoMessenger) {}
+  constructor(protoMessenger: ProtoMessenger) {
+    this.protoMessenger = protoMessenger;
+  }
 
   /**
    * Starts sending heartbeats at a specified interval. If a heartbeat process is
@@ -53,5 +54,10 @@ export default class HeartBeatManager {
       clearInterval(this.interval);
       this.interval = undefined;
     }
+  }
+
+  /** Stops any active heartbeat interval for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 }

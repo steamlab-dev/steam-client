@@ -1,8 +1,13 @@
+/**
+ * Unit tests for `MessageParser` proto/non-proto framing and gzipped `CMsgMulti` batch unpacking.
+ */
+
 import { gzipSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import MessageParser, { MessageParserError } from "@/steam-protocol/message-handler/parser";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import { MessageParserError } from "@/steam-protocol/error";
+import { MessageParser } from "@/steam-protocol/message-handler/parser";
 
 const encodeRawEMsg = (eMsg: number, isProto: boolean): Buffer => {
   const buf = Buffer.alloc(4);

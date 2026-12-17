@@ -1,11 +1,22 @@
+/**
+ * Public and internal TypeScript types for `SteamClient` options, state machine, login flows, and events.
+ */
+
 import type { SteamProtos } from "@/common/steam-language";
 import type { ESessionPersistence } from "@/common/steam-language/steam/enums";
 import type { CAuthentication_DeviceDetails } from "@/common/steam-language/steam/protos";
-import type { ConnectionOptions, SteamCMServer } from "@/connection/types";
-import type { SteamGuardType } from "@/steam-client/services/utils";
+import type { ConnectionOptions, ProxyConfiguration, SteamCMServer } from "@/connection/types";
+import type { CMServerDiscovery } from "@/steam-client/cm-discovery";
+import type { ConnectionCoordinator } from "@/steam-client/connection-coordinator";
+import type {
+  PollAuthSessionOptions,
+  Services,
+  SteamGuardType,
+} from "@/steam-client/services/types";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
 import type { SteamMessageEvents, SteamProtocolLifecycleEvents } from "@/steam-protocol/types";
 
-export type { SteamGuardType };
+export type { PollAuthSessionOptions, Services, SteamGuardType };
 
 export type ClientState =
   "disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting";
@@ -39,10 +50,77 @@ export interface ReconnectOptions {
   tokenProvider?: () => Promise<string> | string;
 }
 
+export interface ResolvedReconnectConfig {
+  enabled: boolean;
+  maxAttempts: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+  restorePersonaState: boolean;
+  restoreGamesPlayed: boolean;
+  tokenProvider?: () => Promise<string> | string;
+}
+
+export interface SavedReconnectSession {
+  refreshToken?: string;
+  machineName?: string;
+  machineId?: Buffer;
+  personaState: number | null;
+  logonOverrides?: Partial<SteamProtos["CMsgClientLogon"]>;
+}
+
+export type FailureCategory = "cm_rotate" | "infra" | "rate_limit" | "fatal" | "cancelled";
+
+export type CoordinatorPhase = "connect" | "logon";
+
+export type CoordinatorOutcome =
+  "success" | "infra_failure" | "cm_failure" | "rate_limit" | "neutral";
+
+export interface AcquireOptions {
+  proxy?: ProxyConfiguration;
+  signal?: AbortSignal;
+  phase?: CoordinatorPhase;
+}
+
+export interface CoordinatorPermit {
+  readonly isCanary: boolean;
+  reportOutcome(phase: CoordinatorPhase, outcome: CoordinatorOutcome, server?: SteamCMServer): void;
+  release(): void;
+}
+
+export interface ConnectionCoordinatorOptions {
+  /** Maximum simultaneous connect/logon handshakes allowed per egress scope (default: 4). */
+  maxConcurrentPerScope?: number;
+  /** Minimum stagger delay in ms between releasing consecutive requests in one scope (default: 150). */
+  minSpacingMs?: number;
+  /** Extra random jitter window in ms added onto `minSpacingMs` (default: 150). */
+  spacingJitterMs?: number;
+  /** Failures required before opening a circuit breaker (default: 3). */
+  failureThreshold?: number;
+  /** Initial outage backoff in ms (default: 5_000). */
+  baseOutageDelayMs?: number;
+  /** Maximum outage backoff cap in ms (default: 60_000). */
+  maxOutageDelayMs?: number;
+  /** Cooldown in ms applied to an egress scope after `EResult.RateLimitExceeded` (default: 60_000). */
+  rateLimitCooldownMs?: number;
+  /** Safety timeout in ms before a hung `HALF_OPEN` canary lease expires (default: 30_000). */
+  canaryLeaseTimeoutMs?: number;
+  /** Clock function override (primarily for deterministic tests). */
+  now?: () => number;
+  /** RNG `[0, 1)` override (primarily for deterministic tests). */
+  random?: () => number;
+}
+
 export interface SteamAuthTokens {
   refreshToken: string;
   accessToken: string;
   guardData?: string;
+}
+
+export interface AuthenticatedSession {
+  steamId: bigint;
+  tokens: SteamAuthTokens;
+  machineName?: string;
+  machineId?: Buffer;
 }
 
 export type LoginCredentials =
@@ -88,6 +166,12 @@ export interface WaitForMessageOptions<T = unknown> {
   timeoutMs?: number;
   signal?: AbortSignal;
   filter?: (message: T) => boolean;
+}
+
+export interface SteamClientContext {
+  protos?: ProtoManager;
+  cmDiscovery?: CMServerDiscovery;
+  coordinator?: ConnectionCoordinator;
 }
 
 export interface SteamClientLifecycleEvents extends SteamProtocolLifecycleEvents {

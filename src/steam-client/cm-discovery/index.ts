@@ -1,10 +1,14 @@
+/**
+ * Coordinates Steam CM server discovery, TTL-based directory refreshes, in-flight deduplication, and healthy random selection.
+ */
+
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
-import SteamClientError from "@/steam-client/error";
-import CMServerCache, { toScopeKey } from "./cm-cache";
+import { SteamClientError } from "@/steam-client/error";
+import { CMServerCache, toScopeKey } from "./cm-cache";
 import { fetchSteamCMServers } from "./cm-fetcher";
 import type { CMDiscoveryOptions, CMFetcher } from "./types";
 
-export { default as CMServerCache, type PickRandomOptions } from "./cm-cache";
+export { CMServerCache } from "./cm-cache";
 export {
   buildCMDirectoryUrl,
   fetchSteamCMServers,
@@ -16,6 +20,7 @@ export type {
   CMDirectoryServer,
   CMDiscoveryOptions,
   CMFetcher,
+  PickRandomOptions,
 } from "./types";
 
 const DEFAULT_REFRESH_TTL_MS = 10 * 60 * 1_000;
@@ -24,13 +29,18 @@ const DEFAULT_REFRESH_TTL_MS = 10 * 60 * 1_000;
  * Coordinates fetching, ranked caching, health-aware random selection, and TTL-gated refresh
  * of Steam WebSocket CM servers with per-scope in-flight request deduplication.
  */
-export default class CMServerDiscovery {
+export class CMServerDiscovery {
   private readonly inFlightRefreshes = new Map<string, Promise<SteamCMServer[]>>();
+  private readonly cache: CMServerCache;
+  private readonly fetcher: CMFetcher;
 
   constructor(
-    private readonly cache: CMServerCache = new CMServerCache(),
-    private readonly fetcher: CMFetcher = fetchSteamCMServers,
-  ) {}
+    cache: CMServerCache = new CMServerCache(),
+    fetcher: CMFetcher = fetchSteamCMServers,
+  ) {
+    this.cache = cache;
+    this.fetcher = fetcher;
+  }
 
   /**
    * Returns a uniformly random healthy CM server from the cached top 5 for the given scope.

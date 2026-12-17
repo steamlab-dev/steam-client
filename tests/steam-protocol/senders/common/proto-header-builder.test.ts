@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `ProtoHeaderBuilder` binary packet framing and session header population.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import ProtoHeaderBuilder from "@/steam-protocol/senders/common/proto-header-builder";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import { ProtoHeaderBuilder } from "@/steam-protocol/senders/common/proto-header-builder";
 
 describe("ProtoHeaderBuilder", () => {
   it("serializes raw eMsg, header length, and encoded header bytes", () => {

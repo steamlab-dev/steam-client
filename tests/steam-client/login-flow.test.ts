@@ -1,6 +1,10 @@
+/**
+ * Unit tests for `login-flow` credential, QR, Steam Guard, and JWT SteamID extraction helpers.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EAuthSessionGuardType } from "@/common/steam-language/steam/enums";
-import SteamClientError from "@/steam-client/error";
+import { SteamClientError } from "@/steam-client/error";
 import {
   authenticateWithCredentials,
   authenticateWithQr,

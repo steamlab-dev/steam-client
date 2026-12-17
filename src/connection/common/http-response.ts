@@ -1,11 +1,11 @@
+/**
+ * Shared HTTP head-reading and header-parsing helpers used by HTTP proxy tunnels and WebSocket handshakes.
+ */
+
 import type { Socket } from "node:net";
+import type { ParsedHttpHead } from "@/connection/types";
 
 export const HTTP_HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
-
-export interface ParsedHttpHead {
-  statusLine: string;
-  headers: Map<string, string>;
-}
 
 /**
  * Parses HTTP header lines into a case-insensitive map, joining duplicate header

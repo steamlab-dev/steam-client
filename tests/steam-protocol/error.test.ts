@@ -1,3 +1,7 @@
+/**
+ * Unit tests for `SteamProtocolError`, `UnsupportedSteamMessageError`, and `SteamProtocolEResultError`.
+ */
+
 import { describe, expect, it } from "vitest";
 import { EResult } from "@/common/steam-language";
 import {

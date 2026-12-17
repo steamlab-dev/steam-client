@@ -1,36 +1,40 @@
+/**
+ * Unit tests for `MessageHandlerFactory` wiring of shared parser and ordered default handlers.
+ */
+
 import { describe, expect, it, vi } from "vitest";
-import MessageHandlerFactory from "@/steam-protocol/message-handler";
-import MessageHandler from "@/steam-protocol/message-handler/message-handler";
-import MessageParser from "@/steam-protocol/message-handler/parser";
+import { MessageHandlerFactory } from "@/steam-protocol/message-handler";
+import { MessageHandler } from "@/steam-protocol/message-handler/message-handler";
+import { MessageParser } from "@/steam-protocol/message-handler/parser";
 
 vi.mock("@/steam-protocol/message-handler/message-handler", () => ({
-  default: vi.fn(),
+  MessageHandler: vi.fn(),
 }));
 vi.mock("@/steam-protocol/message-handler/parser", () => ({
-  default: vi.fn(),
+  MessageParser: vi.fn(),
 }));
 vi.mock("@/steam-protocol/message-handler/handlers/error-handler", () => ({
-  default: vi.fn(function ErrorResponseHandlerMock() {
+  ErrorResponseHandler: vi.fn(function ErrorResponseHandlerMock() {
     return { name: "error-handler" };
   }),
 }));
 vi.mock("@/steam-protocol/message-handler/handlers/proto-handler", () => ({
-  default: vi.fn(function ProtoResponseHandlerMock() {
+  ProtoResponseHandler: vi.fn(function ProtoResponseHandlerMock() {
     return { name: "proto-handler" };
   }),
 }));
 vi.mock("@/steam-protocol/message-handler/handlers/service-call-handler", () => ({
-  default: vi.fn(function ServiceMethodResponseHandlerMock() {
+  ServiceMethodResponseHandler: vi.fn(function ServiceMethodResponseHandlerMock() {
     return { name: "service-call-handler" };
   }),
 }));
 vi.mock("@/steam-protocol/message-handler/handlers/non-proto-response-handler", () => ({
-  default: vi.fn(function NonProtoResponseHandlerMock() {
+  NonProtoResponseHandler: vi.fn(function NonProtoResponseHandlerMock() {
     return { name: "non-proto-handler" };
   }),
 }));
 vi.mock("@/steam-protocol/message-handler/handlers/logon-handler", () => ({
-  default: vi.fn(function LogOnResponseHandlerMock() {
+  LogOnResponseHandler: vi.fn(function LogOnResponseHandlerMock() {
     return { name: "logon-handler" };
   }),
 }));

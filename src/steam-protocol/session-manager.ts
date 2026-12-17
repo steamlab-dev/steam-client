@@ -1,19 +1,15 @@
 /**
- * Defines the structure for a session, containing the user's SteamID,
- * the client's session ID, and login status.
+ * Holds per-connection Steam protocol session metadata (`steamId`, `clientId`, and login flag) updated during logon.
  */
-export interface SteamProtocolSession {
-  steamId: bigint;
-  clientId: number;
-  isLoggedIn: boolean;
-}
+
+import type { SteamProtocolSession } from "./types";
 
 /**
  * Manages the session state for a Steam connection, including SteamID, clientID,
  * and login status. The SteamID and clientID are designed to be "write-once"
  * per session to ensure stability after they are established.
  */
-export default class SessionManager {
+export class SessionManager {
   private steamId: bigint = 0n;
   private clientId: number = 0;
   private isLoggedInState: boolean = false;

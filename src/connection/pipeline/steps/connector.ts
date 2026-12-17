@@ -1,7 +1,11 @@
+/**
+ * Pipeline step that opens the raw TCP socket (directly or via proxy) and updates connection state flags.
+ */
+
 import type { ConnectionContext } from "@/connection/types";
 import type { ConnectionStep } from "../types";
 
-export default class ConnectorStep implements ConnectionStep {
+export class ConnectorStep implements ConnectionStep {
   readonly name = "connector-step";
 
   shouldExecute(): boolean {

@@ -1,3 +1,7 @@
+/**
+ * Vitest global setup hook for integration suites that initializes state tracking and tears down Podman/Docker test containers.
+ */
+
 import crypto from "node:crypto";
 import { teardownIntegrationDockerServices } from "./helpers/integration-docker";
 

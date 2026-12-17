@@ -1,28 +1,18 @@
+/**
+ * Normalizes raw Node socket and parser events into single `data` and `disconnected` lifecycle events with leak-free cleanup.
+ */
+
 import type { Socket } from "node:net";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
-import ConnectionError from "./error";
-import type { ConnectionContext, ConnectionEvents } from "./types";
-
-export class EventManagerError extends ConnectionError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
-    super(messageOrCause, "pipeline", cause);
-  }
-}
-
-/**
- * Defines the structure of the message emitted on a 'disconnected' event.
- */
-export interface DisconnectMsg {
-  error: ConnectionError;
-  source: "socket" | "parser";
-}
+import { ConnectionError, EventManagerError } from "./error";
+import type { ConnectionContext, ConnectionEvents, DisconnectMsg } from "./types";
 
 /**
  * Manages and unifies events from a network socket and a data parser.
  * It abstracts lower-level events like 'close', 'error', and 'timeout'
  * into a simplified interface emitting 'data' and 'disconnected' events.
  */
-export default class EventManager {
+export class EventManager {
   private disconnectedFired = false;
   private disconnectImmediate?: NodeJS.Immediate;
   private isAttached = false;
@@ -31,8 +21,11 @@ export default class EventManager {
   private closeHandler?: (hadError: boolean) => void;
   private timeoutHandler?: () => void;
   private dataParseErrorHandler?: (error: Error) => void;
+  private readonly emitter: TypedEventEmitter<ConnectionEvents>;
 
-  constructor(private readonly emitter: TypedEventEmitter<ConnectionEvents>) {}
+  constructor(emitter: TypedEventEmitter<ConnectionEvents>) {
+    this.emitter = emitter;
+  }
 
   /**
    * Attaches event listeners to the provided socket and parser from the connection context.
@@ -82,6 +75,11 @@ export default class EventManager {
     this.socket = undefined;
     this.disconnectedFired = false;
     this.isAttached = false;
+  }
+
+  /** Detaches socket and parser listeners for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 
   /**

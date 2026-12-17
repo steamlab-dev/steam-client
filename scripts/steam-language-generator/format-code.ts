@@ -1,6 +1,10 @@
+/**
+ * Runs Biome formatting on freshly generated `steam-language` files so codegen output matches repo style.
+ */
+
 import { execSync } from "node:child_process";
 
-export default function formatDirectory(dirPath: string = "./src") {
+export function formatDirectory(dirPath: string = "./src") {
   console.log(`\n  Formatting ${dirPath}...`);
   try {
     execSync("npm run fix", {

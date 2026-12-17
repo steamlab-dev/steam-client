@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `ConnectorStep` socket creation and proxy/steam state transitions.
+ */
+
 import { describe, expect, it, vi } from "vitest";
-import ConnectorStep from "@/connection/pipeline/steps/connector";
+import { ConnectorStep } from "@/connection/pipeline/steps/connector";
 import type { ConnectionContext } from "@/connection/types";
 
 type MockedStateManager = {

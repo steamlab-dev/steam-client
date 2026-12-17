@@ -1,13 +1,20 @@
+/**
+ * Intercepts logon/logoff protocol messages to update `SessionManager` state and start or stop heartbeats.
+ */
+
 import { EMsg, EResult, type SteamProtos } from "@/common/steam-language";
-import type HeartbeatManager from "@/steam-protocol/heartbeat-manager";
-import type SessionManager from "@/steam-protocol/session-manager";
+import type { HeartBeatManager as HeartbeatManager } from "@/steam-protocol/heartbeat-manager";
+import type { SessionManager } from "@/steam-protocol/session-manager";
 import type { DecodedProtoMessage, MsgHandler, SteamMessage } from "../types";
 
-export default class LogOnResponseHandler implements MsgHandler {
-  constructor(
-    private readonly session: SessionManager,
-    private readonly heartBeat: HeartbeatManager,
-  ) {}
+export class LogOnResponseHandler implements MsgHandler {
+  private readonly session: SessionManager;
+  private readonly heartBeat: HeartbeatManager;
+
+  constructor(session: SessionManager, heartBeat: HeartbeatManager) {
+    this.session = session;
+    this.heartBeat = heartBeat;
+  }
 
   canHandle(message: DecodedProtoMessage): boolean {
     return (

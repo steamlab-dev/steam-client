@@ -1,3 +1,7 @@
+/**
+ * Stub implementation of Steam's `ICredentials` unified service reserving typed method signatures for future expansion.
+ */
+
 import type {
   CCredentials_GetAccountAuthSecret_Request,
   CCredentials_GetAccountAuthSecret_Response,
@@ -11,9 +15,9 @@ import type {
   CCredentials_ValidateEmailAddress_Response,
 } from "@/common/steam-language/steam/protos";
 import type { CredentialsService } from "@/common/steam-language/steam/services";
-import SteamClientError from "@/steam-client/error";
+import { SteamClientError } from "@/steam-client/error";
 
-export default class Credentials implements CredentialsService {
+export class Credentials implements CredentialsService {
   GetSteamGuardDetails(
     _request: CCredentials_GetSteamGuardDetails_Request,
   ): Promise<CCredentials_GetSteamGuardDetails_Response> {

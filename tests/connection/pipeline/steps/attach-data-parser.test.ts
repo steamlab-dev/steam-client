@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `AttachDataParserStep` transport-readiness gating and parser attachment.
+ */
+
 import { describe, expect, it, vi } from "vitest";
-import AttachDataParserStep from "@/connection/pipeline/steps/attach-data-parser";
+import { AttachDataParserStep } from "@/connection/pipeline/steps/attach-data-parser";
 import type { ConnectionContext } from "@/connection/types";
 
 describe("AttachDataParserStep", () => {

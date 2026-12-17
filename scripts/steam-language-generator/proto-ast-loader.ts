@@ -1,3 +1,7 @@
+/**
+ * Parses downloaded `.proto` schemas into protobufjs ASTs and compiles runtime `protoDescriptor.json` bundles.
+ */
+
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";

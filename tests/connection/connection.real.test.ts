@@ -1,3 +1,7 @@
+/**
+ * Opt-in real network test validating `Connection` and `SteamClient` against live Steam CM servers.
+ */
+
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EMsg,
@@ -5,15 +9,14 @@ import {
   fetchSteamCMServers,
   ProtoManager,
   SteamClient,
-  SteamClientError,
   SteamProtocolEResultError,
 } from "@/.";
-import Connection from "@/connection/connection";
+import { Connection } from "@/connection/connection";
 import type { ConnectionOptions, DisconnectMsg, SteamCMServer } from "@/connection/types";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import MessageParser from "@/steam-protocol/message-handler/parser";
-import ProtoHeaderBuilder from "@/steam-protocol/senders/common/proto-header-builder";
-import SessionManager from "@/steam-protocol/session-manager";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import { MessageParser } from "@/steam-protocol/message-handler/parser";
+import { ProtoHeaderBuilder } from "@/steam-protocol/senders/common/proto-header-builder";
+import { SessionManager } from "@/steam-protocol/session-manager";
 
 // Fallback WebSocket endpoints for Steam CM if directory discovery fails
 const FALLBACK_STEAM_WS_SERVERS: readonly SteamCMServer[] = [
@@ -614,10 +617,8 @@ describe("WebSocket Connection Integration Tests", () => {
             caught = err;
           }
 
-          expect(caught).toBeInstanceOf(SteamClientError);
-          const protocolErr = (caught as SteamClientError).cause;
-          expect(protocolErr).toBeInstanceOf(SteamProtocolEResultError);
-          expect((protocolErr as SteamProtocolEResultError).eresultCode).not.toBe(EResult.OK);
+          expect(caught).toBeInstanceOf(SteamProtocolEResultError);
+          expect((caught as SteamProtocolEResultError).eresultCode).not.toBe(EResult.OK);
         },
         DEFAULT_TIMEOUT,
       );

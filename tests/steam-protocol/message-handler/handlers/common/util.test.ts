@@ -1,3 +1,7 @@
+/**
+ * Unit tests for protocol message handler predicates, EResult extraction, and summary formatters.
+ */
+
 import { describe, expect, it } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import {

@@ -1,3 +1,7 @@
+/**
+ * Filesystem and HTTP download helpers shared across the Steam language code-generation scripts.
+ */
+
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 

@@ -1,3 +1,7 @@
+/**
+ * Unit tests for IPv4/IPv6 parsing, host:port formatting, and socket connect/destroy helpers.
+ */
+
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";

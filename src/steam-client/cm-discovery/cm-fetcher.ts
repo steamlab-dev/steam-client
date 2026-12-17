@@ -1,3 +1,7 @@
+/**
+ * Fetches live WebSocket Steam CM server lists from Steam's Web API directory over direct or proxied TLS sockets.
+ */
+
 import {
   type TLSSocket,
   type ConnectionOptions as TlsConnectionOptions,
@@ -9,11 +13,11 @@ import {
   isIpLiteral,
   waitForTlsSecureConnect,
 } from "@/connection/common/socket-operations";
-import socketRace from "@/connection/common/socket-race";
-import ConnectorFactory from "@/connection/connectors/factory";
-import ConnectionOptionsValidator from "@/connection/options-validator";
+import { socketRace } from "@/connection/common/socket-race";
+import { ConnectorFactory } from "@/connection/connectors/factory";
+import { ConnectionOptionsValidator } from "@/connection/options-validator";
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
-import SteamClientError from "@/steam-client/error";
+import { SteamClientError } from "@/steam-client/error";
 import type { CMDirectoryResponse, CMDirectoryServer, CMDiscoveryOptions } from "./types";
 
 const DEFAULT_STEAM_CM_API_URL =

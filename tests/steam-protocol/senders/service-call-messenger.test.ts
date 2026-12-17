@@ -1,8 +1,11 @@
+/**
+ * Unit tests for `ServiceCallMessenger` RPC dispatch, login guards, and job-ID correlation.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import ServiceCallMessenger, {
-  ServiceCallMessengerError,
-} from "@/steam-protocol/senders/service-call-messenger";
+import { ServiceCallMessengerError } from "@/steam-protocol/error";
+import { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-messenger";
 
 describe("ServiceCallMessenger", () => {
   const createMessenger = (isLoggedIn: boolean) => {

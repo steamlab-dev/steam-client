@@ -1,3 +1,7 @@
+/**
+ * Stub implementation of Steam's `IEcon` unified service reserving typed inventory/trade RPC signatures.
+ */
+
 import type {
   CEcon_ClientGetItemShopOverlayAuthURL_Request,
   CEcon_ClientGetItemShopOverlayAuthURL_Response,
@@ -10,10 +14,10 @@ import type {
   CEcon_GetTradeOfferAccessToken_Request,
   CEcon_GetTradeOfferAccessToken_Response,
 } from "@/common/steam-language/steam/protos";
-import type { EconService as IEconService } from "@/common/steam-language/steam/services";
-import SteamClientError from "@/steam-client/error";
+import type { EconService as EconServiceContract } from "@/common/steam-language/steam/services";
+import { SteamClientError } from "@/steam-client/error";
 
-export default class EconService implements IEconService {
+export class EconService implements EconServiceContract {
   GetInventoryItemsWithDescriptions(
     _request: CEcon_GetInventoryItemsWithDescriptions_Request,
   ): Promise<CEcon_GetInventoryItemsWithDescriptions_Response> {

@@ -1,11 +1,15 @@
-import type Connection from "@/connection/connection";
-import type ProtoManager from "../proto-manager";
-import type SessionManager from "../session-manager";
-import ProtoHeaderBuilder from "./common/proto-header-builder";
-import ProtoMessenger from "./proto-messenger";
-import ServiceCallMessenger from "./service-call-messenger";
+/**
+ * Creates the paired `ProtoMessenger` and `ServiceCallMessenger` instances sharing one header builder.
+ */
 
-export default function MessengerFactory({
+import type { Connection } from "@/connection/connection";
+import type { ProtoManager } from "../proto-manager";
+import type { SessionManager } from "../session-manager";
+import { ProtoHeaderBuilder } from "./common/proto-header-builder";
+import { ProtoMessenger } from "./proto-messenger";
+import { ServiceCallMessenger } from "./service-call-messenger";
+
+export function MessengerFactory({
   connection,
   protos,
   session,

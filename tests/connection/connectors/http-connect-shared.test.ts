@@ -1,6 +1,10 @@
+/**
+ * Unit tests for shared HTTP `CONNECT` request construction, auth headers, and status validation.
+ */
+
 import type { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import ConnectorError from "@/connection/connectors/error";
+import { ConnectorError } from "@/connection/connectors/error";
 import {
   buildConnectRequest,
   parseHttpStatusCode,

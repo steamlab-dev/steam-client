@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `SteamClientError` subsystem tagging, message formatting, and cause preservation.
+ */
+
 import { describe, expect, it } from "vitest";
-import SteamClientError from "@/steam-client/error";
+import { SteamClientError } from "@/steam-client/error";
 
 describe("SteamClientError", () => {
   it("stores subsystem and message", () => {

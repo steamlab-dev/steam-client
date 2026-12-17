@@ -1,5 +1,10 @@
+/**
+ * Bounded per-network-scope (direct or proxy) cache of ranked Steam CM servers with failure-quarantine tracking.
+ */
+
 import { randomInt } from "node:crypto";
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
+import type { PickRandomOptions } from "./types";
 
 const MAX_CACHED_SERVERS = 20;
 const HEALTHY_CANDIDATE_POOL = 5;
@@ -15,12 +20,6 @@ interface CachedScopeEntry {
 interface HealthEntry {
   failures: number;
   quarantinedUntil: number;
-}
-
-export interface PickRandomOptions {
-  exclude?: SteamCMServer;
-  allowQuarantined?: boolean;
-  now?: number;
 }
 
 export const toScopeKey = (proxy?: ProxyConfiguration): string => {
@@ -40,7 +39,7 @@ const toHealthKey = (scopeKey: string, server: SteamCMServer): string =>
  * Bounded LRU in-memory cache storing up to 20 ranked Steam CM servers per network scope
  * (direct or proxy), with per-scope server health/quarantine tracking and freshness timestamps.
  */
-export default class CMServerCache {
+export class CMServerCache {
   private readonly scopes = new Map<string, CachedScopeEntry>();
   private readonly health = new Map<string, HealthEntry>();
   private readonly maxScopes: number;

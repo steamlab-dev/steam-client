@@ -1,14 +1,21 @@
+/**
+ * Handles `k_EMsgClientPlayingSessionState` updates so `SessionManager` and `GamesPlayedTracker` reflect remote game locks.
+ */
+
 import { EMsg, type SteamProtos } from "@/common/steam-language";
-import type GamesPlayedTracker from "@/steam-client/games-played-tracker";
-import type SessionManager from "@/steam-client/session-manager";
+import type { GamesPlayedTracker } from "@/steam-client/games-played-tracker";
+import type { SessionManager } from "@/steam-client/session-manager";
 import type { ParsedMessage } from "@/steam-protocol/message-handler/types";
 import type { MsgHandler, SteamMessage } from "@/steam-protocol/types";
 
-export default class ClientPlayingSessionState implements MsgHandler {
-  constructor(
-    private readonly session: SessionManager,
-    private readonly gamesPlayedTracker?: GamesPlayedTracker,
-  ) {}
+export class ClientPlayingSessionState implements MsgHandler {
+  private readonly session: SessionManager;
+  private readonly gamesPlayedTracker?: GamesPlayedTracker;
+
+  constructor(session: SessionManager, gamesPlayedTracker?: GamesPlayedTracker) {
+    this.session = session;
+    this.gamesPlayedTracker = gamesPlayedTracker;
+  }
 
   canHandle(message: ParsedMessage): boolean {
     return message.eMsg === EMsg.k_EMsgClientPlayingSessionState;

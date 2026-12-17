@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `GenericError` cause normalization, message deduplication, and stack capture behavior.
+ */
+
 import { afterEach, describe, expect, it } from "vitest";
-import GenericError from "@/common/generic-error";
+import { GenericError } from "@/common/generic-error";
 
 describe("GenericError", () => {
   const captureStackTrace = Error.captureStackTrace;

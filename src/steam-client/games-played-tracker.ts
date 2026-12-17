@@ -1,3 +1,7 @@
+/**
+ * Tracks active AppIDs/non-Steam games played on the session and formats `CMsgClientGamesPlayed` payloads.
+ */
+
 import type { SteamProtos } from "@/common/steam-language";
 
 type GameIdInput = bigint | number | string;
@@ -9,7 +13,7 @@ const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
 const STEAM_ID_BASE = 76561197960265728n;
 
 class GamesPlayedTracker {
-  private gamesPlayedTracker = new Map<string, GamesPlayedEntry>();
+  private readonly gamesPlayedTracker = new Map<string, GamesPlayedEntry>();
   private processIdCounter: number;
   private readonly steamProcessId: number;
 
@@ -196,4 +200,4 @@ class GamesPlayedTracker {
   }
 }
 
-export default GamesPlayedTracker;
+export { GamesPlayedTracker };

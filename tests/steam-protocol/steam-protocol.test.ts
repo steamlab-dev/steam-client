@@ -1,13 +1,17 @@
+/**
+ * Unit tests for `SteamProtocol` connect/disconnect lifecycle, custom handlers, and messenger delegation.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import ConnectionError from "@/connection/error";
-import ContextCreator from "@/steam-protocol/context-creator";
-import SteamProtocol, { SteamProtocolError } from "@/steam-protocol/steam-protocol";
+import { ConnectionError } from "@/connection/error";
+import { ContextCreator } from "@/steam-protocol/context-creator";
+import { SteamProtocol, SteamProtocolError } from "@/steam-protocol/steam-protocol";
 import type { SteamProtocolEvents } from "@/steam-protocol/types";
 
 vi.mock("@/steam-protocol/context-creator", () => ({
-  default: {
+  ContextCreator: {
     create: vi.fn(),
   },
 }));

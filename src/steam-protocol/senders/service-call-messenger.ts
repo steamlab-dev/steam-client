@@ -1,16 +1,20 @@
+/**
+ * Sends Steam unified service RPC requests/notifications (`k_EMsgServiceMethod*`) and correlates responses by job ID.
+ */
+
 import {
   EMsg,
   type ServiceCallsWithOutRes,
   ServiceCallTargetJobNameMap,
   type SteamProtos,
 } from "@/common/steam-language";
-import type Connection from "@/connection/connection";
-import SteamProtoConstants from "../constants";
-import { SteamProtocolError } from "../error";
-import type SteamProtoManager from "../proto-manager";
-import type SessionManager from "../session-manager";
-import PendingRequestMap from "./common/pending-request-map";
-import type ProtoHeaderBuilder from "./common/proto-header-builder";
+import type { Connection } from "@/connection/connection";
+import { SteamProtoConstants } from "../constants";
+import { ServiceCallMessengerError } from "../error";
+import type { ProtoManager as SteamProtoManager } from "../proto-manager";
+import type { SessionManager } from "../session-manager";
+import { PendingRequestMap } from "./common/pending-request-map";
+import type { ProtoHeaderBuilder } from "./common/proto-header-builder";
 import type {
   MessengerRequestOptions,
   ServiceCallNamesWithResponse,
@@ -19,28 +23,32 @@ import type {
   ServiceCallResponsePayload,
 } from "./types";
 
-export class ServiceCallMessengerError extends SteamProtocolError {
-  constructor(messageOrCause: unknown, cause?: unknown) {
-    super(messageOrCause, "service-call-messenger", cause);
-  }
-}
-
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallMessenger";
 
-export default class ServiceCallMessenger {
+export class ServiceCallMessenger {
   private lastGeneratedId = 0n;
+  private readonly protos: SteamProtoManager;
+  private readonly connection: Connection;
+  private readonly session: SessionManager;
+  private readonly headerBuilder: ProtoHeaderBuilder;
+  private readonly pendingRequest: PendingRequestMap<string, unknown>;
 
   constructor(
-    private readonly protos: SteamProtoManager,
-    private readonly connection: Connection,
-    private readonly session: SessionManager,
-    private readonly headerBuilder: ProtoHeaderBuilder,
-
-    private readonly pendingRequest: PendingRequestMap<string, unknown> = new PendingRequestMap(
+    protos: SteamProtoManager,
+    connection: Connection,
+    session: SessionManager,
+    headerBuilder: ProtoHeaderBuilder,
+    pendingRequest: PendingRequestMap<string, unknown> = new PendingRequestMap(
       PENDING_REQUEST_TIMEOUT_MS,
     ),
-  ) {}
+  ) {
+    this.protos = protos;
+    this.connection = connection;
+    this.session = session;
+    this.headerBuilder = headerBuilder;
+    this.pendingRequest = pendingRequest;
+  }
 
   public sendWithResponse<K extends ServiceCallNamesWithResponse>(
     req: ServiceCallRequestWithResponse<K>,
@@ -122,6 +130,11 @@ export default class ServiceCallMessenger {
 
   public cleanUp(): void {
     this.pendingRequest.cleanUp(new ServiceCallMessengerError(CLEANUP_ERROR_MESSAGE));
+  }
+
+  /** Cancels pending service calls and clears timers for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 
   private buildServiceCallPacket(message: string, payload: unknown, jobIdSource?: bigint): Buffer {

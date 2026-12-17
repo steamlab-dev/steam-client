@@ -1,9 +1,13 @@
+/**
+ * Unit tests for `Connection` connect/disconnect lifecycle, send guards, and event forwarding.
+ */
+
 import type { Socket } from "node:net";
 import type { MockedFunction } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Connection from "@/connection/connection";
-import ConnectionError from "@/connection/error";
-import ConnectionFactory from "@/connection/factory";
+import { Connection } from "@/connection/connection";
+import { ConnectionError } from "@/connection/error";
+import { ConnectionFactory } from "@/connection/factory";
 import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
 
 // Mock the ConnectionFactory

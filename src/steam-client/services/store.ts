@@ -1,3 +1,7 @@
+/**
+ * Client-side wrapper for Steam's `IStore` unified service (discovery queue, tags, wishlist, CD key, and Steam Deck feedback).
+ */
+
 import type {
   CSteamDeckCompatibility_SetFeedback_Request,
   CSteamDeckCompatibility_SetFeedback_Response,
@@ -48,13 +52,17 @@ import type {
   CStore_UpdatePackageReservations_Request,
   CStore_UpdatePackageReservations_Response,
 } from "@/common/steam-language/steam/protos";
-import type { StoreService as IStoreService } from "@/common/steam-language/steam/services";
-import SteamClientError from "@/steam-client/error";
+import type { StoreService as StoreServiceContract } from "@/common/steam-language/steam/services";
+import { SteamClientError } from "@/steam-client/error";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
-import type SteamProtocol from "@/steam-protocol/steam-protocol";
+import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
 
-export default class StoreService implements IStoreService {
-  constructor(private readonly steamProtocol: SteamProtocol) {}
+export class StoreService implements StoreServiceContract {
+  private readonly steamProtocol: SteamProtocol;
+
+  constructor(steamProtocol: SteamProtocol) {
+    this.steamProtocol = steamProtocol;
+  }
 
   async RegisterCDKey(
     _request: CStore_RegisterCDKey_Request & { activation_code: string },

@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `AttachDataSenderStep` transport-readiness gating and sender attachment.
+ */
+
 import { describe, expect, it, vi } from "vitest";
-import AttachDataSenderStep from "@/connection/pipeline/steps/attach-data-sender";
+import { AttachDataSenderStep } from "@/connection/pipeline/steps/attach-data-sender";
 import type { ConnectionContext } from "@/connection/types";
 
 describe("AttachDataSenderStep", () => {

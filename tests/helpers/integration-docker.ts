@@ -1,3 +1,7 @@
+/**
+ * Manages Podman/Docker proxy containers (Squid HTTP/auth and SOCKS5) for end-to-end connector integration tests.
+ */
+
 import { execFileSync } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import net from "node:net";

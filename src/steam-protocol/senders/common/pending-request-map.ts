@@ -1,4 +1,9 @@
-import { SteamProtocolError } from "../../error";
+/**
+ * Tracks in-flight request promises with bounded concurrency, timeouts, and AbortSignal cancellation.
+ */
+
+import { PendingRequestMapError } from "../../error";
+import type { PendingRequestOptions } from "../types";
 
 type PendingEntry<T> = {
   resolve: (value: T) => void;
@@ -7,30 +12,18 @@ type PendingEntry<T> = {
   abortCleanup?: () => void;
 };
 
-export interface PendingRequestOptions {
-  timeoutMs?: number;
-  signal?: AbortSignal;
-}
-
-export class PendingRequestMapError extends SteamProtocolError {
-  constructor(messageOrCause: unknown, cause?: unknown) {
-    super(messageOrCause, "pending-request", cause);
-  }
-}
-
 const DEFAULT_MAX_PENDING = 1_000;
 
 /**
  * Generic manager for pending requests keyed by K, resolving T.
  * Automatically handles timeouts and cleanup.
  */
-export default class PendingRequestMap<K, T> {
-  private map = new Map<K, PendingEntry<T>>();
+export class PendingRequestMap<K, T> {
+  private readonly map = new Map<K, PendingEntry<T>>();
+  private readonly timeout: number;
+  private readonly maxPending: number;
 
-  constructor(
-    private readonly timeout: number,
-    private readonly maxPending: number = DEFAULT_MAX_PENDING,
-  ) {
+  constructor(timeout: number, maxPending: number = DEFAULT_MAX_PENDING) {
     if (
       typeof timeout !== "number" ||
       !Number.isFinite(timeout) ||
@@ -39,6 +32,8 @@ export default class PendingRequestMap<K, T> {
     ) {
       throw new PendingRequestMapError("Timeout must be between 10_000 and 60_000 ms");
     }
+    this.timeout = timeout;
+    this.maxPending = maxPending;
   }
 
   /**
@@ -149,5 +144,10 @@ export default class PendingRequestMap<K, T> {
 
   public pendingKeys(): K[] {
     return [...this.map.keys()];
+  }
+
+  /** Rejects all pending entries and clears timers for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp(new PendingRequestMapError("PendingRequestMap disposed"));
   }
 }

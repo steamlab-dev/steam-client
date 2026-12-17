@@ -1,18 +1,16 @@
+/**
+ * Unpacks raw Steam binary frames (including gzipped `CMsgMulti` batches) into typed header and body structures.
+ */
+
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { EMsg, EMsgMapToProtoName, type SteamProtos } from "@/common/steam-language";
-import SteamProtoConstants from "../constants";
-import { SteamProtocolError } from "../error";
-import type SteamProtoManager from "../proto-manager";
+import { SteamProtoConstants } from "../constants";
+import { MessageParserError } from "../error";
+import type { ProtoManager as SteamProtoManager } from "../proto-manager";
 import type { NonProtoHeader, ParsedMessage } from "./types";
 
 const gunzipAsync = promisify(gunzip);
-
-export class MessageParserError extends SteamProtocolError {
-  constructor(messageOrCause: unknown, cause?: unknown) {
-    super(messageOrCause, "parser", cause);
-  }
-}
 
 type PacketParseResult =
   { multiPayload: Buffer; message?: never } | { multiPayload?: never; message: ParsedMessage };
@@ -42,8 +40,12 @@ function detachIfOversizedSlab(view: Buffer): Buffer {
 /**
  * Parses raw binary data from Steam into structured, manageable message objects.
  */
-export default class MessageParser {
-  constructor(private readonly protos: SteamProtoManager) {}
+export class MessageParser {
+  private readonly protos: SteamProtoManager;
+
+  constructor(protos: SteamProtoManager) {
+    this.protos = protos;
+  }
 
   /**
    * Parses a raw buffer from a Steam message into one or more structured ParsedMessage objects.

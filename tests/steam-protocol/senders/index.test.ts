@@ -1,17 +1,21 @@
+/**
+ * Unit tests for `MessengerFactory` wiring of `ProtoMessenger` and `ServiceCallMessenger`.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import MessengerFactory from "@/steam-protocol/senders";
-import ProtoHeaderBuilder from "@/steam-protocol/senders/common/proto-header-builder";
-import ProtoMessenger from "@/steam-protocol/senders/proto-messenger";
-import ServiceCallMessenger from "@/steam-protocol/senders/service-call-messenger";
+import { MessengerFactory } from "@/steam-protocol/senders";
+import { ProtoHeaderBuilder } from "@/steam-protocol/senders/common/proto-header-builder";
+import { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
+import { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-messenger";
 
 vi.mock("@/steam-protocol/senders/common/proto-header-builder", () => ({
-  default: vi.fn(),
+  ProtoHeaderBuilder: vi.fn(),
 }));
 vi.mock("@/steam-protocol/senders/proto-messenger", () => ({
-  default: vi.fn(),
+  ProtoMessenger: vi.fn(),
 }));
 vi.mock("@/steam-protocol/senders/service-call-messenger", () => ({
-  default: vi.fn(),
+  ServiceCallMessenger: vi.fn(),
 }));
 
 describe("MessengerFactory", () => {

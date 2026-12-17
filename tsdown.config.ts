@@ -1,3 +1,7 @@
+/**
+ * Build configuration for bundling ESM/CJS entrypoints, TypeScript declarations, and protobuf descriptors into `dist/`.
+ */
+
 import { defineConfig, type UserConfig } from "tsdown";
 
 const sharedConfig: Omit<UserConfig, "entry" | "clean" | "copy"> = {

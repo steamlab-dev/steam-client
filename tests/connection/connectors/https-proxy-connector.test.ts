@@ -1,8 +1,12 @@
+/**
+ * Unit tests for `HttpsProxyConnector` TLS upgrade and HTTP `CONNECT` tunnel establishment.
+ */
+
 import { Socket } from "node:net";
 import { connect as tlsConnect } from "node:tls";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type ConnectorError from "@/connection/connectors/error";
-import HttpsProxyConnector from "@/connection/connectors/https-proxy-connector";
+import type { ConnectorError } from "@/connection/connectors/error";
+import { HttpsProxyConnector } from "@/connection/connectors/https-proxy-connector";
 import type { ConnectionOptions } from "@/connection/types";
 import {
   createEventEmitterSocket,
@@ -169,18 +173,9 @@ describe("HttpsProxyConnector", () => {
   });
 
   it("rejects when TLS upgrade does not provide a socket", async () => {
-    const tlsUpgradeSpy = vi
-      .spyOn(
-        HttpsProxyConnector as unknown as {
-          performProxyTlsUpgrade: (...args: unknown[]) => Promise<unknown>;
-        },
-        "performProxyTlsUpgrade",
-      )
-      .mockResolvedValue(undefined);
+    (tlsConnect as Mock).mockReturnValueOnce(undefined);
 
     await expect(HttpsProxyConnector.connect(options)).rejects.toThrow(wrappedErrorPrefix);
-
-    tlsUpgradeSpy.mockRestore();
   });
 
   it("rejects when CONNECT write callback returns an error", async () => {

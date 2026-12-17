@@ -1,9 +1,13 @@
+/**
+ * Unit tests for `ConnectionError` and its subsystem-specific subclasses.
+ */
+
 import { describe, expect, it } from "vitest";
-import ConnectorError from "@/connection/connectors/error";
-import DataParserError from "@/connection/data-parsers/error";
-import DataSenderError from "@/connection/data-senders/error";
-import ConnectionError from "@/connection/error";
-import TransportError from "@/connection/protocol-transports/error";
+import { ConnectorError } from "@/connection/connectors/error";
+import { DataParserError } from "@/connection/data-parsers/error";
+import { DataSenderError } from "@/connection/data-senders/error";
+import { ConnectionError } from "@/connection/error";
+import { TransportError } from "@/connection/protocol-transports/error";
 
 describe("ConnectionError", () => {
   it("stores subsystem and cause", () => {

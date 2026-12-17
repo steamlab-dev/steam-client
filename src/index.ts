@@ -1,29 +1,30 @@
-import GenericError from "./common/generic-error";
+/**
+ * Primary package entrypoint re-exporting SteamClient, error types, and core Steam protocol definitions.
+ */
+
+import { GenericError } from "./common/generic-error";
 import { TypedEventEmitter } from "./common/typed-event-emitter";
 import { isValidRefreshToken } from "./common/utils";
-import ConnectionError, { type ConnectionSubsystem } from "./connection/error";
-import CMServerDiscovery, {
+import { ConnectionError, type ConnectionSubsystem } from "./connection/error";
+import {
   CMServerCache,
+  CMServerDiscovery,
   defaultCMDiscovery,
   fetchSteamCMServers,
 } from "./steam-client/cm-discovery";
-import ConnectionCoordinator, {
-  type AcquireOptions,
-  type ConnectionCoordinatorOptions,
-  type CoordinatorOutcome,
-  type CoordinatorPermit,
-  type CoordinatorPhase,
+import {
+  ConnectionCoordinator,
   defaultConnectionCoordinator,
 } from "./steam-client/connection-coordinator";
-import SteamClientError, { type SteamClientSubsystem } from "./steam-client/error";
-import SteamClientImpl, { type SteamClientContext } from "./steam-client/steam-client";
+import { SteamClientError, type SteamClientSubsystem } from "./steam-client/error";
+import { SteamClient as SteamClientImpl } from "./steam-client/steam-client";
 import {
   SteamProtocolEResultError,
   SteamProtocolError,
   type SteamProtocolSubsystem,
   UnsupportedSteamMessageError,
 } from "./steam-protocol/error";
-import ProtoManager from "./steam-protocol/proto-manager";
+import { ProtoManager } from "./steam-protocol/proto-manager";
 
 // Consumer-facing type exports
 export { EResult } from "./common/steam-language/EResult";
@@ -50,14 +51,22 @@ export type {
   CMFetcher,
 } from "./steam-client/cm-discovery";
 export type {
+  AcquireOptions,
   ClientState,
+  ConnectionCoordinatorOptions,
+  CoordinatorOutcome,
+  CoordinatorPermit,
+  CoordinatorPhase,
   LoginCredentials,
   LoginOptions,
   LoginResult,
+  PollAuthSessionOptions,
   ReconnectingEvent,
   ReconnectOptions,
+  Services,
   StateChangeEvent,
   SteamAuthTokens,
+  SteamClientContext,
   SteamClientEvents,
   SteamClientLifecycleEvents,
   SteamClientOptions,
@@ -77,17 +86,7 @@ export type {
   SteamProtocolEvents,
   SteamProtocolLifecycleEvents,
 } from "./steam-protocol/types";
-export type {
-  AcquireOptions,
-  ConnectionCoordinatorOptions,
-  ConnectionSubsystem,
-  CoordinatorOutcome,
-  CoordinatorPermit,
-  CoordinatorPhase,
-  SteamClientContext,
-  SteamClientSubsystem,
-  SteamProtocolSubsystem,
-};
+export type { ConnectionSubsystem, SteamClientSubsystem, SteamProtocolSubsystem };
 
 // Runtime exports
 export {

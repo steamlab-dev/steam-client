@@ -1,9 +1,13 @@
+/**
+ * Loads compiled protobuf descriptors and encodes/decodes Steam and CS:GO protobuf messages with 64-bit integer normalization.
+ */
+
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ReflectionObject } from "protobufjs";
 import protobuf from "protobufjs";
-import { SteamProtocolError } from "./error";
+import { SteamProtoError } from "./error";
 
 type Namespaces = "steam" | "csgo";
 type Proto64BitIntegerType = "int64" | "uint64" | "sint64" | "fixed64" | "sfixed64";
@@ -88,12 +92,6 @@ function clearLookupCaches(obj: unknown): void {
   }
 }
 
-export class SteamProtoError extends SteamProtocolError {
-  constructor(messageOrCause: unknown, cause?: unknown) {
-    super(messageOrCause, "context", cause);
-  }
-}
-
 const MAX_ERROR_HEX_BYTES = 128;
 
 const formatBufferPreview = (buffer: Uint8Array): string => {
@@ -110,7 +108,7 @@ const formatBufferPreview = (buffer: Uint8Array): string => {
  * Manages the loading, caching, encoding, and decoding of pre-compiled protobuf
  * descriptors for Steam communication using protobuf.js.
  */
-export default class ProtoManager {
+export class ProtoManager {
   private protoCache: Map<string, protobuf.Type> = new Map();
   private shortNameCache: Map<string, protobuf.Type> = new Map();
   private loaded = false;

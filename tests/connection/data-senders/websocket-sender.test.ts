@@ -1,9 +1,13 @@
+/**
+ * Unit tests for `WebSocketDataSender` frame masking, payload length encoding, and backpressure queuing.
+ */
+
 import { randomFillSync } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import DataSenderError from "@/connection/data-senders/error";
-import WebSocketDataSender from "@/connection/data-senders/websocket-sender";
+import { DataSenderError } from "@/connection/data-senders/error";
+import { WebSocketDataSender } from "@/connection/data-senders/websocket-sender";
 
 // --- MOCKS, TYPES & HELPERS ---
 
@@ -367,7 +371,9 @@ describe("WebSocketDataSender", () => {
         }
         return buf;
       });
-      const { default: FreshSender } = await import("@/connection/data-senders/websocket-sender");
+      const { WebSocketDataSender: FreshSender } = await import(
+        "@/connection/data-senders/websocket-sender"
+      );
       const freshSender = new FreshSender();
       freshSender.attach(mockSocket);
 

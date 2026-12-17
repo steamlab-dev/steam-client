@@ -1,10 +1,14 @@
+/**
+ * Derives Steam unified service request-to-response and target-job lookup tables from the loaded protobuf AST.
+ */
+
 import path from "node:path";
 import { writeFileAsync } from "./common/util";
 import { LANGUAGE_OUTPUT_ROOT, type LoadedNamespaceAST } from "./proto-ast-loader";
 
 const GENERATED_HEADER = "/**\n * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!\n */";
 
-export default async function generateServiceMaps(
+export async function generateServiceMaps(
   steamAst: LoadedNamespaceAST,
   outputRoot: string = LANGUAGE_OUTPUT_ROOT,
 ): Promise<void> {

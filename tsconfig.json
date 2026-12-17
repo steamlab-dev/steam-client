@@ -3,7 +3,7 @@
     /* 1. Language & Environment */
     // Node 22+ supports ES2023. This keeps type-checking aligned with the runtime floor.
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "ESNext.Disposable"],
     // 'ESNext' + 'Bundler' is the gold standard for tsdown/Vite/Esbuild users.
     // It defers module resolution logic to the bundler, which is what we want.
     "module": "ESNext",
@@ -26,6 +26,7 @@
     "strict": true,
     // Adds 'undefined' to array/object access (safer!)
     "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "forceConsistentCasingInFileNames": true,
     /* 5. Path Aliases */
     "paths": {

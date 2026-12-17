@@ -200,7 +200,7 @@ async function fetchProtoDirectory(subPath: string): Promise<void> {
  * Main entry point for the script. Determines which root directories to fetch
  * and initiates the recursive download process for each.
  */
-export default async function fetchProtos(): Promise<void> {
+export async function fetchProtos(): Promise<void> {
   console.log(" Fetching Steam protobuf files");
   try {
     const availableDirectories = await getAvailableDirectories();

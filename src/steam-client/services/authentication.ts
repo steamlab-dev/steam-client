@@ -1,3 +1,7 @@
+/**
+ * Client-side wrapper for Steam's `IAuthentication` unified service (RSA keys, auth sessions, polling, and token management).
+ */
+
 import { setTimeout } from "node:timers/promises";
 import { EResult } from "@/common/steam-language";
 import { EAuthTokenPlatformType, ESessionPersistence } from "@/common/steam-language/steam/enums";
@@ -30,13 +34,17 @@ import type {
   CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
   CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response,
 } from "@/common/steam-language/steam/protos";
-import type { AuthenticationService as IAuthenticationService } from "@/common/steam-language/steam/services";
-import ConnectionError from "@/connection/error";
-import SteamClientError, { type SteamClientSubsystem } from "@/steam-client/error";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
-import { SteamProtoError } from "@/steam-protocol/proto-manager";
-import type SteamProtocol from "@/steam-protocol/steam-protocol";
+import type { AuthenticationService as AuthenticationServiceContract } from "@/common/steam-language/steam/services";
+import { ConnectionError } from "@/connection/error";
+import { SteamClientError, type SteamClientSubsystem } from "@/steam-client/error";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import {
+  SteamProtocolEResultError,
+  SteamProtocolError,
+  SteamProtoError,
+} from "@/steam-protocol/error";
+import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
+import type { PollAuthSessionOptions } from "./types";
 
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
 const DEFAULT_POLL_TIMEOUT_MS = 120_000;
@@ -48,25 +56,21 @@ const RETRYABLE_POLL_ERESULTS = new Set<number>([
   EResult.ServiceUnavailable,
 ]);
 
-export interface PollAuthSessionOptions {
-  intervalMs?: number;
-  timeoutMs?: number;
-  signal?: AbortSignal;
-  maxTransientErrors?: number;
-  onChallenge?: (challengeUrl: string) => void;
-}
+export class AuthenticationService implements AuthenticationServiceContract {
+  private readonly steamProtocol: SteamProtocol;
 
-export default class AuthenticationService implements IAuthenticationService {
-  constructor(private readonly steamProtocol: SteamProtocol) {}
+  constructor(steamProtocol: SteamProtocol) {
+    this.steamProtocol = steamProtocol;
+  }
 
   async GetPasswordRSAPublicKey(
-    _request: CAuthentication_GetPasswordRSAPublicKey_Request,
+    request: CAuthentication_GetPasswordRSAPublicKey_Request,
     options?: { signal?: AbortSignal },
   ): Promise<CAuthentication_GetPasswordRSAPublicKey_Response> {
     try {
       const req = {
         message: "CAuthentication_GetPasswordRSAPublicKey_Request" as const,
-        payload: _request,
+        payload: request,
       };
       return options?.signal
         ? await this.steamProtocol.sendServiceCallWithRes(req, { signal: options.signal })
@@ -77,19 +81,19 @@ export default class AuthenticationService implements IAuthenticationService {
   }
 
   async BeginAuthSessionViaQR(
-    _request: CAuthentication_BeginAuthSessionViaQR_Request,
+    request: CAuthentication_BeginAuthSessionViaQR_Request,
     options?: { signal?: AbortSignal },
   ): Promise<CAuthentication_BeginAuthSessionViaQR_Response> {
     try {
       const req = {
         message: "CAuthentication_BeginAuthSessionViaQR_Request" as const,
         payload: {
-          ..._request,
+          ...request,
           device_details: {
             platform_type: EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
             os_type: SteamProtoConstants.Win11,
             gaming_device_type: 1,
-            ...(_request.device_details ?? {}),
+            ...(request.device_details ?? {}),
           },
         },
       };
@@ -102,19 +106,19 @@ export default class AuthenticationService implements IAuthenticationService {
   }
 
   async BeginAuthSessionViaCredentials(
-    _request: CAuthentication_BeginAuthSessionViaCredentials_Request,
+    request: CAuthentication_BeginAuthSessionViaCredentials_Request,
     options?: { signal?: AbortSignal },
   ): Promise<CAuthentication_BeginAuthSessionViaCredentials_Response> {
     const req: CAuthentication_BeginAuthSessionViaCredentials_Request = {
       remember_login: true,
       persistence: ESessionPersistence.k_ESessionPersistence_Persistent,
       website_id: "unknown",
-      ..._request,
+      ...request,
       device_details: {
         platform_type: EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
         os_type: SteamProtoConstants.Win11,
         gaming_device_type: 1,
-        ...(_request.device_details ?? {}),
+        ...(request.device_details ?? {}),
       },
     };
 
@@ -132,7 +136,7 @@ export default class AuthenticationService implements IAuthenticationService {
   }
 
   async PollAuthSessionStatus(
-    _request: CAuthentication_PollAuthSessionStatus_Request,
+    request: CAuthentication_PollAuthSessionStatus_Request,
     options?: PollAuthSessionOptions,
   ): Promise<CAuthentication_PollAuthSessionStatus_Response> {
     const pollInterval = options?.intervalMs ?? DEFAULT_POLL_INTERVAL_MS;
@@ -163,7 +167,7 @@ export default class AuthenticationService implements IAuthenticationService {
     }
     const signal = AbortSignal.any(signals);
     const forwardRpcSignal = options?.signal !== undefined || options?.timeoutMs !== undefined;
-    const pollRequest: CAuthentication_PollAuthSessionStatus_Request = { ..._request };
+    const pollRequest: CAuthentication_PollAuthSessionStatus_Request = { ...request };
     let consecutiveTransientErrors = 0;
 
     try {
@@ -281,12 +285,12 @@ export default class AuthenticationService implements IAuthenticationService {
   }
 
   async GetAuthSessionInfo(
-    _request: CAuthentication_GetAuthSessionInfo_Request,
+    request: CAuthentication_GetAuthSessionInfo_Request,
   ): Promise<CAuthentication_GetAuthSessionInfo_Response> {
     try {
       return await this.steamProtocol.sendServiceCallWithRes({
         message: "CAuthentication_GetAuthSessionInfo_Request",
-        payload: _request,
+        payload: request,
       });
     } catch (error) {
       this.wrapServiceError("Failed to get auth session info", error);

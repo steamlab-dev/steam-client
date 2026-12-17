@@ -1,12 +1,15 @@
+/**
+ * Unit tests for `failure-classifier` and `ConnectionCoordinator` circuit-breaker/canary-probe orchestration.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EResult } from "@/common/steam-language/EResult";
-import ConnectionError from "@/connection/error";
-import ConnectionCoordinator from "@/steam-client/connection-coordinator";
-import SteamClientError from "@/steam-client/error";
+import { ConnectionError } from "@/connection/error";
+import { ConnectionCoordinator } from "@/steam-client/connection-coordinator";
+import { SteamClientError } from "@/steam-client/error";
 import {
   classifyEResult,
   classifyFailure,
-  classifyLoggedOffEResult,
   extractEResultCode,
 } from "@/steam-client/failure-classifier";
 import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
@@ -50,9 +53,15 @@ describe("failure-classifier", () => {
     abortErr.name = "AbortError";
     expect(classifyFailure(abortErr)).toBe("cancelled");
 
-    expect(classifyLoggedOffEResult(undefined)).toBe("infra");
-    expect(classifyLoggedOffEResult(EResult.ServiceUnavailable)).toBe("infra");
-    expect(classifyLoggedOffEResult(EResult.LoggedInElsewhere)).toBe("fatal");
+    expect(classifyEResult(undefined)).toBe("infra");
+    expect(classifyEResult(EResult.ServiceUnavailable)).toBe("infra");
+    expect(classifyEResult(EResult.LoggedInElsewhere)).toBe("fatal");
+
+    // Cycle-safe cause chain inspection
+    const cyclic = new SteamClientError("loop", "client");
+    Object.defineProperty(cyclic, "cause", { value: cyclic });
+    expect(extractEResultCode(cyclic)).toBeUndefined();
+    expect(classifyFailure(cyclic)).toBe("infra");
   });
 });
 

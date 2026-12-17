@@ -1,3 +1,7 @@
+/**
+ * Emits TypeScript enums, protobuf message interfaces, and service contracts into `src/common/steam-language/`.
+ */
+
 import path from "node:path";
 import protobuf from "protobufjs";
 import { writeFileAsync } from "./common/util";
@@ -295,7 +299,7 @@ const emitRootIndexFile = (namespaces: LoadedNamespaceAST[]): string => {
   return lines.join("\n");
 };
 
-export default async function generateSteamLanguage(
+export async function generateSteamLanguage(
   namespaces: LoadedNamespaceAST[],
   outputRoot: string = LANGUAGE_OUTPUT_ROOT,
 ): Promise<void> {

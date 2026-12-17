@@ -1,7 +1,11 @@
+/**
+ * Unit tests verifying `socketRace` settles cleanly on operation completion, socket error/close, or timeout.
+ */
+
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import socketRace from "@/connection/common/socket-race";
+import { socketRace } from "@/connection/common/socket-race";
 
 // Define a type for our mock socket to ensure type safety in tests.
 interface MockSocket extends EventEmitter {

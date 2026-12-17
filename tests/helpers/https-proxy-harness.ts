@@ -1,3 +1,7 @@
+/**
+ * In-process TLS HTTP CONNECT proxy test server supporting optional Basic auth for connector integration tests.
+ */
+
 import { readFileSync } from "node:fs";
 import net, { type AddressInfo, type Socket } from "node:net";
 import path from "node:path";

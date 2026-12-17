@@ -1,6 +1,10 @@
-import ConnectionError from "../error";
+/**
+ * Subsystem-scoped error thrown when encoding or writing outbound transport frames fails.
+ */
 
-export default class DataSenderError extends ConnectionError {
+import { ConnectionError } from "../error";
+
+export class DataSenderError extends ConnectionError {
   constructor(messageOrCause: string | unknown, cause?: unknown) {
     super(messageOrCause, "sender", cause);
   }

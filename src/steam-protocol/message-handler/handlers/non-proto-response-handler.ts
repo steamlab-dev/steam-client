@@ -1,3 +1,7 @@
+/**
+ * Decodes legacy binary (non-protobuf) Steam client packets such as VAC ban status and guest pass updates.
+ */
+
 import { EMsg } from "@/common/steam-language";
 import { SteamProtocolError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import type {
@@ -10,7 +14,7 @@ import type {
 } from "../types";
 import { isNonProtoMessage } from "./common/util";
 
-export default class NonProtoResponseHandler implements MsgHandler {
+export class NonProtoResponseHandler implements MsgHandler {
   canHandle(message: ParsedMessage): boolean {
     return isNonProtoMessage(message);
   }

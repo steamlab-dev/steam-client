@@ -1,4 +1,8 @@
-export default class GenericError extends Error {
+/**
+ * Base error class shared across all library layers to preserve error causes without duplicating wrapped messages.
+ */
+
+export class GenericError extends Error {
   public override readonly cause?: Error;
 
   /**

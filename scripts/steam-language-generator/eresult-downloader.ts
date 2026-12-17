@@ -122,7 +122,7 @@ const generateTypeScriptOutput = (entries: EResultEntry[]): string => {
 /**
  * Main orchestration function that fetches data, processes it, and writes the final file.
  */
-export default async function generateEResult(): Promise<void> {
+export async function generateEResult(): Promise<void> {
   try {
     console.log("\n Starting EResult generation...");
 

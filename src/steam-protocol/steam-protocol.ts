@@ -1,11 +1,15 @@
+/**
+ * Reusable protocol orchestrator bridging the raw `Connection` transport and higher-level `SteamClient` services.
+ */
+
 import { EMsg, type ServiceCallsWithOutRes } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
-import SteamProtoConstants from "./constants";
-import ContextCreator from "./context-creator";
+import { SteamProtoConstants } from "./constants";
+import { ContextCreator } from "./context-creator";
 import { SteamProtocolError } from "./error";
 import type { MsgHandler } from "./message-handler/types";
-import ProtoManager from "./proto-manager";
+import { ProtoManager } from "./proto-manager";
 import type {
   MessengerRequestOptions,
   ProtoRequestMessage,
@@ -15,12 +19,12 @@ import type {
   ServiceCallRequestWithResponse,
   ServiceCallResponsePayload,
 } from "./senders/types";
-import type { SteamProtocolSession } from "./session-manager";
 import type {
   SteamProtoContext,
   SteamProtoContextImplementations,
   SteamProtocolEvents,
   SteamProtocolHooks,
+  SteamProtocolSession,
 } from "./types";
 
 export { SteamProtocolError } from "./error";
@@ -45,7 +49,7 @@ const EMPTY_SESSION: SteamProtocolSession = {
  * - `"messageWarning"`: `SteamMessageWarning` when an unsupported/unmapped Steam message arrives.
  * - `"disconnected"`: `DisconnectMsg` from the underlying connection (`source` is `"socket"` or `"parser"`).
  */
-export default class SteamProtocol {
+export class SteamProtocol {
   private context?: SteamProtoContext;
   private readonly disconnectHandler: (msg: DisconnectMsg) => void;
   private readonly emitter: TypedEventEmitter<SteamProtocolEvents>;
@@ -54,12 +58,18 @@ export default class SteamProtocol {
   private readonly hasSingleUseOverrides: boolean;
   private hasCreatedContext = false;
   private connecting = false;
+  private options: ConnectionOptions;
+  private readonly instances?: SteamProtoContextImplementations;
+  private readonly hooks?: SteamProtocolHooks;
 
   constructor(
-    private options: ConnectionOptions,
-    private readonly instances?: SteamProtoContextImplementations,
-    private readonly hooks?: SteamProtocolHooks,
+    options: ConnectionOptions,
+    instances?: SteamProtoContextImplementations,
+    hooks?: SteamProtocolHooks,
   ) {
+    this.options = options;
+    this.instances = instances;
+    this.hooks = hooks;
     this.disconnectHandler = this.cleanUp.bind(this);
     this.emitter = instances?.emitter ?? new TypedEventEmitter<SteamProtocolEvents>();
     this.protos = instances?.protos ?? new ProtoManager("steam");
@@ -217,6 +227,11 @@ export default class SteamProtocol {
     } finally {
       this.cleanUp();
     }
+  }
+
+  /** Disconnects transport and protocol resources for `using` cleanup. */
+  [Symbol.dispose](): void {
+    this.disconnect();
   }
 
   send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {

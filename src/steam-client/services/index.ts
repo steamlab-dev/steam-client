@@ -1,13 +1,12 @@
-import type SteamProtocol from "@/steam-protocol/steam-protocol";
-import AuthenticationService from "./authentication";
-import PlayerService from "./player";
-import StoreService from "./store";
+/**
+ * Factory wiring Steam unified service wrappers (`authentication`, `player`, `store`) onto a `SteamProtocol` instance.
+ */
 
-export interface Services {
-  authentication: AuthenticationService;
-  player: PlayerService;
-  store: StoreService;
-}
+import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
+import { AuthenticationService } from "./authentication";
+import { PlayerService } from "./player";
+import { StoreService } from "./store";
+import type { Services } from "./types";
 
 const initiateServices = (steamProtocol: SteamProtocol): Services => {
   return {
@@ -17,4 +16,4 @@ const initiateServices = (steamProtocol: SteamProtocol): Services => {
   };
 };
 
-export default initiateServices;
+export { initiateServices };

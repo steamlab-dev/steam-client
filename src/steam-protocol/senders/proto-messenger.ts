@@ -1,16 +1,14 @@
-import { EMsg, EMsgMapToProtoName, EMsgMapToResponse } from "@/common/steam-language";
-import type Connection from "@/connection/connection";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import type SteamProtoManager from "@/steam-protocol/proto-manager";
-import { SteamProtocolError } from "../error";
-import type ProtoHeaderBuilder from "./common/proto-header-builder";
-import type { MessengerRequestOptions, ProtoRequestMessage, ProtoResponseMessage } from "./types";
+/**
+ * Encodes and dispatches standard protobuf Steam messages, matching responses by job ID or response EMsg.
+ */
 
-export class ProtoMessengerError extends SteamProtocolError {
-  constructor(messageOrCause: unknown, cause?: unknown) {
-    super(messageOrCause, "proto-messenger", cause);
-  }
-}
+import { EMsg, EMsgMapToProtoName, EMsgMapToResponse } from "@/common/steam-language";
+import type { Connection } from "@/connection/connection";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import type { ProtoManager as SteamProtoManager } from "@/steam-protocol/proto-manager";
+import { ProtoMessengerError } from "../error";
+import type { ProtoHeaderBuilder } from "./common/proto-header-builder";
+import type { MessengerRequestOptions, ProtoRequestMessage, ProtoResponseMessage } from "./types";
 
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const MAX_PENDING_REQUESTS = 1_000;
@@ -25,16 +23,23 @@ type PendingProtoEntry = {
   abortCleanup?: () => void;
 };
 
-export default class ProtoMessenger {
+export class ProtoMessenger {
   private lastJobId = 0n;
   private readonly pendingByJobId = new Map<bigint, PendingProtoEntry>();
   private readonly pendingByEMsg = new Map<EMsg, PendingProtoEntry[]>();
+  private readonly protos: SteamProtoManager;
+  private readonly connection: Connection;
+  private readonly headerBuilder: ProtoHeaderBuilder;
 
   constructor(
-    private readonly protos: SteamProtoManager,
-    private readonly connection: Connection,
-    private readonly headerBuilder: ProtoHeaderBuilder,
-  ) {}
+    protos: SteamProtoManager,
+    connection: Connection,
+    headerBuilder: ProtoHeaderBuilder,
+  ) {
+    this.protos = protos;
+    this.connection = connection;
+    this.headerBuilder = headerBuilder;
+  }
 
   sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
     req: ProtoRequestMessage<K, T>,
@@ -177,6 +182,11 @@ export default class ProtoMessenger {
       entry.abortCleanup?.();
       entry.reject(err);
     }
+  }
+
+  /** Cancels pending proto requests and clears timers for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 
   private takeEntry(eMsg: EMsg, jobIdTarget?: bigint): PendingProtoEntry | undefined {

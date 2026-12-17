@@ -1,10 +1,14 @@
+/**
+ * Unit tests for `AuthenticationService` RSA key lookup, QR/credential sessions, polling, and token revocation.
+ */
+
 import { setTimeout as delay } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EAuthSessionGuardType, EAuthTokenPlatformType } from "@/common/steam-language/steam/enums";
-import ConnectionError from "@/connection/error";
-import AuthenticationService from "@/steam-client/services/authentication";
+import { ConnectionError } from "@/connection/error";
+import { AuthenticationService } from "@/steam-client/services/authentication";
 import { mapSteamGuardToString } from "@/steam-client/services/utils";
-import SteamProtoConstants from "@/steam-protocol/constants";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
 import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
 
 vi.mock("node:timers/promises", () => ({

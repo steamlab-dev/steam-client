@@ -1,10 +1,14 @@
+/**
+ * TypeScript definitions for parsed/decoded Steam messages, custom message handlers, and emitted message events.
+ */
+
 import type {
   EMsg,
   EMsgMapToPayload,
   EMsgMapToProtoName,
   SteamProtos,
 } from "@/common/steam-language";
-import type { MessageHandlerError } from "./message-handler";
+import type { MessageHandlerError } from "../error";
 
 type StripCMsgPrefix<T extends string> = T extends `CMsg${infer Name}` ? Name : T;
 

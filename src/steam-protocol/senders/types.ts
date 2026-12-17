@@ -1,3 +1,7 @@
+/**
+ * TypeScript request/response mappings and options for `ProtoMessenger` and `ServiceCallMessenger`.
+ */
+
 import type {
   EMsg,
   EMsgMapRequestPayloadByEMsg,
@@ -52,6 +56,11 @@ export type ServiceCallRequestWithResponse<
 };
 
 export interface MessengerRequestOptions {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+export interface PendingRequestOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
 }

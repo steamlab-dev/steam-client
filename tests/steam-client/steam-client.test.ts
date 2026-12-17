@@ -1,33 +1,38 @@
+/**
+ * Unit tests for `SteamClient` state machine, login flows, automatic reconnect, persona, and game tracking.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg, EResult } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import ConnectionError from "@/connection/error";
+import { ConnectionError } from "@/connection/error";
 import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
-import ConnectionCoordinator, {
+import {
+  ConnectionCoordinator,
   defaultConnectionCoordinator,
 } from "@/steam-client/connection-coordinator";
-import SteamClientError from "@/steam-client/error";
-import SteamClient from "@/steam-client/steam-client";
+import { SteamClientError } from "@/steam-client/error";
+import { SteamClient } from "@/steam-client/steam-client";
 import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
 import type { SteamProtocolHooks } from "@/steam-protocol/types";
 
 vi.mock("@/steam-protocol/proto-manager", () => ({
-  default: vi.fn(),
+  ProtoManager: vi.fn(),
 }));
 vi.mock("@/steam-protocol/steam-protocol", () => ({
-  default: vi.fn(),
+  SteamProtocol: vi.fn(),
 }));
 vi.mock("@/steam-client/services", () => ({
-  default: vi.fn(),
+  initiateServices: vi.fn(),
 }));
 vi.mock("@/steam-client/games-played-tracker", () => ({
-  default: vi.fn(),
+  GamesPlayedTracker: vi.fn(),
 }));
 vi.mock("@/steam-client/session-manager", () => ({
-  default: vi.fn(),
+  SessionManager: vi.fn(),
 }));
-vi.mock("@/steam-client/message-handlers/ClientPlayingSessionState", () => ({
-  default: vi.fn(),
+vi.mock("@/steam-client/message-handlers/client-playing-session-state", () => ({
+  ClientPlayingSessionState: vi.fn(),
 }));
 vi.mock("@/steam-client/login-flow", () => ({
   authenticateWithQr: vi.fn(),
@@ -35,17 +40,17 @@ vi.mock("@/steam-client/login-flow", () => ({
   extractSteamIdFromRefreshToken: vi.fn(() => 76561197960265729n),
 }));
 
-import GamesPlayedTracker from "@/steam-client/games-played-tracker";
+import { GamesPlayedTracker } from "@/steam-client/games-played-tracker";
 import {
   authenticateWithCredentials,
   authenticateWithQr,
   extractSteamIdFromRefreshToken,
 } from "@/steam-client/login-flow";
-import ClientPlayingSessionState from "@/steam-client/message-handlers/ClientPlayingSessionState";
-import initiateServices from "@/steam-client/services";
-import SessionManager from "@/steam-client/session-manager";
-import ProtoManager from "@/steam-protocol/proto-manager";
-import SteamProtocol from "@/steam-protocol/steam-protocol";
+import { ClientPlayingSessionState } from "@/steam-client/message-handlers/client-playing-session-state";
+import { initiateServices } from "@/steam-client/services";
+import { SessionManager } from "@/steam-client/session-manager";
+import { ProtoManager } from "@/steam-protocol/proto-manager";
+import { SteamProtocol } from "@/steam-protocol/steam-protocol";
 
 describe("SteamClient", () => {
   const options = {

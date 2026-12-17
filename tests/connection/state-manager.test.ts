@@ -1,6 +1,10 @@
-// ConnectionStateManager.test.ts
+/**
+ * Unit tests for `ConnectionStateManager` valid and invalid multi-stage connection transitions.
+ */
+
 import { beforeEach, describe, expect, it } from "vitest";
-import ConnectionStateManager, { ConnectionStateError } from "@/connection/state-manager";
+import { ConnectionStateError } from "@/connection/error";
+import { StateManager as ConnectionStateManager } from "@/connection/state-manager";
 
 describe("ConnectionStateManager", () => {
   let manager: ConnectionStateManager;

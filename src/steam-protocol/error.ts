@@ -1,5 +1,10 @@
-import GenericError from "@/common/generic-error";
+/**
+ * Protocol-layer error hierarchy (`SteamProtocolError`, `UnsupportedSteamMessageError`, `SteamProtocolEResultError`) and subsystem tags.
+ */
+
+import { GenericError } from "@/common/generic-error";
 import { EResult } from "@/common/steam-language";
+import type { ParsedMessage } from "./message-handler/types";
 
 export type SteamProtocolSubsystem =
   | "context"
@@ -13,12 +18,11 @@ export type SteamProtocolSubsystem =
   | "eresult";
 
 export class SteamProtocolError extends GenericError {
-  constructor(
-    messageOrCause: unknown,
-    public readonly subsystem: SteamProtocolSubsystem,
-    cause?: unknown,
-  ) {
+  public readonly subsystem: SteamProtocolSubsystem;
+
+  constructor(messageOrCause: unknown, subsystem: SteamProtocolSubsystem, cause?: unknown) {
     super(messageOrCause, cause);
+    this.subsystem = subsystem;
   }
 }
 
@@ -65,5 +69,50 @@ export class SteamProtocolEResultError extends SteamProtocolError {
     this.protoName = protoName;
     this.eMsg = eMsg;
     this.jobIdTarget = jobIdTarget;
+  }
+}
+
+export class SteamProtoError extends SteamProtocolError {
+  constructor(messageOrCause: unknown, cause?: unknown) {
+    super(messageOrCause, "context", cause);
+  }
+}
+
+export class HeartbeatError extends SteamProtocolError {
+  constructor(messageOrCause: unknown, cause?: unknown) {
+    super(messageOrCause, "heartbeat", cause);
+  }
+}
+
+export class MessageHandlerError extends SteamProtocolError {
+  public readonly rawMessage: ParsedMessage | undefined;
+
+  constructor(messageOrCause: unknown, rawMessage: ParsedMessage | undefined, cause?: unknown) {
+    super(messageOrCause, "handler", cause);
+    this.rawMessage = rawMessage;
+  }
+}
+
+export class MessageParserError extends SteamProtocolError {
+  constructor(messageOrCause: unknown, cause?: unknown) {
+    super(messageOrCause, "parser", cause);
+  }
+}
+
+export class PendingRequestMapError extends SteamProtocolError {
+  constructor(messageOrCause: unknown, cause?: unknown) {
+    super(messageOrCause, "pending-request", cause);
+  }
+}
+
+export class ProtoMessengerError extends SteamProtocolError {
+  constructor(messageOrCause: unknown, cause?: unknown) {
+    super(messageOrCause, "proto-messenger", cause);
+  }
+}
+
+export class ServiceCallMessengerError extends SteamProtocolError {
+  constructor(messageOrCause: unknown, cause?: unknown) {
+    super(messageOrCause, "service-call-messenger", cause);
   }
 }

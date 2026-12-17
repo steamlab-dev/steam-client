@@ -1,10 +1,14 @@
+/**
+ * Unit tests for `WebSocketTransport` TLS upgrade and HTTP 101 WebSocket handshake validation.
+ */
+
 import { createHash, randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { connect, type TLSSocket } from "node:tls";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import TransportError from "@/connection/protocol-transports/error";
-import WebSocketTransport from "@/connection/protocol-transports/websocket-transport";
+import { TransportError } from "@/connection/protocol-transports/error";
+import { WebSocketTransport } from "@/connection/protocol-transports/websocket-transport";
 import type { ConnectionOptions, SteamCMServer } from "@/connection/types";
 
 // --- Mocks ---
@@ -13,14 +17,14 @@ vi.mock("tls", () => ({ connect: vi.fn() }));
 vi.mock("crypto", () => ({ randomBytes: vi.fn(), createHash: vi.fn() }));
 vi.mock("@/connection/protocol-transports/error", () => {
   class MockTransportError extends Error {
-    public cause: unknown;
+    public override cause: unknown;
     constructor(message: string, cause?: unknown) {
       super(message);
       this.name = "TransportError";
       this.cause = cause;
     }
   }
-  return { default: MockTransportError };
+  return { TransportError: MockTransportError };
 });
 
 describe("WebSocketTransport", () => {

@@ -83,6 +83,7 @@ export interface CAccountCart_AddItemsToCart_Request {
   user_country?: string;
   items?: CAccountCart_AddItemsToCart_Request_ItemToAdd[];
   navdata?: CUserInterface_NavData;
+  navdata_appid?: number;
 }
 
 export interface CAccountCart_AddItemsToCart_Request_ItemToAdd {
@@ -3593,6 +3594,8 @@ export interface CClientMetrics_GamePerformance_Notification_FrameRate {
   game_settings?: GamePerformanceSettings;
   seconds_since_active?: number;
   frame_rate_limit?: number;
+  width?: number;
+  height?: number;
 }
 
 export interface CClientMetrics_IPv6Connectivity_Notification {
@@ -9372,6 +9375,7 @@ export interface CMsgClientLogon {
   qos_level?: number;
   client_supplied_steam_id?: bigint;
   public_ip?: CMsgIPAddress;
+  cm_connection_type?: number;
   machine_id?: Buffer;
   launcher_type?: number;
   ui_mode?: number;
@@ -19729,6 +19733,7 @@ export interface CStoreQuery_Query_Request {
   context?: StoreBrowseContext;
   data_request?: StoreBrowseItemDataRequest;
   override_country_code?: string;
+  apply_user_preferences?: boolean;
 }
 
 export interface CStoreQuery_Query_Response {
@@ -22548,6 +22553,7 @@ export interface ReportedContentCoordinates {
   published_file_id?: bigint;
   ugc_content_type?: number;
   appid?: number;
+  quarantine_id?: bigint;
 }
 
 export interface SaleItemRewardGrant {

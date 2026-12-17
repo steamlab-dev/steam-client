@@ -1,3 +1,7 @@
+/**
+ * Unit tests for the local QR matrix encoder and terminal ASCII/Unicode renderer used in live tests.
+ */
+
 import { describe, expect, it } from "vitest";
 import { encodeQrMatrix, renderQrTerminal } from "./qr-terminal";
 

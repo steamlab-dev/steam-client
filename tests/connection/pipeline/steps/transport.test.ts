@@ -1,6 +1,10 @@
+/**
+ * Unit tests for `TransportStep` socket upgrade and final connected state transitions.
+ */
+
 import type { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import TransportStep from "@/connection/pipeline/steps/transport";
+import { TransportStep } from "@/connection/pipeline/steps/transport";
 import type { ConnectionContext } from "@/connection/types";
 
 describe("TransportStep", () => {

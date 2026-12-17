@@ -1,8 +1,12 @@
+/**
+ * Serializes inbound socket payloads through the parser and ordered handler chain, emitting decoded Steam messages.
+ */
+
 import { EMsg } from "@/common/steam-language";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
-import type Connection from "@/connection/connection";
-import { SteamProtocolError, UnsupportedSteamMessageError } from "../error";
-import type MessageParser from "./parser";
+import type { Connection } from "@/connection/connection";
+import { MessageHandlerError, UnsupportedSteamMessageError } from "../error";
+import type { MessageParser } from "./parser";
 import type {
   MessageHandlerEvents,
   MsgHandler,
@@ -12,28 +16,24 @@ import type {
   SteamMessageName,
 } from "./types";
 
-export class MessageHandlerError extends SteamProtocolError {
-  constructor(
-    messageOrCause: unknown,
-    public readonly rawMessage: ParsedMessage | undefined,
-    cause?: unknown,
-  ) {
-    super(messageOrCause, "handler", cause);
-  }
-}
-
 const RESOLVED_PROMISE: Promise<void> = Promise.resolve();
 
-export default class MessageHandler {
+export class MessageHandler {
   private readonly handlers: MsgHandler[] = [];
   private cleanedUp = false;
   private processingTail: Promise<void> | null = null;
+  private readonly connection: Connection;
+  private readonly emitter: TypedEventEmitter<MessageHandlerEvents>;
+  private readonly parser: MessageParser;
 
   constructor(
-    private readonly connection: Connection,
-    private readonly emitter: TypedEventEmitter<MessageHandlerEvents>,
-    private readonly parser: MessageParser,
+    connection: Connection,
+    emitter: TypedEventEmitter<MessageHandlerEvents>,
+    parser: MessageParser,
   ) {
+    this.connection = connection;
+    this.emitter = emitter;
+    this.parser = parser;
     this.handleIncomingData = this.handleIncomingData.bind(this);
     this.connection.on("data", this.handleIncomingData);
   }
@@ -46,6 +46,11 @@ export default class MessageHandler {
     this.cleanedUp = true;
     this.connection.off("data", this.handleIncomingData);
     this.handlers.length = 0;
+  }
+
+  /** Unsubscribes from incoming connection data for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 
   /**

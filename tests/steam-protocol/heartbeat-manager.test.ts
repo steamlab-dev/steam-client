@@ -1,6 +1,11 @@
+/**
+ * Unit tests for `HeartBeatManager` interval validation, periodic dispatch, and timer cleanup.
+ */
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import HeartBeatManager, { HeartbeatError } from "@/steam-protocol/heartbeat-manager";
+import { HeartbeatError } from "@/steam-protocol/error";
+import { HeartBeatManager } from "@/steam-protocol/heartbeat-manager";
 
 describe("HeartBeatManager", () => {
   const messenger = {
@@ -59,6 +64,17 @@ describe("HeartBeatManager", () => {
     manager.start(10);
     manager.cleanUp();
     manager.cleanUp();
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(messenger.send).not.toHaveBeenCalled();
+  });
+
+  it("supports Symbol.dispose to stop active heartbeats", async () => {
+    const messenger = { send: vi.fn() };
+    {
+      using manager = new HeartBeatManager(messenger as never);
+      manager.start(10);
+    }
 
     await vi.advanceTimersByTimeAsync(20_000);
     expect(messenger.send).not.toHaveBeenCalled();

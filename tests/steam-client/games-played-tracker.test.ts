@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `GamesPlayedTracker` game ID validation, deduplication, and payload generation.
+ */
+
 import { describe, expect, it } from "vitest";
-import GamesPlayedTracker from "@/steam-client/games-played-tracker";
+import { GamesPlayedTracker } from "@/steam-client/games-played-tracker";
 
 const STEAM_ID_64 = 76561197960265729n;
 

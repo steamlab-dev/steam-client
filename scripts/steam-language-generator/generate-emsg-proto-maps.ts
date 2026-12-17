@@ -18,7 +18,7 @@ const SUFFIXES = {
 const EMSG_RESPONSE_SUFFIXES = ["Response", "Reply", "Ack"] as const;
 const GENERATED_FILE_HEADER = "/**\n * ⚠️ AUTO-GENERATED FILE — DO NOT EDIT!\n */";
 
-export default async function generateEMsgProtoMap(
+export async function generateEMsgProtoMap(
   steamAst: LoadedNamespaceAST,
   outputRoot: string = LANGUAGE_OUTPUT_ROOT,
 ): Promise<void> {

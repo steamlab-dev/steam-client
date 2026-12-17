@@ -1,5 +1,9 @@
+/**
+ * Integration test suite verifying `SteamClient` connectivity over direct TLS, HTTP, HTTPS, and SOCKS5 proxies.
+ */
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SteamClient, type SteamMessagesByName } from "@/.";
+import { defaultConnectionCoordinator, SteamClient, type SteamMessagesByName } from "@/.";
 import type { ConnectionOptions } from "@/connection/types";
 import { type HttpsProxyHarness, startHttpsProxyHarness } from "../helpers/https-proxy-harness";
 import {
@@ -40,6 +44,7 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    defaultConnectionCoordinator.reset();
     activeClients.length = 0;
   });
 
@@ -52,6 +57,7 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
       }
     }
 
+    defaultConnectionCoordinator.reset();
     activeClients.length = 0;
   });
 
@@ -69,30 +75,43 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
 
   const waitForServerReply = (
     client: SteamClient,
-    timeoutMs = 5_000,
-  ): Promise<SteamMessagesByName["ClientAccountInfo"]> => {
-    return new Promise<SteamMessagesByName["ClientAccountInfo"]>((resolve, reject) => {
-      const timer = setTimeout(() => {
+    timeoutMs = 10_000,
+  ): {
+    promise: Promise<SteamMessagesByName["ClientAccountInfo"]>;
+    cancel: () => void;
+  } => {
+    let cancel = () => {};
+    const promise = new Promise<SteamMessagesByName["ClientAccountInfo"]>((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timer);
         client.off("ClientAccountInfo", onAccountInfo);
         client.off("messageError", onMessageError);
+      };
+
+      const timer = setTimeout(() => {
+        cleanup();
         reject(new Error("Timed out waiting for Steam server reply"));
       }, timeoutMs);
 
       const onAccountInfo = (message: SteamMessagesByName["ClientAccountInfo"]) => {
-        clearTimeout(timer);
-        client.off("messageError", onMessageError);
+        cleanup();
         resolve(message);
       };
 
       const onMessageError = (err: Error) => {
-        clearTimeout(timer);
-        client.off("ClientAccountInfo", onAccountInfo);
+        cleanup();
         reject(err);
+      };
+
+      cancel = () => {
+        cleanup();
       };
 
       client.once("ClientAccountInfo", onAccountInfo);
       client.once("messageError", onMessageError);
     });
+
+    return { promise, cancel };
   };
 
   const connectAndAssertHandshake = async (options: ConnectionOptions): Promise<SteamClient> => {
@@ -105,16 +124,21 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     const client = new SteamClient(options);
     activeClients.push(client);
 
-    const replyPromise = waitForServerReply(client);
-    await client.connect();
-    await secureCmServer.waitForFrames(beforeFrames + 1);
-    const accountInfo = await replyPromise;
+    const reply = waitForServerReply(client);
+    try {
+      await client.connect();
+      await secureCmServer.waitForFrames(beforeFrames + 1);
+      const accountInfo = await reply.promise;
 
-    const after = secureCmServer.getStats();
-    expect(after.successfulHandshakes).toBe(beforeHandshakes + 1);
-    expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 1);
-    expect(accountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
-    return client;
+      const after = secureCmServer.getStats();
+      expect(after.successfulHandshakes).toBe(beforeHandshakes + 1);
+      expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 1);
+      expect(accountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+      return client;
+    } catch (error) {
+      reply.cancel();
+      throw error;
+    }
   };
 
   const connectAndAssertFailure = async (
@@ -352,20 +376,26 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     });
     activeClients.push(socksClient, httpClient);
 
-    const socksReplyPromise = waitForServerReply(socksClient);
-    const httpReplyPromise = waitForServerReply(httpClient);
-    await Promise.all([socksClient.connect(), httpClient.connect()]);
-    await cmServer.waitForFrames(beforeFrames + 2);
-    const [socksAccountInfo, httpAccountInfo] = await Promise.all([
-      socksReplyPromise,
-      httpReplyPromise,
-    ]);
+    const socksReply = waitForServerReply(socksClient);
+    const httpReply = waitForServerReply(httpClient);
+    try {
+      await Promise.all([socksClient.connect(), httpClient.connect()]);
+      await cmServer.waitForFrames(beforeFrames + 2);
+      const [socksAccountInfo, httpAccountInfo] = await Promise.all([
+        socksReply.promise,
+        httpReply.promise,
+      ]);
 
-    const after = cmServer.getStats();
-    expect(after.successfulHandshakes).toBe(beforeHandshakes + 2);
-    expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 2);
-    expect(socksAccountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
-    expect(httpAccountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+      const after = cmServer.getStats();
+      expect(after.successfulHandshakes).toBe(beforeHandshakes + 2);
+      expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 2);
+      expect(socksAccountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+      expect(httpAccountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+    } catch (error) {
+      socksReply.cancel();
+      httpReply.cancel();
+      throw error;
+    }
   });
 
   it("emits disconnected when containerized HTTP proxy restarts mid-session and reconnects cleanly", async () => {

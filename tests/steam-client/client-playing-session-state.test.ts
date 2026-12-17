@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `ClientPlayingSessionState` handler updating play-block state and clearing tracked games.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
-import ClientPlayingSessionState from "@/steam-client/message-handlers/ClientPlayingSessionState";
-import SessionManager from "@/steam-client/session-manager";
+import { ClientPlayingSessionState } from "@/steam-client/message-handlers/client-playing-session-state";
+import { SessionManager } from "@/steam-client/session-manager";
 
 describe("ClientPlayingSessionState", () => {
   it("handles only k_EMsgClientPlayingSessionState", () => {

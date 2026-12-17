@@ -1,16 +1,20 @@
+/**
+ * Unit tests for `ConnectionFactory` context wiring and shared pipeline assembly.
+ */
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import ConnectorFactory from "@/connection/connectors/factory";
-import DataParserFactory from "@/connection/data-parsers/factory";
+import { ConnectorFactory } from "@/connection/connectors/factory";
+import { DataParserFactory } from "@/connection/data-parsers/factory";
 import type { DataParser } from "@/connection/data-parsers/types";
-import DataSenderFactory from "@/connection/data-senders/factory";
+import { DataSenderFactory } from "@/connection/data-senders/factory";
 import type { DataSender } from "@/connection/data-senders/types";
-import type EventManager from "@/connection/event-manager";
-import ConnectionFactory from "@/connection/factory";
-import ConnectionOptionsValidator from "@/connection/options-validator";
-import TransportFactory from "@/connection/protocol-transports/factory";
+import type { EventManager } from "@/connection/event-manager";
+import { ConnectionFactory } from "@/connection/factory";
+import { ConnectionOptionsValidator } from "@/connection/options-validator";
+import { TransportFactory } from "@/connection/protocol-transports/factory";
 import type { Transport } from "@/connection/protocol-transports/types";
-import ConnectionStateManager from "@/connection/state-manager";
+import { StateManager as ConnectionStateManager } from "@/connection/state-manager";
 import type { ConnectionContext, ConnectionEvents, ConnectionOptions } from "@/connection/types";
 
 const createMockConnector = (): ConnectionContext["connector"] =>

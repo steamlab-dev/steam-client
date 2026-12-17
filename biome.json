@@ -35,12 +35,22 @@
     "rules": {
       "preset": "recommended",
       "style": {
+        "noDefaultExport": "error",
+        "noEnum": "error",
+        "noNonNullAssertion": "error",
+        "noParameterProperties": "error",
         "noUnusedTemplateLiteral": "error",
         "useBlockStatements": "error",
-        "useConsistentArrayType": "error"
+        "useConsistentArrayType": "error",
+        "useConst": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useReadonlyClassProperties": "error",
+        "useTemplate": "error"
       },
       "suspicious": {
-        "noExplicitAny": "warn"
+        "noExplicitAny": "error"
       },
       "correctness": {
         "noUnusedImports": "error",
@@ -83,6 +93,16 @@
           "suspicious": {
             "noConsole": "off",
             "noTsIgnore": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["*.config.ts", "tests/global-setup.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
           }
         }
       }

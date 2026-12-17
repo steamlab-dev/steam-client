@@ -1,3 +1,7 @@
+/**
+ * Shared message classification, EResult extraction, and summary-formatting helpers for protocol handlers.
+ */
+
 import { EMsg } from "@/common/steam-language";
 import { resolveEResultName } from "@/steam-protocol/error";
 import type { ParsedMessage } from "../../types";

@@ -4,13 +4,13 @@
  */
 
 import fs from "node:fs/promises";
-import downloadEResult from "./eresult-downloader";
-import formatDirectory from "./format-code";
-import generateEMsgProtoMap from "./generate-emsg-proto-maps";
-import generateServiceMaps from "./generate-service-maps";
-import generateSteamLanguage from "./generate-steam-language";
+import { generateEResult as downloadEResult } from "./eresult-downloader";
+import { formatDirectory } from "./format-code";
+import { generateEMsgProtoMap } from "./generate-emsg-proto-maps";
+import { generateServiceMaps } from "./generate-service-maps";
+import { generateSteamLanguage } from "./generate-steam-language";
 import { generateProtoDescriptors, loadAllNamespaceASTs } from "./proto-ast-loader";
-import downloadProtos from "./protos-downloader";
+import { fetchProtos as downloadProtos } from "./protos-downloader";
 
 (async () => {
   await fs.rm("protos", { recursive: true, force: true });

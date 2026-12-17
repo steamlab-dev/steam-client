@@ -1,19 +1,23 @@
+/**
+ * Orchestrates the connection lifecycle (connect, send, event forwarding, and teardown) on top of the connection pipeline.
+ */
+
 import type { Socket } from "node:net";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { destroySocketSafely } from "./common/socket-operations";
-import ConnectionError from "./error";
-import ConnectionFactory from "./factory";
-import type ConnectionPipeline from "./pipeline/pipeline";
-import type ConnectionStateManager from "./state-manager";
-import type { ConnectionState } from "./state-manager";
+import { ConnectionError } from "./error";
+import { ConnectionFactory } from "./factory";
+import type { ConnectionPipeline } from "./pipeline/pipeline";
+import type { StateManager as ConnectionStateManager } from "./state-manager";
 import type {
   ConnectionContext,
   ConnectionContextImps,
   ConnectionEvents,
   ConnectionOptions,
+  ConnectionState,
 } from "./types";
 
-export { default as ConnectionError } from "./error";
+export { ConnectionError } from "./error";
 
 // Omit dataParserError event from consumer since it's handled internally
 type ConnEventsForConsumer = Omit<ConnectionEvents, "dataParseError">;
@@ -21,7 +25,7 @@ type ConnEventsForConsumer = Omit<ConnectionEvents, "dataParseError">;
 /**
  * High-level transport lifecycle manager used by the Steam protocol layer.
  */
-export default class Connection extends TypedEventEmitter<ConnEventsForConsumer> {
+export class Connection extends TypedEventEmitter<ConnEventsForConsumer> {
   private pipeline?: ConnectionPipeline;
   private context?: ConnectionContext;
   private cleaningUp = false;
@@ -179,5 +183,10 @@ export default class Connection extends TypedEventEmitter<ConnEventsForConsumer>
       throw new ConnectionError("Connection context is undefined", "pipeline");
     }
     return context;
+  }
+
+  /** Disconnects and tears down socket/parser/sender resources for `using` cleanup. */
+  [Symbol.dispose](): void {
+    this.disconnect();
   }
 }

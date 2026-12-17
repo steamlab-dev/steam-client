@@ -1,8 +1,12 @@
+/**
+ * Shared HTTP `CONNECT` tunnel request builder and response validator used by both HTTP and HTTPS proxy connectors.
+ */
+
 import type { Socket } from "node:net";
 import { readHttpHeadBytes } from "../common/http-response";
 import { formatHostPort } from "../common/socket-operations";
 import type { ProxyConfiguration } from "../types";
-import ConnectorError from "./error";
+import { ConnectorError } from "./error";
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Explicitly rejects ASCII control chars for CRLF/header injection defense
 const INVALID_HOST_CHARS = /[\x00-\x20\x7f]/;

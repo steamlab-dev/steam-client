@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `HttpProxyConnector` TCP tunneling and HTTP `CONNECT` error handling.
+ */
+
 import { Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type ConnectorError from "@/connection/connectors/error";
-import HttpProxyConnector from "@/connection/connectors/http-proxy-connector";
+import type { ConnectorError } from "@/connection/connectors/error";
+import { HttpProxyConnector } from "@/connection/connectors/http-proxy-connector";
 import type { ConnectionOptions } from "@/connection/types";
 import {
   createEventEmitterSocket,

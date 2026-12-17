@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `DirectConnector` direct TCP connection establishment and error cleanup.
+ */
+
 import { Socket } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import DirectConnector from "@/connection/connectors/direct-connector";
-import ConnectorError from "@/connection/connectors/error";
+import { DirectConnector } from "@/connection/connectors/direct-connector";
+import { ConnectorError } from "@/connection/connectors/error";
 import type { ConnectionOptions } from "@/connection/types";
 import {
   createEventEmitterSocket,

@@ -1,8 +1,10 @@
+/**
+ * Unit tests for `MessageHandler` sequential packet dispatch, handler chaining, warnings, and cleanup.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { UnsupportedSteamMessageError } from "@/steam-protocol/error";
-import MessageHandler, {
-  MessageHandlerError,
-} from "@/steam-protocol/message-handler/message-handler";
+import { MessageHandlerError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
+import { MessageHandler } from "@/steam-protocol/message-handler/message-handler";
 
 describe("MessageHandler", () => {
   const createBase = (listenerCountImpl?: (event: string) => number) => {

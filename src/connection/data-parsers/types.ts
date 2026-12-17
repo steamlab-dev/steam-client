@@ -1,5 +1,9 @@
+/**
+ * Contracts and event signatures implemented by inbound transport data parsers.
+ */
+
 import type { Socket } from "node:net";
-import type DataParserError from "./error";
+import type { DataParserError } from "./error";
 
 export interface DataParserEvents {
   data: (payload: Buffer) => void;

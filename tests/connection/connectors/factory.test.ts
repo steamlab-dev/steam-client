@@ -1,11 +1,15 @@
+/**
+ * Unit tests verifying `ConnectorFactory` picks direct or proxy connectors based on options.
+ */
+
 import { describe, expect, it } from "vitest";
-import DirectConnector from "@/connection/connectors/direct-connector";
-import ConnectorError from "@/connection/connectors/error";
-import ConnectorFactory from "@/connection/connectors/factory";
-import HttpProxyConnector from "@/connection/connectors/http-proxy-connector";
-import HttpsProxyConnector from "@/connection/connectors/https-proxy-connector";
-import Socks5ProxyConnector from "@/connection/connectors/socks5-proxy-connector";
-import ConnectionError from "@/connection/error";
+import { DirectConnector } from "@/connection/connectors/direct-connector";
+import { ConnectorError } from "@/connection/connectors/error";
+import { ConnectorFactory } from "@/connection/connectors/factory";
+import { HttpProxyConnector } from "@/connection/connectors/http-proxy-connector";
+import { HttpsProxyConnector } from "@/connection/connectors/https-proxy-connector";
+import { Socks5ProxyConnector } from "@/connection/connectors/socks5-proxy-connector";
+import { ConnectionError } from "@/connection/error";
 import type { ConnectionOptions } from "@/connection/types";
 
 describe("ConnectorFactory", () => {

@@ -1,3 +1,7 @@
+/**
+ * Unit tests for `TypedEventEmitter` listener registration, emission, and cleanup behavior.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 

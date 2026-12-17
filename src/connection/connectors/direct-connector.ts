@@ -1,22 +1,20 @@
+/**
+ * Establishes a plain TCP socket directly to the target Steam CM server when no proxy is configured.
+ */
+
 import { Socket } from "node:net";
 import { connectSocket, destroySocketSafely } from "../common/socket-operations";
-import socketRace from "../common/socket-race";
+import { socketRace } from "../common/socket-race";
 import type { ConnectionOptions } from "../types";
-import ConnectorError from "./error";
+import { ConnectorError } from "./error";
 import type { Connector } from "./types";
 
 /**
  * Handles establishing a direct TCP connection to a target host and port,
  * bypassing any proxy.
  */
-const DirectConnector: Connector = class DirectConnector {
-  private constructor() {}
-
-  /**
-   * Initiates and establishes a direct TCP connection to the specified destination.
-   * @throws {ConnectorError} If the connection fails or times out.
-   */
-  public static async connect(options: ConnectionOptions): Promise<Socket> {
+const DirectConnector: Connector = {
+  async connect(options: ConnectionOptions): Promise<Socket> {
     const socket = new Socket();
     const { host, port } = options.steamCM;
 
@@ -36,7 +34,7 @@ const DirectConnector: Connector = class DirectConnector {
     }
 
     return socket;
-  }
+  },
 };
 
-export default DirectConnector;
+export { DirectConnector };

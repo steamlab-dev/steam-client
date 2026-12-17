@@ -1,3 +1,7 @@
+/**
+ * Unit tests for JWT parsing (`jwtToJson`) and refresh-token validation (`isValidRefreshToken`).
+ */
+
 import { describe, expect, it } from "vitest";
 import { isValidRefreshToken, jwtToJson } from "@/common/utils";
 

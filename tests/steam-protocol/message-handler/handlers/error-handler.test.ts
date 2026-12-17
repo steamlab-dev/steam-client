@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `ErrorResponseHandler` matching and rejecting `k_EMsgInvalid` packets.
+ */
+
 import { describe, expect, it } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import { SteamProtocolError } from "@/steam-protocol/error";
-import ErrorResponseHandler from "@/steam-protocol/message-handler/handlers/error-handler";
+import { ErrorResponseHandler } from "@/steam-protocol/message-handler/handlers/error-handler";
 
 describe("ErrorResponseHandler", () => {
   it("handles only k_EMsgInvalid", () => {

@@ -1,11 +1,16 @@
+/**
+ * Unit tests for `CMServerDiscovery`, `CMServerCache`, and Steam directory response parsing.
+ */
+
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ConnectorFactory from "@/connection/connectors/factory";
+import { ConnectorFactory } from "@/connection/connectors/factory";
 import type { ProxyConfiguration } from "@/connection/types";
-import CMServerDiscovery, {
+import {
   buildCMDirectoryUrl,
   CMServerCache,
+  CMServerDiscovery,
   fetchSteamCMServers,
   parseCMDirectoryResponse,
   parseEndpoint,

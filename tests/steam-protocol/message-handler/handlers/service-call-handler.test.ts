@@ -1,8 +1,15 @@
+/**
+ * Unit tests for `ServiceMethodResponseHandler` RPC response/notification decoding and job correlation.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { EMsg, EResult } from "@/common/steam-language";
-import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
-import ServiceMethodResponseHandler from "@/steam-protocol/message-handler/handlers/service-call-handler";
-import { SteamProtoError } from "@/steam-protocol/proto-manager";
+import {
+  SteamProtocolEResultError,
+  SteamProtoError,
+  UnsupportedSteamMessageError,
+} from "@/steam-protocol/error";
+import { ServiceMethodResponseHandler } from "@/steam-protocol/message-handler/handlers/service-call-handler";
 
 describe("ServiceMethodResponseHandler", () => {
   it("derives response proto name and resolves pending service call by jobid_target", () => {

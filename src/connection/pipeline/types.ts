@@ -1,3 +1,7 @@
+/**
+ * Interface contract implemented by each sequential step in `ConnectionPipeline`.
+ */
+
 import type { ConnectionContext } from "../types";
 
 // Base interface for pipeline steps

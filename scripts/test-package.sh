@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# Packs the built npm tarball into an isolated temp project and runs CJS + ESM smoke tests.
+
 set -euo pipefail
 
 ROOT_DIR=$(pwd)

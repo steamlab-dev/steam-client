@@ -1,30 +1,34 @@
+/**
+ * Unit tests for `ContextCreator` default dependency assembly and override injection.
+ */
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import Connection from "@/connection";
-import ContextCreator from "@/steam-protocol/context-creator";
-import HeartBeatManager from "@/steam-protocol/heartbeat-manager";
-import MessageHandlerFactory from "@/steam-protocol/message-handler";
-import ProtoManager from "@/steam-protocol/proto-manager";
-import MessengerFactory from "@/steam-protocol/senders";
-import SessionManager from "@/steam-protocol/session-manager";
+import { Connection } from "@/connection";
+import { ContextCreator } from "@/steam-protocol/context-creator";
+import { HeartBeatManager } from "@/steam-protocol/heartbeat-manager";
+import { MessageHandlerFactory } from "@/steam-protocol/message-handler";
+import { ProtoManager } from "@/steam-protocol/proto-manager";
+import { MessengerFactory } from "@/steam-protocol/senders";
+import { SessionManager } from "@/steam-protocol/session-manager";
 
 vi.mock("@/connection", () => ({
-  default: { create: vi.fn() },
+  Connection: { create: vi.fn() },
 }));
 vi.mock("@/steam-protocol/senders", () => ({
-  default: vi.fn(),
+  MessengerFactory: vi.fn(),
 }));
 vi.mock("@/steam-protocol/message-handler", () => ({
-  default: vi.fn(),
+  MessageHandlerFactory: vi.fn(),
 }));
 vi.mock("@/steam-protocol/heartbeat-manager", () => ({
-  default: vi.fn(),
+  HeartBeatManager: vi.fn(),
 }));
 vi.mock("@/steam-protocol/proto-manager", () => ({
-  default: vi.fn(),
+  ProtoManager: vi.fn(),
 }));
 vi.mock("@/steam-protocol/session-manager", () => ({
-  default: vi.fn(),
+  SessionManager: vi.fn(),
 }));
 
 describe("ContextCreator", () => {

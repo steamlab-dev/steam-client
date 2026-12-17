@@ -1,3 +1,7 @@
+/**
+ * Opt-in live integration test that connects to real Steam CM servers via QR login or saved refresh tokens.
+ */
+
 import { describe, expect, it } from "vitest";
 import { EResult, isValidRefreshToken, SteamClient, type SteamClientOptions } from "@/.";
 import type { SteamProtos } from "@/common/steam-language";

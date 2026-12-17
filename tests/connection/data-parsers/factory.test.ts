@@ -1,10 +1,14 @@
+/**
+ * Unit tests verifying `DataParserFactory` instantiates supported parsers and rejects unknown types.
+ */
+
 import { describe, expect, it } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import DataParserError from "@/connection/data-parsers/error";
-import DataParserFactory from "@/connection/data-parsers/factory";
+import { DataParserError } from "@/connection/data-parsers/error";
+import { DataParserFactory } from "@/connection/data-parsers/factory";
 import type { DataParserEvents } from "@/connection/data-parsers/types";
-import WebSocketDataParser from "@/connection/data-parsers/websocket-parser";
-import ConnectionError from "@/connection/error";
+import { WebSocketDataParser } from "@/connection/data-parsers/websocket-parser";
+import { ConnectionError } from "@/connection/error";
 import type { TransportType } from "@/connection/types";
 
 describe("DataParserFactory", () => {

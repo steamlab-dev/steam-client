@@ -1,6 +1,10 @@
+/**
+ * Incremental RFC 6455 WebSocket frame parser that decodes incoming socket bytes into complete Steam message buffers.
+ */
+
 import type { Socket } from "node:net";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
-import ParserError from "./error";
+import { DataParserError as ParserError } from "./error";
 import type { DataParser, DataParserEvents } from "./types";
 
 const WebSocketOpcode = {
@@ -32,7 +36,7 @@ const EMPTY_BUFFER = Buffer.alloc(0);
  * Uses an O(1) chunk queue to avoid O(n^2) Buffer.concat copies and compacts
  * small trailing remainders so large backing ArrayBuffers are never pinned.
  */
-export default class WebSocketDataParser implements DataParser {
+export class WebSocketDataParser implements DataParser {
   private chunks: Buffer[] = [];
   private chunkIndex = 0;
   private headOffset = 0;
@@ -40,8 +44,11 @@ export default class WebSocketDataParser implements DataParser {
   private socket: Socket | null = null;
   private dataHandler: ((data: Buffer) => void) | null = null;
   private isAttached = false;
+  private readonly emitter: TypedEventEmitter<DataParserEvents>;
 
-  constructor(private readonly emitter: TypedEventEmitter<DataParserEvents>) {}
+  constructor(emitter: TypedEventEmitter<DataParserEvents>) {
+    this.emitter = emitter;
+  }
 
   /**
    * Attaches the parser to a socket and starts listening for incoming data.
@@ -72,6 +79,11 @@ export default class WebSocketDataParser implements DataParser {
     this.dataHandler = null;
     this.resetBuffer();
     this.isAttached = false;
+  }
+
+  /** Detaches socket listeners and clears buffered frames for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
   }
 
   /**

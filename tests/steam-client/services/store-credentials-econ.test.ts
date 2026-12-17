@@ -1,8 +1,12 @@
+/**
+ * Unit tests for `StoreService` RPC wrappers and the `Credentials` / `EconService` stub errors.
+ */
+
 import { describe, expect, it, vi } from "vitest";
-import SteamClientError from "@/steam-client/error";
-import Credentials from "@/steam-client/services/credentials";
-import EconService from "@/steam-client/services/econ";
-import StoreService from "@/steam-client/services/store";
+import { SteamClientError } from "@/steam-client/error";
+import { Credentials } from "@/steam-client/services/credentials";
+import { EconService } from "@/steam-client/services/econ";
+import { StoreService } from "@/steam-client/services/store";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
 
 describe("Store/Credentials/Econ services", () => {

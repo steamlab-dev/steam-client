@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `steam-protocol` `SessionManager` write-once `steamId`/`clientId` and login state rules.
+ */
+
 import { describe, expect, it } from "vitest";
-import SessionManager from "@/steam-protocol/session-manager";
+import { SessionManager } from "@/steam-protocol/session-manager";
 
 describe("steam-protocol SessionManager", () => {
   it("allows updating steamId before login and locks it once logged in", () => {

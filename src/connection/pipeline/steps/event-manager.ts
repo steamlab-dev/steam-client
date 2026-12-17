@@ -1,7 +1,11 @@
+/**
+ * Pipeline step that hooks socket and parser error/close listeners after transport setup succeeds.
+ */
+
 import type { ConnectionContext } from "@/connection/types";
 import type { ConnectionStep } from "../types";
 
-export default class EventManagerStep implements ConnectionStep {
+export class EventManagerStep implements ConnectionStep {
   readonly name = "event-manager";
 
   shouldExecute(context: ConnectionContext): boolean {

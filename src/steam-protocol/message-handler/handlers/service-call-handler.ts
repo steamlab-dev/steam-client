@@ -1,3 +1,7 @@
+/**
+ * Decodes unified Steam service call responses/notifications (`k_EMsgServiceMethod*`) and resolves pending RPC calls.
+ */
+
 import {
   EMsg,
   EResult,
@@ -5,10 +9,13 @@ import {
   ServiceCallResProtoByTargetJobName,
   type SteamProtos,
 } from "@/common/steam-language";
-import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
-import type ProtoManager from "@/steam-protocol/proto-manager";
-import { SteamProtoError } from "@/steam-protocol/proto-manager";
-import type ServiceCallMessenger from "@/steam-protocol/senders/service-call-messenger";
+import {
+  SteamProtocolEResultError,
+  SteamProtoError,
+  UnsupportedSteamMessageError,
+} from "@/steam-protocol/error";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
+import type { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-messenger";
 import type {
   DecodedServiceMethodMessage,
   MsgHandler,
@@ -24,11 +31,14 @@ const SERVICE_PROTO_NAME_CACHE = new Map<string, string>();
 /**
  * Handler that decodes and routes service method calls and responses.
  */
-export default class ServiceMethodResponseHandler implements MsgHandler {
-  constructor(
-    private readonly protos: ProtoManager,
-    private readonly serviceCallMessenger: ServiceCallMessenger,
-  ) {}
+export class ServiceMethodResponseHandler implements MsgHandler {
+  private readonly protos: ProtoManager;
+  private readonly serviceCallMessenger: ServiceCallMessenger;
+
+  constructor(protos: ProtoManager, serviceCallMessenger: ServiceCallMessenger) {
+    this.protos = protos;
+    this.serviceCallMessenger = serviceCallMessenger;
+  }
 
   canHandle(message: ParsedMessage): boolean {
     return isServiceCallMessage(message);

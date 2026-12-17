@@ -1,13 +1,20 @@
-import type { EMsg, SteamProtos } from "@/common/steam-language";
-import SteamProtoConstants from "@/steam-protocol/constants";
-import type ProtoManager from "@/steam-protocol/proto-manager";
-import type SessionManager from "@/steam-protocol/session-manager";
+/**
+ * Encodes Steam's binary protobuf header prefix (`EMsg | ProtoMask`, header length, and `CMsgProtoBufHeader`).
+ */
 
-export default class ProtoHeaderBuilder {
-  constructor(
-    private readonly protos: ProtoManager,
-    private readonly session: SessionManager,
-  ) {}
+import type { EMsg, SteamProtos } from "@/common/steam-language";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
+import type { SessionManager } from "@/steam-protocol/session-manager";
+
+export class ProtoHeaderBuilder {
+  private readonly protos: ProtoManager;
+  private readonly session: SessionManager;
+
+  constructor(protos: ProtoManager, session: SessionManager) {
+    this.protos = protos;
+    this.session = session;
+  }
 
   public build(eMsg: EMsg, header?: Partial<SteamProtos["CMsgProtoBufHeader"]>): Buffer {
     const encodedHeader = this.encodeHeader(header);

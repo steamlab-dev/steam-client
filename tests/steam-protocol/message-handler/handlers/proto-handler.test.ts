@@ -1,7 +1,11 @@
+/**
+ * Unit tests for `ProtoResponseHandler` protobuf decoding, pending request resolution, and EResult errors.
+ */
+
 import { describe, expect, it, vi } from "vitest";
 import { EMsg, EResult } from "@/common/steam-language";
 import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
-import ProtoResponseHandler from "@/steam-protocol/message-handler/handlers/proto-handler";
+import { ProtoResponseHandler } from "@/steam-protocol/message-handler/handlers/proto-handler";
 
 describe("ProtoResponseHandler", () => {
   it("resolves pending proto request on OK result", () => {

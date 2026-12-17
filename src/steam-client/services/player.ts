@@ -1,3 +1,7 @@
+/**
+ * Client-side wrapper for Steam's `IPlayer` unified service (profile, owned games, badges, nicknames, and playtime queries).
+ */
+
 import type {
   CPlayer_AcceptSSA_Request,
   CPlayer_AcceptSSA_Response,
@@ -114,13 +118,17 @@ import type {
   CPlayer_UpdateSteamAnnouncementLastRead_Request,
   CPlayer_UpdateSteamAnnouncementLastRead_Response,
 } from "@/common/steam-language/steam/protos";
-import type { PlayerService as IPlayerService } from "@/common/steam-language/steam/services";
-import SteamClientError from "@/steam-client/error";
+import type { PlayerService as PlayerServiceContract } from "@/common/steam-language/steam/services";
+import { SteamClientError } from "@/steam-client/error";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
-import type SteamProtocol from "@/steam-protocol/steam-protocol";
+import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
 
-export default class PlayerService implements IPlayerService {
-  constructor(private readonly steamProtocol: SteamProtocol) {}
+export class PlayerService implements PlayerServiceContract {
+  private readonly steamProtocol: SteamProtocol;
+
+  constructor(steamProtocol: SteamProtocol) {
+    this.steamProtocol = steamProtocol;
+  }
   GetUserAchievements(
     _request: CPlayer_GetUserAchievements_Request,
   ): Promise<CPlayer_GetUserAchievements_Response> {

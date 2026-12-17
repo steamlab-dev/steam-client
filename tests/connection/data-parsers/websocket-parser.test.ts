@@ -1,26 +1,32 @@
+/**
+ * Unit tests for `WebSocketDataParser` frame decoding, fragmentation, control frames, and buffer bounds.
+ */
+
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import ParserError from "@/connection/data-parsers/error";
+import { DataParserError as ParserError } from "@/connection/data-parsers/error";
 import type { DataParserEvents } from "@/connection/data-parsers/types";
-import WebSocketDataParser from "@/connection/data-parsers/websocket-parser";
+import { WebSocketDataParser } from "@/connection/data-parsers/websocket-parser";
 
 // Mock the Socket class to allow for spying on its methods
 class MockSocket extends EventEmitter {
   // We use vi.fn() on the methods we want to track (on, off, emit)
-  public on = vi.fn().mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
-    return super.on(event, handler);
-  });
+  public override on = vi
+    .fn()
+    .mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      return super.on(event, handler);
+    });
 
-  public off = vi
+  public override off = vi
     .fn()
     .mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
       return super.off(event, handler);
     });
 
-  public emit = vi.fn().mockImplementation((event: string, ...args: unknown[]) => {
+  public override emit = vi.fn().mockImplementation((event: string, ...args: unknown[]) => {
     return super.emit(event, ...args);
   });
 }

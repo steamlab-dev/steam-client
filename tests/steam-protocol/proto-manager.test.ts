@@ -1,6 +1,11 @@
+/**
+ * Unit tests for `ProtoManager` descriptor loading, caching, validation, and 64-bit integer conversion.
+ */
+
 import protobuf from "protobufjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ProtoManager, { SteamProtoError } from "@/steam-protocol/proto-manager";
+import { SteamProtoError } from "@/steam-protocol/error";
+import { ProtoManager } from "@/steam-protocol/proto-manager";
 
 describe("ProtoManager", () => {
   afterEach(() => {
@@ -370,5 +375,36 @@ describe("ProtoManager", () => {
 
     vi.spyOn(exampleType, "toObject").mockReturnValue({ id: Number.MAX_SAFE_INTEGER + 1 });
     expect(() => manager.decode("Example", Buffer.from([1]))).toThrow("Unsafe 64-bit integer");
+  });
+
+  describe("Steam Namespace real descriptors", () => {
+    it("loads, caches, rejects duplicate loadProtos, and encodes/decodes steam.CMsgClientLogon", async () => {
+      const steamProtos = new ProtoManager("steam");
+      await steamProtos.loadProtos();
+      expect(steamProtos.isLoaded()).toBe(true);
+
+      const protoNames = steamProtos.getProtoNames();
+      expect(Array.isArray(protoNames)).toBe(true);
+      expect(protoNames.length).toBeGreaterThan(0);
+
+      await expect(steamProtos.loadProtos()).rejects.toThrow("Protos were already loaded");
+      expect(() => steamProtos.encode("csgo.AccountActivity", {})).toThrow(
+        "Protocol buffer type csgo.AccountActivity not found",
+      );
+
+      const message = { account_name: "test" };
+      expect(
+        steamProtos.decode(
+          "steam.CMsgClientLogon",
+          steamProtos.encode("steam.CMsgClientLogon", message),
+        ),
+      ).toEqual(message);
+      expect(
+        steamProtos.decode(
+          "steam.CMsgClientLogon",
+          steamProtos.encodeRaw("steam.CMsgClientLogon", message),
+        ),
+      ).toEqual(message);
+    });
   });
 });

@@ -1,3 +1,7 @@
+/**
+ * Type-safe wrapper around Node's `EventEmitter` so connection, protocol, and client events are checked at compile time.
+ */
+
 import { EventEmitter } from "node:events";
 
 export class TypedEventEmitter<T> {

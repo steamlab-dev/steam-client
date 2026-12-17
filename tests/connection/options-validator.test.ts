@@ -1,5 +1,9 @@
+/**
+ * Unit tests for `ConnectionOptionsValidator` host, port, proxy, and timeout validation rules.
+ */
+
 import { describe, expect, it } from "vitest";
-import ConnectionOptionsValidator from "@/connection/options-validator";
+import { ConnectionOptionsValidator } from "@/connection/options-validator";
 import type { ConnectionOptions, ProxyConfiguration, SteamCMServer } from "@/connection/types";
 
 const validSteamCM: SteamCMServer = {

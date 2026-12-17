@@ -1,3 +1,7 @@
+/**
+ * Shared JWT decoding and refresh-token validation helpers used across authentication and client session checks.
+ */
+
 import type { SteamJWT } from "@/steam-protocol/types";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {

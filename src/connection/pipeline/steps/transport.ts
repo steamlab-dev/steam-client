@@ -1,7 +1,11 @@
+/**
+ * Pipeline step that upgrades the connected socket to the target transport (TLS + WebSocket) and marks it ready.
+ */
+
 import type { ConnectionContext } from "@/connection/types";
 import type { ConnectionStep } from "../types";
 
-export default class TransportStep implements ConnectionStep {
+export class TransportStep implements ConnectionStep {
   readonly name = "transport-setup";
 
   shouldExecute(): boolean {

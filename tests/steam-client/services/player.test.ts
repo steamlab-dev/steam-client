@@ -1,6 +1,10 @@
+/**
+ * Unit tests for `PlayerService` RPC wrappers, default parameters, and error propagation.
+ */
+
 import { describe, expect, it, vi } from "vitest";
-import SteamClientError from "@/steam-client/error";
-import PlayerService from "@/steam-client/services/player";
+import { SteamClientError } from "@/steam-client/error";
+import { PlayerService } from "@/steam-client/services/player";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
 
 describe("PlayerService", () => {

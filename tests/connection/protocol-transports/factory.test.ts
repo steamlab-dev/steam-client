@@ -1,8 +1,12 @@
+/**
+ * Unit tests verifying `TransportFactory` selects supported transport handlers and rejects unknown ones.
+ */
+
 import { describe, expect, it } from "vitest";
-import ConnectionError from "@/connection/error";
-import TransportError from "@/connection/protocol-transports/error";
-import TransportFactory from "@/connection/protocol-transports/factory";
-import WebSocketTransport from "@/connection/protocol-transports/websocket-transport";
+import { ConnectionError } from "@/connection/error";
+import { TransportError } from "@/connection/protocol-transports/error";
+import { TransportFactory } from "@/connection/protocol-transports/factory";
+import { WebSocketTransport } from "@/connection/protocol-transports/websocket-transport";
 import type { TransportType } from "@/connection/types";
 
 describe("TransportFactory", () => {

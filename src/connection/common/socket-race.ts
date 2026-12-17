@@ -1,3 +1,7 @@
+/**
+ * Guards async handshake and tunnel steps against hung sockets by racing them with socket error, close, and timeout events.
+ */
+
 import type { Socket } from "node:net";
 
 /**
@@ -12,7 +16,7 @@ import type { Socket } from "node:net";
  * fails, the operation is rejected, or the timeout is exceeded.
  * @throws {Error} If the socket closes, an error occurs on the socket, or the operation times out.
  */
-export default function socketRace<T>({
+export function socketRace<T>({
   socket,
   operation,
   timeoutMs,

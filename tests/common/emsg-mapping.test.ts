@@ -1,3 +1,7 @@
+/**
+ * Unit tests verifying generated `EMsgMapToProtoName` and `EMsgMapToResponse` lookup table entries.
+ */
+
 import { describe, expect, it } from "vitest";
 import { EMsg, EMsgMapToProtoName, EMsgMapToResponse } from "@/common/steam-language";
 
