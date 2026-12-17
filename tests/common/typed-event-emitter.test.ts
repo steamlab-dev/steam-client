@@ -51,6 +51,7 @@ describe("TypedEventEmitter", () => {
     const a = vi.fn();
     const b = vi.fn();
 
+    expect(emitter.getMaxListeners()).toBe(50);
     expect(emitter.listenerCount("ping")).toBe(0);
     emitter.on("ping", a);
     emitter.on("ping", b);
@@ -58,6 +59,9 @@ describe("TypedEventEmitter", () => {
 
     emitter.setMaxListeners(25);
     expect(emitter.getMaxListeners()).toBe(25);
+
+    const custom = new TypedEventEmitter<TestEvents>(12);
+    expect(custom.getMaxListeners()).toBe(12);
   });
 
   it("supports removeAllListeners for single event and all events", () => {

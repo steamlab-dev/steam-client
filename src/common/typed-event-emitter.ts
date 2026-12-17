@@ -4,8 +4,15 @@
 
 import { EventEmitter } from "node:events";
 
+/** Raised from Node's default (10) so concurrent `waitForMessage` and session listeners do not warn while still catching leaks. */
+const DEFAULT_MAX_LISTENERS = 50;
+
 export class TypedEventEmitter<T> {
   private readonly emitter = new EventEmitter();
+
+  constructor(maxListeners: number = DEFAULT_MAX_LISTENERS) {
+    this.emitter.setMaxListeners(maxListeners);
+  }
 
   on<K extends keyof T>(event: K, listener: T[K]): this {
     this.emitter.on(event as string | symbol, listener as (...args: unknown[]) => void);

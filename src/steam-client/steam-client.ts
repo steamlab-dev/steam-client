@@ -4,6 +4,7 @@
 
 import { EMsg, EResult, type SteamProtos } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
+import { jwtToJson } from "@/common/utils";
 import type { ConnectionOptions, DisconnectMsg, SteamCMServer } from "@/connection/types";
 import type { CMServerDiscovery } from "@/steam-client/cm-discovery";
 import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
@@ -784,6 +785,23 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.pendingGamesToRestore = undefined;
   }
 
+  private hasExpiredSavedRefreshToken(): boolean {
+    const token = this.savedReconnectSession?.refreshToken;
+    if (!token) {
+      return false;
+    }
+
+    try {
+      const { payload } = jwtToJson(token);
+      if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
+        return false;
+      }
+      return payload.exp <= Math.floor(Date.now() / 1000);
+    } catch {
+      return false;
+    }
+  }
+
   private snapshotGamesForReconnect(): void {
     if (
       !this.reconnectConfig.enabled ||
@@ -825,6 +843,15 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     let lastReason = initialReason;
 
     while (!signal.aborted && !this.manualDisconnect) {
+      if (!this.reconnectConfig.tokenProvider && this.hasExpiredSavedRefreshToken()) {
+        const err = new SteamClientError(
+          "Saved refresh token has expired and cannot be used to reconnect",
+          "validation",
+        );
+        this.failReconnect(err, err.message);
+        return;
+      }
+
       attempt += 1;
       if (attempt > this.reconnectConfig.maxAttempts) {
         this.failReconnect(

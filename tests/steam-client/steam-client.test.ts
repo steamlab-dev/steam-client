@@ -1019,4 +1019,95 @@ describe("SteamClient", () => {
       vi.restoreAllMocks();
     }
   });
+
+  it("fails fast on reconnect when saved JWT refreshToken is expired without tokenProvider, but still allows tokenProvider recovery", async () => {
+    const encodeJwt = (payload: Record<string, unknown>) => {
+      const header = Buffer.from(JSON.stringify({ typ: "JWT", alg: "EdDSA" })).toString(
+        "base64url",
+      );
+      const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+      return `${header}.${body}.sig`;
+    };
+
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const soonExpiredToken = encodeJwt({
+        iss: "steam",
+        per: 1,
+        sub: "76561197960265729",
+        nbf: nowSec - 60,
+        exp: nowSec + 10,
+      });
+
+      // Without tokenProvider: advancing past exp causes immediate non-retryable failReconnect
+      const noProviderClient = new SteamClient(
+        { ...options, reconnect: { baseDelayMs: 5_000, maxDelayMs: 10_000 } } as never,
+        { coordinator },
+      );
+      const reconnectingSpy = vi.fn();
+      const reconnectFailedSpy = vi.fn();
+      noProviderClient.on("reconnecting", reconnectingSpy);
+      noProviderClient.on("reconnectFailed", reconnectFailedSpy);
+
+      steamProtocol.sendWithResponse.mockResolvedValueOnce({ eresult: EResult.OK });
+      await noProviderClient.connect();
+      await noProviderClient.login({ refreshToken: soonExpiredToken });
+
+      steamProtocol.connect.mockClear();
+      steamProtocol.sendWithResponse.mockClear();
+
+      vi.advanceTimersByTime(15_000);
+      capturedProtocolHooks?.onDisconnected?.({
+        source: "socket",
+        error: new ConnectionError("drop", "transport"),
+      });
+
+      // Fails synchronously before emitting reconnecting, sleeping, or dialing CMs
+      expect(noProviderClient.state).toBe("disconnected");
+      expect(reconnectingSpy).not.toHaveBeenCalled();
+      expect(steamProtocol.connect).not.toHaveBeenCalled();
+      expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+      expect(reconnectFailedSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "SteamClientError",
+          subsystem: "validation",
+          message: "Saved refresh token has expired and cannot be used to reconnect",
+        }),
+      );
+
+      // With tokenProvider: still sleeps, fetches fresh token, and reconnects cleanly
+      const freshToken = encodeJwt({
+        iss: "steam",
+        per: 1,
+        sub: "76561197960265729",
+        nbf: nowSec,
+        exp: nowSec + 3600,
+      });
+      const tokenProvider = vi.fn<() => Promise<string>>().mockResolvedValue(freshToken);
+      const providerClient = new SteamClient(
+        {
+          ...options,
+          reconnect: { baseDelayMs: 50, maxDelayMs: 100, tokenProvider },
+        } as never,
+        { coordinator },
+      );
+      steamProtocol.sendWithResponse.mockResolvedValue({ eresult: EResult.OK });
+      await providerClient.connect();
+      await providerClient.login({ refreshToken: soonExpiredToken });
+
+      capturedProtocolHooks?.onDisconnected?.({
+        source: "socket",
+        error: new ConnectionError("drop", "transport"),
+      });
+      await vi.runAllTimersAsync();
+
+      expect(tokenProvider).toHaveBeenCalledTimes(1);
+      expect(providerClient.state).toBe("loggedIn");
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
 });
