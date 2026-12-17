@@ -2,6 +2,7 @@
  * Incremental RFC 6455 WebSocket frame parser that decodes incoming socket bytes into complete Steam message buffers.
  */
 
+import { randomBytes } from "node:crypto";
 import type { Socket } from "node:net";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { DataParserError as ParserError } from "./error";
@@ -41,6 +42,9 @@ export class WebSocketDataParser implements DataParser {
   private chunkIndex = 0;
   private headOffset = 0;
   private bufferedBytes = 0;
+  private readonly fragmentChunks: Buffer[] = [];
+  private fragmentBytes = 0;
+  private isFragmentedMessage = false;
   private socket: Socket | null = null;
   private dataHandler: ((data: Buffer) => void) | null = null;
   private isAttached = false;
@@ -98,6 +102,9 @@ export class WebSocketDataParser implements DataParser {
     this.chunkIndex = 0;
     this.headOffset = 0;
     this.bufferedBytes = 0;
+    this.fragmentChunks.length = 0;
+    this.fragmentBytes = 0;
+    this.isFragmentedMessage = false;
   }
 
   /**
@@ -345,11 +352,27 @@ export class WebSocketDataParser implements DataParser {
 
     const isControlFrame = opcode === WebSocketOpcode.PING || opcode === WebSocketOpcode.PONG;
 
-    // --- Apply Strict Rules for Data Frames ---
-    if (!isFinal || (!isControlFrame && opcode !== WebSocketOpcode.BINARY)) {
+    if (isControlFrame && !isFinal) {
+      throw new ParserError("WebSocket control frames must not be fragmented");
+    }
+
+    const isBinary = opcode === WebSocketOpcode.BINARY;
+    const isContinuation = opcode === WebSocketOpcode.CONTINUATION;
+
+    if (!isControlFrame && !isBinary && !isContinuation) {
       throw new ParserError(
         `Unsupported WebSocket frame received. FIN: ${isFinal}, Opcode: 0x${opcode.toString(16)}`,
       );
+    }
+
+    if (isBinary && this.isFragmentedMessage) {
+      throw new ParserError(
+        "Unexpected binary frame received while previous fragmented message is incomplete",
+      );
+    }
+
+    if (isContinuation && !this.isFragmentedMessage) {
+      throw new ParserError("Unexpected continuation frame received without an active fragment");
     }
 
     // --- Parse Second Byte and Payload Length ---
@@ -397,10 +420,75 @@ export class WebSocketDataParser implements DataParser {
     }
 
     if (isControlFrame) {
-      this.consume(totalFrameSize);
+      if (opcode === WebSocketOpcode.PING) {
+        const pingPayload = this.extractPayload(headerSize, payloadLength);
+        this.sendPong(pingPayload);
+      } else {
+        this.consume(totalFrameSize);
+      }
       return "control";
     }
 
-    return this.extractPayload(headerSize, payloadLength);
+    const payload = this.extractPayload(headerSize, payloadLength);
+
+    if (!this.isFragmentedMessage && isFinal) {
+      return payload;
+    }
+
+    if (this.fragmentBytes + payload.length > MAX_FRAME_PAYLOAD_SIZE) {
+      throw new ParserError(
+        `Fragmented message length exceeds maximum allowed size of ${MAX_FRAME_PAYLOAD_SIZE} bytes`,
+      );
+    }
+
+    this.isFragmentedMessage = true;
+    if (payload.length > 0) {
+      this.fragmentChunks.push(payload);
+      this.fragmentBytes += payload.length;
+    }
+
+    if (!isFinal) {
+      return "control";
+    }
+
+    const assembled =
+      this.fragmentChunks.length === 0
+        ? EMPTY_BUFFER
+        : this.fragmentChunks.length === 1
+          ? (this.fragmentChunks[0] ?? EMPTY_BUFFER)
+          : Buffer.concat(this.fragmentChunks, this.fragmentBytes);
+    this.fragmentChunks.length = 0;
+    this.fragmentBytes = 0;
+    this.isFragmentedMessage = false;
+    return assembled;
+  }
+
+  /**
+   * Replies to a server PING control frame with a masked RFC 6455 PONG frame echoing the payload.
+   */
+  private sendPong(payload: Buffer): void {
+    const socket = this.socket;
+    if (!socket?.writable || socket.destroyed || typeof socket.write !== "function") {
+      return;
+    }
+
+    const len = payload.length;
+    const mask = randomBytes(4);
+    const frame = Buffer.allocUnsafe(6 + len);
+    frame[0] = FIN_BIT | WebSocketOpcode.PONG;
+    frame[1] = MASK_BIT | len;
+    frame[2] = mask[0] as number;
+    frame[3] = mask[1] as number;
+    frame[4] = mask[2] as number;
+    frame[5] = mask[3] as number;
+    for (let i = 0; i < len; i++) {
+      frame[6 + i] = (payload[i] as number) ^ (mask[i & 3] as number);
+    }
+
+    try {
+      socket.write(frame);
+    } catch {
+      // Ignore write errors on a closing socket; disconnect handling cleans up.
+    }
   }
 }

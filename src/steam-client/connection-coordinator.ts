@@ -265,12 +265,24 @@ export class ConnectionCoordinator {
 
   private pruneIdleScopes(now: number): void {
     for (const [key, scope] of this.scopes) {
+      this.advanceBreakerIfDue(scope.breaker, now);
       const idle =
         scope.activeCount === 0 &&
         scope.breaker.state === "CLOSED" &&
         scope.rateLimitUntil <= now &&
         !scope.pacingTimer;
       if (idle) {
+        this.scopes.delete(key);
+        if (this.scopes.size < MAX_TRACKED_SCOPES) {
+          return;
+        }
+      }
+    }
+
+    // Fallback eviction when all tracked scopes are non-idle so the map stays bounded.
+    for (const [key, scope] of this.scopes) {
+      if (scope.activeCount === 0 && !scope.pacingTimer && !scope.breaker.canaryActive) {
+        scope.breaker.clearTimers();
         this.scopes.delete(key);
         if (this.scopes.size < MAX_TRACKED_SCOPES) {
           return;
@@ -433,6 +445,11 @@ export class ConnectionCoordinator {
         }
 
         if (outcome === "success") {
+          // A logon-phase permit (e.g. reconnect) spans both transport connect and ClientLogon;
+          // wait for the actual logon outcome before closing breakers or releasing the permit.
+          if (waiter.phase === "logon" && phase === "connect") {
+            return;
+          }
           // Steam maintenance edges often accept WebSockets before rejecting ClientLogon;
           // wait for an actual logon OK before closing a logon-triggered outage breaker.
           if (isGlobalCanary && this.globalBreaker.outagePhase === "logon" && phase === "connect") {

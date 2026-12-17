@@ -66,6 +66,12 @@ function withGoogleFirst(descriptor: protobuf.INamespace): protobuf.INamespace {
   const nested = descriptor.nested;
   const google = nested?.google;
   if (nested && google) {
+    for (const firstKey in nested) {
+      if (firstKey === "google") {
+        return descriptor;
+      }
+      break;
+    }
     return {
       ...descriptor,
       nested: {

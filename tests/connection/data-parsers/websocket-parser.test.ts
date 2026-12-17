@@ -339,20 +339,39 @@ describe("WebSocketDataParser", () => {
         expect(error.message).toContain("Received masked frame from server");
       });
 
-      it("should emit error for fragmented binary frames (FIN=false)", async () => {
-        const fragmentedBinaryFrame = Buffer.concat([
-          Buffer.from([0x02, 0x03]),
-          Buffer.from("abc"),
-        ]);
+      it("should reassemble fragmented binary frames (FIN=false + CONTINUATION) with interleaved PING", async () => {
+        const frag1 = Buffer.concat([Buffer.from([0x02, 0x03]), Buffer.from("abc")]);
+        const ping = Buffer.from([0x89, 0x02, 0x68, 0x69]);
+        const frag2 = Buffer.concat([Buffer.from([0x00, 0x03]), Buffer.from("def")]);
+        const frag3 = Buffer.concat([Buffer.from([0x80, 0x03]), Buffer.from("ghi")]);
 
-        const errorPromise = new Promise<ParserError>((resolve) => {
-          emitter.on("dataParseError", resolve);
+        const dataPromise = new Promise<Buffer>((resolve) => {
+          emitter.on("data", resolve);
         });
 
-        mockSocket.emit("data", fragmentedBinaryFrame);
-        const error = await errorPromise;
+        mockSocket.emit("data", Buffer.concat([frag1, ping, frag2, frag3]));
+        const assembled = await dataPromise;
 
-        expect(error.message).toContain("Unsupported WebSocket frame received. FIN: false");
+        expect(assembled.toString("utf8")).toBe("abcdefghi");
+      });
+
+      it("should reject unexpected CONTINUATION and fragmented control frames", async () => {
+        const unexpectedContinuation = Buffer.concat([
+          Buffer.from([0x80, 0x03]),
+          Buffer.from("abc"),
+        ]);
+        const firstError = new Promise<ParserError>((resolve) => {
+          emitter.once("dataParseError", resolve);
+        });
+        mockSocket.emit("data", unexpectedContinuation);
+        expect((await firstError).message).toContain("Unexpected continuation frame");
+
+        const fragmentedPing = Buffer.from([0x09, 0x00]);
+        const secondError = new Promise<ParserError>((resolve) => {
+          emitter.once("dataParseError", resolve);
+        });
+        mockSocket.emit("data", fragmentedPing);
+        expect((await secondError).message).toContain("control frames must not be fragmented");
       });
 
       it("should emit error when 64-bit payload length exceeds safe integer", async () => {
@@ -458,11 +477,21 @@ describe("WebSocketDataParser", () => {
         expect(parser.getBufferSize()).toBe(0);
       });
 
-      it("consumes PING and PONG control frames without disconnecting", async () => {
+      it("consumes PING and PONG control frames and replies with a masked PONG echoing payload", async () => {
         const pingFrame = Buffer.from([0x89, 0x02, 0x68, 0x69]);
         const pongFrame = Buffer.from([0x8a, 0x00]);
         const dataPayload = Buffer.from("after-control");
         const binaryFrame = createWebSocketFrame(dataPayload);
+
+        const writes: Buffer[] = [];
+        Object.assign(mockSocket, {
+          writable: true,
+          destroyed: false,
+          write: vi.fn((chunk: Buffer) => {
+            writes.push(chunk);
+            return true;
+          }),
+        });
 
         const dataPromise = new Promise<Buffer>((resolve) => {
           emitter.on("data", resolve);
@@ -475,6 +504,16 @@ describe("WebSocketDataParser", () => {
 
         expect(received.equals(dataPayload)).toBe(true);
         expect(errorSpy).not.toHaveBeenCalled();
+        expect(writes).toHaveLength(1);
+        const pongReply = writes[0] as Buffer;
+        expect(pongReply[0]).toBe(0x8a); // FIN + PONG
+        expect(pongReply[1]).toBe(0x82); // MASK + len 2
+        const mask = pongReply.subarray(2, 6);
+        const unmasked = Buffer.from([
+          (pongReply[6] as number) ^ (mask[0] as number),
+          (pongReply[7] as number) ^ (mask[1] as number),
+        ]);
+        expect(unmasked.toString("utf8")).toBe("hi");
       });
 
       it("emits dataParseError when control frame payload exceeds 125 bytes", async () => {

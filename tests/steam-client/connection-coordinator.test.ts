@@ -380,4 +380,36 @@ describe("ConnectionCoordinator", () => {
     coordinator.reset();
     await expect(waiting).rejects.toThrow("Coordinator reset");
   });
+
+  it("does not close a connect-phase breaker or ignore logon failures when a logon permit reports connect success first", async () => {
+    const coordinator = new ConnectionCoordinator({
+      minSpacingMs: 0,
+      spacingJitterMs: 0,
+      failureThreshold: 2,
+      baseOutageDelayMs: 2_000,
+      now: () => Date.now(),
+      random: () => 0,
+    });
+
+    // Open scope breaker during connect phase
+    coordinator.recordOutageSignal(undefined, "connect", "infra_failure");
+    coordinator.recordOutageSignal(undefined, "connect", "infra_failure");
+    expect(coordinator.getSnapshot().scopeState).toBe("OPEN");
+
+    // Reconnect acquires a logon-phase canary permit after outage delay
+    const canaryPromise = coordinator.acquire({ phase: "logon" });
+    await vi.advanceTimersByTimeAsync(2_000);
+    const canary = await canaryPromise;
+    expect(canary.isCanary).toBe(true);
+
+    // Transport connect succeeds, but ClientLogon has not succeeded yet
+    canary.reportOutcome("connect", "success");
+    expect(coordinator.getSnapshot().scopeState).toBe("HALF_OPEN");
+    expect(coordinator.getSnapshot().activeInScope).toBe(1);
+
+    // Subsequent logon failure must still be recorded and re-open the breaker
+    canary.reportOutcome("logon", "infra_failure");
+    expect(coordinator.getSnapshot().scopeState).toBe("OPEN");
+    expect(coordinator.getSnapshot().activeInScope).toBe(0);
+  });
 });

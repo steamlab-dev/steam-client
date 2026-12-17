@@ -43,9 +43,11 @@ export class CMServerCache {
   private readonly scopes = new Map<string, CachedScopeEntry>();
   private readonly health = new Map<string, HealthEntry>();
   private readonly maxScopes: number;
+  private readonly maxHealthEntries: number;
 
   constructor(maxScopes: number = DEFAULT_MAX_SCOPES) {
     this.maxScopes = Math.max(1, maxScopes);
+    this.maxHealthEntries = this.maxScopes * MAX_CACHED_SERVERS;
   }
 
   public update(
@@ -181,6 +183,9 @@ export class CMServerCache {
       MAX_FAILURE_COOLDOWN_MS,
       Math.max(1_000, baseCooldownMs) * 2 ** Math.min(failures - 1, 4),
     );
+    if (!prev && this.health.size >= this.maxHealthEntries) {
+      this.pruneHealthEntries(now);
+    }
     this.health.set(key, {
       failures,
       quarantinedUntil: now + backoff,
@@ -217,6 +222,22 @@ export class CMServerCache {
       if (key.startsWith(prefix)) {
         this.health.delete(key);
       }
+    }
+  }
+
+  private pruneHealthEntries(now: number): void {
+    for (const [key, entry] of this.health) {
+      if (entry.quarantinedUntil <= now) {
+        this.health.delete(key);
+        if (this.health.size < this.maxHealthEntries) {
+          return;
+        }
+      }
+    }
+
+    const oldestKey = this.health.keys().next().value;
+    if (oldestKey !== undefined) {
+      this.health.delete(oldestKey);
     }
   }
 

@@ -39,6 +39,7 @@ export class WebSocketDataSender implements DataSender {
   private drainAbortHandler: ((err?: Error) => void) | null = null;
   private drainReject: ((err: DataSenderError) => void) | null = null;
   private writeQueue: QueuedWrite[] = [];
+  private writeQueueIndex = 0;
   private queuedBytes = 0;
 
   /**
@@ -177,14 +178,21 @@ export class WebSocketDataSender implements DataSender {
   }
 
   private flushQueue(): void {
-    while (this.writeQueue.length > 0 && !this.drainHandler) {
+    while (this.writeQueueIndex < this.writeQueue.length && !this.drainHandler) {
       const socket = this.socket;
       if (!socket?.writable || socket.destroyed) {
         this.rejectQueue(new DataSenderError("Socket is not writable"));
         return;
       }
 
-      const next = this.writeQueue.shift();
+      const next = this.writeQueue[this.writeQueueIndex++];
+      if (this.writeQueueIndex >= this.writeQueue.length) {
+        this.writeQueue.length = 0;
+        this.writeQueueIndex = 0;
+      } else if (this.writeQueueIndex >= 16 && this.writeQueueIndex * 2 >= this.writeQueue.length) {
+        this.writeQueue = this.writeQueue.slice(this.writeQueueIndex);
+        this.writeQueueIndex = 0;
+      }
       if (!next) {
         continue;
       }
@@ -218,11 +226,16 @@ export class WebSocketDataSender implements DataSender {
   }
 
   private rejectQueue(error: DataSenderError): void {
-    if (this.writeQueue.length === 0) {
+    if (this.writeQueueIndex >= this.writeQueue.length) {
+      this.writeQueue.length = 0;
+      this.writeQueueIndex = 0;
+      this.queuedBytes = 0;
       return;
     }
-    const pending = this.writeQueue;
+    const pending =
+      this.writeQueueIndex === 0 ? this.writeQueue : this.writeQueue.slice(this.writeQueueIndex);
     this.writeQueue = [];
+    this.writeQueueIndex = 0;
     this.queuedBytes = 0;
     for (const item of pending) {
       item.reject(error);

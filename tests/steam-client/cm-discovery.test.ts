@@ -448,6 +448,25 @@ describe("CMServerDiscovery & helpers", () => {
       expect(initialList.slice(0, 5)).toContainEqual(second);
       expect(discovery.getCachedServers()).toEqual(initialList);
 
+      // Verify health cache bounds and prunes expired/oldest failure entries
+      const smallCache = new CMServerCache(1); // maxHealthEntries = 20
+      const baseNow = 1_000_000;
+      for (let i = 0; i < 25; i++) {
+        smallCache.markFailure(
+          { host: `cm-${i}.steam`, port: 27019 },
+          undefined,
+          1_000,
+          baseNow + i * 100,
+        );
+      }
+      // First 5 oldest entries were evicted to stay within maxHealthEntries (20)
+      expect(
+        smallCache.isQuarantined({ host: "cm-0.steam", port: 27019 }, undefined, baseNow),
+      ).toBe(false);
+      expect(
+        smallCache.isQuarantined({ host: "cm-24.steam", port: 27019 }, undefined, baseNow + 2500),
+      ).toBe(true);
+
       // Non-forced refresh skips HTTP call while cache is within TTL
       await discovery.refresh({ timeout: 5_000, cellId: 7 });
       expect(fetcher).toHaveBeenCalledTimes(1);

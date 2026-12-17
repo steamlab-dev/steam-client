@@ -1110,4 +1110,51 @@ describe("SteamClient", () => {
       vi.restoreAllMocks();
     }
   });
+
+  it("aborts in-flight connect() and login() cleanly when disconnect() is called", async () => {
+    // 1. In-flight connect() waiting on coordinator/protocol aborts when disconnect() is called
+    let releaseConnect!: () => void;
+    steamProtocol.connect.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseConnect = resolve;
+        }),
+    );
+
+    const connectClient = new SteamClient(options as never, { coordinator });
+    const connectPromise = connectClient.connect();
+    await Promise.resolve();
+    await Promise.resolve();
+    connectClient.disconnect();
+    releaseConnect();
+
+    await expect(connectPromise).rejects.toMatchObject({
+      name: "SteamClientError",
+      subsystem: "session",
+    });
+    expect(connectClient.state).toBe("disconnected");
+
+    // 2. In-flight login() polling aborts immediately when disconnect() is called
+    let receivedSignal: AbortSignal | undefined;
+    vi.mocked(authenticateWithQr).mockImplementationOnce(
+      (_auth, _creds, signal) =>
+        new Promise((_resolve, reject) => {
+          receivedSignal = signal;
+          signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+        }),
+    );
+
+    const loginClient = new SteamClient(options as never, { coordinator });
+    await loginClient.connect();
+    const loginPromise = loginClient.login({ qr: { onChallenge: vi.fn() } });
+    await Promise.resolve();
+    loginClient.disconnect();
+
+    expect(receivedSignal?.aborted).toBe(true);
+    await expect(loginPromise).rejects.toMatchObject({
+      name: "SteamClientError",
+      subsystem: "session",
+    });
+    expect(loginClient.state).toBe("disconnected");
+  });
 });

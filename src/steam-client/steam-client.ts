@@ -79,6 +79,8 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   private pendingGamesToRestore?: bigint[];
   private reconnectAbortController?: AbortController;
   private reconnectLoopPromise?: Promise<void>;
+  private activeConnectController?: AbortController;
+  private activeLoginController?: AbortController;
 
   /** Steam RPC service wrappers (e.g. `authentication`, `player`, `store`). */
   readonly services: Services;
@@ -163,8 +165,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
     this.setState("connecting", "connect requested");
 
+    const connectController = new AbortController();
+    this.activeConnectController = connectController;
+    const connectSignal = signal
+      ? AbortSignal.any([signal, connectController.signal])
+      : connectController.signal;
+
     try {
-      await this.connectWithCoordinator({ signal });
+      await this.connectWithCoordinator({ signal: connectSignal });
+      if (connectController.signal.aborted) {
+        throw new SteamClientError(
+          "Connection cancelled",
+          "session",
+          connectController.signal.reason,
+        );
+      }
       this.setState("connected", "transport ready");
     } catch (err) {
       this.bestEffortProtocolCleanup();
@@ -174,6 +189,10 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         throw err;
       }
       throw new SteamClientError("Failed to connect", "client", err);
+    } finally {
+      if (this.activeConnectController === connectController) {
+        this.activeConnectController = undefined;
+      }
     }
   }
 
@@ -187,6 +206,16 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.manualDisconnect = true;
     this.cancelReconnectLoop();
     this.clearReconnectSession();
+
+    const disconnectErr = new SteamClientError("Disconnected by client", "session");
+    if (this.activeConnectController) {
+      this.activeConnectController.abort(disconnectErr);
+      this.activeConnectController = undefined;
+    }
+    if (this.activeLoginController) {
+      this.activeLoginController.abort(disconnectErr);
+      this.activeLoginController = undefined;
+    }
 
     try {
       this.steamProtocol.disconnect();
@@ -224,6 +253,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.setState("loggingIn", "login started");
 
     const disconnectController = new AbortController();
+    this.activeLoginController = disconnectController;
     let disconnectedDuringLogin = false;
     const onDisconnectAbort = () => {
       disconnectedDuringLogin = true;
@@ -240,7 +270,9 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     } catch (err) {
       if (this._state === "loggingIn") {
         const nextState =
-          disconnectedDuringLogin || !this.steamProtocol.hasActiveConnection()
+          disconnectedDuringLogin ||
+          disconnectController.signal.aborted ||
+          !this.steamProtocol.hasActiveConnection()
             ? "disconnected"
             : previousState === "connected"
               ? "connected"
@@ -254,6 +286,9 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       throw new SteamClientError("Failed to login", "services", err);
     } finally {
       this.off("disconnected", onDisconnectAbort);
+      if (this.activeLoginController === disconnectController) {
+        this.activeLoginController = undefined;
+      }
       this.loginLock = false;
     }
   }

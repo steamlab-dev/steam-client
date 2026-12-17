@@ -9,7 +9,7 @@ import {
   type ConnectionOptions as TlsConnectionOptions,
   connect as tlsConnect,
 } from "node:tls";
-import { HTTP_HEADER_TERMINATOR, parseHttpHead } from "../common/http-response";
+import { parseHttpHead, readHttpHeadBytes } from "../common/http-response";
 import {
   destroySocketSafely,
   formatHostPort,
@@ -80,8 +80,8 @@ function validateHandshakeHeaders(headers: Map<string, string>, expectedAccept: 
   }
 }
 
-function validateHandshakeResponse(responseBuffer: Buffer, expectedAccept: string): void {
-  const { statusLine, headers } = parseHttpHead(responseBuffer.toString("utf8"));
+function validateHandshakeResponse(headerText: string, expectedAccept: string): void {
+  const { statusLine, headers } = parseHttpHead(headerText);
 
   const statusMatch = statusLine.match(/^HTTP\/1\.1 (\d{3})/);
   const statusText = statusMatch?.[1];
@@ -97,87 +97,50 @@ function validateHandshakeResponse(responseBuffer: Buffer, expectedAccept: strin
   validateHandshakeHeaders(headers, expectedAccept);
 }
 
-function performWebSocketHandshake(socket: Socket, wsUrl: URL): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    const handshakeKey = generateHandshakeKey();
-    const expectedAccept = calculateExpectedAccept(handshakeKey);
-    const chunks: Buffer[] = [];
-    let totalLength = 0;
-    let cleanedUp = false;
+async function performWebSocketHandshake(socket: Socket, wsUrl: URL): Promise<void> {
+  const handshakeKey = generateHandshakeKey();
+  const expectedAccept = calculateExpectedAccept(handshakeKey);
+  const request = buildHandshakeRequest(wsUrl, handshakeKey);
+  const abortController = new AbortController();
 
-    const cleanup = () => {
-      if (cleanedUp) {
-        return;
-      }
-      cleanedUp = true;
-      socket.off("data", handleData);
-      socket.off("error", onError);
-      socket.off("end", onEnd);
-    };
+  const responsePromise = readHttpHeadBytes(
+    socket,
+    MAX_HEADER_SIZE,
+    () => new TransportError("WebSocket handshake response headers too large"),
+    "utf8",
+    {
+      signal: abortController.signal,
+      onEndError: () => new TransportError("Socket ended before WebSocket handshake completed"),
+    },
+  );
 
-    const handleData = (data: Buffer) => {
-      chunks.push(data);
-      totalLength += data.length;
-
-      const responseBuffer =
-        chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
-      const headerEnd = responseBuffer.indexOf(HTTP_HEADER_TERMINATOR);
-
-      if (headerEnd !== -1) {
-        cleanup();
-
-        try {
-          const headerByteLength = headerEnd + HTTP_HEADER_TERMINATOR.length;
-          if (headerByteLength > MAX_HEADER_SIZE) {
-            throw new TransportError("WebSocket handshake response headers too large");
-          }
-          const headersOnly = responseBuffer.subarray(0, headerByteLength);
-          validateHandshakeResponse(headersOnly, expectedAccept);
-
-          // Pause before resolving so data arriving before parser attachment is buffered,
-          // and push back any trailing WebSocket frame bytes received in the same TLS record.
-          if (typeof socket.pause === "function") {
-            socket.pause();
-          }
-          if (headerByteLength < responseBuffer.length && typeof socket.unshift === "function") {
-            socket.unshift(responseBuffer.subarray(headerByteLength));
-          }
-          resolve();
-        } catch (error) {
-          reject(error);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.write(request, (error) => {
+        if (error) {
+          reject(new TransportError("Failed to write WebSocket handshake request", error));
+          return;
         }
-        return;
-      }
-
-      if (totalLength > MAX_HEADER_SIZE) {
-        cleanup();
-        reject(new TransportError("WebSocket handshake response headers too large"));
-      }
-    };
-
-    const onError = (err: Error) => {
-      cleanup();
-      reject(err);
-    };
-
-    const onEnd = () => {
-      cleanup();
-      reject(new TransportError("Socket ended before WebSocket handshake completed"));
-    };
-
-    socket.on("data", handleData);
-    socket.once("error", onError);
-    socket.once("end", onEnd);
-
-    const request = buildHandshakeRequest(wsUrl, handshakeKey);
-
-    socket.write(request, (error) => {
-      if (error) {
-        cleanup();
-        reject(new TransportError("Failed to write WebSocket handshake request", error));
-      }
+        resolve();
+      });
     });
-  });
+  } catch (error) {
+    abortController.abort(error);
+    responsePromise.catch(() => {});
+    throw error;
+  }
+
+  const { headerText, trailing } = await responsePromise;
+  validateHandshakeResponse(headerText, expectedAccept);
+
+  // Pause before resolving so data arriving before parser attachment is buffered,
+  // and push back any trailing WebSocket frame bytes received in the same TLS record.
+  if (typeof socket.pause === "function") {
+    socket.pause();
+  }
+  if (trailing.length > 0 && typeof socket.unshift === "function") {
+    socket.unshift(trailing);
+  }
 }
 
 /**
