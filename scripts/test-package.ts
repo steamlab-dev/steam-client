@@ -60,7 +60,14 @@ async function runTests() {
 
   // Test 4: Check for public methods
   try {
-    const publicMethods = ["connect", "disconnect", "startPlaying", "stopPlaying"];
+    const publicMethods = [
+      "connect",
+      "disconnect",
+      "login",
+      "waitForMessage",
+      "startPlaying",
+      "stopPlaying",
+    ];
     const hasAllMethods = publicMethods.every((method) =>
       Object.getOwnPropertyNames(SteamClient.prototype).includes(method),
     );

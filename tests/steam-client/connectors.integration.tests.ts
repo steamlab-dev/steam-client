@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SteamClient, type SteamMessages } from "@/.";
+import { SteamClient, type SteamMessagesByName } from "@/.";
 import type { ConnectionOptions } from "@/connection/types";
 import { type HttpsProxyHarness, startHttpsProxyHarness } from "../helpers/https-proxy-harness";
 import {
@@ -67,28 +67,31 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     }
   });
 
-  const waitForServerReply = (client: SteamClient, timeoutMs = 5_000): Promise<SteamMessages> => {
-    return new Promise<SteamMessages>((resolve, reject) => {
+  const waitForServerReply = (
+    client: SteamClient,
+    timeoutMs = 5_000,
+  ): Promise<SteamMessagesByName["ClientAccountInfo"]> => {
+    return new Promise<SteamMessagesByName["ClientAccountInfo"]>((resolve, reject) => {
       const timer = setTimeout(() => {
-        client.emitter.off("steam-messages", onMessages);
-        client.emitter.off("steam-message-error", onMessageError);
+        client.off("ClientAccountInfo", onAccountInfo);
+        client.off("messageError", onMessageError);
         reject(new Error("Timed out waiting for Steam server reply"));
       }, timeoutMs);
 
-      const onMessages = (messages: SteamMessages) => {
+      const onAccountInfo = (message: SteamMessagesByName["ClientAccountInfo"]) => {
         clearTimeout(timer);
-        client.emitter.off("steam-message-error", onMessageError);
-        resolve(messages);
+        client.off("messageError", onMessageError);
+        resolve(message);
       };
 
       const onMessageError = (err: Error) => {
         clearTimeout(timer);
-        client.emitter.off("steam-messages", onMessages);
+        client.off("ClientAccountInfo", onAccountInfo);
         reject(err);
       };
 
-      client.emitter.once("steam-messages", onMessages);
-      client.emitter.once("steam-message-error", onMessageError);
+      client.once("ClientAccountInfo", onAccountInfo);
+      client.once("messageError", onMessageError);
     });
   };
 
@@ -105,12 +108,12 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     const replyPromise = waitForServerReply(client);
     await client.connect();
     await secureCmServer.waitForFrames(beforeFrames + 1);
-    const messages = await replyPromise;
+    const accountInfo = await replyPromise;
 
     const after = secureCmServer.getStats();
     expect(after.successfulHandshakes).toBe(beforeHandshakes + 1);
     expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 1);
-    expect(messages.ClientAccountInfo?.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+    expect(accountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
     return client;
   };
 
@@ -353,13 +356,16 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
     const httpReplyPromise = waitForServerReply(httpClient);
     await Promise.all([socksClient.connect(), httpClient.connect()]);
     await cmServer.waitForFrames(beforeFrames + 2);
-    const [socksMessages, httpMessages] = await Promise.all([socksReplyPromise, httpReplyPromise]);
+    const [socksAccountInfo, httpAccountInfo] = await Promise.all([
+      socksReplyPromise,
+      httpReplyPromise,
+    ]);
 
     const after = cmServer.getStats();
     expect(after.successfulHandshakes).toBe(beforeHandshakes + 2);
     expect(after.receivedFrames).toBeGreaterThanOrEqual(beforeFrames + 2);
-    expect(socksMessages.ClientAccountInfo?.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
-    expect(httpMessages.ClientAccountInfo?.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+    expect(socksAccountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
+    expect(httpAccountInfo.body.persona_name).toBe(MOCK_CM_PERSONA_NAME);
   });
 
   it("emits disconnected when containerized HTTP proxy restarts mid-session and reconnects cleanly", async () => {
@@ -376,7 +382,7 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
 
     const client = await connectAndAssertHandshake(options);
     const disconnectedPromise = new Promise<void>((resolve) => {
-      client.emitter.once("disconnected", () => resolve());
+      client.once("disconnected", () => resolve());
     });
 
     await restartProxyContainer("squid");

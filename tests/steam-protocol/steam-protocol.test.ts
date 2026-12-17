@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
+import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import ConnectionError from "@/connection/error";
 import ContextCreator from "@/steam-protocol/context-creator";
 import SteamProtocol, { SteamProtocolError } from "@/steam-protocol/steam-protocol";
+import type { SteamProtocolEvents } from "@/steam-protocol/types";
 
 vi.mock("@/steam-protocol/context-creator", () => ({
   default: {
@@ -16,7 +18,10 @@ describe("SteamProtocol", () => {
     timeout: 5000,
   };
 
-  const createMockContext = () => {
+  const createMockContext = (
+    sharedEmitter = new TypedEventEmitter<SteamProtocolEvents>(),
+    sharedProtos?: { isLoaded: ReturnType<typeof vi.fn>; loadProtos: ReturnType<typeof vi.fn> },
+  ) => {
     const connection = {
       hasActiveConnection: vi.fn().mockReturnValue(false),
       connect: vi.fn().mockResolvedValue(undefined),
@@ -26,7 +31,7 @@ describe("SteamProtocol", () => {
       off: vi.fn(),
     };
 
-    const protos = {
+    const protos = sharedProtos ?? {
       isLoaded: vi.fn().mockReturnValue(true),
       loadProtos: vi.fn().mockResolvedValue(undefined),
     };
@@ -34,6 +39,7 @@ describe("SteamProtocol", () => {
     const session = {
       getSession: vi.fn().mockReturnValue({ steamId: 0n, clientId: 0, isLoggedIn: false }),
       setSteamId: vi.fn(),
+      isLoggedIn: vi.fn().mockReturnValue(false),
       cleanUp: vi.fn(),
     };
 
@@ -54,10 +60,6 @@ describe("SteamProtocol", () => {
       cleanUp: vi.fn(),
     };
 
-    const emitter = {
-      emit: vi.fn(),
-    };
-
     const heartBeat = {
       cleanUp: vi.fn(),
     };
@@ -70,7 +72,7 @@ describe("SteamProtocol", () => {
       messageHandler,
       protoMessenger,
       serviceCallMessenger,
-      emitter,
+      emitter: sharedEmitter,
       heartBeat,
     };
   };
@@ -79,10 +81,24 @@ describe("SteamProtocol", () => {
     vi.clearAllMocks();
   });
 
-  const setupProtocol = () => {
-    const context = createMockContext();
+  const setupProtocol = (onDisconnected?: (msg?: unknown) => void) => {
+    const emitter = new TypedEventEmitter<SteamProtocolEvents>();
+    const protos = {
+      isLoaded: vi.fn().mockReturnValue(true),
+      loadProtos: vi.fn().mockResolvedValue(undefined),
+    };
+    const context = createMockContext(emitter, protos);
     vi.mocked(ContextCreator.create).mockReturnValue(context as never);
-    return { context, protocol: new SteamProtocol(options) };
+    return {
+      context,
+      emitter,
+      protos,
+      protocol: new SteamProtocol(
+        options,
+        { emitter: emitter as never, protos: protos as never },
+        onDisconnected ? { onDisconnected } : undefined,
+      ),
+    };
   };
 
   const expectResourcesCleanedUp = (context: ReturnType<typeof createMockContext>) => {
@@ -93,8 +109,19 @@ describe("SteamProtocol", () => {
     expect(context.serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
   };
 
+  it("exposes default empty session state before connect and persistent emitter", () => {
+    const { emitter, protocol } = setupProtocol();
+
+    expect(protocol.getEmitter()).toBe(emitter);
+    expect(protocol.getSession()).toEqual({ steamId: 0n, clientId: 0, isLoggedIn: false });
+    expect(protocol.isLoggedIn()).toBe(false);
+    expect(protocol.hasActiveConnection()).toBe(false);
+    expect(ContextCreator.create).not.toHaveBeenCalled();
+  });
+
   it("rejects connect when connection is already active with SteamProtocolError", async () => {
     const { context, protocol } = setupProtocol();
+    await protocol.connect();
     context.connection.hasActiveConnection.mockReturnValue(true);
 
     await expect(protocol.connect()).rejects.toBeInstanceOf(SteamProtocolError);
@@ -112,7 +139,7 @@ describe("SteamProtocol", () => {
 
     context.protos.isLoaded.mockReturnValue(true);
     context.connection.hasActiveConnection.mockReturnValue(false);
-    await protocol.disconnect();
+    protocol.disconnect();
   });
 
   it("sends ClientHello after successful connection", async () => {
@@ -127,8 +154,64 @@ describe("SteamProtocol", () => {
     });
   });
 
-  it("cleanup is idempotent when disconnected callback fires repeatedly", () => {
-    const { context, protocol } = setupProtocol();
+  it("creates fresh connection contexts on reconnect and preserves registered handlers", async () => {
+    const callOrder: string[] = [];
+    const emitter = new TypedEventEmitter<SteamProtocolEvents>();
+    const protos = {
+      isLoaded: vi.fn().mockReturnValue(true),
+      loadProtos: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx1 = createMockContext(emitter, protos);
+    const ctx2 = createMockContext(emitter, protos);
+    vi.mocked(ContextCreator.create)
+      .mockReturnValueOnce(ctx1 as never)
+      .mockReturnValueOnce(ctx2 as never);
+
+    const protocol = new SteamProtocol(
+      options,
+      { emitter: emitter as never, protos: protos as never },
+      {
+        onDisconnected: () => callOrder.push("hook"),
+      },
+    );
+    emitter.on("disconnected", () => callOrder.push("emitter"));
+
+    const preConnectHandler = { canHandle: vi.fn(), handle: vi.fn() };
+    protocol.addMessageHandler(preConnectHandler);
+
+    await protocol.connect({ steamCM: { host: "127.0.0.2", port: 27018 } });
+    expect(ctx1.messageHandler.addHandler).toHaveBeenCalledWith(preConnectHandler);
+
+    const postConnectHandler = { canHandle: vi.fn(), handle: vi.fn() };
+    protocol.addMessageHandler(postConnectHandler);
+    expect(ctx1.messageHandler.addHandler).toHaveBeenCalledWith(postConnectHandler);
+
+    const disconnectedHandler = ctx1.connection.once.mock.calls[0]?.[1] as
+      | ((msg: { error: ConnectionError; source: "socket" | "parser" }) => void)
+      | undefined;
+    disconnectedHandler?.({
+      error: new ConnectionError("drop", "transport"),
+      source: "socket",
+    });
+
+    expect(callOrder).toEqual(["hook", "emitter"]);
+    expectResourcesCleanedUp(ctx1);
+
+    await protocol.connect({ steamCM: { host: "127.0.0.3", port: 27019 } });
+    expect(ContextCreator.create).toHaveBeenCalledTimes(2);
+    expect(ctx2.messageHandler.addHandler).toHaveBeenCalledWith(
+      preConnectHandler,
+      postConnectHandler,
+    );
+  });
+
+  it("cleanup is idempotent when disconnected callback fires repeatedly", async () => {
+    const onDisconnected = vi.fn();
+    const { context, emitter, protocol } = setupProtocol(onDisconnected);
+    const disconnectedListener = vi.fn();
+    emitter.on("disconnected", disconnectedListener);
+
+    await protocol.connect();
     const disconnectedHandler = context.connection.once.mock.calls[0]?.[1] as
       | ((msg: { error: ConnectionError; source: "socket" | "parser" }) => void)
       | undefined;
@@ -146,30 +229,36 @@ describe("SteamProtocol", () => {
 
     expectResourcesCleanedUp(context);
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(1);
-    expect(context.emitter.emit).toHaveBeenCalledTimes(1);
+    expect(onDisconnected).toHaveBeenCalledTimes(1);
+    expect(disconnectedListener).toHaveBeenCalledTimes(1);
 
     protocol.disconnect();
   });
 
-  it("throws if internal context creation is attempted twice", () => {
-    const { protocol } = setupProtocol();
+  it("cleanup without a disconnect message does not emit disconnected", async () => {
+    const onDisconnected = vi.fn();
+    const { context, emitter, protocol } = setupProtocol(onDisconnected);
+    const disconnectedListener = vi.fn();
+    emitter.on("disconnected", disconnectedListener);
 
-    expect(() => (protocol as unknown as { createContext: () => void }).createContext()).toThrow(
-      "SteamProtoContext is already defined",
-    );
-  });
-
-  it("cleanup without a disconnect message does not emit disconnected", () => {
-    const { context, protocol } = setupProtocol();
-
+    await protocol.connect();
     (protocol as unknown as { cleanUp: () => void }).cleanUp();
 
-    expect(context.emitter.emit).not.toHaveBeenCalled();
+    expect(onDisconnected).not.toHaveBeenCalled();
+    expect(disconnectedListener).not.toHaveBeenCalled();
     expect(context.session.cleanUp).toHaveBeenCalledTimes(1);
   });
 
-  it("throws Not Connected when trying to send while disconnected", () => {
+  it("throws Not Connected when trying to send before connect or while disconnected", async () => {
     const { context, protocol } = setupProtocol();
+    expect(() =>
+      protocol.send({
+        eMsg: EMsg.k_EMsgClientHello,
+        payload: {} as never,
+      }),
+    ).toThrow("Not Connected");
+
+    await protocol.connect();
     context.connection.getState.mockReturnValue({ connected: false });
 
     expect(() =>
@@ -180,37 +269,72 @@ describe("SteamProtocol", () => {
     ).toThrow("Not Connected");
   });
 
-  it("manual disconnect stops heartbeat and runs full cleanup without emitting disconnected", () => {
-    const { context, protocol } = setupProtocol();
+  it("manual disconnect stops heartbeat and runs full cleanup without emitting disconnected", async () => {
+    const onDisconnected = vi.fn();
+    const { context, emitter, protocol } = setupProtocol(onDisconnected);
+    const disconnectedListener = vi.fn();
+    emitter.on("disconnected", disconnectedListener);
 
+    await protocol.connect();
     protocol.disconnect();
 
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(2);
     expect(context.connection.disconnect).toHaveBeenCalledTimes(1);
     expectResourcesCleanedUp(context);
-    expect(context.emitter.emit).not.toHaveBeenCalled();
-    expect(() => protocol.getEmitter()).toThrow("SteamProtoContext is undefined");
+    expect(onDisconnected).not.toHaveBeenCalled();
+    expect(disconnectedListener).not.toHaveBeenCalled();
   });
 
-  it("manual disconnect still cleans protocol resources if connection disconnect throws", () => {
-    const { context, protocol } = setupProtocol();
+  it("manual disconnect still cleans protocol resources if connection disconnect throws", async () => {
+    const onDisconnected = vi.fn();
+    const { context, emitter, protocol } = setupProtocol(onDisconnected);
+    const disconnectedListener = vi.fn();
+    emitter.on("disconnected", disconnectedListener);
     const disconnectError = new Error("disconnect failed");
     context.connection.disconnect.mockImplementation(() => {
       throw disconnectError;
     });
 
+    await protocol.connect();
     expect(() => protocol.disconnect()).toThrow(disconnectError);
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(2);
     expectResourcesCleanedUp(context);
-    expect(context.emitter.emit).not.toHaveBeenCalled();
-    expect(() => protocol.getEmitter()).toThrow("SteamProtoContext is undefined");
+    expect(onDisconnected).not.toHaveBeenCalled();
+    expect(disconnectedListener).not.toHaveBeenCalled();
   });
 
-  it("throws SteamProtoContext is undefined after context cleanup", () => {
-    const { protocol } = setupProtocol();
+  it("cleans up protocol resources when connection.connect or loadProtos fails", async () => {
+    const { context, protocol } = setupProtocol();
+    const connectError = new ConnectionError("TCP refused", "connector");
+    context.connection.connect.mockRejectedValueOnce(connectError);
 
-    (protocol as unknown as { cleanUp: () => void }).cleanUp();
+    expect(protocol.hasActiveConnection()).toBe(false);
+    await expect(protocol.connect()).rejects.toBe(connectError);
 
-    expect(() => protocol.getEmitter()).toThrow("SteamProtoContext is undefined");
+    expectResourcesCleanedUp(context);
+    expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(1);
+    expect(protocol.hasActiveConnection()).toBe(false);
+
+    const { context: protoFailCtx, protocol: protoFailProtocol } = setupProtocol();
+    protoFailCtx.protos.isLoaded.mockReturnValue(false);
+    protoFailCtx.protos.loadProtos.mockRejectedValueOnce(new Error("proto load failed"));
+
+    await expect(protoFailProtocol.connect()).rejects.toThrow("proto load failed");
+    expectResourcesCleanedUp(protoFailCtx);
+  });
+
+  it("rejects reconnect when single-use instances were injected explicitly", async () => {
+    const singleUseCtx = createMockContext();
+    vi.mocked(ContextCreator.create).mockReturnValue(singleUseCtx as never);
+    const protocol = new SteamProtocol(options, {
+      connection: singleUseCtx.connection as never,
+    });
+
+    await protocol.connect();
+    protocol.disconnect();
+
+    await expect(protocol.connect()).rejects.toThrow(
+      "Cannot reconnect with pre-built single-use protocol instances",
+    );
   });
 });

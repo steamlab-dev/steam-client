@@ -1,22 +1,17 @@
-import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type SteamProtocol from "@/steam-protocol/steam-protocol";
-import Authentication, { type AuthenticationEvents, type LogonRequester } from "./authentication";
+import AuthenticationService from "./authentication";
 import PlayerService from "./player";
 import StoreService from "./store";
 
 export interface Services {
-  authentication: Authentication;
+  authentication: AuthenticationService;
   player: PlayerService;
   store: StoreService;
 }
 
-const initiateServices = (
-  steamProtocol: SteamProtocol,
-  emitter: TypedEventEmitter<AuthenticationEvents>,
-  performLogon?: LogonRequester,
-): Services => {
+const initiateServices = (steamProtocol: SteamProtocol): Services => {
   return {
-    authentication: new Authentication(steamProtocol, emitter, performLogon),
+    authentication: new AuthenticationService(steamProtocol),
     player: new PlayerService(steamProtocol),
     store: new StoreService(steamProtocol),
   };

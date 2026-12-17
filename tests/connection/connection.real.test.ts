@@ -572,7 +572,7 @@ describe("WebSocket Connection Integration Tests", () => {
           activeClients.push(client);
 
           const messageErrors: unknown[] = [];
-          client.emitter.on("steam-message-error", (err) => {
+          client.on("messageError", (err) => {
             messageErrors.push(err);
           });
 

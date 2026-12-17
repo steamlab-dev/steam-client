@@ -3,23 +3,27 @@ import type Connection from "@/connection/connection";
 import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
 import type HeartBeatManager from "./heartbeat-manager";
 import type MessageHandler from "./message-handler/message-handler";
-import type { MessageHandlerEvents } from "./message-handler/types";
+import type { MessageHandlerLifecycleEvents, SteamMessageEvents } from "./message-handler/types";
 import type ProtoManager from "./proto-manager";
 import type ProtoMessenger from "./senders/proto-messenger";
 import type ServiceCallMessenger from "./senders/service-call-messenger";
 import type SessionManager from "./session-manager";
 
 export type {
+  MessageHandlerLifecycleEvents,
   MsgHandler,
   SteamMessage,
+  SteamMessageEvents,
   SteamMessageName,
-  SteamMessages,
+  SteamMessagesByName,
   SteamMessageWarning,
 } from "./message-handler/types";
 
-export interface SteamProtocolEvents extends MessageHandlerEvents {
+export interface SteamProtocolLifecycleEvents extends MessageHandlerLifecycleEvents {
   disconnected: (msg: DisconnectMsg) => void;
 }
+
+export type SteamProtocolEvents = SteamProtocolLifecycleEvents & SteamMessageEvents;
 
 export interface SteamProtoContext {
   options: ConnectionOptions;
@@ -34,6 +38,10 @@ export interface SteamProtoContext {
 }
 
 export type SteamProtoContextImplementations = Partial<Omit<SteamProtoContext, "options">>;
+
+export interface SteamProtocolHooks {
+  onDisconnected?: (msg?: DisconnectMsg) => void;
+}
 
 export interface SteamJWT {
   header: {

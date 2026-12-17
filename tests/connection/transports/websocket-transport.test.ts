@@ -343,5 +343,21 @@ describe("WebSocketTransport", () => {
 
       await expect(setupPromise).rejects.toThrow(getWrappedErrorPrefix());
     });
+
+    it("rejects immediately when socket ends before WebSocket handshake headers complete", async () => {
+      const setupPromise = WebSocketTransport.setupTransport(
+        mockInitialSocket,
+        mockConnectionOptions,
+      );
+
+      await vi.advanceTimersByTimeAsync(0);
+      mockTlsSocket.emit("secureConnect");
+      await vi.advanceTimersByTimeAsync(0);
+      mockTlsSocket.emit("end");
+
+      await expect(setupPromise).rejects.toSatisfy((e: TransportError) =>
+        (e.cause as Error).message.includes("Socket ended before WebSocket handshake completed"),
+      );
+    });
   });
 });

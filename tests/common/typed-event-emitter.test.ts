@@ -42,15 +42,18 @@ describe("TypedEventEmitter", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it("is a no-op when off is called without listener", () => {
+  it("reports listenerCount and configures maxListeners", () => {
     const emitter = new TypedEventEmitter<TestEvents>();
-    const listener = vi.fn();
-    emitter.on("ping", listener);
+    const a = vi.fn();
+    const b = vi.fn();
 
-    expect(() => emitter.off("ping")).not.toThrow();
+    expect(emitter.listenerCount("ping")).toBe(0);
+    emitter.on("ping", a);
+    emitter.on("ping", b);
+    expect(emitter.listenerCount("ping")).toBe(2);
 
-    emitter.emit("ping", "still-attached");
-    expect(listener).toHaveBeenCalledWith("still-attached");
+    emitter.setMaxListeners(25);
+    expect(emitter.getMaxListeners()).toBe(25);
   });
 
   it("supports removeAllListeners for single event and all events", () => {

@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    participant Canary as Client A (Scout)
+    participant Others as Other Clients (B, C...)
+    participant Coord as Shared Coordinator
+    participant Steam as Steam CMs
+
+    Note over Canary,Steam: Steam goes down for maintenance - all clients drop at once
+
+    Canary->>Coord: Report outage
+    Others->>Coord: Report outage
+    Note over Coord: Outage detected (OPEN) - pause reconnects for 5s
+
+    Canary->>Coord: Request reconnect
+    Others->>Coord: Request reconnect
+    Note over Canary,Others: All clients wait in queue with 0 sockets opened
+
+    Note over Coord: 5s later (HALF_OPEN) - let only 1 scout check Steam
+    Coord-->>Canary: You are the scout
+
+    Canary->>Steam: Connect and send Login
+    Steam--xCanary: Still down (ServiceUnavailable)
+    Canary->>Coord: Still down
+    Note over Coord: Back to OPEN - wait 10s (others still sent 0 packets)
+
+    Note over Coord: 10s later (HALF_OPEN) - let 1 scout try again
+    Coord-->>Canary: You are the scout
+    Canary->>Steam: Connect and send Login
+    Steam-->>Canary: Login OK
+    Canary->>Coord: Steam is back (CLOSED)
+
+    Note over Coord,Steam: Staggered recovery prevents rate limits and proxy overload
+    Coord-->>Others: Release clients gradually (concurrency cap + short spacing)
+    Others->>Steam: Reconnect smoothly using healthy cached CMs
+
+    Note over Coord: One bad proxy only pauses that proxy - other proxies stay running

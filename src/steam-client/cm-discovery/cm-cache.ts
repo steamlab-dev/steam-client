@@ -1,30 +1,59 @@
 import { randomInt } from "node:crypto";
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
 
-const MAX_CACHED_SERVERS = 5;
+const MAX_CACHED_SERVERS = 20;
+const HEALTHY_CANDIDATE_POOL = 5;
 const DEFAULT_MAX_SCOPES = 1000;
+const DEFAULT_FAILURE_COOLDOWN_MS = 30_000;
+const MAX_FAILURE_COOLDOWN_MS = 300_000;
+
+interface CachedScopeEntry {
+  servers: SteamCMServer[];
+  updatedAt: number;
+}
+
+interface HealthEntry {
+  failures: number;
+  quarantinedUntil: number;
+}
+
+export interface PickRandomOptions {
+  exclude?: SteamCMServer;
+  allowQuarantined?: boolean;
+  now?: number;
+}
 
 export const toScopeKey = (proxy?: ProxyConfiguration): string => {
   if (!proxy) {
     return "direct";
   }
-  return `${proxy.protocol}://${proxy.host}:${proxy.port}`;
+  const userPart = proxy.username ? `${encodeURIComponent(proxy.username)}@` : "";
+  return `${proxy.protocol}://${userPart}${proxy.host}:${proxy.port}`;
 };
 
+const toServerKey = (server: SteamCMServer): string => `${server.host}:${server.port}`;
+
+const toHealthKey = (scopeKey: string, server: SteamCMServer): string =>
+  `${scopeKey}|${toServerKey(server)}`;
+
 /**
- * Bounded LRU in-memory cache storing the top 5 Steam CM servers per network scope (direct or proxy).
- * Evicts the least-recently-used scope once `maxScopes` is reached to prevent unbounded memory growth
- * when rotating through ephemeral/residential proxies.
+ * Bounded LRU in-memory cache storing up to 20 ranked Steam CM servers per network scope
+ * (direct or proxy), with per-scope server health/quarantine tracking and freshness timestamps.
  */
 export default class CMServerCache {
-  private readonly scopes = new Map<string, SteamCMServer[]>();
+  private readonly scopes = new Map<string, CachedScopeEntry>();
+  private readonly health = new Map<string, HealthEntry>();
   private readonly maxScopes: number;
 
   constructor(maxScopes: number = DEFAULT_MAX_SCOPES) {
     this.maxScopes = Math.max(1, maxScopes);
   }
 
-  public update(servers: readonly SteamCMServer[], proxy?: ProxyConfiguration): SteamCMServer[] {
+  public update(
+    servers: readonly SteamCMServer[],
+    proxy?: ProxyConfiguration,
+    now: number = Date.now(),
+  ): SteamCMServer[] {
     const deduped: SteamCMServer[] = [];
     const seen = new Set<string>();
 
@@ -37,7 +66,7 @@ export default class CMServerCache {
       ) {
         continue;
       }
-      const key = `${server.host}:${server.port}`;
+      const key = toServerKey(server);
       if (seen.has(key)) {
         continue;
       }
@@ -55,10 +84,10 @@ export default class CMServerCache {
       } else if (this.scopes.size >= this.maxScopes) {
         const oldestKey = this.scopes.keys().next().value;
         if (oldestKey !== undefined) {
-          this.scopes.delete(oldestKey);
+          this.deleteScope(oldestKey);
         }
       }
-      this.scopes.set(scopeKey, deduped);
+      this.scopes.set(scopeKey, { servers: deduped, updatedAt: now });
     }
 
     return deduped.map((server) => ({ ...server }));
@@ -69,35 +98,130 @@ export default class CMServerCache {
     if (!cached) {
       return [];
     }
-    return cached.map((server) => ({ ...server }));
+    return cached.servers.map((server) => ({ ...server }));
   }
 
   public hasServers(proxy?: ProxyConfiguration): boolean {
     const cached = this.scopes.get(toScopeKey(proxy));
-    return cached !== undefined && cached.length > 0;
+    return cached !== undefined && cached.servers.length > 0;
+  }
+
+  public isFresh(
+    proxy: ProxyConfiguration | undefined,
+    ttlMs: number,
+    now: number = Date.now(),
+  ): boolean {
+    const cached = this.scopes.get(toScopeKey(proxy));
+    if (!cached || cached.servers.length === 0) {
+      return false;
+    }
+    return now - cached.updatedAt < ttlMs;
   }
 
   /**
-   * Picks one of the cached top-5 CM servers uniformly at random.
+   * Picks one of the top-5 healthy (non-quarantined) cached CM servers uniformly at random.
+   * When `allowQuarantined` is true and no healthy server is available, falls back to the
+   * cached list (still respecting `exclude`).
    */
-  public pickRandom(proxy?: ProxyConfiguration): SteamCMServer | undefined {
-    const cached = this.touch(toScopeKey(proxy));
-    if (!cached || cached.length === 0) {
+  public pickRandom(
+    proxy?: ProxyConfiguration,
+    options?: PickRandomOptions,
+  ): SteamCMServer | undefined {
+    const scopeKey = toScopeKey(proxy);
+    const cached = this.touch(scopeKey);
+    if (!cached || cached.servers.length === 0) {
       return undefined;
     }
-    const chosen = cached[randomInt(cached.length)];
+
+    const now = options?.now ?? Date.now();
+    const excludeKey = options?.exclude ? toServerKey(options.exclude) : undefined;
+
+    const healthy: SteamCMServer[] = [];
+    const fallback: SteamCMServer[] = [];
+
+    for (const server of cached.servers) {
+      if (excludeKey && toServerKey(server) === excludeKey) {
+        continue;
+      }
+      fallback.push(server);
+      const entry = this.health.get(toHealthKey(scopeKey, server));
+      if (!entry || entry.quarantinedUntil <= now) {
+        healthy.push(server);
+        if (healthy.length >= HEALTHY_CANDIDATE_POOL) {
+          break;
+        }
+      }
+    }
+
+    const pool =
+      healthy.length > 0
+        ? healthy
+        : options?.allowQuarantined
+          ? fallback.slice(0, HEALTHY_CANDIDATE_POOL)
+          : [];
+
+    if (pool.length === 0) {
+      return undefined;
+    }
+
+    const chosen = pool[randomInt(pool.length)];
     return chosen ? { ...chosen } : undefined;
+  }
+
+  public markFailure(
+    server: SteamCMServer,
+    proxy?: ProxyConfiguration,
+    baseCooldownMs: number = DEFAULT_FAILURE_COOLDOWN_MS,
+    now: number = Date.now(),
+  ): void {
+    const scopeKey = toScopeKey(proxy);
+    const key = toHealthKey(scopeKey, server);
+    const prev = this.health.get(key);
+    const failures = (prev?.failures ?? 0) + 1;
+    const backoff = Math.min(
+      MAX_FAILURE_COOLDOWN_MS,
+      Math.max(1_000, baseCooldownMs) * 2 ** Math.min(failures - 1, 4),
+    );
+    this.health.set(key, {
+      failures,
+      quarantinedUntil: now + backoff,
+    });
+  }
+
+  public markSuccess(server: SteamCMServer, proxy?: ProxyConfiguration): void {
+    const scopeKey = toScopeKey(proxy);
+    this.health.delete(toHealthKey(scopeKey, server));
+  }
+
+  public isQuarantined(
+    server: SteamCMServer,
+    proxy?: ProxyConfiguration,
+    now: number = Date.now(),
+  ): boolean {
+    const entry = this.health.get(toHealthKey(toScopeKey(proxy), server));
+    return entry !== undefined && entry.quarantinedUntil > now;
   }
 
   public clear(proxy?: ProxyConfiguration): void {
     if (proxy === undefined) {
       this.scopes.clear();
+      this.health.clear();
       return;
     }
-    this.scopes.delete(toScopeKey(proxy));
+    this.deleteScope(toScopeKey(proxy));
   }
 
-  private touch(scopeKey: string): SteamCMServer[] | undefined {
+  private deleteScope(scopeKey: string): void {
+    this.scopes.delete(scopeKey);
+    const prefix = `${scopeKey}|`;
+    for (const key of this.health.keys()) {
+      if (key.startsWith(prefix)) {
+        this.health.delete(key);
+      }
+    }
+  }
+
+  private touch(scopeKey: string): CachedScopeEntry | undefined {
     const cached = this.scopes.get(scopeKey);
     if (!cached) {
       return undefined;

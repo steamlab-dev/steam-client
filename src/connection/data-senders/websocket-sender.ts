@@ -84,7 +84,7 @@ export default class WebSocketDataSender implements DataSender {
       return Promise.reject(new DataSenderError("Socket is not attached"));
     }
 
-    if (!socket.writable) {
+    if (!socket.writable || socket.destroyed) {
       return Promise.reject(new DataSenderError("Socket is not writable"));
     }
 
@@ -120,6 +120,10 @@ export default class WebSocketDataSender implements DataSender {
 
     if (wrote) {
       return RESOLVED_PROMISE;
+    }
+
+    if (!socket.writable || socket.destroyed) {
+      return Promise.reject(new DataSenderError("Socket closed or errored while awaiting drain."));
     }
 
     return new Promise<void>((resolve, reject) => {
@@ -166,7 +170,7 @@ export default class WebSocketDataSender implements DataSender {
   private flushQueue(): void {
     while (this.writeQueue.length > 0 && !this.drainHandler) {
       const socket = this.socket;
-      if (!socket?.writable) {
+      if (!socket?.writable || socket.destroyed) {
         this.rejectQueue(new DataSenderError("Socket is not writable"));
         return;
       }
@@ -192,6 +196,11 @@ export default class WebSocketDataSender implements DataSender {
 
       if (wrote) {
         next.resolve();
+      } else if (!socket.writable || socket.destroyed) {
+        const abortError = new DataSenderError("Socket closed or errored while awaiting drain.");
+        next.reject(abortError);
+        this.rejectQueue(abortError);
+        return;
       } else {
         this.awaitDrain(socket, next.resolve, next.reject);
         return;

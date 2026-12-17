@@ -55,7 +55,7 @@ export function parseEndpoint(endpoint: string): SteamCMServer | null {
 
   const host = trimmed.slice(0, lastColon);
   const portText = trimmed.slice(lastColon + 1);
-  if (!/^\d+$/.test(portText)) {
+  if (!host || host.includes(":") || !/^\d+$/.test(portText)) {
     return null;
   }
 
@@ -243,6 +243,13 @@ function readHttpJsonOverSocket(
           return;
         }
 
+        if (headerEnd > MAX_RESPONSE_HEADER_BYTES) {
+          fail(
+            new SteamClientError("CM directory response headers exceeded maximum size", "client"),
+          );
+          return;
+        }
+
         headerByteLength = headerEnd + HTTP_HEADER_TERMINATOR.length;
         const headerText = combined.subarray(0, headerEnd).toString("latin1");
         try {
@@ -332,6 +339,9 @@ async function fetchJsonViaProxy(
   proxy: ProxyConfiguration,
   timeout: number,
 ): Promise<CMDirectoryResponse> {
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new SteamClientError(`Unsupported CM directory protocol: ${url.protocol}`, "client");
+  }
   const isHttps = url.protocol === "https:";
   const targetHost = url.hostname.replace(/^\[|\]$/g, "");
   const targetPort = url.port ? Number.parseInt(url.port, 10) : isHttps ? 443 : 80;
@@ -415,6 +425,30 @@ async function fetchJsonDirect(url: URL, timeout: number): Promise<CMDirectoryRe
         await response.body?.cancel().catch(() => {});
         throw new SteamClientError("CM directory response exceeded maximum size", "client");
       }
+    }
+
+    if (typeof response.body?.getReader === "function") {
+      const reader = response.body.getReader();
+      const bodyChunks: Uint8Array[] = [];
+      let receivedBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        if (value) {
+          receivedBytes += value.byteLength;
+          if (receivedBytes > MAX_RESPONSE_BYTES) {
+            await reader.cancel().catch(() => {});
+            throw new SteamClientError("CM directory response exceeded maximum size", "client");
+          }
+          bodyChunks.push(value);
+        }
+      }
+
+      const text = Buffer.concat(bodyChunks, receivedBytes).toString("utf8");
+      return JSON.parse(text) as CMDirectoryResponse;
     }
 
     const text = await response.text();

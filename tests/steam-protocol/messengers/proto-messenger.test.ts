@@ -276,4 +276,35 @@ describe("ProtoMessenger", () => {
     expect(messenger.resolveRequest(EMsg.k_EMsgClientLogOnResponse, { ok: true }, 3n)).toBe(true);
     await expect(p3).resolves.toEqual({ ok: true });
   });
+
+  it("does not fall back to FIFO when an explicit jobIdTarget does not match any pending request", async () => {
+    const { messenger } = createMessenger();
+
+    const p1 = messenger.sendWithResponse({
+      eMsg: EMsg.k_EMsgClientLogon,
+      payload: {} as never,
+    });
+    const p2 = messenger.sendWithResponse({
+      eMsg: EMsg.k_EMsgClientLogon,
+      payload: {} as never,
+    });
+
+    // Simulate p1 cancelling/timing out, leaving only p2 (jobId 2n) pending.
+    expect(
+      messenger.rejectRequest(EMsg.k_EMsgClientLogOnResponse, new Error("timed out"), 1n),
+    ).toBe(true);
+    await expect(p1).rejects.toThrow("timed out");
+
+    // A stale response targeted at job 1n (or unknown job 99n) must NOT steal p2.
+    expect(messenger.resolveRequest(EMsg.k_EMsgClientLogOnResponse, { stale: true }, 1n)).toBe(
+      false,
+    );
+    expect(messenger.rejectRequest(EMsg.k_EMsgClientLogOnResponse, new Error("stale"), 99n)).toBe(
+      false,
+    );
+
+    // Real response for p2 still resolves p2.
+    expect(messenger.resolveRequest(EMsg.k_EMsgClientLogOnResponse, { req: 2 }, 2n)).toBe(true);
+    await expect(p2).resolves.toEqual({ req: 2 });
+  });
 });

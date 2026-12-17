@@ -3,10 +3,6 @@ import { EventEmitter } from "node:events";
 export class TypedEventEmitter<T> {
   private readonly emitter = new EventEmitter();
 
-  getEmitter(): TypedEventEmitter<T> {
-    return this;
-  }
-
   on<K extends keyof T>(event: K, listener: T[K]): this {
     this.emitter.on(event as string | symbol, listener as (...args: unknown[]) => void);
     return this;
@@ -17,10 +13,7 @@ export class TypedEventEmitter<T> {
     return this;
   }
 
-  off<K extends keyof T>(event: K, listener?: T[K]): this {
-    if (!listener) {
-      return this;
-    }
+  off<K extends keyof T>(event: K, listener: T[K]): this {
     this.emitter.off(event as string | symbol, listener as (...args: unknown[]) => void);
     return this;
   }
@@ -30,6 +23,19 @@ export class TypedEventEmitter<T> {
     ...args: T[K] extends (...args: infer P) => unknown ? P : never
   ): boolean {
     return this.emitter.emit(event as string | symbol, ...args);
+  }
+
+  listenerCount<K extends keyof T>(event: K): number {
+    return this.emitter.listenerCount(event as string | symbol);
+  }
+
+  setMaxListeners(n: number): this {
+    this.emitter.setMaxListeners(n);
+    return this;
+  }
+
+  getMaxListeners(): number {
+    return this.emitter.getMaxListeners();
   }
 
   removeAllListeners<K extends keyof T>(event?: K): this {

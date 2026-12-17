@@ -33,7 +33,7 @@ export default class Connection extends TypedEventEmitter<ConnEventsForConsumer>
     super();
     this.context = ConnectionFactory.createConnection(options, {
       ...implementations,
-      emitter: this.getEmitter(),
+      emitter: this as unknown as TypedEventEmitter<ConnectionEvents>,
     });
     this.pipeline = ConnectionFactory.createPipeline();
     // State manager must be persistent

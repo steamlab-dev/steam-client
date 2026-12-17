@@ -7,6 +7,14 @@ import CMServerDiscovery, {
   defaultCMDiscovery,
   fetchSteamCMServers,
 } from "./steam-client/cm-discovery";
+import ConnectionCoordinator, {
+  type AcquireOptions,
+  type ConnectionCoordinatorOptions,
+  type CoordinatorOutcome,
+  type CoordinatorPermit,
+  type CoordinatorPhase,
+  defaultConnectionCoordinator,
+} from "./steam-client/connection-coordinator";
 import SteamClientError, { type SteamClientSubsystem } from "./steam-client/error";
 import SteamClientImpl, { type SteamClientContext } from "./steam-client/steam-client";
 import {
@@ -42,26 +50,40 @@ export type {
   CMFetcher,
 } from "./steam-client/cm-discovery";
 export type {
-  AuthenticationEvents,
+  ClientState,
+  LoginCredentials,
   LoginOptions,
-  LoginViaCredentialsReq,
-  LogonRequestOptions,
+  LoginResult,
+  ReconnectingEvent,
+  ReconnectOptions,
+  StateChangeEvent,
   SteamAuthTokens,
   SteamClientEvents,
+  SteamClientLifecycleEvents,
   SteamClientOptions,
+  SteamGuardType,
+  WaitForMessageOptions,
 } from "./steam-client/types";
 export type { MessengerRequestOptions } from "./steam-protocol/senders/types";
 export type {
+  MessageHandlerLifecycleEvents,
   MsgHandler,
   SteamJWT,
   SteamMessage,
+  SteamMessageEvents,
   SteamMessageName,
-  SteamMessages,
+  SteamMessagesByName,
   SteamMessageWarning,
   SteamProtocolEvents,
+  SteamProtocolLifecycleEvents,
 } from "./steam-protocol/types";
 export type {
+  AcquireOptions,
+  ConnectionCoordinatorOptions,
   ConnectionSubsystem,
+  CoordinatorOutcome,
+  CoordinatorPermit,
+  CoordinatorPhase,
   SteamClientContext,
   SteamClientSubsystem,
   SteamProtocolSubsystem,
@@ -71,8 +93,10 @@ export type {
 export {
   CMServerCache,
   CMServerDiscovery,
+  ConnectionCoordinator,
   ConnectionError,
   defaultCMDiscovery,
+  defaultConnectionCoordinator,
   fetchSteamCMServers,
   GenericError,
   isValidRefreshToken,

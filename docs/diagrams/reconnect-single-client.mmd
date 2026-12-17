@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    participant App as Your App
+    participant Client as SteamClient
+    participant Coord as Coordinator and CM Cache
+    participant Steam as Steam CM
+
+    App->>Client: connect() and login()
+    Client->>Steam: Open WebSocket and log in
+    Steam-->>Client: Logged in
+    App->>Client: startPlaying(games)
+
+    Note over Client,Steam: Connection drops or Steam sends LoggedOff
+
+    alt Fatal problem (wrong password, expired token, or logged in elsewhere)
+        Client->>Client: Clear saved session and stop
+        Client-->>App: state becomes "disconnected"
+    else Temporary outage (socket drop, ServiceUnavailable, or TryAnotherCM)
+        Client->>Client: Save persona and games (unless blocked by another PC)
+        Client-->>App: state becomes "reconnecting"
+
+        loop Until logged in, fatal error, or disconnect() called
+            Client->>Coord: Ask for permission and a healthy CM
+            Coord-->>Client: Approved with healthy CM
+            Client->>Steam: Reconnect fresh socket and log in with refresh token
+
+            alt Still failing
+                Steam--xClient: Error or disconnect
+                Client->>Coord: Mark CM unhealthy and back off
+            else Login succeeds
+                Steam-->>Client: Logged in (EResult.OK)
+                Client->>Coord: Mark CM healthy
+                Client->>Steam: Restore persona state and games played
+                Client-->>App: Emit "reconnected" (state: "loggedIn")
+            end
+        end
+    end
+
+    Note over App,Client: Calling disconnect() cancels any active retry immediately

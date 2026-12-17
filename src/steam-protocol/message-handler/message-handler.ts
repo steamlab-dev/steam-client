@@ -10,7 +10,6 @@ import type {
   PublicSteamMessage,
   SteamMessage,
   SteamMessageName,
-  SteamMessages,
 } from "./types";
 
 export class MessageHandlerError extends SteamProtocolError {
@@ -54,6 +53,10 @@ export default class MessageHandler {
    * through a promise queue only when an async gunzip/parse is in flight.
    */
   private handleIncomingData(data: Buffer): Promise<void> {
+    if (this.cleanedUp) {
+      return RESOLVED_PROMISE;
+    }
+
     if (this.processingTail === null) {
       const parser = this.parser as MessageParser & {
         parseSyncOrAsync?: (buf: Buffer) => ParsedMessage[] | Promise<ParsedMessage[]>;
@@ -69,7 +72,7 @@ export default class MessageHandler {
         } catch (error) {
           if (!this.cleanedUp) {
             this.emitter.emit(
-              "steam-message-error",
+              "messageError",
               new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
             );
           }
@@ -106,7 +109,7 @@ export default class MessageHandler {
         return;
       }
       this.emitter.emit(
-        "steam-message-error",
+        "messageError",
         new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
       );
       return;
@@ -129,7 +132,7 @@ export default class MessageHandler {
         return;
       }
       this.emitter.emit(
-        "steam-message-error",
+        "messageError",
         new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
       );
       return;
@@ -143,8 +146,6 @@ export default class MessageHandler {
       return;
     }
 
-    let currentBatch: SteamMessages | null = null;
-
     for (let i = 0; i < messages.length; i++) {
       if (this.cleanedUp) {
         return;
@@ -155,6 +156,9 @@ export default class MessageHandler {
       }
 
       let currentMessage: ParsedMessage = message;
+      let publicMessage: PublicSteamMessage | undefined;
+      let failed = false;
+
       for (let h = 0; h < this.handlers.length; h++) {
         const handler = this.handlers[h];
         if (!handler?.canHandle(currentMessage)) {
@@ -168,23 +172,12 @@ export default class MessageHandler {
           }
           currentMessage = decoded;
           if (this.isPublicMessage(decoded)) {
-            const msgName = decoded.msgName as SteamMessageName;
-            // Flush current batch before overwriting an existing msgName so no messages are lost.
-            if (currentBatch !== null && msgName in currentBatch) {
-              this.emitMessageBatch(currentBatch);
-              if (this.cleanedUp) {
-                return;
-              }
-              currentBatch = null;
-            }
-            if (currentBatch === null) {
-              currentBatch = Object.create(null) as SteamMessages;
-            }
-            currentBatch[msgName] = decoded as never;
+            publicMessage = decoded;
           }
         } catch (error) {
+          failed = true;
           if (error instanceof UnsupportedSteamMessageError) {
-            this.emitter.emit("steam-message-warning", {
+            this.emitter.emit("messageWarning", {
               eMsg: message.eMsg,
               msgName: message.msgName,
               isProto: message.isProto,
@@ -198,25 +191,34 @@ export default class MessageHandler {
             error instanceof MessageHandlerError
               ? error
               : new MessageHandlerError("Failed to process steam message", message, error);
-          this.emitter.emit("steam-message-error", handlerError);
+          this.emitter.emit("messageError", handlerError);
           break;
         }
       }
-    }
 
-    if (!this.cleanedUp && currentBatch !== null) {
-      this.emitMessageBatch(currentBatch);
+      if (!failed && !this.cleanedUp && publicMessage) {
+        this.emitPublicMessage(publicMessage);
+      }
     }
   }
 
-  private emitMessageBatch(batch: SteamMessages): void {
+  private emitPublicMessage(message: PublicSteamMessage): void {
+    const msgName = message.msgName as SteamMessageName;
+    const hasListeners =
+      typeof this.emitter.listenerCount === "function"
+        ? this.emitter.listenerCount(msgName) > 0
+        : true;
+    if (!hasListeners) {
+      return;
+    }
+
     try {
-      this.emitter.emit("steam-messages", batch);
+      this.emitter.emit(msgName, message as never);
     } catch (error) {
       if (!this.cleanedUp) {
         this.emitter.emit(
-          "steam-message-error",
-          new MessageHandlerError("Unhandled error in steam-messages listener", undefined, error),
+          "messageError",
+          new MessageHandlerError(`Unhandled error in ${msgName} listener`, message, error),
         );
       }
     }

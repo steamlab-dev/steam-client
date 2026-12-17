@@ -5,7 +5,7 @@ import MessageHandler, {
 } from "@/steam-protocol/message-handler/message-handler";
 
 describe("MessageHandler", () => {
-  const createBase = () => {
+  const createBase = (listenerCountImpl?: (event: string) => number) => {
     const connection = {
       on: vi.fn(),
       off: vi.fn(),
@@ -13,6 +13,7 @@ describe("MessageHandler", () => {
 
     const emitter = {
       emit: vi.fn(),
+      listenerCount: vi.fn(listenerCountImpl ?? (() => 1)),
     };
 
     const parser: {
@@ -34,7 +35,7 @@ describe("MessageHandler", () => {
     vi.clearAllMocks();
   });
 
-  it("executes handlers in chain and emits decoded steam messages", async () => {
+  it("executes handlers in chain and emits final decoded message by msgName", async () => {
     const { emitter, parser, handler, onData } = createBase();
     parser.parse.mockResolvedValue([
       { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
@@ -66,12 +67,36 @@ describe("MessageHandler", () => {
 
     expect(firstHandler.handle).toHaveBeenCalledTimes(1);
     expect(secondHandler.handle).toHaveBeenCalledWith(firstDecoded);
-    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", {
-      ClientLogOnResponse: secondDecoded,
-    });
+    expect(emitter.emit).toHaveBeenCalledTimes(1);
+    expect(emitter.emit).toHaveBeenCalledWith("ClientLogOnResponse", secondDecoded);
   });
 
-  it("emits steam-message-error and stops processing current message when handler throws", async () => {
+  it("skips emitting decoded message when there are no listeners for msgName", async () => {
+    const { emitter, parser, handler, onData } = createBase(() => 0);
+    parser.parse.mockResolvedValue([
+      { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+    ]);
+
+    const decoded = {
+      eMsg: 1,
+      isProto: true,
+      msgName: "ClientLogOnResponse",
+      rawBody: Buffer.alloc(0),
+      header: {},
+      body: { ok: true },
+    };
+    handler.addHandler({
+      canHandle: () => true,
+      handle: () => decoded,
+    } as never);
+
+    await onData?.(Buffer.from([0x01]));
+
+    expect(emitter.listenerCount).toHaveBeenCalledWith("ClientLogOnResponse");
+    expect(emitter.emit).not.toHaveBeenCalled();
+  });
+
+  it("emits messageError and stops processing current message when handler throws", async () => {
     const { emitter, parser, handler, onData } = createBase();
     const parsed = { eMsg: 2, isProto: true, rawBody: Buffer.alloc(0), header: {} };
     parser.parse.mockResolvedValue([parsed]);
@@ -92,10 +117,7 @@ describe("MessageHandler", () => {
 
     await onData?.(Buffer.from([0x02]));
 
-    expect(emitter.emit).toHaveBeenCalledWith(
-      "steam-message-error",
-      expect.any(MessageHandlerError),
-    );
+    expect(emitter.emit).toHaveBeenCalledWith("messageError", expect.any(MessageHandlerError));
     const emittedError = emitter.emit.mock.calls[0]?.[1] as MessageHandlerError;
     expect(emittedError).toBeInstanceOf(MessageHandlerError);
     expect(emittedError.name).toBe("MessageHandlerError");
@@ -123,10 +145,10 @@ describe("MessageHandler", () => {
 
     await onData?.(Buffer.from([0x03]));
 
-    expect(emitter.emit).toHaveBeenCalledWith("steam-message-error", original);
+    expect(emitter.emit).toHaveBeenCalledWith("messageError", original);
   });
 
-  it("emits steam-message-error when parsing fails without rejecting the data listener", async () => {
+  it("emits messageError when parsing fails without rejecting the data listener", async () => {
     const { emitter, parser, onData } = createBase();
     const parseError = new Error("bad packet");
     parser.parse.mockRejectedValue(parseError);
@@ -134,7 +156,7 @@ describe("MessageHandler", () => {
     await expect(onData?.(Buffer.from([0x04]))).resolves.toBeUndefined();
 
     expect(emitter.emit).toHaveBeenCalledWith(
-      "steam-message-error",
+      "messageError",
       expect.objectContaining({
         name: "MessageHandlerError",
         message: expect.stringContaining("Failed to parse incoming steam message"),
@@ -143,13 +165,15 @@ describe("MessageHandler", () => {
     );
   });
 
-  it("cleanup detaches data listener from connection", () => {
-    const { connection, handler } = createBase();
-    const onData = connection.on.mock.calls[0]?.[1];
+  it("cleanup detaches data listener from connection and ignores subsequent frames", async () => {
+    const { connection, emitter, parser, handler, onData } = createBase();
 
     handler.cleanUp();
 
     expect(connection.off).toHaveBeenCalledWith("data", onData);
+    await onData?.(Buffer.from([0x01]));
+    expect(parser.parse).not.toHaveBeenCalled();
+    expect(emitter.emit).not.toHaveBeenCalled();
   });
 
   it("skips handlers that cannot handle and ignores empty handler outputs", async () => {
@@ -173,10 +197,10 @@ describe("MessageHandler", () => {
 
     expect(skippedHandler.handle).not.toHaveBeenCalled();
     expect(emptyHandler.handle).toHaveBeenCalledTimes(1);
-    expect(emitter.emit).not.toHaveBeenCalledWith("steam-messages", expect.anything());
+    expect(emitter.emit).not.toHaveBeenCalled();
   });
 
-  it("delivers all messages in order without overwriting duplicate msgNames", async () => {
+  it("delivers every message in order even when multiple messages share the same msgName", async () => {
     const { emitter, parser, handler, onData } = createBase();
     const batchSize = 5_000;
     let sequence = 0;
@@ -208,26 +232,21 @@ describe("MessageHandler", () => {
 
     await onData?.(Buffer.from([0x03]));
 
-    const steamMessageCalls = emitter.emit.mock.calls.filter(
-      (call) => call[0] === "steam-messages",
+    const emittedCalls = emitter.emit.mock.calls.filter(
+      (call) => call[0] === "ClientLogOnResponse",
     );
-    expect(steamMessageCalls).toHaveLength(batchSize);
+    expect(emittedCalls).toHaveLength(batchSize);
 
-    const firstBatch = steamMessageCalls[0]?.[1] as
-      | { ClientLogOnResponse?: { body: { sequence: number } } }
-      | undefined;
-    const lastBatch = steamMessageCalls[batchSize - 1]?.[1] as
-      | { ClientLogOnResponse?: { body: { sequence: number } } }
-      | undefined;
-
-    expect(firstBatch?.ClientLogOnResponse?.body.sequence).toBe(0);
-    expect(lastBatch?.ClientLogOnResponse?.body.sequence).toBe(batchSize - 1);
+    const first = emittedCalls[0]?.[1] as { body: { sequence: number } } | undefined;
+    const last = emittedCalls[batchSize - 1]?.[1] as { body: { sequence: number } } | undefined;
+    expect(first?.body.sequence).toBe(0);
+    expect(last?.body.sequence).toBe(batchSize - 1);
     expect(decodeHandler.handle).toHaveBeenCalledTimes(batchSize);
   });
 
   it("uses sync fast path via parseSyncOrAsync and handles sync parse errors", async () => {
     const connection = { on: vi.fn(), off: vi.fn() };
-    const emitter = { emit: vi.fn() };
+    const emitter = { emit: vi.fn(), listenerCount: vi.fn(() => 1) };
     const parsedMsg = { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} };
     const parser = {
       parse: vi.fn(),
@@ -255,11 +274,11 @@ describe("MessageHandler", () => {
 
     const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
     await onData(Buffer.from([1]));
-    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", { ClientLogOnResponse: decoded });
+    expect(emitter.emit).toHaveBeenCalledWith("ClientLogOnResponse", decoded);
 
     await onData(Buffer.from([2]));
     expect(emitter.emit).toHaveBeenCalledWith(
-      "steam-message-error",
+      "messageError",
       expect.objectContaining({
         name: "MessageHandlerError",
         message: expect.stringContaining("Failed to parse incoming steam message"),
@@ -267,9 +286,9 @@ describe("MessageHandler", () => {
     );
   });
 
-  it("serializes async parseSyncOrAsync calls and stops cleanly when cleaned up", async () => {
+  it("serializes async parseSyncOrAsync calls and preserves message order", async () => {
     const connection = { on: vi.fn(), off: vi.fn() };
-    const emitter = { emit: vi.fn() };
+    const emitter = { emit: vi.fn(), listenerCount: vi.fn(() => 1) };
     let resolveAsync!: (msgs: unknown[]) => void;
     const asyncPromise = new Promise<unknown[]>((resolve) => {
       resolveAsync = resolve;
@@ -309,7 +328,7 @@ describe("MessageHandler", () => {
 
   it("handles rejected async parseSyncOrAsync without rejecting", async () => {
     const connection = { on: vi.fn(), off: vi.fn() };
-    const emitter = { emit: vi.fn() };
+    const emitter = { emit: vi.fn(), listenerCount: vi.fn(() => 1) };
     const parser = {
       parse: vi.fn(),
       parseSyncOrAsync: vi.fn().mockReturnValueOnce(Promise.reject(new Error("async boom"))),
@@ -320,25 +339,20 @@ describe("MessageHandler", () => {
     await expect(onData(Buffer.from([1]))).resolves.toBeUndefined();
 
     expect(emitter.emit).toHaveBeenCalledWith(
-      "steam-message-error",
+      "messageError",
       expect.objectContaining({
         name: "MessageHandlerError",
       }),
     );
   });
 
-  it("aborts remaining batch emits if cleaned up during dispatch", async () => {
-    const connection = { on: vi.fn(), off: vi.fn() };
-    const emitter = { emit: vi.fn() };
-    const parser = {
-      parse: vi.fn(),
-      parseSyncOrAsync: vi.fn().mockReturnValue([
-        { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
-        { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
-      ]),
-    };
+  it("aborts remaining emits if cleaned up during dispatch", async () => {
+    const { emitter, parser, handler, onData } = createBase();
+    parser.parseSyncOrAsync = vi.fn().mockReturnValue([
+      { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+      { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
+    ]);
 
-    const handler = new MessageHandler(connection as never, emitter as never, parser as never);
     emitter.emit.mockImplementationOnce(() => {
       handler.cleanUp();
     });
@@ -354,12 +368,11 @@ describe("MessageHandler", () => {
       }),
     } as never);
 
-    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
-    await onData(Buffer.from([1]));
+    await onData?.(Buffer.from([1]));
     expect(emitter.emit).toHaveBeenCalledTimes(1);
   });
 
-  it("emits steam-message-warning for UnsupportedSteamMessageError and continues processing batch", async () => {
+  it("emits messageWarning for UnsupportedSteamMessageError and continues processing batch", async () => {
     const { emitter, parser, handler, onData } = createBase();
     const unsupportedMsg = {
       eMsg: 999999,
@@ -389,20 +402,21 @@ describe("MessageHandler", () => {
 
     await onData?.(Buffer.from([1]));
 
-    expect(emitter.emit).toHaveBeenCalledWith("steam-message-warning", {
+    expect(emitter.emit).toHaveBeenCalledWith("messageWarning", {
       eMsg: 999999,
       msgName: "Unknown",
       isProto: true,
       rawBody: Buffer.from([0x01]),
       message: "Unsupported EMsg 999999",
     });
-    expect(emitter.emit).not.toHaveBeenCalledWith("steam-message-error", expect.anything());
-    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", {
-      ClientLogOnResponse: expect.objectContaining({ body: { ok: true } }),
-    });
+    expect(emitter.emit).not.toHaveBeenCalledWith("messageError", expect.anything());
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "ClientLogOnResponse",
+      expect.objectContaining({ body: { ok: true } }),
+    );
   });
 
-  it("isolates steam-messages listener exceptions and continues dispatching remaining batch messages", async () => {
+  it("isolates listener exceptions and continues dispatching remaining batch messages", async () => {
     const { emitter, parser, handler, onData } = createBase();
     parser.parseSyncOrAsync = vi.fn().mockReturnValue([
       { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} },
@@ -425,7 +439,7 @@ describe("MessageHandler", () => {
     const listenerErr = new Error("user callback exploded");
     let threw = false;
     emitter.emit.mockImplementation((event: string) => {
-      if (event === "steam-messages" && !threw) {
+      if (event === "ClientLogOnResponse" && !threw) {
         threw = true;
         throw listenerErr;
       }
@@ -434,14 +448,15 @@ describe("MessageHandler", () => {
 
     await expect(onData?.(Buffer.from([1]))).resolves.toBeUndefined();
     expect(emitter.emit).toHaveBeenCalledWith(
-      "steam-message-error",
+      "messageError",
       expect.objectContaining({
-        message: expect.stringContaining("Unhandled error in steam-messages listener"),
+        message: expect.stringContaining("Unhandled error in ClientLogOnResponse listener"),
         cause: listenerErr,
       }),
     );
-    expect(emitter.emit).toHaveBeenCalledWith("steam-messages", {
-      ClientLogOnResponse: expect.objectContaining({ body: { seq: 2 } }),
-    });
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "ClientLogOnResponse",
+      expect.objectContaining({ body: { seq: 2 } }),
+    );
   });
 });

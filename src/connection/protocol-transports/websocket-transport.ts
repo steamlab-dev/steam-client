@@ -99,6 +99,7 @@ const WebSocketTransport: Transport = class WebSocketTransport {
         cleanedUp = true;
         socket.off("data", handleData);
         socket.off("error", onError);
+        socket.off("end", onEnd);
       };
 
       const handleData = (data: Buffer) => {
@@ -146,8 +147,14 @@ const WebSocketTransport: Transport = class WebSocketTransport {
         reject(err);
       };
 
+      const onEnd = () => {
+        cleanup();
+        reject(new TransportError("Socket ended before WebSocket handshake completed"));
+      };
+
       socket.on("data", handleData);
       socket.once("error", onError);
+      socket.once("end", onEnd);
 
       const request = WebSocketTransport.buildHandshakeRequest(wsUrl, handshakeKey);
 

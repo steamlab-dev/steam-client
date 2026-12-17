@@ -5,10 +5,12 @@ A lightweight TypeScript Steam client for Node.js. It handles WebSocket CM conne
 ## Features
 
 - Typed Steam protobuf definitions, enums, and service interfaces
-- Automatic WebSocket CM discovery with top-5 per-proxy caching (or bring your own CM)
-- QR code, credential + Steam Guard, and refresh-token login flows
+- Automatic WebSocket CM discovery with health-aware selection and TTL caching (or bring your own CM)
+- Built-in multi-client outage coordination & staggered reconnects (single-canary circuit breaking with zero wiring)
+- Unified `client.login()` for QR code, credential + Steam Guard, and refresh-token flows
+- Reusable `SteamClient` with explicit lifecycle state and automatic reconnect (restores `personaState` & `gamesPlayed`)
 - HTTP, HTTPS, and SOCKS5 proxy support
-- Typed event emitter for incoming Steam messages, auth events, and disconnects
+- Direct typed events and `client.waitForMessage()` on `SteamClient`
 
 ## Requirements
 
@@ -32,8 +34,12 @@ const client = new SteamClient({
   timeout: 15_000,
 });
 
-client.emitter.on("disconnected", (msg) => {
+client.on("disconnected", (msg) => {
   console.log("Disconnected:", msg);
+});
+
+client.on("ClientAccountInfo", (msg) => {
+  console.log("Persona name:", msg.body.persona_name);
 });
 
 await client.connect();
@@ -43,52 +49,50 @@ await client.connect();
 
 ### QR Login
 
-Listen for `"authentication-qr"` to get the challenge URL, render it however you want, and await `loginViaQr()`. The client polls Steam in the background and logs on once the QR is approved.
+Pass `{ qr: { onChallenge } }` to `client.login()`. The call polls Steam in the background, logs on once approved, and returns `{ logon, tokens }`.
 
 ```ts
-client.emitter.once("authentication-qr", ({ challengeUrl }) => {
-  console.log("Scan this QR URL:", challengeUrl);
+const { logon, tokens } = await client.login({
+  qr: {
+    onChallenge: (challengeUrl) => {
+      console.log("Scan this QR URL:", challengeUrl);
+    },
+  },
 });
 
-client.emitter.once("steam-auth-tokens", ({ tokens }) => {
-  // Save tokens.refreshToken for future sessions
-  console.log("Refresh token:", tokens.refreshToken);
-});
-
-await client.services.authentication.loginViaQr();
+// Save tokens.refreshToken for future sessions
+console.log("Refresh token:", tokens?.refreshToken);
 ```
 
 ### Credential Login
 
-Pass a callback as the second argument to `loginViaCredentials`. It is only invoked if Steam asks for a device or email Steam Guard code (`"device_code"` or `"email_code"`). If Steam asks for a push/email approval instead (`"device_confirmation"` or `"email_confirmation"`), `"authentication-2fa-required"` still fires and the client polls until you approve it.
+Pass `{ accountName, password }` with optional `onGuardCode` / `onConfirmationRequired` callbacks. `onGuardCode` is only called if Steam requests `"device_code"` or `"email_code"`.
 
 ```ts
-client.emitter.on("authentication-2fa-required", ({ guardType }) => {
-  console.log("Steam Guard requested:", guardType);
-});
-
-client.emitter.once("steam-auth-tokens", ({ tokens }) => {
-  console.log("Refresh token:", tokens.refreshToken);
-});
-
-await client.services.authentication.loginViaCredentials(
-  { account_name: "your-username", password: "your-password" },
-  async (guardType) => {
+const { logon, tokens } = await client.login({
+  accountName: "your-username",
+  password: "your-password",
+  onConfirmationRequired: (guardType) => {
+    console.log("Approve login on device/email:", guardType);
+  },
+  onGuardCode: async (guardType) => {
     // Prompt your user or fetch a 2FA code for `guardType`
     return "AB123";
   },
-);
+});
+
+console.log("Refresh token:", tokens?.refreshToken, "Guard data:", tokens?.guardData);
 ```
 
 ### Reusing a Refresh Token
 
-If you already saved a refresh token from an earlier login, you can check its validity locally and log straight in:
+If you already saved a refresh token from an earlier login, check its validity locally and pass `{ refreshToken }` to `client.login()`:
 
 ```ts
 import { isValidRefreshToken } from "@steamlab/steam-client";
 
 if (isValidRefreshToken(refreshToken)) {
-  await client.logonRequest({ access_token: refreshToken });
+  const { logon } = await client.login({ refreshToken });
 }
 ```
 
@@ -96,11 +100,12 @@ if (isValidRefreshToken(refreshToken)) {
 
 Pass `SteamClientOptions` to `new SteamClient(options, context?)`:
 
-| Option    | Type                 | Required | Description                                                                   |
-| --------- | -------------------- | -------- | ----------------------------------------------------------------------------- |
-| `timeout` | `number`             | Yes      | Connection and directory lookup timeout in milliseconds                       |
-| `steamCM` | `SteamCMServer`      | No       | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted |
-| `proxy`   | `ProxyConfiguration` | No       | HTTP, HTTPS, or SOCKS5 proxy configuration                                    |
+| Option      | Type                          | Required | Description                                                                           |
+| ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `timeout`   | `number`                      | Yes      | Connection and directory lookup timeout in milliseconds                               |
+| `steamCM`   | `SteamCMServer`               | No       | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted         |
+| `proxy`     | `ProxyConfiguration`          | No       | HTTP, HTTPS, or SOCKS5 proxy configuration                                            |
+| `reconnect` | `boolean \| ReconnectOptions` | No       | Auto-reconnect policy (enabled by default, restores `personaState` and `gamesPlayed`) |
 
 ```ts
 const client = new SteamClient({
@@ -115,39 +120,48 @@ const client = new SteamClient({
 });
 ```
 
-You can also pass an optional second `context` argument (`{ protos, emitter, cmDiscovery }`) to inject a custom `TypedEventEmitter`, isolate `CMServerDiscovery` caches, or share a `ProtoManager` instance across multiple clients.
+You can also pass an optional second `context` argument (`{ protos, cmDiscovery, coordinator }`) to isolate caches/coordinators or share resources explicitly across clients. By default, all `SteamClient` instances share `defaultCMDiscovery` and `defaultConnectionCoordinator` to avoid reconnect storms during Steam outages.
 
 ## Client API
 
-| Method                              | Description                                                                          |
-| ----------------------------------- | ------------------------------------------------------------------------------------ |
-| `client.connect()`                  | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`   |
-| `client.disconnect()`               | Disconnects and resets local client state                                            |
-| `client.logonRequest(payload)`      | Logs onto Steam with a refresh/access token and sets persona state to online         |
-| `client.startPlaying(gameId)`       | Marks one or more AppIDs (`bigint \| number \| string` or array) as currently played |
-| `client.stopPlaying(gameId)`        | Stops reporting one or more AppIDs as played                                         |
-| `client.addMsgHandler(...handlers)` | Attaches custom protocol `MsgHandler`s to the incoming message pipeline              |
+Properties / getters:
+
+- `client.state` (`"disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting"`)
+- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.playingGames`, `client.playingBlocked`
+
+| Method                                  | Description                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `client.connect(signal?)`               | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`   |
+| `client.disconnect()`                   | Disconnects, cancels auto-reconnect, and resets local client state                   |
+| `client.login(credentials, options?)`   | Authenticates (refresh token, QR, or credentials) and logs onto Steam                |
+| `client.waitForMessage(name, options?)` | Waits for the next matching incoming Steam message with timeout / abort / filter     |
+| `client.startPlaying(gameId)`           | Marks one or more AppIDs (`bigint \| number \| string` or array) as currently played |
+| `client.stopPlaying(gameId)`            | Stops reporting one or more AppIDs as played                                         |
+| `client.addMsgHandler(...handlers)`     | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                 |
 
 ## Services
 
 Available on `client.services`:
 
-- `client.services.authentication` — `loginViaQr()`, `loginViaCredentials()`, `RevokeToken()`, `NotifyRiskQuizResults()`, `GetAuthSessionInfo()`, and session/polling helpers
+- `client.services.authentication` — `GetPasswordRSAPublicKey()`, `BeginAuthSessionViaQR()`, `BeginAuthSessionViaCredentials()`, `PollAuthSessionStatus()`, `UpdateAuthSessionWithSteamGuardCode()`, `RevokeToken()`, `NotifyRiskQuizResults()`, `GetAuthSessionInfo()`
 - `client.services.player` — `GetOwnedGames()`
 - `client.services.store` — `RegisterCDKey()`
 
 ## Events
 
-Listen on `client.emitter`:
+Listen directly on `client` (`client.on(...)` / `client.once(...)` / `client.off(...)`):
 
-| Event                         | Payload                         | Description                                                    |
-| ----------------------------- | ------------------------------- | -------------------------------------------------------------- |
-| `steam-messages`              | `SteamMessages`                 | Decoded incoming Steam protocol messages keyed by message name |
-| `steam-message-error`         | `MessageHandlerError`           | Emitted when parsing or handling an incoming message fails     |
-| `disconnected`                | `DisconnectMsg`                 | Emitted when the connection drops                              |
-| `authentication-qr`           | `{ challengeUrl: string }`      | QR login URL is ready to display                               |
-| `authentication-2fa-required` | `{ guardType: SteamGuardType }` | Steam Guard code or confirmation is required                   |
-| `steam-auth-tokens`           | `{ tokens: SteamAuthTokens }`   | Refresh and access tokens received after login                 |
+| Event             | Payload                            | Description                                                      |
+| ----------------- | ---------------------------------- | ---------------------------------------------------------------- |
+| `<MessageName>`   | `SteamMessagesByName[MessageName]` | Typed incoming Steam protocol message (e.g. `ClientAccountInfo`) |
+| `stateChange`     | `StateChangeEvent`                 | Emitted on lifecycle state transitions (`previous`, `current`)   |
+| `reconnecting`    | `ReconnectingEvent`                | Emitted before scheduling a background reconnect attempt         |
+| `reconnected`     | `LoginResult`                      | Emitted after auto-reconnect restores the Steam session          |
+| `reconnectFailed` | `unknown`                          | Emitted when auto-reconnect stops due to fatal error or max cap  |
+| `messageError`    | `MessageHandlerError`              | Emitted when parsing, handling, or a listener throws             |
+| `messageWarning`  | `SteamMessageWarning`              | Emitted when an unsupported/unmapped Steam message arrives       |
+| `loggedOff`       | `CMsgClientLoggedOff`              | Emitted when Steam sends `k_EMsgClientLoggedOff`                 |
+| `disconnected`    | `DisconnectMsg`                    | Emitted when the connection drops                                |
 
 ## License
 

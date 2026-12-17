@@ -42,10 +42,13 @@ export interface ClientUpdateGuestPassesListBody {
   countGuestPassesToRedeem: number;
 }
 
-type SteamMessagesByName = ProtoMessagesByName & NonProtoMessagesByName;
+export type SteamMessagesByName = ProtoMessagesByName & NonProtoMessagesByName;
 export type SteamMessageName = keyof SteamMessagesByName;
 export type PublicSteamMessage = SteamMessagesByName[SteamMessageName];
-export type SteamMessages = Partial<SteamMessagesByName>;
+
+export type SteamMessageEvents = {
+  [K in SteamMessageName]: (message: SteamMessagesByName[K]) => void;
+};
 
 export interface SteamMessageWarning {
   eMsg: EMsg;
@@ -55,11 +58,12 @@ export interface SteamMessageWarning {
   message: string;
 }
 
-export interface MessageHandlerEvents {
-  "steam-messages": (steamMessages: SteamMessages) => void;
-  "steam-message-error": (error: MessageHandlerError) => void;
-  "steam-message-warning": (warning: SteamMessageWarning) => void;
+export interface MessageHandlerLifecycleEvents {
+  messageError: (error: MessageHandlerError) => void;
+  messageWarning: (warning: SteamMessageWarning) => void;
 }
+
+export type MessageHandlerEvents = MessageHandlerLifecycleEvents & SteamMessageEvents;
 
 // Header for non-protobuf messages
 export interface NonProtoHeader {

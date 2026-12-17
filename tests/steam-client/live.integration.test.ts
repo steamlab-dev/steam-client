@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EResult, isValidRefreshToken, SteamClient, type SteamClientOptions } from "@/.";
 import type { SteamProtos } from "@/common/steam-language";
-import type { SteamAuthTokens } from "@/steam-client/services/authentication";
 import { applyToProcessEnv, loadTokens, saveTokens, TOKEN_ENV_PATH } from "./load-tokens";
 import { renderQrTerminal } from "./qr-terminal";
 
@@ -10,43 +9,31 @@ const LIVE_TEST_TIMEOUT_MS = 180_000;
 async function authenticateViaQr(
   steamClient: SteamClient,
 ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
-  let capturedTokens: SteamAuthTokens | undefined;
+  const { logon, tokens } = await steamClient.login({
+    qr: {
+      onChallenge: (challengeUrl) => {
+        const qrText = renderQrTerminal(challengeUrl);
+        process.stdout.write(
+          [
+            "",
+            "--- Steam QR Login (scan with the Steam Mobile App) ---",
+            qrText,
+            `URL: ${challengeUrl}`,
+            `Tokens will be saved to ${TOKEN_ENV_PATH} after login.`,
+            "",
+          ].join("\n"),
+        );
+      },
+    },
+  });
 
-  const qrHandler = ({ challengeUrl }: { challengeUrl: string }) => {
-    const qrText = renderQrTerminal(challengeUrl);
-    process.stdout.write(
-      [
-        "",
-        "--- Steam QR Login (scan with the Steam Mobile App) ---",
-        qrText,
-        `URL: ${challengeUrl}`,
-        `Tokens will be saved to ${TOKEN_ENV_PATH} after login.`,
-        "",
-      ].join("\n"),
-    );
-  };
-
-  const tokenHandler = ({ tokens }: { tokens: SteamAuthTokens }) => {
-    capturedTokens = tokens;
-  };
-
-  steamClient.emitter.on("authentication-qr", qrHandler);
-  steamClient.emitter.once("steam-auth-tokens", tokenHandler);
-
-  try {
-    const loginRes = await steamClient.services.authentication.loginViaQr();
-
-    if (loginRes.eresult === EResult.OK && capturedTokens?.refreshToken) {
-      saveTokens(capturedTokens);
-      applyToProcessEnv(capturedTokens);
-      process.stdout.write(`Saved auth tokens to ${TOKEN_ENV_PATH}\n`);
-    }
-
-    return loginRes;
-  } finally {
-    steamClient.emitter.off("authentication-qr", qrHandler);
-    steamClient.emitter.off("steam-auth-tokens", tokenHandler);
+  if (logon.eresult === EResult.OK && tokens?.refreshToken) {
+    saveTokens(tokens);
+    applyToProcessEnv(tokens);
+    process.stdout.write(`Saved auth tokens to ${TOKEN_ENV_PATH}\n`);
   }
+
+  return logon;
 }
 
 describe("Steam-Client (Live Integration)", () => {
@@ -65,11 +52,11 @@ describe("Steam-Client (Live Integration)", () => {
       let steamClient = new SteamClient(options);
 
       const attachLogging = (client: SteamClient) => {
-        client.emitter.on("steam-message-error", (error) => {
+        client.on("messageError", (error) => {
           console.error("Message error:", error);
         });
 
-        client.emitter.on("disconnected", (msg) => {
+        client.on("disconnected", (msg) => {
           console.log("Disconnected:", msg);
         });
       };
@@ -90,9 +77,9 @@ describe("Steam-Client (Live Integration)", () => {
           applyToProcessEnv(existing);
           attemptedTokenLogon = true;
           try {
-            loginRes = await steamClient.logonRequest({
-              access_token: existing.refreshToken,
-            });
+            ({ logon: loginRes } = await steamClient.login({
+              refreshToken: existing.refreshToken,
+            }));
           } catch (err) {
             console.warn("Saved refresh token logon failed; falling back to QR login:", err);
           }

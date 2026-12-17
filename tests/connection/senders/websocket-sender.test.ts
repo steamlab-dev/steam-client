@@ -417,5 +417,36 @@ describe("WebSocketDataSender", () => {
       await expect(sender.send(testData)).rejects.toThrow(DataSenderError);
       expect(mockSocket.write).not.toHaveBeenCalled();
     });
+
+    it("rejects immediately when socket is destroyed or becomes unwritable during backpressured write", async () => {
+      sender.attach(mockSocket);
+      (mockSocket as unknown as { destroyed: boolean }).destroyed = true;
+      await expect(sender.send(Buffer.from("dead"))).rejects.toThrow("Socket is not writable");
+
+      (mockSocket as unknown as { destroyed: boolean }).destroyed = false;
+      mockSocket.write.mockImplementationOnce(() => {
+        mockSocket.writable = false;
+        return false;
+      });
+      await expect(sender.send(Buffer.from("sync-close"))).rejects.toThrow(
+        "Socket closed or errored while awaiting drain.",
+      );
+
+      // Same guard during flushQueue
+      mockSocket.writable = true;
+      mockSocket.write.mockReturnValueOnce(false).mockImplementationOnce(() => {
+        mockSocket.writable = false;
+        return false;
+      });
+
+      const first = sender.send(Buffer.from("first"));
+      const second = sender.send(Buffer.from("second"));
+      const third = sender.send(Buffer.from("third"));
+
+      mockSocket.emit("drain");
+      await expect(first).resolves.toBeUndefined();
+      await expect(second).rejects.toThrow("Socket closed or errored while awaiting drain.");
+      await expect(third).rejects.toThrow("Socket closed or errored while awaiting drain.");
+    });
   });
 });

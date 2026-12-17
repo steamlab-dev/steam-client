@@ -40,6 +40,7 @@ describe("CMServerDiscovery & helpers", () => {
 
       expect(parseEndpoint("")).toBeNull();
       expect(parseEndpoint("no-port")).toBeNull();
+      expect(parseEndpoint("2001:db8::1")).toBeNull();
       expect(parseEndpoint("host:abc")).toBeNull();
       expect(parseEndpoint("host:70000")).toBeNull();
       expect(parseEndpoint("[2001:db8::1]")).toBeNull();
@@ -73,7 +74,7 @@ describe("CMServerDiscovery & helpers", () => {
   });
 
   describe("CMServerCache", () => {
-    it("caches only the first 5 unique valid servers per proxy scope and picks uniformly", () => {
+    it("caches up to 20 unique valid servers per proxy scope and picks from healthy top 5", () => {
       const cache = new CMServerCache();
       const proxy: ProxyConfiguration = {
         protocol: "socks5",
@@ -81,7 +82,7 @@ describe("CMServerDiscovery & helpers", () => {
         port: 1080,
       };
 
-      const servers = Array.from({ length: 8 }, (_, i) => ({
+      const servers = Array.from({ length: 24 }, (_, i) => ({
         host: `cm${i + 1}.steam.net`,
         port: 27019,
       }));
@@ -91,8 +92,8 @@ describe("CMServerDiscovery & helpers", () => {
         undefined,
       );
 
-      expect(stored).toHaveLength(5);
-      expect(cache.getServers()).toEqual(servers.slice(0, 5));
+      expect(stored).toHaveLength(20);
+      expect(cache.getServers()).toEqual(servers.slice(0, 20));
       expect(cache.hasServers()).toBe(true);
       expect(cache.hasServers(proxy)).toBe(false);
       expect(cache.getServers(proxy)).toEqual([]);
@@ -104,6 +105,18 @@ describe("CMServerDiscovery & helpers", () => {
       const picked = cache.pickRandom();
       expect(picked).toBeDefined();
       expect(servers.slice(0, 5)).toContainEqual(picked);
+
+      // Quarantining CM1 skips it and promotes CM6 into the top-5 candidate slice
+      const now = Date.now();
+      const cm0 = { host: "cm1.steam.net", port: 27019 };
+      cache.markFailure(cm0, undefined, 30_000, now);
+      expect(cache.isQuarantined(cm0, undefined, now + 1_000)).toBe(true);
+      for (let i = 0; i < 20; i++) {
+        const candidate = cache.pickRandom(undefined, { now: now + 1_000 });
+        expect(candidate).not.toEqual(cm0);
+      }
+      cache.markSuccess(cm0);
+      expect(cache.isQuarantined(cm0, undefined, now + 1_000)).toBe(false);
 
       cache.clear(proxy);
       expect(cache.hasServers(proxy)).toBe(false);
@@ -128,6 +141,28 @@ describe("CMServerDiscovery & helpers", () => {
       expect(cache.hasServers(p1)).toBe(true);
       expect(cache.hasServers(p2)).toBe(false);
       expect(cache.hasServers(p3)).toBe(true);
+    });
+
+    it("isolates scopes by proxy username when sharing the same proxy host and port", () => {
+      const cache = new CMServerCache();
+      const usProxy: ProxyConfiguration = {
+        protocol: "socks5",
+        host: "gateway.proxy.net",
+        port: 1080,
+        username: "user-region-us",
+      };
+      const jpProxy: ProxyConfiguration = {
+        protocol: "socks5",
+        host: "gateway.proxy.net",
+        port: 1080,
+        username: "user-region-jp",
+      };
+
+      cache.update([{ host: "us-cm.steam.net", port: 27019 }], usProxy);
+      cache.update([{ host: "jp-cm.steam.net", port: 27019 }], jpProxy);
+
+      expect(cache.getServers(usProxy)).toEqual([{ host: "us-cm.steam.net", port: 27019 }]);
+      expect(cache.getServers(jpProxy)).toEqual([{ host: "jp-cm.steam.net", port: 27019 }]);
     });
   });
 
@@ -355,11 +390,36 @@ describe("CMServerDiscovery & helpers", () => {
       await expect(runProxiedResponse([], false, new Error("write fail"))).rejects.toThrow(
         "Failed to write CM directory request",
       );
+      await expect(
+        runProxiedResponse([`HTTP/1.1 200 OK\r\nX-Big: ${"a".repeat(33 * 1024)}\r\n\r\n`], false),
+      ).rejects.toThrow("headers exceeded maximum size");
+      await expect(
+        fetchSteamCMServers({
+          proxy,
+          timeout: 5_000,
+          apiUrl: "ftp://api.steampowered.com/cm",
+        }),
+      ).rejects.toThrow("Unsupported CM directory protocol");
+    });
+
+    it("rejects oversized streaming direct responses without Content-Length", async () => {
+      const oversizedChunk = new Uint8Array(2 * 1024 * 1024 + 1);
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(oversizedChunk);
+          controller.close();
+        },
+      });
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(stream, { status: 200 }));
+
+      await expect(fetchSteamCMServers({ timeout: 5_000 })).rejects.toThrow(
+        "exceeded maximum size",
+      );
     });
   });
 
   describe("CMServerDiscovery", () => {
-    it("fetches once, caches top 5, serves random cached CM on subsequent resolves, and updates on refresh", async () => {
+    it("fetches once, caches ranked pool, enforces refresh TTL, and rotates around quarantined CMs", async () => {
       const initialList = Array.from({ length: 7 }, (_, i) => ({
         host: `initial-${i}.steam`,
         port: 27019,
@@ -381,11 +441,28 @@ describe("CMServerDiscovery & helpers", () => {
       expect(fetcher).toHaveBeenCalledTimes(1);
       expect(initialList.slice(0, 5)).toContainEqual(first);
       expect(initialList.slice(0, 5)).toContainEqual(second);
-      expect(discovery.getCachedServers()).toEqual(initialList.slice(0, 5));
+      expect(discovery.getCachedServers()).toEqual(initialList);
 
+      // Non-forced refresh skips HTTP call while cache is within TTL
       await discovery.refresh({ timeout: 5_000, cellId: 7 });
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      // Forced refresh hits fetcher again
+      await discovery.refresh({ timeout: 5_000, cellId: 7, force: true });
       expect(fetcher).toHaveBeenCalledTimes(2);
-      expect(discovery.getCachedServers()).toEqual(refreshedList.slice(0, 5));
+      expect(discovery.getCachedServers()).toEqual(refreshedList);
+
+      // Marking all cached servers as failed forces discovery refresh and falls back cleanly
+      for (const s of refreshedList) {
+        discovery.markFailure(s);
+      }
+      fetcher.mockResolvedValueOnce(refreshedList);
+      const fallback = await discovery.resolve({ timeout: 5_000, exclude: refreshedList[0] });
+      expect(refreshedList).toContainEqual(fallback);
+      expect(fetcher).toHaveBeenCalledTimes(3);
+
+      // markSuccess clears quarantine without touching other servers
+      discovery.markSuccess(fallback);
     });
   });
 });

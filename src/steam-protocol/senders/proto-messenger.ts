@@ -190,6 +190,8 @@ export default class ProtoMessenger {
         this.removeEntry(byJob);
         return byJob;
       }
+      // Do not steal an unrelated FIFO entry when an explicit jobIdTarget was targeted.
+      return undefined;
     }
 
     const queue = this.pendingByEMsg.get(eMsg);
