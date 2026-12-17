@@ -99,6 +99,45 @@ const collectDeclarations = (
 
 const byName = <T extends { name: string }>(a: T, b: T): number => a.name.localeCompare(b.name);
 
+const compareKeys = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const sortNestedNamespaces = (
+  nested: Record<string, unknown>,
+  prioritizeGoogle: boolean,
+): Record<string, unknown> => {
+  const keys = Object.keys(nested).sort((a, b) => {
+    if (prioritizeGoogle) {
+      if (a === "google") {
+        return -1;
+      }
+      if (b === "google") {
+        return 1;
+      }
+    }
+    return compareKeys(a, b);
+  });
+
+  const sorted: Record<string, unknown> = {};
+  for (const key of keys) {
+    sorted[key] = sortDescriptorNode(nested[key]);
+  }
+  return sorted;
+};
+
+const sortDescriptorNode = (node: unknown): unknown => {
+  if (!node || typeof node !== "object" || Array.isArray(node)) {
+    return node;
+  }
+  const record = node as Record<string, unknown>;
+  if (!record.nested || typeof record.nested !== "object" || Array.isArray(record.nested)) {
+    return record;
+  }
+  return {
+    ...record,
+    nested: sortNestedNamespaces(record.nested as Record<string, unknown>, false),
+  };
+};
+
 export async function loadNamespaceAST(
   namespace: LanguageNamespace,
   protoRoot: string = PROTO_ROOT,
@@ -134,7 +173,8 @@ export async function loadNamespaceAST(
   const topLevelFiles = await getTopLevelProtoFiles(protoFiles);
   const root = new protobuf.Root();
   root.resolvePath = createPathResolver(protoRoot);
-  await root.load(topLevelFiles, { keepCase: true });
+  // Load synchronously so extensions and cross-file declarations resolve in deterministic order.
+  root.loadSync(topLevelFiles, { keepCase: true });
   root.resolveAll();
 
   collectDeclarations(root.nestedArray, buckets);
@@ -165,10 +205,10 @@ export async function generateProtoDescriptors(
       continue;
     }
     const json = nsAst.root.toJSON();
-    // Place `google` first so protobuf.Root.fromJSON resolves extensions in O(1) instead of O(N^2).
-    const google = json.nested?.google;
-    if (json.nested && google) {
-      json.nested = { google, ...json.nested };
+    // Place `google` first so protobuf.Root.fromJSON resolves extensions in O(1) instead of O(N^2),
+    // and sort remaining nested entries so descriptors do not shuffle across generator runs.
+    if (json.nested) {
+      json.nested = sortNestedNamespaces(json.nested, true) as typeof json.nested;
     }
     const outPath = path.join(outputRoot, nsAst.namespace, "protoDescriptor.json");
     await writeFileAsync(outPath, `${JSON.stringify(json)}\n`);
