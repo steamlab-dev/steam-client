@@ -7,6 +7,7 @@ import {
   type ConnectionOptions as TlsConnectionOptions,
   connect as tlsConnect,
 } from "node:tls";
+import { gunzipSync, inflateSync } from "node:zlib";
 import { HTTP_HEADER_TERMINATOR, parseHttpHead } from "@/connection/common/http-response";
 import {
   destroySocketSafely,
@@ -22,13 +23,19 @@ import type { CMDirectoryResponse, CMDirectoryServer, CMDiscoveryOptions } from 
 
 const DEFAULT_STEAM_CM_API_URL =
   "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/";
+const DEFAULT_MAX_COUNT = 20;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MiB safety cap
 const MAX_RESPONSE_HEADER_BYTES = 32 * 1024;
 
-export function buildCMDirectoryUrl(apiUrl = DEFAULT_STEAM_CM_API_URL, cellId = 0): URL {
+export function buildCMDirectoryUrl(
+  apiUrl = DEFAULT_STEAM_CM_API_URL,
+  cellId = 0,
+  maxCount = DEFAULT_MAX_COUNT,
+): URL {
   const url = new URL(apiUrl);
   url.searchParams.set("cmtype", "websockets");
   url.searchParams.set("cellid", String(cellId));
+  url.searchParams.set("maxcount", String(maxCount));
   return url;
 }
 
@@ -167,6 +174,7 @@ function parseHttpResponseHead(headerText: string): {
   statusCode: number;
   isChunked: boolean;
   contentLength: number | null;
+  contentEncoding: string;
 } {
   const { statusLine, headers } = parseHttpHead(headerText);
 
@@ -178,6 +186,7 @@ function parseHttpResponseHead(headerText: string): {
 
   const transferEncoding = headers.get("transfer-encoding")?.toLowerCase() ?? "";
   const isChunked = transferEncoding.includes("chunked");
+  const contentEncoding = headers.get("content-encoding")?.trim().toLowerCase() ?? "";
 
   let contentLength: number | null = null;
   const contentLengthHeader = headers.get("content-length");
@@ -191,7 +200,40 @@ function parseHttpResponseHead(headerText: string): {
     }
   }
 
-  return { statusCode, isChunked, contentLength };
+  return { statusCode, isChunked, contentLength, contentEncoding };
+}
+
+function decodeHttpBody(bodyBuffer: Buffer, contentEncoding: string): Buffer {
+  if (!contentEncoding || contentEncoding === "identity") {
+    return bodyBuffer;
+  }
+
+  if (contentEncoding === "gzip" || contentEncoding === "x-gzip") {
+    try {
+      return gunzipSync(bodyBuffer, { maxOutputLength: MAX_RESPONSE_BYTES });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ERR_BUFFER_TOO_LARGE") {
+        throw new SteamClientError("CM directory response exceeded maximum size", "client", err);
+      }
+      throw new SteamClientError("Failed to decompress CM directory response", "client", err);
+    }
+  }
+
+  if (contentEncoding === "deflate") {
+    try {
+      return inflateSync(bodyBuffer, { maxOutputLength: MAX_RESPONSE_BYTES });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ERR_BUFFER_TOO_LARGE") {
+        throw new SteamClientError("CM directory response exceeded maximum size", "client", err);
+      }
+      throw new SteamClientError("Failed to decompress CM directory response", "client", err);
+    }
+  }
+
+  throw new SteamClientError(
+    `Unsupported Content-Encoding from CM directory: ${contentEncoding}`,
+    "client",
+  );
 }
 
 function readHttpJsonOverSocket(
@@ -226,7 +268,8 @@ function readHttpJsonOverSocket(
       settled = true;
       cleanup();
       try {
-        resolve(JSON.parse(bodyBuffer.toString("utf8")) as CMDirectoryResponse);
+        const decoded = decodeHttpBody(bodyBuffer, head?.contentEncoding ?? "");
+        resolve(JSON.parse(decoded.toString("utf8")) as CMDirectoryResponse);
       } catch (err) {
         reject(err);
       }
@@ -387,6 +430,7 @@ async function fetchJsonViaProxy(
       `GET ${url.pathname}${url.search} HTTP/1.1`,
       `Host: ${url.host}`,
       "Accept: application/json",
+      "Accept-Encoding: gzip",
       "Connection: close",
       "",
       "",

@@ -4,13 +4,28 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { ProtoManager, SteamClient } from "@steamlab/steam-client";
+import {
+  isValidRefreshToken,
+  jwtToJson,
+  MessageHandlerError,
+  ProtoManager,
+  resolveEResultName,
+  SteamClient,
+  SteamProtoError,
+} from "@steamlab/steam-client";
 import { csgoEnums } from "@steamlab/steam-client/csgo";
 
 async function runTests() {
   // Test 1: Package exports correctly
-  if (typeof SteamClient !== "function") {
-    console.error("❌ SteamClient is not exported as a constructor");
+  if (
+    typeof SteamClient !== "function" ||
+    typeof MessageHandlerError !== "function" ||
+    typeof SteamProtoError !== "function" ||
+    typeof resolveEResultName !== "function" ||
+    typeof jwtToJson !== "function" ||
+    typeof isValidRefreshToken !== "function"
+  ) {
+    console.error("❌ Expected runtime exports are missing");
     process.exit(1);
   }
 
@@ -68,9 +83,14 @@ async function runTests() {
       "connect",
       "disconnect",
       "login",
+      "setPersonaState",
       "waitForMessage",
       "startPlaying",
       "stopPlaying",
+      "send",
+      "sendWithResponse",
+      "sendServiceCall",
+      "sendServiceCallWithResponse",
     ];
     const hasAllMethods = publicMethods.every((method) =>
       Object.getOwnPropertyNames(SteamClient.prototype).includes(method),

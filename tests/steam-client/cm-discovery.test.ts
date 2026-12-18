@@ -4,6 +4,7 @@
 
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
+import { deflateSync, gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConnectorFactory } from "@/connection/connectors/factory";
 import type { ProxyConfiguration } from "@/connection/types";
@@ -22,11 +23,15 @@ describe("CMServerDiscovery & helpers", () => {
   });
 
   describe("buildCMDirectoryUrl & parseEndpoint", () => {
-    it("builds websockets directory URL with cellid", () => {
+    it("builds websockets directory URL with cellid and maxcount", () => {
       const url = buildCMDirectoryUrl(undefined, 42);
       expect(url.hostname).toBe("api.steampowered.com");
       expect(url.searchParams.get("cmtype")).toBe("websockets");
       expect(url.searchParams.get("cellid")).toBe("42");
+      expect(url.searchParams.get("maxcount")).toBe("20");
+
+      const custom = buildCMDirectoryUrl(undefined, 7, 10);
+      expect(custom.searchParams.get("maxcount")).toBe("10");
     });
 
     it("parses IPv4, hostname, and bracketed IPv6 endpoints and rejects invalid ones", () => {
@@ -326,6 +331,125 @@ describe("CMServerDiscovery & helpers", () => {
         apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
       });
       expect(chunkServers).toEqual([{ host: "keepalive-cm.steam", port: 27019 }]);
+    });
+
+    it("requests Accept-Encoding: gzip and decompresses gzip/deflate proxied responses", async () => {
+      const jsonBody = JSON.stringify({
+        response: {
+          serverlist: [{ endpoint: "compressed-cm.steam:27019", type: "websockets", wtd_load: 3 }],
+        },
+      });
+      const proxy: ProxyConfiguration = { protocol: "http", host: "127.0.0.1", port: 8080 };
+
+      // 1. Gzip + Content-Length
+      const gzipped = gzipSync(Buffer.from(jsonBody, "utf8"));
+      const gzipHead = Buffer.from(
+        [
+          "HTTP/1.1 200 OK",
+          "Content-Encoding: gzip",
+          `Content-Length: ${gzipped.length}`,
+          "",
+          "",
+        ].join("\r\n"),
+        "latin1",
+      );
+      let capturedRequest = "";
+      const gzipSocket = Object.assign(new EventEmitter(), {
+        destroyed: false,
+        destroy: vi.fn(),
+        write: vi.fn((req: string, cb?: (err?: Error) => void) => {
+          capturedRequest = req;
+          cb?.();
+          queueMicrotask(() => {
+            gzipSocket.emit("data", Buffer.concat([gzipHead, gzipped]));
+          });
+        }),
+      }) as unknown as Socket & EventEmitter;
+
+      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+        connect: vi.fn().mockResolvedValue(gzipSocket),
+      });
+
+      const gzipServers = await fetchSteamCMServers({
+        proxy,
+        timeout: 5_000,
+        apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+      });
+      expect(capturedRequest).toContain("Accept-Encoding: gzip\r\n");
+      expect(capturedRequest).toContain("maxcount=20");
+      expect(gzipServers).toEqual([{ host: "compressed-cm.steam", port: 27019 }]);
+
+      // 2. Deflate + chunked
+      const deflated = deflateSync(Buffer.from(jsonBody, "utf8"));
+      const chunkPrefix = Buffer.from(
+        [
+          "HTTP/1.1 200 OK",
+          "Content-Encoding: deflate",
+          "Transfer-Encoding: chunked",
+          "",
+          `${deflated.length.toString(16)}\r\n`,
+        ].join("\r\n"),
+        "latin1",
+      );
+      const chunkSuffix = Buffer.from("\r\n0\r\n\r\n", "latin1");
+
+      const deflateSocket = Object.assign(new EventEmitter(), {
+        destroyed: false,
+        destroy: vi.fn(),
+        write: vi.fn((_req: string, cb?: (err?: Error) => void) => {
+          cb?.();
+          queueMicrotask(() => {
+            deflateSocket.emit("data", Buffer.concat([chunkPrefix, deflated, chunkSuffix]));
+          });
+        }),
+      }) as unknown as Socket & EventEmitter;
+
+      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+        connect: vi.fn().mockResolvedValue(deflateSocket),
+      });
+
+      const deflateServers = await fetchSteamCMServers({
+        proxy,
+        timeout: 5_000,
+        apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+      });
+      expect(deflateServers).toEqual([{ host: "compressed-cm.steam", port: 27019 }]);
+
+      // 3. Unsupported Content-Encoding & corrupt gzip errors
+      const runEncodedError = (header: string, body: Buffer) => {
+        const sock = Object.assign(new EventEmitter(), {
+          destroyed: false,
+          destroy: vi.fn(),
+          write: vi.fn((_req: string, cb?: (err?: Error) => void) => {
+            cb?.();
+            queueMicrotask(() => {
+              sock.emit("data", Buffer.concat([Buffer.from(header, "latin1"), body]));
+            });
+          }),
+        }) as unknown as Socket & EventEmitter;
+        vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+          connect: vi.fn().mockResolvedValue(sock),
+        });
+        return fetchSteamCMServers({
+          proxy,
+          timeout: 5_000,
+          apiUrl: "http://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/",
+        });
+      };
+
+      await expect(
+        runEncodedError(
+          "HTTP/1.1 200 OK\r\nContent-Encoding: br\r\nContent-Length: 2\r\n\r\n",
+          Buffer.from("{}", "utf8"),
+        ),
+      ).rejects.toThrow("Unsupported Content-Encoding");
+
+      await expect(
+        runEncodedError(
+          "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: 4\r\n\r\n",
+          Buffer.from("bad!", "utf8"),
+        ),
+      ).rejects.toThrow("Failed to decompress CM directory response");
     });
 
     it("validates proxy options before connecting in fetchSteamCMServers", async () => {

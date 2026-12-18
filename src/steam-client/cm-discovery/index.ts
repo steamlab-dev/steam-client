@@ -23,7 +23,7 @@ export type {
   PickRandomOptions,
 } from "./types";
 
-const DEFAULT_REFRESH_TTL_MS = 10 * 60 * 1_000;
+const DEFAULT_REFRESH_TTL_MS = 24 * 60 * 60 * 1_000;
 
 /**
  * Coordinates fetching, ranked caching, health-aware random selection, and TTL-gated refresh
@@ -72,7 +72,7 @@ export class CMServerDiscovery {
    * and updates the cached server list for that scope.
    *
    * Skips hitting the Steam directory when the scope cache is within `refreshTtlMs`
-   * (default 10 minutes) unless `force` is true, and coalesces concurrent refreshes
+   * (default 24 hours) unless `force` is true, and coalesces concurrent refreshes
    * per proxy scope to prevent thundering-herd API bursts.
    */
   public refresh(options: CMDiscoveryOptions): Promise<SteamCMServer[]> {

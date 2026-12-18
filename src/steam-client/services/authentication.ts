@@ -6,31 +6,19 @@ import { setTimeout } from "node:timers/promises";
 import { EResult } from "@/common/steam-language";
 import { EAuthTokenPlatformType, ESessionPersistence } from "@/common/steam-language/steam/enums";
 import type {
-  CAuthentication_AccessToken_GenerateForApp_Request,
-  CAuthentication_AccessToken_GenerateForApp_Response,
   CAuthentication_BeginAuthSessionViaCredentials_Request,
   CAuthentication_BeginAuthSessionViaCredentials_Response,
   CAuthentication_BeginAuthSessionViaQR_Request,
   CAuthentication_BeginAuthSessionViaQR_Response,
   CAuthentication_GetAuthSessionInfo_Request,
   CAuthentication_GetAuthSessionInfo_Response,
-  CAuthentication_GetAuthSessionRiskInfo_Request,
-  CAuthentication_GetAuthSessionRiskInfo_Response,
-  CAuthentication_GetAuthSessionsForAccount_Request,
-  CAuthentication_GetAuthSessionsForAccount_Response,
   CAuthentication_GetPasswordRSAPublicKey_Request,
   CAuthentication_GetPasswordRSAPublicKey_Response,
   CAuthentication_NotifyRiskQuizResults_Notification,
   CAuthentication_PollAuthSessionStatus_Request,
   CAuthentication_PollAuthSessionStatus_Response,
-  CAuthentication_RefreshToken_Enumerate_Request,
-  CAuthentication_RefreshToken_Enumerate_Response,
-  CAuthentication_RefreshToken_Revoke_Request,
-  CAuthentication_RefreshToken_Revoke_Response,
   CAuthentication_Token_Revoke_Request,
   CAuthentication_Token_Revoke_Response,
-  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,
-  CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response,
   CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
   CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response,
 } from "@/common/steam-language/steam/protos";
@@ -43,8 +31,21 @@ import {
   SteamProtocolError,
   SteamProtoError,
 } from "@/steam-protocol/error";
+import type { MessengerRequestOptions } from "@/steam-protocol/senders/types";
 import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
 import type { PollAuthSessionOptions } from "./types";
+
+type ImplementedAuthenticationService = Pick<
+  AuthenticationServiceContract,
+  | "GetPasswordRSAPublicKey"
+  | "BeginAuthSessionViaQR"
+  | "BeginAuthSessionViaCredentials"
+  | "PollAuthSessionStatus"
+  | "UpdateAuthSessionWithSteamGuardCode"
+  | "GetAuthSessionInfo"
+  | "RevokeToken"
+  | "NotifyRiskQuizResults"
+>;
 
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
 const DEFAULT_POLL_TIMEOUT_MS = 120_000;
@@ -56,7 +57,11 @@ const RETRYABLE_POLL_ERESULTS = new Set<number>([
   EResult.ServiceUnavailable,
 ]);
 
-export class AuthenticationService implements AuthenticationServiceContract {
+/**
+ * Wrapper for Steam's `IAuthentication` unified service.
+ * For additional `IAuthentication` methods not wrapped here, use `client.sendServiceCallWithResponse()`.
+ */
+export class AuthenticationService implements ImplementedAuthenticationService {
   private readonly steamProtocol: SteamProtocol;
 
   constructor(steamProtocol: SteamProtocol) {
@@ -65,15 +70,15 @@ export class AuthenticationService implements AuthenticationServiceContract {
 
   async GetPasswordRSAPublicKey(
     request: CAuthentication_GetPasswordRSAPublicKey_Request,
-    options?: { signal?: AbortSignal },
+    options?: MessengerRequestOptions,
   ): Promise<CAuthentication_GetPasswordRSAPublicKey_Response> {
     try {
       const req = {
         message: "CAuthentication_GetPasswordRSAPublicKey_Request" as const,
         payload: request,
       };
-      return options?.signal
-        ? await this.steamProtocol.sendServiceCallWithRes(req, { signal: options.signal })
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(req, options)
         : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to get password RSA public key", error);
@@ -82,7 +87,7 @@ export class AuthenticationService implements AuthenticationServiceContract {
 
   async BeginAuthSessionViaQR(
     request: CAuthentication_BeginAuthSessionViaQR_Request,
-    options?: { signal?: AbortSignal },
+    options?: MessengerRequestOptions,
   ): Promise<CAuthentication_BeginAuthSessionViaQR_Response> {
     try {
       const req = {
@@ -97,8 +102,8 @@ export class AuthenticationService implements AuthenticationServiceContract {
           },
         },
       };
-      return options?.signal
-        ? await this.steamProtocol.sendServiceCallWithRes(req, { signal: options.signal })
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(req, options)
         : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to begin auth session via QR", error);
@@ -107,7 +112,7 @@ export class AuthenticationService implements AuthenticationServiceContract {
 
   async BeginAuthSessionViaCredentials(
     request: CAuthentication_BeginAuthSessionViaCredentials_Request,
-    options?: { signal?: AbortSignal },
+    options?: MessengerRequestOptions,
   ): Promise<CAuthentication_BeginAuthSessionViaCredentials_Response> {
     const req: CAuthentication_BeginAuthSessionViaCredentials_Request = {
       remember_login: true,
@@ -127,8 +132,8 @@ export class AuthenticationService implements AuthenticationServiceContract {
         message: "CAuthentication_BeginAuthSessionViaCredentials_Request" as const,
         payload: req,
       };
-      return options?.signal
-        ? await this.steamProtocol.sendServiceCallWithRes(serviceReq, { signal: options.signal })
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(serviceReq, options)
         : await this.steamProtocol.sendServiceCallWithRes(serviceReq);
     } catch (error) {
       this.wrapServiceError("Failed to begin auth session via credentials", error);
@@ -269,15 +274,15 @@ export class AuthenticationService implements AuthenticationServiceContract {
 
   async UpdateAuthSessionWithSteamGuardCode(
     payload: CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request,
-    options?: { signal?: AbortSignal },
+    options?: MessengerRequestOptions,
   ): Promise<CAuthentication_UpdateAuthSessionWithSteamGuardCode_Response> {
     try {
       const req = {
         message: "CAuthentication_UpdateAuthSessionWithSteamGuardCode_Request" as const,
         payload,
       };
-      return options?.signal
-        ? await this.steamProtocol.sendServiceCallWithRes(req, { signal: options.signal })
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(req, options)
         : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to update auth session with steam guard code", error);
@@ -286,12 +291,16 @@ export class AuthenticationService implements AuthenticationServiceContract {
 
   async GetAuthSessionInfo(
     request: CAuthentication_GetAuthSessionInfo_Request,
+    options?: MessengerRequestOptions,
   ): Promise<CAuthentication_GetAuthSessionInfo_Response> {
     try {
-      return await this.steamProtocol.sendServiceCallWithRes({
-        message: "CAuthentication_GetAuthSessionInfo_Request",
+      const req = {
+        message: "CAuthentication_GetAuthSessionInfo_Request" as const,
         payload: request,
-      });
+      };
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(req, options)
+        : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to get auth session info", error);
     }
@@ -299,21 +308,19 @@ export class AuthenticationService implements AuthenticationServiceContract {
 
   async RevokeToken(
     payload: CAuthentication_Token_Revoke_Request,
+    options?: MessengerRequestOptions,
   ): Promise<CAuthentication_Token_Revoke_Response> {
     try {
-      return await this.steamProtocol.sendServiceCallWithRes({
-        message: "CAuthentication_Token_Revoke_Request",
+      const req = {
+        message: "CAuthentication_Token_Revoke_Request" as const,
         payload,
-      });
+      };
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(req, options)
+        : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to revoke token", error);
     }
-  }
-
-  GetAuthSessionRiskInfo(
-    _request: CAuthentication_GetAuthSessionRiskInfo_Request,
-  ): Promise<CAuthentication_GetAuthSessionRiskInfo_Response> {
-    return this.notImplemented("GetAuthSessionRiskInfo");
   }
 
   async NotifyRiskQuizResults(
@@ -329,44 +336,6 @@ export class AuthenticationService implements AuthenticationServiceContract {
     }
   }
 
-  UpdateAuthSessionWithMobileConfirmation(
-    _request: CAuthentication_UpdateAuthSessionWithMobileConfirmation_Request,
-  ): Promise<CAuthentication_UpdateAuthSessionWithMobileConfirmation_Response> {
-    return this.notImplemented("UpdateAuthSessionWithMobileConfirmation");
-  }
-
-  GenerateAccessTokenForApp(
-    _request: CAuthentication_AccessToken_GenerateForApp_Request,
-  ): Promise<CAuthentication_AccessToken_GenerateForApp_Response> {
-    return this.notImplemented("GenerateAccessTokenForApp");
-  }
-
-  EnumerateTokens(
-    _request: CAuthentication_RefreshToken_Enumerate_Request,
-  ): Promise<CAuthentication_RefreshToken_Enumerate_Response> {
-    return this.notImplemented("EnumerateTokens");
-  }
-
-  GetAuthSessionsForAccount(
-    _request: CAuthentication_GetAuthSessionsForAccount_Request,
-  ): Promise<CAuthentication_GetAuthSessionsForAccount_Response> {
-    return this.notImplemented("GetAuthSessionsForAccount");
-  }
-
-  MigrateMobileSession(_request: {
-    steamid?: bigint;
-    token?: string;
-    signature?: string;
-  }): Promise<{ refresh_token?: string; access_token?: string }> {
-    return this.notImplemented("MigrateMobileSession");
-  }
-
-  RevokeRefreshToken(
-    _request: CAuthentication_RefreshToken_Revoke_Request,
-  ): Promise<CAuthentication_RefreshToken_Revoke_Response> {
-    return this.notImplemented("RevokeRefreshToken");
-  }
-
   private wrapServiceError(
     message: string,
     err: unknown,
@@ -376,11 +345,5 @@ export class AuthenticationService implements AuthenticationServiceContract {
       throw err;
     }
     throw new SteamClientError(message, subsystem, err);
-  }
-
-  private notImplemented(methodName: string): Promise<never> {
-    return Promise.reject(
-      new SteamClientError(`Method not implemented: ${methodName}`, "services"),
-    );
   }
 }

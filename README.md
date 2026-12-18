@@ -30,9 +30,7 @@ npm install @steamlab/steam-client
 ```ts
 import { SteamClient } from "@steamlab/steam-client";
 
-const client = new SteamClient({
-  timeout: 15_000,
-});
+const client = new SteamClient();
 
 client.on("disconnected", (msg) => {
   console.log("Disconnected:", msg);
@@ -98,14 +96,14 @@ if (isValidRefreshToken(refreshToken)) {
 
 ## Options & Proxies
 
-Pass `SteamClientOptions` to `new SteamClient(options, context?)`:
+Pass optional `SteamClientOptions` to `new SteamClient(options?, context?)`:
 
-| Option      | Type                          | Required | Description                                                                           |
+| Option      | Type                          | Default  | Description                                                                           |
 | ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `timeout`   | `number`                      | Yes      | Connection and directory lookup timeout in milliseconds                               |
-| `steamCM`   | `SteamCMServer`               | No       | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted         |
-| `proxy`     | `ProxyConfiguration`          | No       | HTTP, HTTPS, or SOCKS5 proxy configuration                                            |
-| `reconnect` | `boolean \| ReconnectOptions` | No       | Auto-reconnect policy (enabled by default, restores `personaState` and `gamesPlayed`) |
+| `timeout`   | `number`                      | `15_000` | Connection and directory lookup timeout in milliseconds (`1000`–`45000`)              |
+| `steamCM`   | `SteamCMServer`               | auto     | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted         |
+| `proxy`     | `ProxyConfiguration`          | none     | HTTP, HTTPS, or SOCKS5 proxy configuration                                            |
+| `reconnect` | `boolean \| ReconnectOptions` | `true`   | Auto-reconnect policy (enabled by default, restores `personaState` and `gamesPlayed`) |
 
 ```ts
 const client = new SteamClient({
@@ -127,17 +125,56 @@ You can also pass an optional second `context` argument (`{ protos, cmDiscovery,
 Properties / getters:
 
 - `client.state` (`"disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting"`)
-- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.playingGames`, `client.playingBlocked`
+- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.currentCM`, `client.playingGames`, `client.playingBlocked`
 
-| Method                                  | Description                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------ |
-| `client.connect(signal?)`               | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`   |
-| `client.disconnect()`                   | Disconnects, cancels auto-reconnect, and resets local client state                   |
-| `client.login(credentials, options?)`   | Authenticates (refresh token, QR, or credentials) and logs onto Steam                |
-| `client.waitForMessage(name, options?)` | Waits for the next matching incoming Steam message with timeout / abort / filter     |
-| `client.startPlaying(gameId)`           | Marks one or more AppIDs (`bigint \| number \| string` or array) as currently played |
-| `client.stopPlaying(gameId)`            | Stops reporting one or more AppIDs as played                                         |
-| `client.addMsgHandler(...handlers)`     | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                 |
+| Method                                              | Description                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello` |
+| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, and resets local client state                 |
+| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam              |
+| `client.setPersonaState(personaState)`              | Updates online persona state (`steamEnums.EPersonaState.*`) and reconnect state    |
+| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter   |
+| `client.startPlaying(gameId)`                       | Marks one or more AppIDs (`GameId` or `GameId[]`) as currently played              |
+| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (or all games when omitted)                        |
+| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                               |
+| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response            |
+| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                   |
+| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response            |
+| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)               |
+
+`SteamClient` also implements `[Symbol.dispose]()` so it works with TypeScript `using` declarations.
+
+## Sending Custom Protocol Messages & Service Calls
+
+Beyond the high-level wrappers on `client.services`, you can call any typed Steam protobuf message or unified service RPC directly:
+
+```ts
+import { EMsg, steamEnums } from "@steamlab/steam-client";
+
+// Update persona state
+client.setPersonaState(steamEnums.EPersonaState.Away);
+
+// Call any typed unified service RPC
+const nicknames = await client.sendServiceCallWithResponse({
+  message: "CPlayer_GetNicknameList_Request",
+  payload: {},
+});
+
+// Send any typed protobuf message
+client.send({
+  eMsg: EMsg.k_EMsgClientChangeStatus,
+  payload: { persona_state: steamEnums.EPersonaState.Online },
+});
+```
+
+## Error Handling & Utilities
+
+The package exports typed error classes and helpers for handling Steam failures:
+
+- `SteamClientError` (`subsystem`: `"client" | "session" | "gameplay" | "validation" | "protocol" | "services"`)
+- `SteamProtocolEResultError` (`eresultCode`, `eresultName`, `protoName`)
+- `SteamProtocolError`, `SteamProtoError`, `MessageHandlerError`, `UnsupportedSteamMessageError`, `ConnectionError`
+- `isValidRefreshToken(token)`, `jwtToJson(token)`, `resolveEResultName(code)`
 
 ## Services
 

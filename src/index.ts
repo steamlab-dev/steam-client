@@ -4,7 +4,7 @@
 
 import { GenericError } from "./common/generic-error";
 import { TypedEventEmitter } from "./common/typed-event-emitter";
-import { isValidRefreshToken } from "./common/utils";
+import { isValidRefreshToken, jwtToJson } from "./common/utils";
 import { ConnectionError, type ConnectionSubsystem } from "./connection/error";
 import {
   CMServerCache,
@@ -17,11 +17,14 @@ import {
   defaultConnectionCoordinator,
 } from "./steam-client/connection-coordinator";
 import { SteamClientError, type SteamClientSubsystem } from "./steam-client/error";
-import { SteamClient as SteamClientImpl } from "./steam-client/steam-client";
+import { SteamClient } from "./steam-client/steam-client";
 import {
+  MessageHandlerError,
+  resolveEResultName,
   SteamProtocolEResultError,
   SteamProtocolError,
   type SteamProtocolSubsystem,
+  SteamProtoError,
   UnsupportedSteamMessageError,
 } from "./steam-protocol/error";
 import { ProtoManager } from "./steam-protocol/proto-manager";
@@ -57,6 +60,7 @@ export type {
   CoordinatorOutcome,
   CoordinatorPermit,
   CoordinatorPhase,
+  GameId,
   LoginCredentials,
   LoginOptions,
   LoginResult,
@@ -73,7 +77,16 @@ export type {
   SteamGuardType,
   WaitForMessageOptions,
 } from "./steam-client/types";
-export type { MessengerRequestOptions } from "./steam-protocol/senders/types";
+export type {
+  MessengerRequestOptions,
+  ProtoRequestMessage,
+  ProtoResponseMessage,
+  ServiceCallNamesWithResponse,
+  ServiceCallRequest,
+  ServiceCallRequestPayload,
+  ServiceCallRequestWithResponse,
+  ServiceCallResponsePayload,
+} from "./steam-protocol/senders/types";
 export type {
   MessageHandlerLifecycleEvents,
   MsgHandler,
@@ -99,11 +112,15 @@ export {
   fetchSteamCMServers,
   GenericError,
   isValidRefreshToken,
+  jwtToJson,
+  MessageHandlerError,
   ProtoManager,
+  resolveEResultName,
+  SteamClient,
   SteamClientError,
-  SteamClientImpl as SteamClient,
   SteamProtocolEResultError,
   SteamProtocolError,
+  SteamProtoError,
   TypedEventEmitter,
   UnsupportedSteamMessageError,
 };

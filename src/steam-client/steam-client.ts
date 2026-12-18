@@ -2,7 +2,12 @@
  * High-level public Steam client orchestrating CM discovery, login, reconnect/circuit-breaking, persona, games played, and services.
  */
 
-import { EMsg, EResult, type SteamProtos } from "@/common/steam-language";
+import {
+  EMsg,
+  EResult,
+  type ServiceCallsWithOutRes,
+  type SteamProtos,
+} from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { jwtToJson } from "@/common/utils";
 import type { ConnectionOptions, DisconnectMsg, SteamCMServer } from "@/connection/types";
@@ -32,6 +37,7 @@ import { SessionManager } from "@/steam-client/session-manager";
 import type {
   ClientState,
   CoordinatorPermit,
+  GameId,
   LoginCredentials,
   LoginOptions,
   LoginResult,
@@ -45,6 +51,15 @@ import type {
 import { SteamProtoConstants } from "@/steam-protocol/constants";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
 import { ProtoManager } from "@/steam-protocol/proto-manager";
+import type {
+  MessengerRequestOptions,
+  ProtoRequestMessage,
+  ProtoResponseMessage,
+  ServiceCallNamesWithResponse,
+  ServiceCallRequest,
+  ServiceCallRequestWithResponse,
+  ServiceCallResponsePayload,
+} from "@/steam-protocol/senders/types";
 import { SteamProtocol } from "@/steam-protocol/steam-protocol";
 import type {
   MsgHandler,
@@ -54,13 +69,16 @@ import type {
 } from "@/steam-protocol/types";
 
 const MAX_CM_ROTATION_ATTEMPTS = 2;
+const DEFAULT_CONNECTION_TIMEOUT_MS = 15_000;
+
+type ResolvedSteamClientOptions = SteamClientOptions & { timeout: number };
 
 /**
  * High-level reusable Steam client managing transport, CM discovery, shared multi-client
  * outage coordination, authentication, unified logon, gameplay state, and automatic reconnect.
  */
 export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
-  private readonly options: SteamClientOptions;
+  private readonly options: ResolvedSteamClientOptions;
   private readonly resolvedConnectionOptions: ConnectionOptions;
   private readonly cmDiscovery: CMServerDiscovery;
   private readonly coordinator: ConnectionCoordinator;
@@ -85,14 +103,15 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   /** Steam RPC service wrappers (e.g. `authentication`, `player`, `store`). */
   readonly services: Services;
 
-  constructor(options: SteamClientOptions, context?: SteamClientContext) {
+  constructor(options: SteamClientOptions = {}, context?: SteamClientContext) {
     super();
-    this.options = options;
+    const timeout = options.timeout ?? DEFAULT_CONNECTION_TIMEOUT_MS;
+    this.options = { ...options, timeout };
     this.cmDiscovery = context?.cmDiscovery ?? defaultCMDiscovery;
     this.coordinator = context?.coordinator ?? defaultConnectionCoordinator;
     this.reconnectConfig = resolveReconnectConfig(options.reconnect);
     this.resolvedConnectionOptions = {
-      ...options,
+      ...this.options,
       steamCM: options.steamCM ?? { host: "", port: 0 },
     };
     this.protos = context?.protos ?? new ProtoManager("steam");
@@ -147,6 +166,12 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   /** Whether gameplay is currently blocked by another logged-in client on this account. */
   get playingBlocked(): boolean {
     return this.session.playingBlocked;
+  }
+
+  /** Currently configured or discovered Steam CM server (`undefined` until resolved). */
+  get currentCM(): SteamCMServer | undefined {
+    const cm = this.resolvedConnectionOptions.steamCM;
+    return cm?.host && cm.port > 0 ? { host: cm.host, port: cm.port } : undefined;
   }
 
   /**
@@ -390,9 +415,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
    * Marks one or more Steam AppIDs as currently being played, kicking another playing
    * session first if `playingBlocked` is set.
    */
-  async startPlaying(
-    gameId: bigint | number | string | (bigint | number | string)[],
-  ): Promise<string[]> {
+  async startPlaying(gameId: GameId | GameId[]): Promise<string[]> {
     let tracked = false;
     try {
       if (!this.steamProtocol.isLoggedIn()) {
@@ -441,12 +464,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     }
   }
 
-  /** Stops playing one or more tracked Steam AppIDs and updates Steam with the remaining list. */
-  stopPlaying(gameId: bigint | number | string | (bigint | number | string)[]): string[] {
+  /**
+   * Stops playing one or more tracked Steam AppIDs and updates Steam with the remaining list.
+   * When called without arguments, stops all currently tracked games.
+   */
+  stopPlaying(gameId?: GameId | GameId[]): string[] {
     const previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
     let untracked = false;
     try {
-      const games_played = this.gamesPlayedTracker.untrack(gameId);
+      let games_played: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]>;
+      if (gameId === undefined) {
+        this.gamesPlayedTracker.clear();
+        games_played = [];
+      } else {
+        games_played = this.gamesPlayedTracker.untrack(gameId);
+      }
       untracked = true;
 
       this.steamProtocol.send({
@@ -469,6 +501,65 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       }
       throw new SteamClientError("Failed to stop playing", "gameplay", err);
     }
+  }
+
+  /**
+   * Updates the account's online persona state (e.g. `steamEnums.EPersonaState.Online`, `Invisible`, `Away`).
+   * Also updates the saved reconnect session so auto-reconnect restores the new persona state.
+   */
+  setPersonaState(personaState: number): void {
+    if (!this.steamProtocol.isLoggedIn()) {
+      throw new SteamClientError("Not logged in", "session");
+    }
+
+    try {
+      this.steamProtocol.send({
+        eMsg: EMsg.k_EMsgClientChangeStatus,
+        payload: { persona_state: personaState },
+      });
+      if (this.savedReconnectSession) {
+        this.savedReconnectSession.personaState = personaState;
+      }
+    } catch (err) {
+      if (err instanceof SteamClientError) {
+        throw err;
+      }
+      throw new SteamClientError("Failed to set persona state", "session", err);
+    }
+  }
+
+  /**
+   * Sends a fire-and-forget Steam protobuf message over the active connection.
+   */
+  send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
+    this.steamProtocol.send(req);
+  }
+
+  /**
+   * Sends a Steam protobuf request and waits for its correlated response message.
+   */
+  sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
+    req: ProtoRequestMessage<K, T>,
+    options?: MessengerRequestOptions,
+  ): Promise<ProtoResponseMessage<K, T>> {
+    return this.steamProtocol.sendWithResponse(req, options);
+  }
+
+  /**
+   * Sends a fire-and-forget Steam unified service notification (`k_EMsgServiceMethodCallFromClient*`).
+   */
+  sendServiceCall<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
+    this.steamProtocol.sendServiceCall(req);
+  }
+
+  /**
+   * Sends a Steam unified service RPC request and resolves with its typed response payload.
+   */
+  sendServiceCallWithResponse<K extends ServiceCallNamesWithResponse>(
+    req: ServiceCallRequestWithResponse<K>,
+    options?: MessengerRequestOptions,
+  ): Promise<ServiceCallResponsePayload<K>> {
+    return this.steamProtocol.sendServiceCallWithRes(req, options);
   }
 
   /**

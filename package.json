@@ -42,7 +42,7 @@
     "dist"
   ],
   "scripts": {
-    "postinstall": "test -f .git/config && husky || true",
+    "prepare": "test -f .git/config && husky || true",
     "dev": "tsx watch src/index.ts",
     "type-check": "tsc",
     "check": "biome check .",
@@ -56,7 +56,7 @@
     "test:integration:live": "VITEST_INCLUDE_LIVE=1 vitest --run tests/steam-client/live.integration.test.ts",
     "test:package": "./scripts/test-package.sh",
     "build": "tsdown",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "npm run type-check && npm run check && npm run test && npm run build",
     "generate-resources": "tsx ./scripts/steam-language-generator/index.ts"
   },
   "lint-staged": {
@@ -68,14 +68,20 @@
   "keywords": [
     "steam",
     "steam api",
-    "steam client"
+    "steam client",
+    "steam-protocol",
+    "protobuf",
+    "typescript",
+    "nodejs",
+    "csgo",
+    "cs2"
   ],
   "engines": {
     "npm": ">=9.5.1",
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@steamlab/steam-crypto": "^0.0.3",
+    "@steamlab/steam-crypto": "^0.1.0",
     "protobufjs": "^8.8.1"
   },
   "devDependencies": {

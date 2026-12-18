@@ -18,6 +18,9 @@ import type { SteamMessageEvents, SteamProtocolLifecycleEvents } from "@/steam-p
 
 export type { PollAuthSessionOptions, Services, SteamGuardType };
 
+/** Steam AppID / GameID input accepted by `startPlaying()` and `stopPlaying()`. */
+export type GameId = bigint | number | string;
+
 export type ClientState =
   "disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting";
 
@@ -184,7 +187,10 @@ export interface SteamClientLifecycleEvents extends SteamProtocolLifecycleEvents
 
 export type SteamClientEvents = SteamClientLifecycleEvents & SteamMessageEvents;
 
-export type SteamClientOptions = Omit<ConnectionOptions, "steamCM"> & {
+export type SteamClientOptions = Omit<ConnectionOptions, "steamCM" | "timeout"> & {
+  /** Connection and directory lookup timeout in milliseconds (`1000`–`45000`). Defaults to `15_000`. */
+  timeout?: number;
+  /** Explicit Steam CM server `{ host, port }`. Uses automatic CM discovery when omitted. */
   steamCM?: SteamCMServer;
   /** Automatic reconnect configuration. Enabled (`true`) by default; pass `false` to disable. */
   reconnect?: boolean | ReconnectOptions;

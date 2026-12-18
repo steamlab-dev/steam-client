@@ -505,17 +505,17 @@ describe("Steam-Client Live Integration Suite", () => {
       );
     });
 
-    it("should reject unimplemented service methods cleanly with SteamClientError", async () => {
-      await expect(primaryClient.services.player.GetNicknameList({})).rejects.toSatisfy(
-        (err: unknown) => err instanceof SteamClientError && err.subsystem === "services",
-      );
-      await expect(primaryClient.services.store.GetTagList({})).rejects.toSatisfy(
-        (err: unknown) => err instanceof SteamClientError && err.subsystem === "services",
-      );
-      await expect(primaryClient.services.authentication.EnumerateTokens({})).rejects.toSatisfy(
-        (err: unknown) => err instanceof SteamClientError && err.subsystem === "services",
-      );
-    });
+    it(
+      "should allow calling arbitrary typed unified services via sendServiceCallWithResponse",
+      async () => {
+        const res = await primaryClient.sendServiceCallWithResponse({
+          message: "CPlayer_GetNicknameList_Request",
+          payload: {},
+        });
+        expect(res).toBeDefined();
+      },
+      LIVE_OP_TIMEOUT_MS,
+    );
   });
 
   describe("5. Gameplay State (startPlaying / stopPlaying)", () => {

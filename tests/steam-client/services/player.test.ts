@@ -37,26 +37,33 @@ describe("PlayerService", () => {
     });
   });
 
-  it("GetOwnedGames merges overrides but always forces session steamid", async () => {
-    const { service, steamProtocol, steamId } = createService();
-    const fakeSteamId = 123n;
+  it("GetOwnedGames merges overrides including explicit steamid and forwards request options", async () => {
+    const { service, steamProtocol } = createService();
+    const otherSteamId = 123n;
+    const controller = new AbortController();
 
-    await service.GetOwnedGames({
-      include_appinfo: false,
-      include_played_free_games: false,
-      include_free_sub: true,
-      steamid: fakeSteamId,
-    } as never);
-
-    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledWith({
-      message: "CPlayer_GetOwnedGames_Request",
-      payload: expect.objectContaining({
+    await service.GetOwnedGames(
+      {
         include_appinfo: false,
         include_played_free_games: false,
         include_free_sub: true,
-        steamid: steamId,
-      }),
-    });
+        steamid: otherSteamId,
+      } as never,
+      { signal: controller.signal, timeoutMs: 5_000 },
+    );
+
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledWith(
+      {
+        message: "CPlayer_GetOwnedGames_Request",
+        payload: expect.objectContaining({
+          include_appinfo: false,
+          include_played_free_games: false,
+          include_free_sub: true,
+          steamid: otherSteamId,
+        }),
+      },
+      { signal: controller.signal, timeoutMs: 5_000 },
+    );
   });
 
   it("wraps GetOwnedGames failures as SteamClientError with services subsystem", async () => {
@@ -98,18 +105,5 @@ describe("PlayerService", () => {
     steamProtocol.sendServiceCallWithRes.mockRejectedValueOnce(eresultError);
 
     await expect(service.GetOwnedGames()).rejects.toBe(eresultError);
-  });
-
-  it("throws SteamClientError for not implemented methods", async () => {
-    const { service } = createService();
-    try {
-      await service.GetPlayNext({} as never);
-      throw new Error("Expected GetPlayNext to throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(SteamClientError);
-      expect(err).toMatchObject({
-        subsystem: "services",
-      });
-    }
   });
 });

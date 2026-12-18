@@ -65,6 +65,8 @@ describe("SteamClient", () => {
     disconnect: vi.fn(),
     sendWithResponse: vi.fn(),
     send: vi.fn(),
+    sendServiceCall: vi.fn(),
+    sendServiceCallWithRes: vi.fn(),
     getSession: vi.fn(() => ({ steamId: 76561197960265729n })),
     isLoggedIn: vi.fn(() => true),
     hasActiveConnection: vi.fn(() => false),
@@ -1156,5 +1158,115 @@ describe("SteamClient", () => {
       subsystem: "session",
     });
     expect(loginClient.state).toBe("disconnected");
+  });
+
+  it("supports zero-arg constructor with default 15_000ms timeout and exposes currentCM", async () => {
+    const cmDiscovery = {
+      resolve: vi.fn().mockResolvedValue({ host: "cm2.steam.test", port: 27019 }),
+      refresh: vi.fn().mockResolvedValue([]),
+      markSuccess: vi.fn(),
+      markFailure: vi.fn(),
+    };
+
+    const defaultClient = new SteamClient(undefined, {
+      cmDiscovery: cmDiscovery as never,
+      coordinator,
+    });
+    expect(defaultClient.currentCM).toBeUndefined();
+
+    await defaultClient.connect();
+    expect(cmDiscovery.resolve).toHaveBeenCalledWith(expect.objectContaining({ timeout: 15_000 }));
+    expect(defaultClient.currentCM).toEqual({ host: "cm2.steam.test", port: 27019 });
+
+    const explicitClient = new SteamClient(options, { coordinator });
+    expect(explicitClient.currentCM).toEqual({ host: "127.0.0.1", port: 27017 });
+  });
+
+  it("setPersonaState validates login, sends ClientChangeStatus, and updates reconnect persona state", async () => {
+    const client = new SteamClient(options, { coordinator });
+
+    steamProtocol.isLoggedIn.mockReturnValueOnce(false);
+    expect(() => client.setPersonaState(3)).toThrow(SteamClientError);
+
+    steamProtocol.isLoggedIn.mockReturnValue(true);
+    client.setPersonaState(7);
+    expect(steamProtocol.send).toHaveBeenCalledWith({
+      eMsg: EMsg.k_EMsgClientChangeStatus,
+      payload: { persona_state: 7 },
+    });
+  });
+
+  it("stopPlaying() with no arguments clears all tracked games", async () => {
+    const client = new SteamClient(options, { coordinator });
+    await client.startPlaying([730, 570]);
+    expect(client.playingGames).toEqual(["730", "570"]);
+
+    steamProtocol.send.mockClear();
+    const remaining = client.stopPlaying();
+
+    expect(remaining).toEqual([]);
+    expect(tracker.clear).toHaveBeenCalled();
+    expect(steamProtocol.send).toHaveBeenCalledWith({
+      eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+      payload: expect.objectContaining({
+        games_played: undefined,
+      }),
+    });
+  });
+
+  it("delegates send, sendWithResponse, sendServiceCall, and sendServiceCallWithResponse to SteamProtocol", async () => {
+    const client = new SteamClient(options, { coordinator });
+    steamProtocol.sendWithResponse.mockResolvedValueOnce({ ok: true });
+    steamProtocol.sendServiceCallWithRes.mockResolvedValueOnce({ nicknames: [] });
+
+    client.send({
+      eMsg: EMsg.k_EMsgClientChangeStatus,
+      payload: { persona_state: 1 },
+    });
+    expect(steamProtocol.send).toHaveBeenCalledWith({
+      eMsg: EMsg.k_EMsgClientChangeStatus,
+      payload: { persona_state: 1 },
+    });
+
+    const protoRes = await client.sendWithResponse(
+      {
+        eMsg: EMsg.k_EMsgClientLogon,
+        payload: { access_token: "tok" },
+      },
+      { timeoutMs: 5_000 },
+    );
+    expect(protoRes).toEqual({ ok: true });
+    expect(steamProtocol.sendWithResponse).toHaveBeenCalledWith(
+      {
+        eMsg: EMsg.k_EMsgClientLogon,
+        payload: { access_token: "tok" },
+      },
+      { timeoutMs: 5_000 },
+    );
+
+    client.sendServiceCall({
+      message: "CAuthentication_NotifyRiskQuizResults_Notification",
+      payload: { client_id: 1n },
+    });
+    expect(steamProtocol.sendServiceCall).toHaveBeenCalledWith({
+      message: "CAuthentication_NotifyRiskQuizResults_Notification",
+      payload: { client_id: 1n },
+    });
+
+    const svcRes = await client.sendServiceCallWithResponse(
+      {
+        message: "CPlayer_GetNicknameList_Request",
+        payload: {},
+      },
+      { timeoutMs: 3_000 },
+    );
+    expect(svcRes).toEqual({ nicknames: [] });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledWith(
+      {
+        message: "CPlayer_GetNicknameList_Request",
+        payload: {},
+      },
+      { timeoutMs: 3_000 },
+    );
   });
 });
