@@ -24,16 +24,26 @@ describe("GamesPlayedTracker", () => {
     expect(tracker.isPlaying("570")).toBe(false);
   });
 
-  it("throws for duplicate tracking and missing untrack", () => {
+  it("ignores duplicate tracking and missing untracks", () => {
     const tracker = new GamesPlayedTracker();
-    tracker.track(730, STEAM_ID_64);
+    const initial = tracker.track([730, "730", 730n], STEAM_ID_64);
+    expect(initial).toHaveLength(1);
+    expect(tracker.getGameCount()).toBe(1);
 
-    expect(() => tracker.track(730, STEAM_ID_64)).toThrow(
-      "Game 730 is already being tracked as playing",
-    );
-    expect(() => tracker.untrack(570)).toThrow(
-      "Game 570 is not currently being tracked as playing",
-    );
+    const withDuplicate = tracker.track([730, 570, "570"], STEAM_ID_64);
+    expect(withDuplicate).toHaveLength(2);
+    expect(tracker.isPlaying(730)).toBe(true);
+    expect(tracker.isPlaying(570)).toBe(true);
+
+    const afterMissingUntrack = tracker.untrack([440, 440n]);
+    expect(afterMissingUntrack).toHaveLength(2);
+    expect(tracker.isPlaying(730)).toBe(true);
+    expect(tracker.isPlaying(570)).toBe(true);
+
+    const afterMixedUntrack = tracker.untrack([570, "570", 440]);
+    expect(afterMixedUntrack).toHaveLength(1);
+    expect(tracker.isPlaying(730)).toBe(true);
+    expect(tracker.isPlaying(570)).toBe(false);
   });
 
   it("validates numeric and string game IDs", () => {

@@ -412,11 +412,11 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   }
 
   /**
-   * Marks one or more Steam AppIDs as currently being played, kicking another playing
-   * session first if `playingBlocked` is set.
+   * Marks one or more Steam AppIDs as currently being played, ignoring duplicates and kicking
+   * another playing session first if `playingBlocked` is set.
    */
   async startPlaying(gameId: GameId | GameId[]): Promise<string[]> {
-    let tracked = false;
+    let previousSnapshot: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]> | undefined;
     try {
       if (!this.steamProtocol.isLoggedIn()) {
         throw new SteamClientError("Not logged in", "session");
@@ -436,11 +436,10 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         }
       }
 
-      const games_played = this.gamesPlayedTracker.track(
-        gameId,
-        this.steamProtocol.getSession().steamId,
-      );
-      tracked = true;
+      const steamId = this.steamProtocol.getSession().steamId;
+      const snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
+      const games_played = this.gamesPlayedTracker.track(gameId, steamId);
+      previousSnapshot = snapshot;
 
       this.steamProtocol.send({
         eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
@@ -454,8 +453,8 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
       return games_played.map((game) => String(game.game_id));
     } catch (err) {
-      if (tracked) {
-        this.gamesPlayedTracker.untrack(gameId);
+      if (previousSnapshot !== undefined) {
+        this.gamesPlayedTracker.restore(previousSnapshot);
       }
       if (err instanceof SteamClientError || err instanceof SteamProtocolEResultError) {
         throw err;
@@ -465,8 +464,8 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   }
 
   /**
-   * Stops playing one or more tracked Steam AppIDs and updates Steam with the remaining list.
-   * When called without arguments, stops all currently tracked games.
+   * Stops playing one or more tracked Steam AppIDs (ignoring IDs not currently playing) and
+   * updates Steam with the remaining list. When called without arguments, stops all tracked games.
    */
   stopPlaying(gameId?: GameId | GameId[]): string[] {
     const previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();

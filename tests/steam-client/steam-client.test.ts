@@ -778,13 +778,13 @@ describe("SteamClient", () => {
     const client = new SteamClient(options as never, { coordinator });
 
     await expect(client.startPlaying(730)).rejects.toThrow("Failed to start playing");
-    expect(tracker.untrack).toHaveBeenCalledWith(730);
+    expect(tracker.restore).toHaveBeenCalledTimes(1);
 
     steamProtocol.send.mockImplementationOnce(() => {
       throw new Error("send failed");
     });
     expect(() => client.stopPlaying(730)).toThrow("Failed to stop playing");
-    expect(tracker.restore).toHaveBeenCalled();
+    expect(tracker.restore).toHaveBeenCalledTimes(2);
   });
 
   it("discovers CM server on connect when steamCM is omitted and refreshes cache after login", async () => {

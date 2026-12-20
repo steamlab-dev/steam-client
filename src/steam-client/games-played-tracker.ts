@@ -26,7 +26,7 @@ class GamesPlayedTracker {
     const gameIds = Array.isArray(gameId) ? gameId : [gameId];
     const ownerId = this.steamId64ToSteamId32(steamId);
 
-    // Validate entire batch atomically before mutating state.
+    // Validate entire batch atomically before mutating state; ignore duplicates.
     const validatedIds: bigint[] = [];
     const seenInBatch = new Set<string>();
     for (const id of gameIds) {
@@ -34,7 +34,7 @@ class GamesPlayedTracker {
       const keyString = gameIdAsLong.toString();
 
       if (this.gamesPlayedTracker.has(keyString) || seenInBatch.has(keyString)) {
-        throw new Error(`Game ${keyString} is already being tracked as playing`);
+        continue;
       }
 
       seenInBatch.add(keyString);
@@ -51,7 +51,7 @@ class GamesPlayedTracker {
   untrack(gameId: GameIdInput | GameIdInput[]): GamesPlayedEntry[] {
     const gameIds = Array.isArray(gameId) ? gameId : [gameId];
 
-    // Validate entire batch atomically before mutating state.
+    // Validate entire batch atomically before mutating state; ignore untracked or duplicate IDs.
     const keysToRemove: string[] = [];
     const seenInBatch = new Set<string>();
     for (const id of gameIds) {
@@ -59,7 +59,7 @@ class GamesPlayedTracker {
       const keyString = gameIdAsLong.toString();
 
       if (!this.gamesPlayedTracker.has(keyString) || seenInBatch.has(keyString)) {
-        throw new Error(`Game ${keyString} is not currently being tracked as playing`);
+        continue;
       }
 
       seenInBatch.add(keyString);
