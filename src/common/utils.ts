@@ -92,7 +92,8 @@ const isValidWebAccessToken = (jwt: SteamJWT | string, minRemainingSeconds = 60)
   }
 
   return (
-    payload.iss === "steam" &&
+    typeof payload.iss === "string" &&
+    (payload.iss === "steam" || (payload.iss.startsWith("r:") && payload.iss.length > 2)) &&
     Array.isArray(payload.aud) &&
     payload.aud.includes("web") &&
     !payload.aud.includes("renew") &&

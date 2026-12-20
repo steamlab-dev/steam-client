@@ -109,6 +109,20 @@ describe("common/utils", () => {
     const token = `${toBase64Url(JSON.stringify(valid.header))}.${toBase64Url(JSON.stringify(valid.payload))}.sig`;
     expect(isValidWebAccessToken(token)).toBe(true);
 
+    // Accepts real Steam web access token issuer ("r:<refresh_token_jti>")
+    const realIssuerPayload = { ...valid.payload, iss: "r:1234_567890AB_CDEF" };
+    expect(isValidWebAccessToken({ ...valid, payload: realIssuerPayload } as never)).toBe(true);
+    const realIssuerToken = `${toBase64Url(JSON.stringify(valid.header))}.${toBase64Url(JSON.stringify(realIssuerPayload))}.sig`;
+    expect(isValidWebAccessToken(realIssuerToken)).toBe(true);
+
+    // Rejects bare "r:" issuer without refresh token JTI
+    expect(
+      isValidWebAccessToken({
+        ...valid,
+        payload: { ...valid.payload, iss: "r:" },
+      } as never),
+    ).toBe(false);
+
     // Rejects refresh tokens (contain "renew" audience)
     expect(
       isValidWebAccessToken({
