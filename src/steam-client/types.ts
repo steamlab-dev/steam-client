@@ -18,8 +18,23 @@ import type { SteamMessageEvents, SteamProtocolLifecycleEvents } from "@/steam-p
 
 export type { PollAuthSessionOptions, Services, SteamGuardType };
 
-/** Steam AppID / GameID input accepted by `startPlaying()` and `stopPlaying()`. */
+/** Steam AppID / GameID input accepted by `setPlayingGames()` and `stopPlaying()`. */
 export type GameId = bigint | number | string;
+
+export interface PlayGamesOptions {
+  /**
+   * Whether to kick another active playing session on this account (`k_EMsgClientKickPlayingSession`)
+   * when `playingBlocked` is true. Defaults to `false`.
+   */
+  allowKick?: boolean;
+}
+
+export interface GetWebAccessTokenOptions {
+  /** Abort signal for the CM token-generation RPC when a refresh is needed. */
+  signal?: AbortSignal;
+  /** Force fetching a new access token from Steam even if a cached token is still valid. Defaults to `false`. */
+  forceRefresh?: boolean;
+}
 
 export type ClientState =
   "disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting";

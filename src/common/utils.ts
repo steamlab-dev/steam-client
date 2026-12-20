@@ -69,4 +69,40 @@ const isValidRefreshToken = (jwt: SteamJWT | string): boolean => {
   );
 };
 
-export { isValidRefreshToken, jwtToJson };
+/**
+ * Checks structural claims and expiration of a Steam web access token (does not verify cryptographic signature).
+ */
+const isValidWebAccessToken = (jwt: SteamJWT | string, minRemainingSeconds = 60): boolean => {
+  const now = Math.floor(Date.now() / 1000);
+
+  let parsed: SteamJWT;
+  if (typeof jwt === "string") {
+    try {
+      parsed = jwtToJson(jwt);
+    } catch {
+      return false;
+    }
+  } else {
+    parsed = jwt;
+  }
+
+  const payload = parsed?.payload;
+  if (!isPlainObject(payload)) {
+    return false;
+  }
+
+  return (
+    payload.iss === "steam" &&
+    Array.isArray(payload.aud) &&
+    payload.aud.includes("web") &&
+    !payload.aud.includes("renew") &&
+    typeof payload.exp === "number" &&
+    Number.isFinite(payload.exp) &&
+    typeof payload.nbf === "number" &&
+    Number.isFinite(payload.nbf) &&
+    payload.nbf <= now &&
+    payload.exp - now >= minRemainingSeconds
+  );
+};
+
+export { isValidRefreshToken, isValidWebAccessToken, jwtToJson };

@@ -127,20 +127,21 @@ Properties / getters:
 - `client.state` (`"disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting"`)
 - `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.currentCM`, `client.playingGames`, `client.playingBlocked`
 
-| Method                                              | Description                                                                        |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello` |
-| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, and resets local client state                 |
-| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam              |
-| `client.setPersonaState(personaState)`              | Updates online persona state (`steamEnums.EPersonaState.*`) and reconnect state    |
-| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter   |
-| `client.startPlaying(gameId)`                       | Marks one or more AppIDs (`GameId` or `GameId[]`) as currently played              |
-| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (or all games when omitted)                        |
-| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                               |
-| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response            |
-| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                   |
-| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response            |
-| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)               |
+| Method                                              | Description                                                                                                           |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`                                    |
+| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, and resets local client state                                                    |
+| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam                                                 |
+| `client.setPersonaState(personaState)`              | Updates online persona state (`steamEnums.EPersonaState.*`) and reconnect state                                       |
+| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter                                      |
+| `client.setPlayingGames(gameId, options?)`          | Atomically replaces currently played AppIDs (`GameId` or `GameId[]`; `[]` stops all; `allowKick` defaults to `false`) |
+| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (or all games when omitted)                                                           |
+| `client.getWebAccessToken(options?)`                | Lazily returns a cached or freshly generated Steam web `access_token`                                                 |
+| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                                                                  |
+| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response                                               |
+| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                                                      |
+| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response                                               |
+| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                                                  |
 
 `SteamClient` also implements `[Symbol.dispose]()` so it works with TypeScript `using` declarations.
 
@@ -174,13 +175,13 @@ The package exports typed error classes and helpers for handling Steam failures:
 - `SteamClientError` (`subsystem`: `"client" | "session" | "gameplay" | "validation" | "protocol" | "services"`)
 - `SteamProtocolEResultError` (`eresultCode`, `eresultName`, `protoName`)
 - `SteamProtocolError`, `SteamProtoError`, `MessageHandlerError`, `UnsupportedSteamMessageError`, `ConnectionError`
-- `isValidRefreshToken(token)`, `jwtToJson(token)`, `resolveEResultName(code)`
+- `isValidRefreshToken(token)`, `isValidWebAccessToken(token)`, `jwtToJson(token)`, `resolveEResultName(code)`
 
 ## Services
 
 Available on `client.services`:
 
-- `client.services.authentication` — `GetPasswordRSAPublicKey()`, `BeginAuthSessionViaQR()`, `BeginAuthSessionViaCredentials()`, `PollAuthSessionStatus()`, `UpdateAuthSessionWithSteamGuardCode()`, `RevokeToken()`, `NotifyRiskQuizResults()`, `GetAuthSessionInfo()`
+- `client.services.authentication` — `GetPasswordRSAPublicKey()`, `BeginAuthSessionViaQR()`, `BeginAuthSessionViaCredentials()`, `PollAuthSessionStatus()`, `UpdateAuthSessionWithSteamGuardCode()`, `GenerateAccessTokenForApp()`, `RevokeToken()`, `NotifyRiskQuizResults()`, `GetAuthSessionInfo()`
 - `client.services.player` — `GetOwnedGames()`
 - `client.services.store` — `RegisterCDKey()`
 

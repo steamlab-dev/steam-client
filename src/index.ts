@@ -4,7 +4,7 @@
 
 import { GenericError } from "./common/generic-error";
 import { TypedEventEmitter } from "./common/typed-event-emitter";
-import { isValidRefreshToken, jwtToJson } from "./common/utils";
+import { isValidRefreshToken, isValidWebAccessToken, jwtToJson } from "./common/utils";
 import { ConnectionError, type ConnectionSubsystem } from "./connection/error";
 import {
   CMServerCache,
@@ -61,9 +61,11 @@ export type {
   CoordinatorPermit,
   CoordinatorPhase,
   GameId,
+  GetWebAccessTokenOptions,
   LoginCredentials,
   LoginOptions,
   LoginResult,
+  PlayGamesOptions,
   PollAuthSessionOptions,
   ReconnectingEvent,
   ReconnectOptions,
@@ -112,6 +114,7 @@ export {
   fetchSteamCMServers,
   GenericError,
   isValidRefreshToken,
+  isValidWebAccessToken,
   jwtToJson,
   MessageHandlerError,
   ProtoManager,

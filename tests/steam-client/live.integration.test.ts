@@ -518,14 +518,14 @@ describe("Steam-Client Live Integration Suite", () => {
     );
   });
 
-  describe("5. Gameplay State (startPlaying / stopPlaying)", () => {
+  describe("5. Gameplay State (setPlayingGames / stopPlaying)", () => {
     it(
-      "should reject startPlaying when connected but not logged in",
+      "should reject setPlayingGames when connected but not logged in",
       async () => {
         const client = trackClient(new SteamClient(createBaseOptions({ reconnect: false })));
         await client.connect();
 
-        await expect(client.startPlaying(SPACEWAR_APP_ID)).rejects.toSatisfy(
+        await expect(client.setPlayingGames(SPACEWAR_APP_ID)).rejects.toSatisfy(
           (err: unknown) => err instanceof SteamClientError && err.subsystem === "session",
         );
       },
@@ -538,17 +538,17 @@ describe("Steam-Client Live Integration Suite", () => {
         const allowKick = process.env.STEAM_ALLOW_KICK_PLAYING === "1";
         if (primaryClient.playingBlocked && !allowKick) {
           process.stdout.write(
-            "Skipping startPlaying/stopPlaying live test because another Steam client is currently playing (set STEAM_ALLOW_KICK_PLAYING=1 to override).\n",
+            "Skipping setPlayingGames/stopPlaying live test because another Steam client is currently playing (set STEAM_ALLOW_KICK_PLAYING=1 to override).\n",
           );
           return;
         }
 
         try {
-          const single = await primaryClient.startPlaying(SPACEWAR_APP_ID);
+          const single = await primaryClient.setPlayingGames(SPACEWAR_APP_ID, { allowKick });
           expect(single).toEqual([String(SPACEWAR_APP_ID)]);
           expect(primaryClient.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
 
-          const multi = await primaryClient.startPlaying([
+          const multi = await primaryClient.setPlayingGames([
             String(CS2_APP_ID),
             BigInt(SPACEWAR_APP_ID),
           ]);
@@ -744,7 +744,7 @@ describe("Steam-Client Live Integration Suite", () => {
         const allowKick = process.env.STEAM_ALLOW_KICK_PLAYING === "1";
         const canTestGameRestore = !client.playingBlocked || allowKick;
         if (canTestGameRestore) {
-          await client.startPlaying(SPACEWAR_APP_ID);
+          await client.setPlayingGames(SPACEWAR_APP_ID);
           expect(client.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
         }
 

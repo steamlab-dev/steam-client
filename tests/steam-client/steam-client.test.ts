@@ -74,7 +74,7 @@ describe("SteamClient", () => {
     addMessageHandler: vi.fn(),
   };
   const tracker = {
-    track: vi.fn((ids: bigint | number | string | (bigint | number | string)[]) => {
+    replace: vi.fn((ids: bigint | number | string | (bigint | number | string)[]) => {
       const list = Array.isArray(ids) ? ids : [ids];
       trackedGames = list.map((id) => ({ game_id: BigInt(id) }));
       return trackedGames;
@@ -94,7 +94,25 @@ describe("SteamClient", () => {
       session.playingStateKnown = false;
     }),
   };
-  const authService = { kind: "auth-service" };
+  const authService = {
+    kind: "auth-service",
+    GenerateAccessTokenForApp: vi.fn(),
+  };
+
+  const makeWebAccessToken = (expOffsetSeconds = 3600, aud: string[] = ["client", "web"]) => {
+    const now = Math.floor(Date.now() / 1000);
+    const header = Buffer.from(JSON.stringify({ typ: "JWT", alg: "EdDSA" })).toString("base64url");
+    const payload = Buffer.from(
+      JSON.stringify({
+        iss: "steam",
+        sub: "76561197960265729",
+        aud,
+        nbf: now - 10,
+        exp: now + expOffsetSeconds,
+      }),
+    ).toString("base64url");
+    return `${header}.${payload}.sig`;
+  };
   let coordinator: ConnectionCoordinator;
   let capturedProtocolHooks: SteamProtocolHooks | undefined;
 
@@ -226,19 +244,25 @@ describe("SteamClient", () => {
     expect(steamProtocol.connect).toHaveBeenCalledTimes(2);
   });
 
-  it("starts playing and kicks existing playing sessions when blocked", async () => {
+  it("rejects setPlayingGames when blocked by default and kicks only when allowKick is true", async () => {
     session.playingBlocked = true;
-    steamProtocol.sendWithResponse.mockResolvedValue({});
     const client = new SteamClient(options as never, { coordinator });
 
-    const result = await client.startPlaying(730);
+    await expect(client.setPlayingGames(730)).rejects.toMatchObject({
+      message: "Playing session is blocked by another client",
+      subsystem: "gameplay",
+    });
+    expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+
+    steamProtocol.sendWithResponse.mockResolvedValueOnce({});
+    const result = await client.setPlayingGames(730, { allowKick: true });
 
     expect(steamProtocol.sendWithResponse).toHaveBeenCalledWith({
       eMsg: EMsg.k_EMsgClientKickPlayingSession,
       eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
       payload: { only_stop_game: false },
     });
-    expect(tracker.track).toHaveBeenCalled();
+    expect(tracker.replace).toHaveBeenCalledWith([730], 76561197960265729n);
     expect(client.playingGames).toEqual(["730"]);
     expect(steamProtocol.send).toHaveBeenCalledWith(
       expect.objectContaining({ eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob }),
@@ -246,11 +270,126 @@ describe("SteamClient", () => {
     expect(result).toEqual(["730"]);
   });
 
+  it("atomically replaces playing games with setPlayingGames and clears without kicking", async () => {
+    const client = new SteamClient(options as never, { coordinator });
+
+    const updated = await client.setPlayingGames([730, 570]);
+    expect(tracker.replace).toHaveBeenCalledWith([730, 570], 76561197960265729n);
+    expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+    expect(steamProtocol.send).toHaveBeenCalledWith(
+      expect.objectContaining({ eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob }),
+    );
+    expect(updated).toEqual(["730", "570"]);
+
+    // Empty array stops all games even when playingBlocked is true, without kicking
+    session.playingBlocked = true;
+    steamProtocol.sendWithResponse.mockClear();
+    await expect(client.setPlayingGames([])).resolves.toEqual([]);
+    expect(tracker.clear).toHaveBeenCalled();
+    expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+  });
+
+  it("lazily fetches, caches, deduplicates, and invalidates web access tokens", async () => {
+    steamProtocol.sendWithResponse.mockResolvedValue({ eresult: 1 });
+    const client = new SteamClient(options as never, { coordinator });
+
+    // Rejects when not logged in
+    await expect(client.getWebAccessToken()).rejects.toMatchObject({
+      message: "Not logged in",
+      subsystem: "session",
+    });
+
+    // QR/credential login seeds the cached web access token (0 extra RPCs)
+    const seededToken = makeWebAccessToken(3600);
+    vi.mocked(authenticateWithQr).mockResolvedValueOnce({
+      steamId: 76561197960265729n,
+      tokens: { accessToken: seededToken, refreshToken: "refresh-qr" },
+    });
+    await client.login({ qr: { onChallenge: vi.fn() } });
+    await expect(client.getWebAccessToken()).resolves.toBe(seededToken);
+    expect(authService.GenerateAccessTokenForApp).not.toHaveBeenCalled();
+
+    // forceRefresh bypasses cache and fetches a fresh token
+    const refreshedToken = makeWebAccessToken(7200);
+    authService.GenerateAccessTokenForApp.mockResolvedValueOnce({ access_token: refreshedToken });
+    await expect(client.getWebAccessToken({ forceRefresh: true })).resolves.toBe(refreshedToken);
+    expect(authService.GenerateAccessTokenForApp).toHaveBeenCalledWith(
+      {
+        refresh_token: "refresh-qr",
+        steamid: 76561197960265729n,
+        renewal_type: 0,
+      },
+      undefined,
+    );
+    expect(await client.getWebAccessToken()).toBe(refreshedToken);
+    expect(authService.GenerateAccessTokenForApp).toHaveBeenCalledTimes(1);
+
+    // Disconnect clears cached token
+    client.disconnect();
+    await client.connect();
+    await client.login({ refreshToken: "refresh-token" });
+
+    // Deduplicates concurrent calls and isolates caller AbortSignal
+    const sharedToken = makeWebAccessToken(3600);
+    let resolveRpc: ((value: { access_token: string }) => void) | undefined;
+    authService.GenerateAccessTokenForApp.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRpc = resolve;
+        }),
+    );
+
+    const callerAbort = new AbortController();
+    const p1 = client.getWebAccessToken();
+    const p2 = client.getWebAccessToken({ signal: callerAbort.signal });
+    const p3 = client.getWebAccessToken();
+    expect(authService.GenerateAccessTokenForApp).toHaveBeenCalledTimes(2);
+
+    callerAbort.abort(new Error("caller cancelled"));
+    await expect(p2).rejects.toMatchObject({
+      message: "Web access token request cancelled: caller cancelled",
+      subsystem: "session",
+    });
+
+    resolveRpc?.({ access_token: sharedToken });
+    await expect(Promise.all([p1, p3])).resolves.toEqual([sharedToken, sharedToken]);
+
+    // Pre-aborted signal rejects immediately
+    const preAborted = new AbortController();
+    preAborted.abort();
+    await expect(client.getWebAccessToken({ signal: preAborted.signal })).rejects.toMatchObject({
+      message: expect.stringContaining("Web access token request cancelled"),
+      subsystem: "session",
+    });
+
+    // Rejects invalid/missing access tokens from Steam
+    authService.GenerateAccessTokenForApp.mockResolvedValueOnce({
+      access_token: makeWebAccessToken(3600, ["client", "renew"]),
+    });
+    await expect(client.getWebAccessToken({ forceRefresh: true })).rejects.toMatchObject({
+      message: "Steam returned an invalid or missing web access token",
+      subsystem: "services",
+    });
+
+    // loggedOff clears cached token
+    const loggedOffHandler = steamProtocol.addMessageHandler.mock.calls[0]?.[1] as {
+      handle: (msg: { eMsg: EMsg; body: { eresult: EResult } }) => void;
+    };
+    loggedOffHandler?.handle({
+      eMsg: EMsg.k_EMsgClientLoggedOff,
+      body: { eresult: EResult.InvalidPassword },
+    });
+    await expect(client.getWebAccessToken()).rejects.toMatchObject({
+      message: "Not logged in",
+      subsystem: "session",
+    });
+  });
+
   it("starts playing without kick when not blocked", async () => {
     session.playingBlocked = false;
     const client = new SteamClient(options as never, { coordinator });
 
-    await client.startPlaying(730);
+    await client.setPlayingGames(730);
 
     expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
   });
@@ -468,7 +607,7 @@ describe("SteamClient", () => {
 
       await client.connect();
       await client.login({ refreshToken: "saved-refresh-token" }, { personaState: 3 });
-      await client.startPlaying([730, 440]);
+      await client.setPlayingGames([730, 440]);
 
       const reconnecting = vi.fn();
       const reconnected = vi.fn();
@@ -497,7 +636,7 @@ describe("SteamClient", () => {
         eMsg: EMsg.k_EMsgClientChangeStatus,
         payload: { persona_state: 3 },
       });
-      expect(tracker.track).toHaveBeenLastCalledWith([730n, 440n], 76561197960265729n);
+      expect(tracker.replace).toHaveBeenLastCalledWith([730n, 440n], 76561197960265729n);
 
       randomSpy.mockRestore();
     } finally {
@@ -645,7 +784,7 @@ describe("SteamClient", () => {
 
       await client.connect();
       await client.login({ refreshToken: "token" });
-      await client.startPlaying(730);
+      await client.setPlayingGames(730);
 
       // Simulate ClientPlayingSessionState marking session blocked
       const registeredHandlers = steamProtocol.addMessageHandler.mock.calls[0] as {
@@ -663,7 +802,7 @@ describe("SteamClient", () => {
         body: { playing_blocked: true },
       });
 
-      tracker.track.mockClear();
+      tracker.replace.mockClear();
       capturedProtocolHooks?.onDisconnected?.({
         source: "socket",
         error: new ConnectionError("drop", "transport"),
@@ -671,7 +810,7 @@ describe("SteamClient", () => {
 
       await vi.runAllTimersAsync();
       expect(client.state).toBe("loggedIn");
-      expect(tracker.track).not.toHaveBeenCalled();
+      expect(tracker.replace).not.toHaveBeenCalled();
       client.disconnect();
     } finally {
       vi.useRealTimers();
@@ -733,14 +872,14 @@ describe("SteamClient", () => {
       invoke: (client) => client.addMsgHandler({ canHandle: vi.fn(), handle: vi.fn() } as never),
     },
     {
-      operation: "startPlaying",
+      operation: "setPlayingGames",
       subsystem: "gameplay",
       mockFailure: (err) => {
-        tracker.track.mockImplementationOnce(() => {
+        tracker.replace.mockImplementationOnce(() => {
           throw err;
         });
       },
-      invoke: (client) => client.startPlaying(730),
+      invoke: (client) => client.setPlayingGames(730),
     },
     {
       operation: "stopPlaying",
@@ -772,31 +911,31 @@ describe("SteamClient", () => {
     },
   );
 
-  it("rejects startPlaying when not logged in or when session remains blocked after kick", async () => {
+  it("rejects setPlayingGames when not logged in or when session remains blocked after kick", async () => {
     steamProtocol.isLoggedIn.mockReturnValueOnce(false);
     const client = new SteamClient(options as never, { coordinator });
 
-    await expect(client.startPlaying(730)).rejects.toMatchObject({
+    await expect(client.setPlayingGames(730)).rejects.toMatchObject({
       message: "Not logged in",
       subsystem: "session",
     });
 
     session.playingBlocked = true;
     steamProtocol.sendWithResponse.mockResolvedValueOnce({ playing_blocked: true });
-    await expect(client.startPlaying(730)).rejects.toMatchObject({
+    await expect(client.setPlayingGames(730, { allowKick: true })).rejects.toMatchObject({
       message: "Playing session is still blocked by another client",
       subsystem: "gameplay",
     });
   });
 
-  it("rolls back tracker state when startPlaying or stopPlaying send fails", async () => {
+  it("rolls back tracker state when setPlayingGames or stopPlaying send fails", async () => {
     session.playingBlocked = false;
     steamProtocol.send.mockImplementationOnce(() => {
       throw new Error("send failed");
     });
     const client = new SteamClient(options as never, { coordinator });
 
-    await expect(client.startPlaying(730)).rejects.toThrow("Failed to start playing");
+    await expect(client.setPlayingGames(730)).rejects.toThrow("Failed to set playing games");
     expect(tracker.restore).toHaveBeenCalledTimes(1);
 
     steamProtocol.send.mockImplementationOnce(() => {
@@ -970,7 +1109,7 @@ describe("SteamClient", () => {
 
       await client.connect();
       await client.login({ refreshToken: "seed-token" });
-      await client.startPlaying(730);
+      await client.setPlayingGames(730);
 
       // Simulate remote session blocking play before restorePendingGames runs:
       // reconnect succeeds without kicking the remote session or tearing down login
@@ -1215,7 +1354,7 @@ describe("SteamClient", () => {
 
   it("stopPlaying() with no arguments clears all tracked games", async () => {
     const client = new SteamClient(options, { coordinator });
-    await client.startPlaying([730, 570]);
+    await client.setPlayingGames([730, 570]);
     expect(client.playingGames).toEqual(["730", "570"]);
 
     steamProtocol.send.mockClear();
@@ -1385,7 +1524,7 @@ describe("SteamClient", () => {
       steamProtocol.sendWithResponse.mockResolvedValueOnce({ eresult: EResult.OK });
       await client.connect();
       await client.login({ refreshToken: "tok" });
-      await client.startPlaying(730);
+      await client.setPlayingGames(730);
 
       const handlers = steamProtocol.addMessageHandler.mock.calls.flat();
       const loggedOffHandler = handlers.find((h: { canHandle: (m: { eMsg: EMsg }) => boolean }) =>

@@ -8,7 +8,7 @@ sequenceDiagram
     App->>Client: connect() and login()
     Client->>Steam: Open WebSocket and log in
     Steam-->>Client: Logged in
-    App->>Client: startPlaying(games)
+    App->>Client: setPlayingGames(games)
 
     Note over Client,Steam: Connection drops or Steam sends LoggedOff
 

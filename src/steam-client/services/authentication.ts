@@ -6,6 +6,8 @@ import { setTimeout } from "node:timers/promises";
 import { EResult } from "@/common/steam-language";
 import { EAuthTokenPlatformType, ESessionPersistence } from "@/common/steam-language/steam/enums";
 import type {
+  CAuthentication_AccessToken_GenerateForApp_Request,
+  CAuthentication_AccessToken_GenerateForApp_Response,
   CAuthentication_BeginAuthSessionViaCredentials_Request,
   CAuthentication_BeginAuthSessionViaCredentials_Response,
   CAuthentication_BeginAuthSessionViaQR_Request,
@@ -43,6 +45,7 @@ type ImplementedAuthenticationService = Pick<
   | "PollAuthSessionStatus"
   | "UpdateAuthSessionWithSteamGuardCode"
   | "GetAuthSessionInfo"
+  | "GenerateAccessTokenForApp"
   | "RevokeToken"
   | "NotifyRiskQuizResults"
 >;
@@ -320,6 +323,23 @@ export class AuthenticationService implements ImplementedAuthenticationService {
         : await this.steamProtocol.sendServiceCallWithRes(req);
     } catch (error) {
       this.wrapServiceError("Failed to get auth session info", error);
+    }
+  }
+
+  async GenerateAccessTokenForApp(
+    request: CAuthentication_AccessToken_GenerateForApp_Request,
+    options?: MessengerRequestOptions,
+  ): Promise<CAuthentication_AccessToken_GenerateForApp_Response> {
+    try {
+      const req = {
+        message: "CAuthentication_AccessToken_GenerateForApp_Request" as const,
+        payload: request,
+      };
+      return options
+        ? await this.steamProtocol.sendServiceCallWithRes(req, options)
+        : await this.steamProtocol.sendServiceCallWithRes(req);
+    } catch (error) {
+      this.wrapServiceError("Failed to generate access token for app", error);
     }
   }
 

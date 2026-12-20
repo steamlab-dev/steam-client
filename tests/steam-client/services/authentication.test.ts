@@ -66,6 +66,10 @@ describe("AuthenticationService", () => {
       steamid: 2n,
     } as never);
     await service.GetAuthSessionInfo({ q: 1 } as never);
+    await service.GenerateAccessTokenForApp({ refresh_token: "rt", steamid: 2n } as never);
+    await service.GenerateAccessTokenForApp({ refresh_token: "rt-2", steamid: 3n } as never, {
+      timeoutMs: 5000,
+    });
     await service.RevokeToken({ token: "t" } as never);
     await service.NotifyRiskQuizResults({ client_id: 42n, did_confirm_login: true });
 
@@ -106,6 +110,18 @@ describe("AuthenticationService", () => {
       payload: { q: 1 },
     });
     expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(6, {
+      message: "CAuthentication_AccessToken_GenerateForApp_Request",
+      payload: { refresh_token: "rt", steamid: 2n },
+    });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(
+      7,
+      {
+        message: "CAuthentication_AccessToken_GenerateForApp_Request",
+        payload: { refresh_token: "rt-2", steamid: 3n },
+      },
+      { timeoutMs: 5000 },
+    );
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(8, {
       message: "CAuthentication_Token_Revoke_Request",
       payload: { token: "t" },
     });

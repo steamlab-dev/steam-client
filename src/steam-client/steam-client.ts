@@ -8,8 +8,9 @@ import {
   type ServiceCallsWithOutRes,
   type SteamProtos,
 } from "@/common/steam-language";
+import { ETokenRenewalType } from "@/common/steam-language/steam/enums";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import { jwtToJson } from "@/common/utils";
+import { isValidWebAccessToken, jwtToJson } from "@/common/utils";
 import type { ConnectionOptions, DisconnectMsg, SteamCMServer } from "@/connection/types";
 import type { CMServerDiscovery } from "@/steam-client/cm-discovery";
 import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
@@ -38,9 +39,11 @@ import type {
   ClientState,
   CoordinatorPermit,
   GameId,
+  GetWebAccessTokenOptions,
   LoginCredentials,
   LoginOptions,
   LoginResult,
+  PlayGamesOptions,
   ResolvedReconnectConfig,
   SavedReconnectSession,
   SteamClientContext,
@@ -96,6 +99,10 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   private lastCellId?: number;
   private lastDiscoveredCellId?: number;
   private savedReconnectSession?: SavedReconnectSession;
+  private currentRefreshToken?: string;
+  private cachedWebAccessToken?: string;
+  private webAccessTokenInFlight?: Promise<string>;
+  private sessionGeneration = 0;
   private pendingGamesToRestore?: bigint[];
   private reconnectAbortController?: AbortController;
   private reconnectLoopPromise?: Promise<void>;
@@ -417,44 +424,33 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   }
 
   /**
-   * Marks one or more Steam AppIDs as currently being played, ignoring duplicates and kicking
-   * another playing session first if `playingBlocked` is set.
+   * Atomically replaces the currently tracked Steam AppIDs in a single protocol packet.
+   * Accepts a single `GameId` or `GameId[]`; passing an empty array stops all games without checking `playingBlocked`.
+   * When `playingBlocked` is true, rejects unless `options.allowKick` is `true`.
    */
-  async startPlaying(gameId: GameId | GameId[]): Promise<string[]> {
+  async setPlayingGames(gameId: GameId | GameId[], options?: PlayGamesOptions): Promise<string[]> {
     let previousSnapshot: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]> | undefined;
     try {
       if (!this.steamProtocol.isLoggedIn()) {
         throw new SteamClientError("Not logged in", "session");
       }
 
-      if (this.session.playingBlocked) {
-        const kickRes = await this.steamProtocol.sendWithResponse({
-          eMsg: EMsg.k_EMsgClientKickPlayingSession,
-          eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
-          payload: { only_stop_game: false },
-        });
-        if (kickRes?.playing_blocked) {
-          throw new SteamClientError(
-            "Playing session is still blocked by another client",
-            "gameplay",
-          );
-        }
+      const gameIds = Array.isArray(gameId) ? gameId : [gameId];
+      if (gameIds.length === 0) {
+        previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
+        this.gamesPlayedTracker.clear();
+        this.sendGamesPlayed([]);
+        return [];
       }
+
+      await this.ensurePlayingNotBlocked(options?.allowKick ?? false);
 
       const steamId = this.steamProtocol.getSession().steamId;
       const snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
-      const games_played = this.gamesPlayedTracker.track(gameId, steamId);
+      const games_played = this.gamesPlayedTracker.replace(gameIds, steamId);
       previousSnapshot = snapshot;
 
-      this.steamProtocol.send({
-        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
-        payload: {
-          games_played,
-          client_os_type: SteamProtoConstants.Win11,
-          cloud_gaming_platform: 0,
-          recent_reauthentication: false,
-        },
-      });
+      this.sendGamesPlayed(games_played);
 
       return games_played.map((game) => String(game.game_id));
     } catch (err) {
@@ -464,7 +460,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       if (err instanceof SteamClientError || err instanceof SteamProtocolEResultError) {
         throw err;
       }
-      throw new SteamClientError("Failed to start playing", "gameplay", err);
+      throw new SteamClientError("Failed to set playing games", "gameplay", err);
     }
   }
 
@@ -489,15 +485,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       }
       untracked = true;
 
-      this.steamProtocol.send({
-        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
-        payload: {
-          games_played: games_played.length > 0 ? games_played : undefined,
-          client_os_type: SteamProtoConstants.Win11,
-          cloud_gaming_platform: 0,
-          recent_reauthentication: false,
-        },
-      });
+      this.sendGamesPlayed(games_played);
 
       return games_played.map((game) => String(game.game_id));
     } catch (err) {
@@ -509,6 +497,55 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       }
       throw new SteamClientError("Failed to stop playing", "gameplay", err);
     }
+  }
+
+  /**
+   * Lazily returns a valid Steam web `access_token` for this session.
+   * Serves from cache while unexpired and deduplicates concurrent CM token generation requests.
+   */
+  async getWebAccessToken(options?: GetWebAccessTokenOptions): Promise<string> {
+    if (!this.isLoggedIn) {
+      throw new SteamClientError("Not logged in", "session");
+    }
+
+    if (options?.signal?.aborted) {
+      throw new SteamClientError(
+        "Web access token request cancelled",
+        "session",
+        options.signal.reason,
+      );
+    }
+
+    if (
+      !options?.forceRefresh &&
+      this.cachedWebAccessToken &&
+      isValidWebAccessToken(this.cachedWebAccessToken)
+    ) {
+      return this.cachedWebAccessToken;
+    }
+
+    const generation = this.sessionGeneration;
+
+    if (!options?.forceRefresh && this.webAccessTokenInFlight) {
+      return this.raceWithAbortSignal(this.webAccessTokenInFlight, options?.signal);
+    }
+
+    const fetchPromise = this.fetchWebAccessToken(
+      generation,
+      options?.forceRefresh ? options.signal : undefined,
+    );
+
+    if (!options?.forceRefresh) {
+      const trackedPromise = fetchPromise.finally(() => {
+        if (this.webAccessTokenInFlight === trackedPromise) {
+          this.webAccessTokenInFlight = undefined;
+        }
+      });
+      this.webAccessTokenInFlight = trackedPromise;
+      return this.raceWithAbortSignal(trackedPromise, options?.signal);
+    }
+
+    return this.raceWithAbortSignal(fetchPromise, options?.signal);
   }
 
   /**
@@ -630,6 +667,12 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     const logon = await this.performLogonWithRotation(steamId, logonPayload, options, pollSignal);
 
     this.hasAuthenticatedSession = true;
+    this.sessionGeneration += 1;
+    this.currentRefreshToken = refreshToken;
+    this.cachedWebAccessToken =
+      tokens?.accessToken && isValidWebAccessToken(tokens.accessToken)
+        ? tokens.accessToken
+        : undefined;
     if (this.reconnectConfig.enabled) {
       this.savedReconnectSession = {
         refreshToken,
@@ -947,6 +990,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   private clearReconnectSession(): void {
     this.hasAuthenticatedSession = false;
     this.savedReconnectSession = undefined;
+    this.currentRefreshToken = undefined;
     this.pendingGamesToRestore = undefined;
   }
 
@@ -1145,6 +1189,9 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       );
 
       this.hasAuthenticatedSession = true;
+      this.sessionGeneration += 1;
+      this.currentRefreshToken = token;
+      this.cachedWebAccessToken = undefined;
       this.savedReconnectSession = {
         ...(saved ?? { personaState: 1 }),
         refreshToken: token,
@@ -1172,7 +1219,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     }
 
     try {
-      await this.startPlaying(gamesToRestore);
+      await this.setPlayingGames(gamesToRestore, { allowKick: false });
     } catch {
       // Best-effort game restore; never tear down an established session on gameplay kick conflict.
     }
@@ -1216,7 +1263,111 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     }
   }
 
+  private async ensurePlayingNotBlocked(allowKick: boolean): Promise<void> {
+    if (!this.session.playingBlocked) {
+      return;
+    }
+
+    if (!allowKick) {
+      throw new SteamClientError("Playing session is blocked by another client", "gameplay");
+    }
+
+    const kickRes = await this.steamProtocol.sendWithResponse({
+      eMsg: EMsg.k_EMsgClientKickPlayingSession,
+      eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
+      payload: { only_stop_game: false },
+    });
+    if (kickRes?.playing_blocked) {
+      throw new SteamClientError("Playing session is still blocked by another client", "gameplay");
+    }
+  }
+
+  private sendGamesPlayed(
+    games_played: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]>,
+  ): void {
+    this.steamProtocol.send({
+      eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+      payload: {
+        games_played: games_played.length > 0 ? games_played : undefined,
+        client_os_type: SteamProtoConstants.Win11,
+        cloud_gaming_platform: 0,
+        recent_reauthentication: false,
+      },
+    });
+  }
+
+  private async fetchWebAccessToken(generation: number, signal?: AbortSignal): Promise<string> {
+    const refreshToken =
+      this.currentRefreshToken ??
+      this.savedReconnectSession?.refreshToken ??
+      (this.reconnectConfig.tokenProvider ? await this.reconnectConfig.tokenProvider() : undefined);
+
+    if (!refreshToken) {
+      throw new SteamClientError(
+        "No refresh token available to generate web access token",
+        "session",
+      );
+    }
+
+    const response = await this.services.authentication.GenerateAccessTokenForApp(
+      {
+        refresh_token: refreshToken,
+        steamid: this.steamId,
+        renewal_type: ETokenRenewalType.k_ETokenRenewalType_None,
+      },
+      signal ? { signal } : undefined,
+    );
+
+    const token = response.access_token;
+    if (!token || !isValidWebAccessToken(token)) {
+      throw new SteamClientError(
+        "Steam returned an invalid or missing web access token",
+        "services",
+      );
+    }
+
+    if (this.sessionGeneration === generation && this.isLoggedIn) {
+      this.cachedWebAccessToken = token;
+    }
+
+    return token;
+  }
+
+  private raceWithAbortSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (!signal) {
+      return promise;
+    }
+    if (signal.aborted) {
+      return Promise.reject(
+        new SteamClientError("Web access token request cancelled", "session", signal.reason),
+      );
+    }
+
+    return new Promise<T>((resolve, reject) => {
+      const onAbort = () => {
+        reject(
+          new SteamClientError("Web access token request cancelled", "session", signal.reason),
+        );
+      };
+
+      signal.addEventListener("abort", onAbort, { once: true });
+      promise.then(
+        (value) => {
+          signal.removeEventListener("abort", onAbort);
+          resolve(value);
+        },
+        (err: unknown) => {
+          signal.removeEventListener("abort", onAbort);
+          reject(err);
+        },
+      );
+    });
+  }
+
   private resetClientState() {
+    this.sessionGeneration += 1;
+    this.cachedWebAccessToken = undefined;
+    this.webAccessTokenInFlight = undefined;
     this.gamesPlayedTracker.clear();
     this.session.reset();
     this.recentReauthentication = true;

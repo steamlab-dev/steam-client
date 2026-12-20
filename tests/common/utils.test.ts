@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { isValidRefreshToken, jwtToJson } from "@/common/utils";
+import { isValidRefreshToken, isValidWebAccessToken, jwtToJson } from "@/common/utils";
 
 const toBase64Url = (value: string) => Buffer.from(value, "utf8").toString("base64url");
 
@@ -91,5 +91,80 @@ describe("common/utils", () => {
     expect(() => jwtToJson(`${toBase64Url("123")}.${toBase64Url("456")}.sig`)).toThrow(
       "Invalid JWT format",
     );
+  });
+
+  it("validates web access token objects and token strings", () => {
+    const now = Math.floor(Date.now() / 1000);
+    const valid = {
+      header: { typ: "JWT", alg: "EdDSA" },
+      payload: {
+        iss: "steam",
+        aud: ["client", "web"],
+        exp: now + 300,
+        nbf: now - 1,
+      },
+    };
+    expect(isValidWebAccessToken(valid as never)).toBe(true);
+
+    const token = `${toBase64Url(JSON.stringify(valid.header))}.${toBase64Url(JSON.stringify(valid.payload))}.sig`;
+    expect(isValidWebAccessToken(token)).toBe(true);
+
+    // Rejects refresh tokens (contain "renew" audience)
+    expect(
+      isValidWebAccessToken({
+        ...valid,
+        payload: { ...valid.payload, aud: ["client", "web", "renew", "derive"] },
+      } as never),
+    ).toBe(false);
+
+    // Rejects client-only tokens missing "web" audience
+    expect(
+      isValidWebAccessToken({
+        ...valid,
+        payload: { ...valid.payload, aud: ["client"] },
+      } as never),
+    ).toBe(false);
+
+    // Respects minRemainingSeconds buffer
+    expect(
+      isValidWebAccessToken(
+        {
+          ...valid,
+          payload: { ...valid.payload, exp: now + 30 },
+        } as never,
+        60,
+      ),
+    ).toBe(false);
+    expect(
+      isValidWebAccessToken(
+        {
+          ...valid,
+          payload: { ...valid.payload, exp: now + 30 },
+        } as never,
+        10,
+      ),
+    ).toBe(true);
+
+    // Rejects invalid issuer, future nbf, expired token, non-object payload, and malformed strings
+    expect(
+      isValidWebAccessToken({
+        ...valid,
+        payload: { ...valid.payload, iss: "other" },
+      } as never),
+    ).toBe(false);
+    expect(
+      isValidWebAccessToken({
+        ...valid,
+        payload: { ...valid.payload, nbf: now + 10 },
+      } as never),
+    ).toBe(false);
+    expect(
+      isValidWebAccessToken({
+        ...valid,
+        payload: { ...valid.payload, exp: now - 10 },
+      } as never),
+    ).toBe(false);
+    expect(isValidWebAccessToken({ header: {}, payload: null } as never)).toBe(false);
+    expect(isValidWebAccessToken("not-a-jwt")).toBe(false);
   });
 });
