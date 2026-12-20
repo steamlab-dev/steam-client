@@ -461,4 +461,70 @@ describe("MessageHandler", () => {
       expect.objectContaining({ body: { seq: 2 } }),
     );
   });
+
+  it("emits serviceNotification for k_EMsgServiceMethod and k_EMsgServiceMethodSendToClient and isolates errors", async () => {
+    const { emitter, parser, handler, onData } = createBase();
+    const n1 = {
+      eMsg: 146, // k_EMsgServiceMethod
+      isProto: true,
+      msgName: "CChatRoom_IncomingChatMessage_Notification",
+      rawBody: Buffer.alloc(0),
+      header: {},
+      body: { msg: "a" },
+    };
+    const n2 = {
+      eMsg: 152, // k_EMsgServiceMethodSendToClient
+      isProto: true,
+      msgName: "CFriendMessages_IncomingMessage_Notification",
+      rawBody: Buffer.alloc(0),
+      header: {},
+      body: { msg: "b" },
+    };
+    parser.parseSyncOrAsync = vi.fn().mockReturnValue([n1, n2]);
+
+    let first = true;
+    handler.addHandler({
+      canHandle: () => true,
+      handle: (m: unknown) => m as never,
+    } as never);
+    emitter.emit.mockImplementation((event: string) => {
+      if (event === "serviceNotification" && first) {
+        first = false;
+        throw new Error("notif listener boom");
+      }
+      return true;
+    });
+
+    await onData?.(Buffer.from([1]));
+    expect(emitter.emit).toHaveBeenCalledWith("serviceNotification", n1);
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "messageError",
+      expect.objectContaining({
+        message: expect.stringContaining("Unhandled error in serviceNotification listener"),
+      }),
+    );
+    expect(emitter.emit).toHaveBeenCalledWith("serviceNotification", n2);
+  });
+
+  it("exposes stopListening, hasPendingWork, and waitForIdle for graceful disconnect draining", async () => {
+    const { connection, parser, handler, onData } = createBase();
+    let resolveParse!: (msgs: unknown[]) => void;
+    parser.parseSyncOrAsync = vi.fn().mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveParse = resolve;
+      }),
+    );
+
+    expect(handler.hasPendingWork()).toBe(false);
+    const pending = onData?.(Buffer.from([1]));
+    expect(handler.hasPendingWork()).toBe(true);
+
+    handler.stopListening();
+    expect(connection.off).toHaveBeenCalledWith("data", onData);
+
+    const idle = handler.waitForIdle();
+    resolveParse([]);
+    await Promise.all([pending, idle]);
+    expect(handler.hasPendingWork()).toBe(false);
+  });
 });

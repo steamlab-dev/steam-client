@@ -64,6 +64,8 @@ export interface ConnectionOptions {
   steamCM: SteamCMServer;
   proxy?: ProxyConfiguration;
   timeout: number;
+  /** Optional socket idle timeout in milliseconds (`>= 1000`). */
+  idleTimeoutMs?: number;
 }
 
 /**

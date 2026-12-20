@@ -15,7 +15,10 @@ const gunzipAsync = promisify(gunzip);
 type PacketParseResult =
   { multiPayload: Buffer; message?: never } | { multiPayload?: never; message: ParsedMessage };
 
-const NON_PROTO_HEADER_LENGTH = 32;
+const STD_NON_PROTO_HEADER_LENGTH = 16;
+const EXT_NON_PROTO_HEADER_LENGTH = 32;
+const EXT_HEADER_MIN_SIZE = 36;
+const EXT_HEADER_CANARY = 0xef;
 const MAX_UNZIPPED_SIZE = 64 * 1024 * 1024; // 64 MiB zip-bomb protection
 const MAX_MULTI_DEPTH = 5;
 const MAX_MULTI_MESSAGES = 10_000;
@@ -122,8 +125,8 @@ export class MessageParser {
       };
     }
 
-    const header = this.parseNonProtoHeader(data, offset);
-    offset += NON_PROTO_HEADER_LENGTH;
+    const { header, bytesRead } = this.parseNonProtoHeader(data, offset);
+    offset += bytesRead;
 
     return {
       message: {
@@ -152,21 +155,55 @@ export class MessageParser {
     return offset + headerLength;
   }
 
-  private parseNonProtoHeader(buffer: Buffer, offset: number): NonProtoHeader {
-    if (buffer.length - offset < NON_PROTO_HEADER_LENGTH) {
+  private parseNonProtoHeader(
+    buffer: Buffer,
+    offset: number,
+  ): { header: NonProtoHeader; bytesRead: number } {
+    const available = buffer.length - offset;
+
+    if (available >= EXT_NON_PROTO_HEADER_LENGTH) {
+      const headerSize = buffer.readUInt8(offset);
+      const headerCanary = buffer.readUInt8(offset + 19);
+      if (headerSize >= EXT_HEADER_MIN_SIZE && headerCanary === EXT_HEADER_CANARY) {
+        const bytesRead = headerSize - 4;
+        if (available < bytesRead) {
+          throw new MessageParserError(
+            `Malformed message: expected ${bytesRead} bytes for extended non-proto header but only ${available} available`,
+          );
+        }
+        return {
+          bytesRead,
+          header: {
+            headerSize,
+            headerVersion: buffer.readUInt16LE(offset + 1),
+            targetJobId: buffer.readBigUInt64LE(offset + 3),
+            sourceJobId: buffer.readBigUInt64LE(offset + 11),
+            headerCanary,
+            steamid: buffer.readBigUInt64LE(offset + 20),
+            client_sessionid: buffer.readInt32LE(offset + 28),
+          },
+        };
+      }
+    }
+
+    if (available < STD_NON_PROTO_HEADER_LENGTH) {
       throw new MessageParserError(
-        `Malformed message: expected ${NON_PROTO_HEADER_LENGTH} bytes for non-proto header but only ${buffer.length - offset} available`,
+        `Malformed message: expected ${STD_NON_PROTO_HEADER_LENGTH} bytes for non-proto header but only ${available} available`,
       );
     }
 
+    // Standard 20-byte MsgHdr (4-byte eMsg + 8-byte targetJobId + 8-byte sourceJobId).
     return {
-      headerSize: buffer.readUInt8(offset),
-      headerVersion: buffer.readUInt16LE(offset + 1),
-      targetJobId: buffer.readBigUInt64LE(offset + 3),
-      sourceJobId: buffer.readBigUInt64LE(offset + 11),
-      headerCanary: buffer.readUInt8(offset + 19),
-      steamid: buffer.readBigUInt64LE(offset + 20),
-      client_sessionid: buffer.readInt32LE(offset + 28),
+      bytesRead: STD_NON_PROTO_HEADER_LENGTH,
+      header: {
+        headerSize: 20,
+        headerVersion: 1,
+        targetJobId: buffer.readBigUInt64LE(offset),
+        sourceJobId: buffer.readBigUInt64LE(offset + 8),
+        headerCanary: 0,
+        steamid: 0n,
+        client_sessionid: 0,
+      },
     };
   }
 
@@ -182,6 +219,9 @@ export class MessageParser {
       switch (eMsg) {
         case EMsg.k_EMsgServiceMethod:
           msg = "ServiceMethod";
+          break;
+        case EMsg.k_EMsgServiceMethodSendToClient:
+          msg = "ServiceMethodSendToClient";
           break;
         case EMsg.k_EMsgServiceMethodResponse:
           msg = "ServiceMethodResponse";

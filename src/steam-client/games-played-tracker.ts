@@ -10,7 +10,7 @@ type ProcessInfo = NonNullable<GamesPlayedEntry["process_id_list"]>[number];
 
 const MAX_UINT32 = 0xffff_ffffn;
 const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
-const STEAM_ID_BASE = 76561197960265728n;
+const MAX_GAMES_PLAYED = 32;
 
 class GamesPlayedTracker {
   private readonly gamesPlayedTracker = new Map<string, GamesPlayedEntry>();
@@ -39,6 +39,10 @@ class GamesPlayedTracker {
 
       seenInBatch.add(keyString);
       validatedIds.push(gameIdAsLong);
+    }
+
+    if (this.gamesPlayedTracker.size + validatedIds.length > MAX_GAMES_PLAYED) {
+      throw new Error(`Cannot play more than ${MAX_GAMES_PLAYED} games simultaneously`);
     }
 
     for (const gameIdAsLong of validatedIds) {
@@ -186,17 +190,16 @@ class GamesPlayedTracker {
       throw new Error("Input must be a bigint");
     }
 
-    if (steamId64 < STEAM_ID_BASE) {
-      throw new Error("Invalid SteamID64: too small");
+    if (steamId64 <= 0n || steamId64 > MAX_UINT64) {
+      throw new Error("Invalid SteamID64: out of range");
     }
 
-    const steamId32 = steamId64 - STEAM_ID_BASE;
-
-    if (steamId32 > MAX_UINT32) {
-      throw new Error("Resulting SteamID32 exceeds uint32 maximum");
+    const accountId = Number(steamId64 & MAX_UINT32);
+    if (accountId === 0) {
+      throw new Error("Invalid SteamID64: account ID is zero");
     }
 
-    return Number(steamId32);
+    return accountId;
   }
 }
 

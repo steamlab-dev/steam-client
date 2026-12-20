@@ -110,6 +110,16 @@ function validateTimeout(timeout: number): void {
   }
 }
 
+function validateIdleTimeout(idleTimeoutMs: number): void {
+  if (
+    typeof idleTimeoutMs !== "number" ||
+    !Number.isInteger(idleTimeoutMs) ||
+    idleTimeoutMs < MIN_TIMEOUT
+  ) {
+    throw new Error(`idleTimeoutMs must be an integer >= ${MIN_TIMEOUT}ms`);
+  }
+}
+
 /**
  * Validates connection options before any network socket is created.
  * @throws {Error} If any part of the connection options is invalid.
@@ -119,6 +129,9 @@ export function validateConnectionOptions(options: ConnectionOptions): void {
     throw new Error("Connection options are required");
   }
   validateTimeout(options.timeout);
+  if (options.idleTimeoutMs !== undefined) {
+    validateIdleTimeout(options.idleTimeoutMs);
+  }
   validateSteamCM(options.steamCM);
   if (options.proxy) {
     validateProxy(options.proxy);

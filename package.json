@@ -1,6 +1,6 @@
 {
   "name": "@steamlab/steam-client",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Steam client implementation in TypeScript for Node.js.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -82,7 +82,6 @@
     "node": ">=22.0.0"
   },
   "dependencies": {
-    "@steamlab/steam-crypto": "^0.1.1",
     "protobufjs": "^8.8.1"
   },
   "devDependencies": {

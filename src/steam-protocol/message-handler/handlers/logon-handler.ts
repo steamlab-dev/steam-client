@@ -24,7 +24,7 @@ export class LogOnResponseHandler implements MsgHandler {
 
   handle(message: DecodedProtoMessage): undefined | SteamMessage {
     if (message.eMsg === EMsg.k_EMsgClientLoggedOff) {
-      this.session.setLoggedIn(false);
+      this.session.cleanUp();
       this.heartBeat.cleanUp();
       return undefined;
     }
@@ -38,7 +38,7 @@ export class LogOnResponseHandler implements MsgHandler {
       const rawHeartbeat = body.heartbeat_seconds;
       const heartbeatSeconds =
         typeof rawHeartbeat === "number" && Number.isFinite(rawHeartbeat)
-          ? Math.min(30, Math.max(10, rawHeartbeat))
+          ? Math.min(60, Math.max(5, rawHeartbeat))
           : 25;
       this.heartBeat.start(heartbeatSeconds);
     }

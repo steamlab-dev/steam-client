@@ -341,4 +341,58 @@ describe("SteamProtocol", () => {
       "Cannot reconnect with pre-built single-use protocol instances",
     );
   });
+
+  it("sends k_EMsgClientLogOff on graceful disconnect when connected and logged in", async () => {
+    const { context, protocol } = setupProtocol();
+    await protocol.connect();
+    context.session.isLoggedIn.mockReturnValue(true);
+    context.protoMessenger.send.mockClear();
+
+    protocol.disconnect();
+
+    expect(context.protoMessenger.send).toHaveBeenCalledWith({
+      eMsg: EMsg.k_EMsgClientLogOff,
+      payload: {},
+    });
+    expect(context.connection.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("drains in-flight async message handler work before finalizing disconnect", async () => {
+    const { context, protocol } = setupProtocol();
+    const onDisconnected = vi.fn();
+    protocol.getEmitter().on("disconnected", onDisconnected);
+    await protocol.connect();
+
+    let resolveIdle!: () => void;
+    const stopListening = vi.fn();
+    Object.assign(context.messageHandler, {
+      hasPendingWork: vi.fn(() => true),
+      stopListening,
+      waitForIdle: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveIdle = resolve;
+          }),
+      ),
+    });
+
+    const disconnectCall = context.connection.once.mock.calls.find(
+      (call) => call[0] === "disconnected",
+    );
+    const disconnectHandler = disconnectCall?.[1] as (msg: unknown) => void;
+    disconnectHandler({
+      source: "socket",
+      error: new ConnectionError("drop", "transport"),
+    });
+
+    expect(stopListening).toHaveBeenCalledOnce();
+    expect(onDisconnected).not.toHaveBeenCalled();
+
+    resolveIdle();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(onDisconnected).toHaveBeenCalledOnce();
+  });
 });

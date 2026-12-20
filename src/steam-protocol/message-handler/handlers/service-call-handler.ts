@@ -3,12 +3,11 @@
  */
 
 import {
-  EMsg,
-  EResult,
   ServiceCallNotifProtoByTargetJobName,
   ServiceCallResProtoByTargetJobName,
   type SteamProtos,
 } from "@/common/steam-language";
+import { EResult } from "@/common/steam-language/EResult";
 import {
   SteamProtocolEResultError,
   SteamProtoError,
@@ -23,7 +22,7 @@ import type {
   ProtoMessage,
   SteamMessage,
 } from "../types";
-import { extractEResult, isServiceCallMessage } from "./common/util";
+import { extractEResult, isServiceCallMessage, isServiceNotificationEMsg } from "./common/util";
 
 const MAX_SERVICE_PROTO_CACHE_SIZE = 1024;
 const SERVICE_PROTO_NAME_CACHE = new Map<string, string>();
@@ -46,20 +45,55 @@ export class ServiceMethodResponseHandler implements MsgHandler {
 
   handle(message: ProtoMessage): SteamMessage {
     const targetJobName = message.header?.target_job_name;
-    const isNotification = message.eMsg === EMsg.k_EMsgServiceMethod;
-    const protoName = targetJobName
+    const isNotification = isServiceNotificationEMsg(message.eMsg);
+    const resolvedProtoName = targetJobName
       ? this.getProtoName(targetJobName, isNotification)
-      : "UnknownServiceMethod";
-
+      : !isNotification
+        ? this.serviceCallMessenger.getExpectedResponseProto?.(message.header?.jobid_target)
+        : undefined;
+    const protoName = resolvedProtoName ?? "UnknownServiceMethod";
     const headerEResult = message.header?.eresult;
+
+    if (!resolvedProtoName) {
+      if (!isNotification && headerEResult !== undefined && headerEResult !== EResult.OK) {
+        this.serviceCallMessenger.rejectRequest(
+          message.header.jobid_target,
+          new SteamProtocolEResultError({
+            protoName,
+            eresultCode: headerEResult,
+            eMsg: message.eMsg,
+            jobIdTarget: message.header.jobid_target?.toString(),
+          }),
+        );
+        return {
+          ...message,
+          msgName: protoName,
+          body: {},
+        } as DecodedServiceMethodMessage;
+      }
+
+      if (!isNotification && message.rawBody.length > 0) {
+        const err = new SteamProtoError(
+          "Missing target_job_name and expected response proto for service call response",
+        );
+        this.serviceCallMessenger.rejectRequest(message.header?.jobid_target, err);
+        throw err;
+      }
+
+      return {
+        ...message,
+        msgName: protoName,
+        body: {},
+      } as DecodedServiceMethodMessage;
+    }
 
     let decodedBody: Record<string, unknown>;
     try {
-      decodedBody = targetJobName ? this.protos.decode(protoName, message.rawBody) : {};
+      decodedBody = this.protos.decode(resolvedProtoName, message.rawBody);
     } catch (error) {
       // If Steam returned a non-OK header eresult with an empty/undecodable body,
       // reject the awaiting request immediately with SteamProtocolEResultError.
-      if (headerEResult !== undefined && headerEResult !== EResult.OK) {
+      if (!isNotification && headerEResult !== undefined && headerEResult !== EResult.OK) {
         this.serviceCallMessenger.rejectRequest(
           message.header.jobid_target,
           new SteamProtocolEResultError({
@@ -85,7 +119,7 @@ export class ServiceMethodResponseHandler implements MsgHandler {
         throw new UnsupportedSteamMessageError(error.message, error);
       }
 
-      if (message.header?.jobid_target) {
+      if (!isNotification && message.header?.jobid_target) {
         this.serviceCallMessenger.rejectRequest(
           message.header.jobid_target,
           error instanceof Error ? error : new Error(String(error)),
@@ -99,6 +133,10 @@ export class ServiceMethodResponseHandler implements MsgHandler {
       msgName: protoName,
       body: decodedBody,
     } as DecodedServiceMethodMessage;
+
+    if (isNotification) {
+      return decodedMessage;
+    }
 
     const eresult = extractEResult(decodedBody, headerEResult);
 

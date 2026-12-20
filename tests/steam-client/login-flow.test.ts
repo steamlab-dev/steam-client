@@ -71,7 +71,7 @@ describe("login-flow", () => {
       vi.mocked(jwtToJson).mockImplementationOnce(() => {
         throw new Error("Malformed JWT");
       });
-      expect(() => extractSteamIdFromRefreshToken("bad")).toThrow("Malformed JWT");
+      expect(() => extractSteamIdFromRefreshToken("bad")).toThrow(SteamClientError);
     });
   });
 
@@ -207,6 +207,7 @@ describe("login-flow", () => {
           encryption_timestamp: 100n,
           guard_data: "old-guard",
         }),
+        { signal: expect.any(AbortSignal) },
       );
       expect(authService.UpdateAuthSessionWithSteamGuardCode).not.toHaveBeenCalled();
       expect(result).toMatchObject({
@@ -246,10 +247,11 @@ describe("login-flow", () => {
       });
 
       const onGuardCode = vi.fn().mockResolvedValue("ABCDE");
+      const signal = new AbortController().signal;
       const result = await authenticateWithCredentials(
         authService as never,
         { accountName: "alice", password: "secret", onGuardCode },
-        new AbortController().signal,
+        signal,
       );
 
       expect(onGuardCode).toHaveBeenCalledWith("device_code");
@@ -260,7 +262,7 @@ describe("login-flow", () => {
           code: "ABCDE",
           code_type: EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode,
         },
-        undefined,
+        { signal },
       );
       expect(result.tokens.refreshToken).toBe("refresh-2fa");
     });
@@ -337,7 +339,7 @@ describe("login-flow", () => {
         authenticateWithCredentials(
           authService as never,
           { accountName: "alice", password: "secret", onGuardCode },
-          new AbortController().signal,
+          controller.signal,
           { signal: controller.signal },
         ),
       ).rejects.toMatchObject({

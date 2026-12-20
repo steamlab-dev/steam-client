@@ -72,7 +72,10 @@ describe("ContextCreator", () => {
     expect(ProtoManager).toHaveBeenCalledWith("steam");
     expect(SessionManager).toHaveBeenCalledTimes(1);
     expect(MessengerFactory).toHaveBeenCalledWith({ connection, protos, session });
-    expect(HeartBeatManager).toHaveBeenCalledWith(protoMessenger);
+    expect(HeartBeatManager).toHaveBeenCalledWith(protoMessenger, {
+      connection,
+      onTimeout: expect.any(Function),
+    });
     expect(MessageHandlerFactory).toHaveBeenCalledWith(
       expect.objectContaining({
         connection,

@@ -23,7 +23,6 @@ import type { Transport } from "./types";
 
 const WS_MAGIC_STRING = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const DEFAULT_WS_VERSION = "13";
-const DEFAULT_WS_PROTOCOL = "steam";
 const HTTP_SWITCHING_PROTOCOLS = 101;
 const MAX_HEADER_SIZE = 16384;
 
@@ -45,7 +44,6 @@ function buildHandshakeRequest(wsUrl: URL, handshakeKey: string): string {
     "Connection: Upgrade",
     `Sec-WebSocket-Key: ${handshakeKey}`,
     `Sec-WebSocket-Version: ${DEFAULT_WS_VERSION}`,
-    `Sec-WebSocket-Protocol: ${DEFAULT_WS_PROTOCOL}`,
     "",
   ].join("\r\n")}\r\n`;
 }

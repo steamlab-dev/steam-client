@@ -29,6 +29,7 @@ export class ClientPlayingSessionState implements MsgHandler {
     const playingBlocked = Boolean(body.playing_blocked);
     // Play is blocked by another remote playing session; clear local tracked games so they stay in sync.
     this.session.playingBlocked = playingBlocked;
+    this.session.playingStateKnown = true;
     if (playingBlocked) {
       this.gamesPlayedTracker?.clear();
     }

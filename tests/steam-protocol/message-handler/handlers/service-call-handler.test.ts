@@ -269,4 +269,86 @@ describe("ServiceMethodResponseHandler", () => {
     ).toThrow(UnsupportedSteamMessageError);
     expect(serviceCallMessenger.rejectRequest).not.toHaveBeenCalled();
   });
+
+  it("falls back to expected response proto when target_job_name is omitted on a response", () => {
+    const protos = { decode: vi.fn().mockReturnValue({ refresh_token: "rt" }) };
+    const serviceCallMessenger = {
+      resolveRequest: vi.fn(),
+      rejectRequest: vi.fn(),
+      getExpectedResponseProto: vi
+        .fn()
+        .mockReturnValue("CAuthentication_PollAuthSessionStatus_Response"),
+    };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    handler.handle({
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.from([1, 2]),
+      header: { jobid_target: 88n, eresult: EResult.OK },
+    } as never);
+
+    expect(serviceCallMessenger.getExpectedResponseProto).toHaveBeenCalledWith(88n);
+    expect(protos.decode).toHaveBeenCalledWith(
+      "CAuthentication_PollAuthSessionStatus_Response",
+      Buffer.from([1, 2]),
+    );
+    expect(serviceCallMessenger.resolveRequest).toHaveBeenCalledWith(88n, {
+      refresh_token: "rt",
+    });
+  });
+
+  it("rejects response when target_job_name and expected proto are both missing for non-empty body", () => {
+    const protos = { decode: vi.fn() };
+    const serviceCallMessenger = {
+      resolveRequest: vi.fn(),
+      rejectRequest: vi.fn(),
+      getExpectedResponseProto: vi.fn().mockReturnValue(undefined),
+    };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    expect(() =>
+      handler.handle({
+        eMsg: EMsg.k_EMsgServiceMethodResponse,
+        isProto: true,
+        msgName: "ServiceMethodResponse",
+        rawBody: Buffer.from([1, 2]),
+        header: { jobid_target: 123n, eresult: EResult.OK },
+      } as never),
+    ).toThrow("Missing target_job_name and expected response proto");
+    expect(serviceCallMessenger.rejectRequest).toHaveBeenCalledWith(123n, expect.any(Error));
+  });
+
+  it("handles k_EMsgServiceMethodSendToClient notifications without touching serviceCallMessenger", () => {
+    const protos = { decode: vi.fn().mockReturnValue({ body: "hi" }) };
+    const serviceCallMessenger = {
+      resolveRequest: vi.fn(),
+      rejectRequest: vi.fn(),
+    };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    const msg = {
+      eMsg: EMsg.k_EMsgServiceMethodSendToClient,
+      isProto: true,
+      msgName: "ServiceMethodSendToClient",
+      rawBody: Buffer.from([1]),
+      header: { target_job_name: "ChatRoomClient.NotifyIncomingChatMessage#1" },
+    };
+
+    expect(handler.canHandle(msg as never)).toBe(true);
+    const decoded = handler.handle(msg as never);
+    expect(decoded?.body).toEqual({ body: "hi" });
+    expect(serviceCallMessenger.resolveRequest).not.toHaveBeenCalled();
+    expect(serviceCallMessenger.rejectRequest).not.toHaveBeenCalled();
+  });
 });

@@ -3,7 +3,7 @@
  */
 
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import { Connection } from "@/connection";
+import { Connection, ConnectionError } from "@/connection";
 import type { ConnectionOptions } from "@/connection/types";
 import { HeartBeatManager } from "./heartbeat-manager";
 import { MessageHandlerFactory as MessageHandler } from "./message-handler";
@@ -43,7 +43,17 @@ export function createSteamProtoContext(
   }
 
   // Connection heartbeat starts only after a successful logon response.
-  const heartBeat = instances?.heartBeat ?? new HeartBeatManager(protoMessenger);
+  const heartBeat =
+    instances?.heartBeat ??
+    new HeartBeatManager(protoMessenger, {
+      connection,
+      onTimeout: () => {
+        connection.emit("disconnected", {
+          error: new ConnectionError("Heartbeat timeout", "transport"),
+          source: "socket",
+        });
+      },
+    });
 
   const messageHandler =
     instances?.messageHandler ??

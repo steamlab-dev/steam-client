@@ -75,22 +75,28 @@ describe("LogOnResponseHandler", () => {
     expect(heartBeat.start).not.toHaveBeenCalled();
   });
 
-  it("clamps server-supplied heartbeat_seconds between 10 and 30", () => {
+  it("clamps server-supplied heartbeat_seconds between 5 and 60", () => {
     const session = { setLoggedIn: vi.fn(), setClientId: vi.fn(), setSteamId: vi.fn() };
     const heartBeat = { start: vi.fn() };
     const handler = new LogOnResponseHandler(session as never, heartBeat as never);
 
     handler.handle({
       ...baseMessage,
-      body: { eresult: EResult.OK, heartbeat_seconds: 5 },
+      body: { eresult: EResult.OK, heartbeat_seconds: 2 },
     } as never);
-    expect(heartBeat.start).toHaveBeenLastCalledWith(10);
+    expect(heartBeat.start).toHaveBeenLastCalledWith(5);
 
     handler.handle({
       ...baseMessage,
-      body: { eresult: EResult.OK, heartbeat_seconds: 60 },
+      body: { eresult: EResult.OK, heartbeat_seconds: 9 },
     } as never);
-    expect(heartBeat.start).toHaveBeenLastCalledWith(30);
+    expect(heartBeat.start).toHaveBeenLastCalledWith(9);
+
+    handler.handle({
+      ...baseMessage,
+      body: { eresult: EResult.OK, heartbeat_seconds: 90 },
+    } as never);
+    expect(heartBeat.start).toHaveBeenLastCalledWith(60);
 
     handler.handle({
       ...baseMessage,
@@ -99,8 +105,13 @@ describe("LogOnResponseHandler", () => {
     expect(heartBeat.start).toHaveBeenLastCalledWith(15);
   });
 
-  it("handles k_EMsgClientLoggedOff by clearing login state and stopping heartbeat", () => {
-    const session = { setLoggedIn: vi.fn(), setClientId: vi.fn(), setSteamId: vi.fn() };
+  it("handles k_EMsgClientLoggedOff by resetting session and stopping heartbeat", () => {
+    const session = {
+      setLoggedIn: vi.fn(),
+      setClientId: vi.fn(),
+      setSteamId: vi.fn(),
+      cleanUp: vi.fn(),
+    };
     const heartBeat = { start: vi.fn(), cleanUp: vi.fn() };
     const handler = new LogOnResponseHandler(session as never, heartBeat as never);
 
@@ -108,7 +119,7 @@ describe("LogOnResponseHandler", () => {
     expect(handler.canHandle(loggedOffMsg as never)).toBe(true);
     handler.handle(loggedOffMsg as never);
 
-    expect(session.setLoggedIn).toHaveBeenCalledWith(false);
+    expect(session.cleanUp).toHaveBeenCalledOnce();
     expect(heartBeat.cleanUp).toHaveBeenCalledOnce();
   });
 });

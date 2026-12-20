@@ -37,7 +37,7 @@ describe("steam-protocol SessionManager", () => {
     expect(session.getSteamId().toString()).toBe("76561197960265729");
   });
 
-  it("writes clientId only once and ignores zero/undefined", () => {
+  it("allows updating clientId before login and locks it once logged in", () => {
     const session = new SessionManager();
 
     session.setClientId(undefined);
@@ -49,8 +49,14 @@ describe("steam-protocol SessionManager", () => {
     session.setClientId(100);
     expect(session.getClientId()).toBe(100);
 
+    // Pre-login update is permitted
     session.setClientId(200);
-    expect(session.getClientId()).toBe(100);
+    expect(session.getClientId()).toBe(200);
+
+    // Once logged in, clientId is immutable
+    session.setLoggedIn(true);
+    session.setClientId(300);
+    expect(session.getClientId()).toBe(200);
   });
 
   it("tracks login state and resets on cleanup", () => {

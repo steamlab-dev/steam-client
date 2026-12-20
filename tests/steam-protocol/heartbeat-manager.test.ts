@@ -21,7 +21,7 @@ describe("HeartBeatManager", () => {
     vi.useRealTimers();
   });
 
-  it("starts heartbeat using the default delay", async () => {
+  it("starts heartbeat using the default delay and requests replies", async () => {
     const manager = new HeartBeatManager(messenger as never);
 
     manager.start();
@@ -29,17 +29,57 @@ describe("HeartBeatManager", () => {
 
     expect(messenger.send).toHaveBeenCalledWith({
       eMsg: EMsg.k_EMsgClientHeartBeat,
-      payload: {},
+      payload: { send_reply: true },
     });
   });
 
   it("throws for invalid heartbeat delay", () => {
     const manager = new HeartBeatManager(messenger as never);
 
-    expect(() => manager.start(9)).toThrow(HeartbeatError);
-    expect(() => manager.start(31)).toThrow(HeartbeatError);
-    expect(() => manager.start(9)).toThrow("Delay must be between 10 and 30 seconds");
-    expect(() => manager.start(31)).toThrow("Delay must be between 10 and 30 seconds");
+    expect(() => manager.start(4)).toThrow(HeartbeatError);
+    expect(() => manager.start(61)).toThrow(HeartbeatError);
+    expect(() => manager.start(4)).toThrow("Delay must be between 5 and 60 seconds");
+    expect(() => manager.start(61)).toThrow("Delay must be between 5 and 60 seconds");
+  });
+
+  it("accepts Steam's standard 9-second heartbeat delay", async () => {
+    const manager = new HeartBeatManager(messenger as never);
+
+    manager.start(9);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(messenger.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("invokes onTimeout after consecutive missed heartbeats and resets on inbound data", async () => {
+    let dataHandler: (() => void) | undefined;
+    const connection = {
+      on: vi.fn((event: string, cb: () => void) => {
+        if (event === "data") {
+          dataHandler = cb;
+        }
+      }),
+      off: vi.fn(),
+    };
+    const onTimeout = vi.fn();
+    const manager = new HeartBeatManager(messenger as never, {
+      connection: connection as never,
+      onTimeout,
+      missedThreshold: 3,
+    });
+
+    manager.start(10);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(onTimeout).not.toHaveBeenCalled();
+
+    // Inbound data resets the missed counter
+    dataHandler?.();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(onTimeout).not.toHaveBeenCalled();
+
+    // Third consecutive missed tick triggers timeout and cleans up
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(onTimeout).toHaveBeenCalledOnce();
+    expect(connection.off).toHaveBeenCalledWith("data", dataHandler);
   });
 
   it("restarts interval when start is called again", async () => {

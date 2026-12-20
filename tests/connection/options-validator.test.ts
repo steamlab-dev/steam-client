@@ -195,5 +195,17 @@ describe("ConnectionOptionsValidator", () => {
       };
       expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/password exceeds/);
     });
+
+    it("validates optional idleTimeoutMs", () => {
+      expect(() =>
+        ConnectionOptionsValidator.validate({ ...validOptions, idleTimeoutMs: 60_000 }),
+      ).not.toThrow();
+      expect(() =>
+        ConnectionOptionsValidator.validate({ ...validOptions, idleTimeoutMs: 500 }),
+      ).toThrow(/idleTimeoutMs must be an integer >= 1000ms/);
+      expect(() =>
+        ConnectionOptionsValidator.validate({ ...validOptions, idleTimeoutMs: 1_500.5 }),
+      ).toThrow(/idleTimeoutMs must be an integer >= 1000ms/);
+    });
   });
 });

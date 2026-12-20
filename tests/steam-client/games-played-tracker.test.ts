@@ -69,15 +69,34 @@ describe("GamesPlayedTracker", () => {
     expect(() => tracker.track({} as never, STEAM_ID_64)).toThrow("Invalid gameId type");
   });
 
-  it("validates SteamID input boundaries", () => {
+  it("validates SteamID input boundaries and extracts accountId via bitmask", () => {
     const tracker = new GamesPlayedTracker();
-    const belowBase = 76561197960265727n;
-    const tooLarge = 76561197960265728n + 0xffff_ffffn + 1n;
 
-    expect(() => tracker.track(730, belowBase)).toThrow("Invalid SteamID64: too small");
-    expect(() => tracker.track(730, tooLarge)).toThrow(
-      "Resulting SteamID32 exceeds uint32 maximum",
+    // Non-desktop instance (e.g. Web = 4) still extracts correct SteamID32 account ID
+    const nonDesktopSteamId = (1n << 56n) | (1n << 52n) | (4n << 32n) | 123456n;
+    const [entry] = tracker.track(730, nonDesktopSteamId);
+    expect(entry?.owner_id).toBe(123456);
+
+    expect(() => tracker.track(570, 0n)).toThrow("Invalid SteamID64: out of range");
+    expect(() => tracker.track(570, 76561197960265728n)).toThrow(
+      "Invalid SteamID64: account ID is zero",
     );
-    expect(() => tracker.track(730, "not-a-bigint" as never)).toThrow("Input must be a bigint");
+    expect(() => tracker.track(570, "not-a-bigint" as never)).toThrow("Input must be a bigint");
+  });
+
+  it("enforces Steam's 32 concurrent games limit atomically", () => {
+    const tracker = new GamesPlayedTracker();
+    const ids = Array.from({ length: 32 }, (_, i) => i + 1);
+    expect(tracker.track(ids, STEAM_ID_64)).toHaveLength(32);
+
+    // Duplicates are ignored and do not exceed the cap
+    expect(tracker.track([1, 2], STEAM_ID_64)).toHaveLength(32);
+
+    // Adding a 33rd unique game fails without mutating existing tracked games
+    expect(() => tracker.track(33, STEAM_ID_64)).toThrow(
+      "Cannot play more than 32 games simultaneously",
+    );
+    expect(tracker.getGameCount()).toBe(32);
+    expect(tracker.isPlaying(33)).toBe(false);
   });
 });

@@ -16,6 +16,11 @@ const INFRA_ERESULTS = new Set<number>([
   EResult.NoConnection,
   EResult.Timeout,
   EResult.ServiceUnavailable,
+  EResult.ServiceReadOnly,
+  EResult.RemoteDisconnect,
+  EResult.ConnectFailed,
+  EResult.IOFailure,
+  EResult.TryLater,
   EResult.Fail,
 ]);
 

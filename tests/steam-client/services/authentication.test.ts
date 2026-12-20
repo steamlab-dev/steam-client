@@ -89,7 +89,7 @@ describe("AuthenticationService", () => {
       payload: expect.objectContaining({
         remember_login: true,
         persistence: expect.any(Number),
-        website_id: "unknown",
+        website_id: "Client",
         device_details: {
           platform_type: EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
           os_type: SteamProtoConstants.Win11,
@@ -171,16 +171,20 @@ describe("AuthenticationService", () => {
     expect(onChallenge).toHaveBeenCalledWith("https://new-challenge");
     expect(delay).toHaveBeenCalled();
     expect(result).toEqual({ refresh_token: "refresh", access_token: "access" });
-    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(2, {
-      message: "CAuthentication_PollAuthSessionStatus_Request",
-      payload: expect.objectContaining({ client_id: 999n }),
-    });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenNthCalledWith(
+      2,
+      {
+        message: "CAuthentication_PollAuthSessionStatus_Request",
+        payload: expect.objectContaining({ client_id: 999n }),
+      },
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
-  it("PollAuthSessionStatus retries transient errors and fails fast on fatal EResult or ConnectionError", async () => {
+  it("PollAuthSessionStatus retries transient errors and fails fast on fatal EResult, ConnectionError, or unknown errors", async () => {
     const { service, steamProtocol } = createService();
     steamProtocol.sendServiceCallWithRes
-      .mockRejectedValueOnce(new Error("temporary glitch"))
+      .mockRejectedValueOnce(new SteamProtocolError("timeout", "pending-request"))
       .mockRejectedValueOnce(
         new SteamProtocolEResultError({
           protoName: "CAuthentication_PollAuthSessionStatus_Response",
@@ -192,6 +196,29 @@ describe("AuthenticationService", () => {
     const res = await service.PollAuthSessionStatus(pollRequest as never);
     expect(res).toEqual({ refresh_token: "refresh", access_token: "access" });
     expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledTimes(3);
+
+    // Unknown user/callback error fails fast without retrying
+    steamProtocol.sendServiceCallWithRes.mockReset();
+    steamProtocol.sendServiceCallWithRes.mockRejectedValueOnce(new Error("unexpected bug"));
+    await expect(service.PollAuthSessionStatus(pollRequest as never)).rejects.toMatchObject({
+      message: expect.stringContaining("Failed to poll auth session status"),
+      subsystem: "services",
+    });
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledTimes(1);
+
+    // onChallenge callback error fails immediately without retrying
+    steamProtocol.sendServiceCallWithRes.mockReset();
+    steamProtocol.sendServiceCallWithRes.mockResolvedValueOnce({
+      new_challenge_url: "https://challenge",
+    });
+    await expect(
+      service.PollAuthSessionStatus(pollRequest as never, {
+        onChallenge: () => {
+          throw new Error("callback exploded");
+        },
+      }),
+    ).rejects.toThrow("callback exploded");
+    expect(steamProtocol.sendServiceCallWithRes).toHaveBeenCalledTimes(1);
 
     const fatalError = new SteamProtocolEResultError({
       protoName: "CAuthentication_PollAuthSessionStatus_Response",

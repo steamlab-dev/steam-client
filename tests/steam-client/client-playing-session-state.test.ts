@@ -22,7 +22,8 @@ describe("ClientPlayingSessionState", () => {
 
     // Undecoded message (no body) is safely ignored
     expect(handler.handle({ eMsg: EMsg.k_EMsgClientPlayingSessionState } as never)).toBeUndefined();
-    expect(session.playingBlocked).toBe(true);
+    expect(session.playingBlocked).toBe(false);
+    expect(session.playingStateKnown).toBe(false);
     expect(gamesPlayedTracker.clear).not.toHaveBeenCalled();
 
     // Decoded body with playing_blocked = false
@@ -31,6 +32,7 @@ describe("ClientPlayingSessionState", () => {
       body: { playing_blocked: false },
     } as never);
     expect(session.playingBlocked).toBe(false);
+    expect(session.playingStateKnown).toBe(true);
     expect(gamesPlayedTracker.clear).not.toHaveBeenCalled();
 
     // Decoded body with playing_blocked = true

@@ -25,7 +25,7 @@ const buildProtoPacket = (eMsg: number, header: Buffer, body: Buffer): Buffer =>
 const buildNonProtoHeader = (): Buffer => {
   const header = Buffer.alloc(32);
   let offset = 0;
-  header.writeUInt8(32, offset);
+  header.writeUInt8(36, offset); // headerSize includes 4-byte eMsg
   offset += 1;
   header.writeUInt16LE(2, offset);
   offset += 2;
@@ -33,7 +33,7 @@ const buildNonProtoHeader = (): Buffer => {
   offset += 8;
   header.writeBigUInt64LE(22n, offset);
   offset += 8;
-  header.writeUInt8(7, offset);
+  header.writeUInt8(0xef, offset); // ExtendedClientMsgHdr canary
   offset += 1;
   header.writeBigUInt64LE(76561197960265728n, offset);
   offset += 8;
@@ -212,6 +212,47 @@ describe("MessageParser", () => {
     expect(protos.decode).not.toHaveBeenCalled();
   });
 
+  it("parses standard 16-byte MsgHdr and variable-length ExtendedClientMsgHdr", async () => {
+    const protos = { decode: vi.fn() };
+    const parser = new MessageParser(protos as never);
+
+    // Standard 20-byte MsgHdr (16 bytes after eMsg)
+    const stdHdr = Buffer.alloc(16);
+    stdHdr.writeBigUInt64LE(101n, 0);
+    stdHdr.writeBigUInt64LE(202n, 8);
+    const stdPacket = Buffer.concat([
+      encodeRawEMsg(EMsg.k_EMsgClientVACBanStatus, false),
+      stdHdr,
+      Buffer.from([0x11, 0x22, 0x33, 0x44]),
+    ]);
+    const [stdParsed] = await parser.parse(stdPacket);
+    expect(stdParsed?.isProto).toBe(false);
+    expect((stdParsed?.header as { targetJobId: bigint } | undefined)?.targetJobId).toBe(101n);
+    expect((stdParsed?.header as { sourceJobId: bigint } | undefined)?.sourceJobId).toBe(202n);
+    expect(stdParsed?.rawBody).toEqual(Buffer.from([0x11, 0x22, 0x33, 0x44]));
+
+    // Variable-length ExtendedClientMsgHdr (headerSize = 40 -> 36 bytes after eMsg)
+    const extHdr = Buffer.alloc(36);
+    extHdr.writeUInt8(40, 0);
+    extHdr.writeUInt16LE(2, 1);
+    extHdr.writeBigUInt64LE(303n, 3);
+    extHdr.writeBigUInt64LE(404n, 11);
+    extHdr.writeUInt8(0xef, 19);
+    extHdr.writeBigUInt64LE(76561197960265728n, 20);
+    extHdr.writeInt32LE(555, 28);
+    const extPacket = Buffer.concat([
+      encodeRawEMsg(EMsg.k_EMsgClientVACBanStatus, false),
+      extHdr,
+      Buffer.from([0xde, 0xad]),
+    ]);
+    const [extParsed] = await parser.parse(extPacket);
+    expect((extParsed?.header as { headerSize: number } | undefined)?.headerSize).toBe(40);
+    expect((extParsed?.header as { client_sessionid: number } | undefined)?.client_sessionid).toBe(
+      555,
+    );
+    expect(extParsed?.rawBody).toEqual(Buffer.from([0xde, 0xad]));
+  });
+
   it("throws when non-proto header is truncated", async () => {
     const protos = { decode: vi.fn() };
     const parser = new MessageParser(protos as never);
@@ -222,7 +263,7 @@ describe("MessageParser", () => {
 
     await expect(parser.parse(packet)).rejects.toThrow(MessageParserError);
     await expect(parser.parse(packet)).rejects.toThrow(
-      "Malformed message: expected 32 bytes for non-proto header but only 10 available",
+      "Malformed message: expected 16 bytes for non-proto header but only 10 available",
     );
   });
 
@@ -235,6 +276,11 @@ describe("MessageParser", () => {
       Buffer.from([0x01]),
       Buffer.from([0x02]),
     );
+    const serviceSendPacket = buildProtoPacket(
+      EMsg.k_EMsgServiceMethodSendToClient,
+      Buffer.from([0x01]),
+      Buffer.from([0x02]),
+    );
     const serviceResPacket = buildProtoPacket(
       EMsg.k_EMsgServiceMethodResponse,
       Buffer.from([0x01]),
@@ -242,9 +288,11 @@ describe("MessageParser", () => {
     );
 
     const [serviceParsed] = await parser.parse(servicePacket);
+    const [serviceSendParsed] = await parser.parse(serviceSendPacket);
     const [serviceResParsed] = await parser.parse(serviceResPacket);
 
     expect(serviceParsed?.msgName).toBe("ServiceMethod");
+    expect(serviceSendParsed?.msgName).toBe("ServiceMethodSendToClient");
     expect(serviceResParsed?.msgName).toBe("ServiceMethodResponse");
   });
 

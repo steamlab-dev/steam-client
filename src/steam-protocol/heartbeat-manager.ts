@@ -5,39 +5,82 @@
 import { EMsg, type SteamProtos } from "@/common/steam-language";
 import { HeartbeatError } from "./error";
 import type { ProtoMessenger } from "./senders/proto-messenger";
+import type { HeartBeatOptions } from "./types";
+
+const MIN_HEARTBEAT_SECONDS = 5;
+const MAX_HEARTBEAT_SECONDS = 60;
+const DEFAULT_MISSED_THRESHOLD = 3;
 
 /**
- * Manages sending periodic heartbeat messages to the Steam servers to keep a session alive.
+ * Manages sending periodic heartbeat messages to the Steam servers to keep a session alive
+ * and optionally monitors inbound socket activity to detect half-open dead connections.
  */
 export class HeartBeatManager {
   private interval?: NodeJS.Timeout;
+  private missedHeartbeats = 0;
+  private listeningToData = false;
+  private readonly onInboundData: () => void;
   private readonly protoMessenger: ProtoMessenger;
+  private readonly connection?: HeartBeatOptions["connection"];
+  private readonly onTimeout?: () => void;
+  private readonly missedThreshold: number;
 
   /**
    * Creates an instance of HeartBeatManager.
    * @param protoMessenger The messenger instance used to dispatch heartbeat messages.
+   * @param options Optional liveness monitoring callbacks bound to the active connection.
    */
-  constructor(protoMessenger: ProtoMessenger) {
+  constructor(protoMessenger: ProtoMessenger, options?: HeartBeatOptions) {
     this.protoMessenger = protoMessenger;
+    this.connection = options?.connection;
+    this.onTimeout = options?.onTimeout;
+    this.missedThreshold = Math.max(1, options?.missedThreshold ?? DEFAULT_MISSED_THRESHOLD);
+    this.onInboundData = () => {
+      this.missedHeartbeats = 0;
+    };
   }
 
   /**
    * Starts sending heartbeats at a specified interval. If a heartbeat process is
    * already running, it will be stopped and replaced by the new one.
-   * @param delay The interval in seconds between heartbeats. Must be between 10 and 30.
+   * @param delay The interval in seconds between heartbeats. Must be between 5 and 60.
    * @throws {HeartbeatError} If the provided delay is outside the acceptable range.
    */
   public start(delay: SteamProtos["CMsgClientLogOnResponse"]["heartbeat_seconds"] = 10): void {
-    if (typeof delay !== "number" || !Number.isFinite(delay) || delay < 10 || delay > 30) {
-      throw new HeartbeatError("Delay must be between 10 and 30 seconds");
+    if (
+      typeof delay !== "number" ||
+      !Number.isFinite(delay) ||
+      delay < MIN_HEARTBEAT_SECONDS ||
+      delay > MAX_HEARTBEAT_SECONDS
+    ) {
+      throw new HeartbeatError(
+        `Delay must be between ${MIN_HEARTBEAT_SECONDS} and ${MAX_HEARTBEAT_SECONDS} seconds`,
+      );
     }
 
     this.cleanUp();
+    this.missedHeartbeats = 0;
+
+    if (this.connection && this.onTimeout) {
+      this.connection.on("data", this.onInboundData);
+      this.listeningToData = true;
+    }
+
     this.interval = setInterval(() => {
+      if (this.connection && this.onTimeout) {
+        this.missedHeartbeats += 1;
+        if (this.missedHeartbeats >= this.missedThreshold) {
+          const timeoutCallback = this.onTimeout;
+          this.cleanUp();
+          timeoutCallback();
+          return;
+        }
+      }
+
       try {
         this.protoMessenger.send({
           eMsg: EMsg.k_EMsgClientHeartBeat,
-          payload: {},
+          payload: { send_reply: true },
         });
       } catch {
         // Ignore send errors on a closing/disconnected socket; disconnect handling cleans up.
@@ -47,13 +90,18 @@ export class HeartBeatManager {
   }
 
   /**
-   * Clears the currently running heartbeat interval, if one exists.
+   * Clears the currently running heartbeat interval and detaches inbound activity listeners.
    */
   public cleanUp(): void {
     if (this.interval) {
       clearInterval(this.interval);
       this.interval = undefined;
     }
+    if (this.listeningToData && this.connection) {
+      this.connection.off("data", this.onInboundData);
+      this.listeningToData = false;
+    }
+    this.missedHeartbeats = 0;
   }
 
   /** Stops any active heartbeat interval for `using` cleanup. */

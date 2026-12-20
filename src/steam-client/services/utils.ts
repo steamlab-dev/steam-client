@@ -47,14 +47,29 @@ const createMachineName = (): string => {
 };
 
 const createMachineId = (): Buffer => {
+  // Steam expects a Binary KeyValues (VDF) MessageObject with three null-terminated
+  // 40-byte ASCII hex SHA-1 strings (BB3, FF2, 3B3) — never raw binary bytes that may contain 0x00.
   const hexBB3 = randomBytes(20).toString("hex");
   const hexFF2 = randomBytes(20).toString("hex");
   const hex3B3 = randomBytes(20).toString("hex");
 
-  return Buffer.from(
-    `004D6573736167654F626A656374000142423300${hexBB3}000146463200${hexFF2}000133423300${hex3B3}000808`,
-    "hex",
-  );
+  return Buffer.concat([
+    Buffer.from([0x00]),
+    Buffer.from("MessageObject\0", "ascii"),
+    Buffer.from([0x01]),
+    Buffer.from("BB3\0", "ascii"),
+    Buffer.from(hexBB3, "ascii"),
+    Buffer.from([0x00]),
+    Buffer.from([0x01]),
+    Buffer.from("FF2\0", "ascii"),
+    Buffer.from(hexFF2, "ascii"),
+    Buffer.from([0x00]),
+    Buffer.from([0x01]),
+    Buffer.from("3B3\0", "ascii"),
+    Buffer.from(hex3B3, "ascii"),
+    Buffer.from([0x00]),
+    Buffer.from([0x08, 0x08]),
+  ]);
 };
 
 const encryptRsaPassword = async (

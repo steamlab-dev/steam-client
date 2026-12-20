@@ -8,7 +8,11 @@ import type { ParsedMessage } from "../../types";
 
 const isServiceCallMessage = (message: ParsedMessage) =>
   message.isProto &&
-  (message.eMsg === EMsg.k_EMsgServiceMethod || message.eMsg === EMsg.k_EMsgServiceMethodResponse);
+  (message.eMsg === EMsg.k_EMsgServiceMethod ||
+    message.eMsg === EMsg.k_EMsgServiceMethodSendToClient ||
+    message.eMsg === EMsg.k_EMsgServiceMethodResponse);
+const isServiceNotificationEMsg = (eMsg: EMsg) =>
+  eMsg === EMsg.k_EMsgServiceMethod || eMsg === EMsg.k_EMsgServiceMethodSendToClient;
 const isRegularProtoMessage = (message: ParsedMessage) =>
   message.isProto && !isServiceCallMessage(message);
 const isNonProtoMessage = (message: ParsedMessage) => !message.isProto;
@@ -39,5 +43,6 @@ export {
   isNonProtoMessage,
   isRegularProtoMessage,
   isServiceCallMessage,
+  isServiceNotificationEMsg,
   resolveEResultName,
 };

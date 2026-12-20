@@ -114,10 +114,13 @@ export class AuthenticationService implements ImplementedAuthenticationService {
     request: CAuthentication_BeginAuthSessionViaCredentials_Request,
     options?: MessengerRequestOptions,
   ): Promise<CAuthentication_BeginAuthSessionViaCredentials_Response> {
+    const persistence = request.persistence ?? ESessionPersistence.k_ESessionPersistence_Persistent;
     const req: CAuthentication_BeginAuthSessionViaCredentials_Request = {
-      remember_login: true,
-      persistence: ESessionPersistence.k_ESessionPersistence_Persistent,
-      website_id: "unknown",
+      persistence,
+      remember_login:
+        request.remember_login ??
+        persistence === ESessionPersistence.k_ESessionPersistence_Persistent,
+      website_id: "Client",
       ...request,
       device_details: {
         platform_type: EAuthTokenPlatformType.k_EAuthTokenPlatformType_SteamClient,
@@ -171,35 +174,19 @@ export class AuthenticationService implements ImplementedAuthenticationService {
       signals.push(options.signal);
     }
     const signal = AbortSignal.any(signals);
-    const forwardRpcSignal = options?.signal !== undefined || options?.timeoutMs !== undefined;
     const pollRequest: CAuthentication_PollAuthSessionStatus_Request = { ...request };
     let consecutiveTransientErrors = 0;
 
     try {
       while (!signal.aborted) {
+        let response: CAuthentication_PollAuthSessionStatus_Response;
         try {
           const serviceReq = {
             message: "CAuthentication_PollAuthSessionStatus_Request" as const,
             payload: pollRequest,
           };
-          const response = forwardRpcSignal
-            ? await this.steamProtocol.sendServiceCallWithRes(serviceReq, { signal })
-            : await this.steamProtocol.sendServiceCallWithRes(serviceReq);
+          response = await this.steamProtocol.sendServiceCallWithRes(serviceReq, { signal });
           consecutiveTransientErrors = 0;
-
-          if (response.refresh_token && response.access_token) {
-            return response;
-          }
-
-          if (response.new_client_id) {
-            pollRequest.client_id = response.new_client_id;
-          }
-
-          if (response.new_challenge_url) {
-            options?.onChallenge?.(response.new_challenge_url);
-          }
-
-          await setTimeout(pollInterval, undefined, { signal });
         } catch (error) {
           if (options?.signal?.aborted) {
             throw options.signal.reason instanceof SteamClientError
@@ -238,6 +225,36 @@ export class AuthenticationService implements ImplementedAuthenticationService {
 
           this.wrapServiceError("Failed to poll auth session status", error);
         }
+
+        if (response.refresh_token && response.access_token) {
+          return response;
+        }
+
+        if (response.new_client_id) {
+          pollRequest.client_id = response.new_client_id;
+        }
+
+        if (response.new_challenge_url) {
+          options?.onChallenge?.(response.new_challenge_url);
+        }
+
+        try {
+          await setTimeout(pollInterval, undefined, { signal });
+        } catch (waitError) {
+          if (options?.signal?.aborted) {
+            throw options.signal.reason instanceof SteamClientError
+              ? options.signal.reason
+              : new SteamClientError("Polling cancelled", "session", waitError);
+          }
+          if (timeoutController.signal.aborted || signal.aborted) {
+            throw new SteamClientError(
+              `Polling timed out after ${maxDuration / 1000} seconds.`,
+              "session",
+              waitError,
+            );
+          }
+          this.wrapServiceError("Failed to poll auth session status", waitError);
+        }
       }
 
       if (options?.signal?.aborted) {
@@ -269,7 +286,7 @@ export class AuthenticationService implements ImplementedAuthenticationService {
     if (error instanceof SteamProtocolError) {
       return error.subsystem === "pending-request" && !error.message.includes("aborted");
     }
-    return true;
+    return false;
   }
 
   async UpdateAuthSessionWithSteamGuardCode(

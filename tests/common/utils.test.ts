@@ -26,12 +26,21 @@ describe("common/utils", () => {
       header: { typ: "JWT", alg: "EdDSA" },
       payload: {
         iss: "steam",
+        aud: ["client", "web", "renew", "derive"],
         per: 1,
         exp: now + 300,
         nbf: now - 1,
       },
     };
     expect(isValidRefreshToken(valid as never)).toBe(true);
+
+    // Ephemeral refresh tokens (per: 0) are valid
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, per: 0 },
+      } as never),
+    ).toBe(true);
 
     const token = `${toBase64Url(JSON.stringify(valid.header))}.${toBase64Url(JSON.stringify(valid.payload))}.sig`;
     expect(isValidRefreshToken(token)).toBe(true);
@@ -42,10 +51,24 @@ describe("common/utils", () => {
         payload: { ...valid.payload, iss: "other" },
       } as never),
     ).toBe(false);
+    // Web-only / mobile-only tokens without "client" audience are rejected
     expect(
       isValidRefreshToken({
         ...valid,
-        payload: { ...valid.payload, per: 0 },
+        payload: { ...valid.payload, aud: ["web", "renew"] },
+      } as never),
+    ).toBe(false);
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, aud: undefined },
+      } as never),
+    ).toBe(false);
+    // Invalid persistence value is rejected
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, per: 2 },
       } as never),
     ).toBe(false);
     expect(

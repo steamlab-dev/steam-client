@@ -117,4 +117,31 @@ describe("ProtoResponseHandler", () => {
       } as never),
     ).toThrow(UnsupportedSteamMessageError);
   });
+
+  it("rejects CMsgClientLogOnResponse with EResult.Fail when eresult is omitted on the wire", () => {
+    const protos = { decode: vi.fn().mockReturnValue({}) };
+    const protoMessenger = {
+      resolveRequest: vi.fn(),
+      rejectRequest: vi.fn(),
+    };
+
+    const handler = new ProtoResponseHandler(protos as never, protoMessenger as never);
+    handler.handle({
+      eMsg: EMsg.k_EMsgClientLogOnResponse,
+      isProto: true,
+      msgName: "ClientLogOnResponse",
+      rawBody: Buffer.alloc(0),
+      header: { jobid_target: 77n },
+    } as never);
+
+    expect(protoMessenger.resolveRequest).not.toHaveBeenCalled();
+    expect(protoMessenger.rejectRequest).toHaveBeenCalledWith(
+      EMsg.k_EMsgClientLogOnResponse,
+      expect.objectContaining({
+        eresultCode: 2,
+        eresultName: "Fail",
+      }),
+      77n,
+    );
+  });
 });

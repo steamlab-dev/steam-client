@@ -6,6 +6,7 @@ import {
   EMsg,
   type ServiceCallsWithOutRes,
   ServiceCallTargetJobNameMap,
+  ServiceCallToResMap,
   type SteamProtos,
 } from "@/common/steam-language";
 import type { Connection } from "@/connection/connection";
@@ -13,6 +14,7 @@ import { SteamProtoConstants } from "../constants";
 import { ServiceCallMessengerError } from "../error";
 import type { ProtoManager as SteamProtoManager } from "../proto-manager";
 import type { SessionManager } from "../session-manager";
+import { JobIdGenerator } from "./common/job-id-generator";
 import { PendingRequestMap } from "./common/pending-request-map";
 import type { ProtoHeaderBuilder } from "./common/proto-header-builder";
 import type {
@@ -27,12 +29,13 @@ const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallMessenger";
 
 export class ServiceCallMessenger {
-  private lastGeneratedId = 0n;
   private readonly protos: SteamProtoManager;
   private readonly connection: Connection;
   private readonly session: SessionManager;
   private readonly headerBuilder: ProtoHeaderBuilder;
   private readonly pendingRequest: PendingRequestMap<string, unknown>;
+  private readonly jobIdGenerator: JobIdGenerator;
+  private readonly pendingResponseProtos = new Map<string, string>();
 
   constructor(
     protos: SteamProtoManager,
@@ -42,12 +45,14 @@ export class ServiceCallMessenger {
     pendingRequest: PendingRequestMap<string, unknown> = new PendingRequestMap(
       PENDING_REQUEST_TIMEOUT_MS,
     ),
+    jobIdGenerator: JobIdGenerator = new JobIdGenerator(),
   ) {
     this.protos = protos;
     this.connection = connection;
     this.session = session;
     this.headerBuilder = headerBuilder;
     this.pendingRequest = pendingRequest;
+    this.jobIdGenerator = jobIdGenerator;
   }
 
   public sendWithResponse<K extends ServiceCallNamesWithResponse>(
@@ -73,7 +78,27 @@ export class ServiceCallMessenger {
     }
 
     const key = jobIdSource.toString();
-    const promise = this.pendingRequest.add(key, options) as Promise<ServiceCallResponsePayload<K>>;
+    const expectedResProto = ServiceCallToResMap[req.message];
+    if (expectedResProto) {
+      this.pendingResponseProtos.set(key, expectedResProto);
+    }
+
+    let promise: Promise<ServiceCallResponsePayload<K>>;
+    try {
+      promise = this.pendingRequest.add(key, options) as Promise<ServiceCallResponsePayload<K>>;
+    } catch (err) {
+      this.pendingResponseProtos.delete(key);
+      throw err;
+    }
+
+    promise.then(
+      () => {
+        this.pendingResponseProtos.delete(key);
+      },
+      () => {
+        this.pendingResponseProtos.delete(key);
+      },
+    );
 
     const failPending = (err: unknown) => {
       this.pendingRequest.reject(
@@ -106,6 +131,18 @@ export class ServiceCallMessenger {
     }
   }
 
+  /**
+   * Returns the expected response protobuf type name registered for a pending `jobid_target`.
+   */
+  public getExpectedResponseProto(
+    jobIdTarget: SteamProtos["CMsgProtoBufHeader"]["jobid_target"],
+  ): string | undefined {
+    if (!jobIdTarget || jobIdTarget === SteamProtoConstants.JobNone) {
+      return undefined;
+    }
+    return this.pendingResponseProtos.get(jobIdTarget.toString());
+  }
+
   public resolveRequest(
     jobIdTarget: SteamProtos["CMsgProtoBufHeader"]["jobid_target"],
     body: unknown,
@@ -114,7 +151,9 @@ export class ServiceCallMessenger {
       return false;
     }
 
-    return this.pendingRequest.resolve(jobIdTarget.toString(), body);
+    const key = jobIdTarget.toString();
+    this.pendingResponseProtos.delete(key);
+    return this.pendingRequest.resolve(key, body);
   }
 
   public rejectRequest(
@@ -125,10 +164,13 @@ export class ServiceCallMessenger {
       return false;
     }
 
-    return this.pendingRequest.reject(jobIdTarget.toString(), error);
+    const key = jobIdTarget.toString();
+    this.pendingResponseProtos.delete(key);
+    return this.pendingRequest.reject(key, error);
   }
 
   public cleanUp(): void {
+    this.pendingResponseProtos.clear();
     this.pendingRequest.cleanUp(new ServiceCallMessengerError(CLEANUP_ERROR_MESSAGE));
   }
 
@@ -166,7 +208,6 @@ export class ServiceCallMessenger {
   }
 
   private genUniqueJobIdSource(): bigint {
-    this.lastGeneratedId += 1n;
-    return this.lastGeneratedId;
+    return this.jobIdGenerator.next();
   }
 }

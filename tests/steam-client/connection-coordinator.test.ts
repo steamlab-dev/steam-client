@@ -280,6 +280,62 @@ describe("ConnectionCoordinator", () => {
     expect(coordinator.getSnapshot().globalState).toBe("OPEN");
   });
 
+  it("skips OPEN scopes when selecting a global HALF_OPEN canary and resets global consecutiveFailures on CLOSED success", async () => {
+    const coordinator = new ConnectionCoordinator({
+      minSpacingMs: 0,
+      spacingJitterMs: 0,
+      failureThreshold: 2,
+      baseOutageDelayMs: 5_000,
+      maxOutageDelayMs: 60_000,
+      now: () => Date.now(),
+      random: () => 0,
+    });
+
+    const openProxy = { protocol: "socks5" as const, host: "open.proxy", port: 1080 };
+    const goodProxy = { protocol: "socks5" as const, host: "healthy.proxy", port: 1080 };
+
+    // Trip openProxy scope breaker (OPEN for 5s), then trip global breaker (OPEN for 5s)
+    coordinator.recordOutageSignal(openProxy, "connect", "infra_failure");
+    coordinator.recordOutageSignal(openProxy, "connect", "infra_failure");
+    coordinator.recordOutageSignal(goodProxy, "connect", "infra_failure");
+    // Re-open openProxy with a second failure wave so its nextProbeAt is further out than global
+    await vi.advanceTimersByTimeAsync(5_000);
+    // Global breaker transitions to HALF_OPEN while openProxy is given a fresh failure first
+    coordinator.recordOutageSignal(openProxy, "connect", "infra_failure");
+    expect(coordinator.getSnapshot(openProxy).scopeState).toBe("OPEN");
+
+    let openGranted = false;
+    let goodGranted = false;
+    const pOpen = coordinator.acquire({ proxy: openProxy, phase: "connect" }).then((p) => {
+      openGranted = true;
+      return p;
+    });
+    const pGood = coordinator.acquire({ proxy: goodProxy, phase: "connect" }).then((p) => {
+      goodGranted = true;
+      return p;
+    });
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    const goodPermit = await pGood;
+    expect(goodGranted).toBe(true);
+    expect(openGranted).toBe(false);
+    goodPermit.reportOutcome("connect", "success");
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    const openPermit = await pOpen;
+    openPermit.reportOutcome("connect", "success");
+
+    // Verify CLOSED success resets global consecutiveFailures so a single later failure doesn't trip it
+    coordinator.recordOutageSignal(openProxy, "connect", "infra_failure");
+    coordinator.recordOutageSignal(goodProxy, "connect", "infra_failure");
+    // At this point global breaker has 1 failure (below threshold 2) -> success resets it to 0
+    const resetPermit = await coordinator.acquire({ proxy: goodProxy, phase: "connect" });
+    resetPermit.reportOutcome("connect", "success");
+    coordinator.recordOutageSignal(openProxy, "connect", "infra_failure");
+    coordinator.recordOutageSignal(goodProxy, "connect", "infra_failure");
+    expect(coordinator.getSnapshot().globalState).toBe("CLOSED");
+  });
+
   it("applies rate-limit cooldown and supports AbortSignal cancellation cleanly", async () => {
     const coordinator = new ConnectionCoordinator({
       minSpacingMs: 0,

@@ -65,6 +65,7 @@ export interface SteamMessageWarning {
 export interface MessageHandlerLifecycleEvents {
   messageError: (error: MessageHandlerError) => void;
   messageWarning: (warning: SteamMessageWarning) => void;
+  serviceNotification: (message: DecodedServiceMethodMessage) => void;
 }
 
 export type MessageHandlerEvents = MessageHandlerLifecycleEvents & SteamMessageEvents;
@@ -110,7 +111,10 @@ export type DecodedProtoMessage<K extends ProtoMappedEMsg = ProtoMappedEMsg> =
 export type DecodedNonProtoMessage = NonProtoMessagesByName[keyof NonProtoMessagesByName];
 
 export type DecodedServiceMethodMessage = ProtoMessage & {
-  eMsg: typeof EMsg.k_EMsgServiceMethod | typeof EMsg.k_EMsgServiceMethodResponse;
+  eMsg:
+    | typeof EMsg.k_EMsgServiceMethod
+    | typeof EMsg.k_EMsgServiceMethodSendToClient
+    | typeof EMsg.k_EMsgServiceMethodResponse;
   msgName: string;
   body: Record<string, unknown>;
 };

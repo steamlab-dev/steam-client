@@ -42,12 +42,12 @@ export class SessionManager {
   }
 
   /**
-   * Sets the client session ID. This can only be done once per session,
-   * when the current client ID is the default unset value.
+   * Sets the client session ID. Can be updated before login completes (so a failed
+   * logon or re-login does not leave a stale session ID), and becomes immutable once logged in.
    */
   public setClientId(clientId?: number): void {
     if (
-      this.clientId === 0 &&
+      (!this.isLoggedInState || this.clientId === 0) &&
       typeof clientId === "number" &&
       Number.isInteger(clientId) &&
       clientId !== 0

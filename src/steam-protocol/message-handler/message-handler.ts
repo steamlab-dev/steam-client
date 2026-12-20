@@ -6,8 +6,10 @@ import { EMsg } from "@/common/steam-language";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { Connection } from "@/connection/connection";
 import { MessageHandlerError, UnsupportedSteamMessageError } from "../error";
+import { isServiceNotificationEMsg } from "./handlers/common/util";
 import type { MessageParser } from "./parser";
 import type {
+  DecodedServiceMethodMessage,
   MessageHandlerEvents,
   MsgHandler,
   ParsedMessage,
@@ -42,9 +44,24 @@ export class MessageHandler {
     this.handlers.push(...items);
   }
 
+  /** Detaches socket data listener without tearing down in-flight async parsing. */
+  public stopListening(): void {
+    this.connection.off("data", this.handleIncomingData);
+  }
+
+  /** Whether an async message parse/dispatch task is currently in flight. */
+  public hasPendingWork(): boolean {
+    return this.processingTail !== null;
+  }
+
+  /** Resolves once all currently queued async parse/dispatch tasks complete. */
+  public waitForIdle(): Promise<void> {
+    return this.processingTail ?? RESOLVED_PROMISE;
+  }
+
   public cleanUp() {
     this.cleanedUp = true;
-    this.connection.off("data", this.handleIncomingData);
+    this.stopListening();
     this.handlers.length = 0;
   }
 
@@ -162,6 +179,7 @@ export class MessageHandler {
 
       let currentMessage: ParsedMessage = message;
       let publicMessage: PublicSteamMessage | undefined;
+      let serviceNotification: DecodedServiceMethodMessage | undefined;
       let failed = false;
 
       for (let h = 0; h < this.handlers.length; h++) {
@@ -176,7 +194,9 @@ export class MessageHandler {
             continue;
           }
           currentMessage = decoded;
-          if (this.isPublicMessage(decoded)) {
+          if (this.isServiceNotification(decoded)) {
+            serviceNotification = decoded;
+          } else if (this.isPublicMessage(decoded)) {
             publicMessage = decoded;
           }
         } catch (error) {
@@ -201,7 +221,9 @@ export class MessageHandler {
         }
       }
 
-      if (!failed && !this.cleanedUp && publicMessage) {
+      if (!failed && serviceNotification) {
+        this.emitServiceNotification(serviceNotification);
+      } else if (!failed && publicMessage) {
         this.emitPublicMessage(publicMessage);
       }
     }
@@ -229,10 +251,41 @@ export class MessageHandler {
     }
   }
 
+  private emitServiceNotification(message: DecodedServiceMethodMessage): void {
+    const hasListeners =
+      typeof this.emitter.listenerCount === "function"
+        ? this.emitter.listenerCount("serviceNotification") > 0
+        : true;
+    if (!hasListeners) {
+      return;
+    }
+
+    try {
+      this.emitter.emit("serviceNotification", message);
+    } catch (error) {
+      if (!this.cleanedUp) {
+        this.emitter.emit(
+          "messageError",
+          new MessageHandlerError(
+            `Unhandled error in serviceNotification listener (${message.msgName})`,
+            message,
+            error,
+          ),
+        );
+      }
+    }
+  }
+
+  private isServiceNotification(message: SteamMessage): message is DecodedServiceMethodMessage {
+    return isServiceNotificationEMsg(message.eMsg);
+  }
+
   // Service calls are resolved directly on their pending RPC promises by ServiceCallMessenger.
   private isPublicMessage(message: SteamMessage): message is PublicSteamMessage {
     return (
-      message.eMsg !== EMsg.k_EMsgServiceMethod && message.eMsg !== EMsg.k_EMsgServiceMethodResponse
+      message.eMsg !== EMsg.k_EMsgServiceMethod &&
+      message.eMsg !== EMsg.k_EMsgServiceMethodSendToClient &&
+      message.eMsg !== EMsg.k_EMsgServiceMethodResponse
     );
   }
 }

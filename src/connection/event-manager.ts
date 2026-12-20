@@ -16,6 +16,7 @@ export class EventManager {
   private disconnectedFired = false;
   private disconnectImmediate?: NodeJS.Immediate;
   private isAttached = false;
+  private idleTimeoutConfigured = false;
   private socket?: Socket;
   private errorHandler?: (error: Error) => void;
   private closeHandler?: (hadError: boolean) => void;
@@ -47,6 +48,17 @@ export class EventManager {
     this.socket = context.socket;
     this.isAttached = true;
     this.disconnectedFired = false;
+    this.idleTimeoutConfigured = false;
+    if (typeof context.socket.setKeepAlive === "function") {
+      context.socket.setKeepAlive(true, 30_000);
+    }
+    if (
+      context.options?.idleTimeoutMs !== undefined &&
+      typeof context.socket.setTimeout === "function"
+    ) {
+      context.socket.setTimeout(context.options.idleTimeoutMs);
+      this.idleTimeoutConfigured = true;
+    }
     this.attachSocketEvents();
     this.attachDataParseErrorListener();
   }
@@ -67,6 +79,10 @@ export class EventManager {
     this.detachSocketEvents();
     this.detachDataParseErrorListener();
 
+    if (this.idleTimeoutConfigured && typeof this.socket?.setTimeout === "function") {
+      this.socket.setTimeout(0);
+    }
+
     // Reset state
     this.errorHandler = undefined;
     this.closeHandler = undefined;
@@ -74,6 +90,7 @@ export class EventManager {
     this.dataParseErrorHandler = undefined;
     this.socket = undefined;
     this.disconnectedFired = false;
+    this.idleTimeoutConfigured = false;
     this.isAttached = false;
   }
 

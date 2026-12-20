@@ -2,7 +2,7 @@
  * Decodes standard protobuf Steam packets and resolves any matching pending requests on `ProtoMessenger`.
  */
 
-import { EMsgMapToProtoName, EResult } from "@/common/steam-language";
+import { EMsg, EMsgMapToProtoName, EResult } from "@/common/steam-language";
 import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import type { ProtoManager } from "@/steam-protocol/proto-manager";
 import type { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
@@ -55,7 +55,12 @@ export class ProtoResponseHandler implements MsgHandler {
     } as DecodedProtoMessage;
 
     const bodyRecord = decodedMessage.body as Record<string, unknown>;
-    const eresult = extractEResult(bodyRecord, decodedMessage.header.eresult);
+    const rawEResult = extractEResult(bodyRecord, decodedMessage.header.eresult);
+    // Proto2 CMsgClientLogOnResponse.eresult defaults to EResult.Fail (2) when omitted on the wire.
+    const eresult =
+      message.eMsg === EMsg.k_EMsgClientLogOnResponse && rawEResult === undefined
+        ? EResult.Fail
+        : rawEResult;
 
     if (eresult !== undefined && eresult !== EResult.OK) {
       //  reject awaiting request

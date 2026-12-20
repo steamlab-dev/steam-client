@@ -16,14 +16,33 @@ import {
 const base64UrlToHex = (value: string) => Buffer.from(value, "base64url").toString("hex");
 
 describe("steam-client/services/utils", () => {
-  it("creates machine name and id", () => {
+  it("creates machine name and valid 155-byte Binary VDF machine id with ASCII hex values", () => {
     const machineName = createMachineName();
-    const machineId = createMachineId();
-
     expect(machineName).toMatch(/^DESKTOP-[A-Z]{5}$/);
-    expect(machineId).toBeInstanceOf(Buffer);
-    expect(machineId.length).toBeGreaterThan(30);
-    expect(machineId.toString("hex")).toContain("42423300");
+
+    for (let i = 0; i < 50; i++) {
+      const machineId = createMachineId();
+      expect(machineId).toBeInstanceOf(Buffer);
+      // 1 + 14 ("MessageObject\0") + 3 * (1 + 4 + 40 + 1) + 2 = 155 bytes
+      expect(machineId.length).toBe(155);
+      expect(machineId[0]).toBe(0x00);
+      expect(machineId.subarray(1, 15).toString("ascii")).toBe("MessageObject\0");
+
+      let offset = 15;
+      for (const key of ["BB3", "FF2", "3B3"]) {
+        expect(machineId[offset]).toBe(0x01);
+        offset += 1;
+        expect(machineId.subarray(offset, offset + 4).toString("ascii")).toBe(`${key}\0`);
+        offset += 4;
+        const val = machineId.subarray(offset, offset + 40).toString("ascii");
+        expect(val).toMatch(/^[0-9a-f]{40}$/);
+        expect(machineId.subarray(offset, offset + 40).includes(0x00)).toBe(false);
+        offset += 40;
+        expect(machineId[offset]).toBe(0x00);
+        offset += 1;
+      }
+      expect(machineId.subarray(offset)).toEqual(Buffer.from([0x08, 0x08]));
+    }
   });
 
   it("encrypts password with valid RSA key and wraps errors", async () => {

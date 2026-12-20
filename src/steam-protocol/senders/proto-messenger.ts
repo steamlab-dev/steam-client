@@ -7,6 +7,7 @@ import type { Connection } from "@/connection/connection";
 import { SteamProtoConstants } from "@/steam-protocol/constants";
 import type { ProtoManager as SteamProtoManager } from "@/steam-protocol/proto-manager";
 import { ProtoMessengerError } from "../error";
+import { JobIdGenerator } from "./common/job-id-generator";
 import type { ProtoHeaderBuilder } from "./common/proto-header-builder";
 import type { MessengerRequestOptions, ProtoRequestMessage, ProtoResponseMessage } from "./types";
 
@@ -24,21 +25,23 @@ type PendingProtoEntry = {
 };
 
 export class ProtoMessenger {
-  private lastJobId = 0n;
   private readonly pendingByJobId = new Map<bigint, PendingProtoEntry>();
   private readonly pendingByEMsg = new Map<EMsg, PendingProtoEntry[]>();
   private readonly protos: SteamProtoManager;
   private readonly connection: Connection;
   private readonly headerBuilder: ProtoHeaderBuilder;
+  private readonly jobIdGenerator: JobIdGenerator;
 
   constructor(
     protos: SteamProtoManager,
     connection: Connection,
     headerBuilder: ProtoHeaderBuilder,
+    jobIdGenerator: JobIdGenerator = new JobIdGenerator(),
   ) {
     this.protos = protos;
     this.connection = connection;
     this.headerBuilder = headerBuilder;
+    this.jobIdGenerator = jobIdGenerator;
   }
 
   sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
@@ -247,8 +250,7 @@ export class ProtoMessenger {
   }
 
   private nextJobId(): bigint {
-    this.lastJobId += 1n;
-    return this.lastJobId;
+    return this.jobIdGenerator.next();
   }
 
   private resolveResponseEMsg<K extends EMsg, T extends EMsg | undefined>(

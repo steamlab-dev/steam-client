@@ -580,6 +580,62 @@ describe("WebSocketDataParser", () => {
         expect(parseErrorSpy).not.toHaveBeenCalled();
         expect(parser.getBufferSize()).toBe(2);
       });
+
+      it("parses RFC 6455 CLOSE frame code and reason and echoes a masked CLOSE frame", async () => {
+        const writeSpy = vi.fn();
+        (
+          mockSocket as unknown as { writable: boolean; destroyed: boolean; write: unknown }
+        ).writable = true;
+        (
+          mockSocket as unknown as { writable: boolean; destroyed: boolean; write: unknown }
+        ).destroyed = false;
+        (mockSocket as unknown as { writable: boolean; destroyed: boolean; write: unknown }).write =
+          writeSpy;
+
+        const payload = Buffer.concat([Buffer.from([0x03, 0xe8]), Buffer.from("bye", "utf8")]);
+        const closeFrame = Buffer.concat([Buffer.from([0x88, payload.length]), payload]);
+
+        const errorPromise = new Promise<ParserError>((resolve) => {
+          emitter.on("dataParseError", resolve);
+        });
+        mockSocket.emit("data", closeFrame);
+        const error = await errorPromise;
+        expect(error.message).toContain("code 1000: bye");
+
+        expect(writeSpy).toHaveBeenCalledTimes(1);
+        const echoed = writeSpy.mock.calls[0]?.[0] as Buffer;
+        expect(echoed[0]).toBe(0x88);
+        expect(echoed[1]).toBe(0x82); // masked 2-byte status code
+        const mask = echoed.subarray(2, 6);
+        const echoedCode = Buffer.from([
+          (echoed[6] as number) ^ (mask[0] as number),
+          (echoed[7] as number) ^ (mask[1] as number),
+        ]).readUInt16BE(0);
+        expect(echoedCode).toBe(1000);
+      });
+
+      it("handles empty and invalid 1-byte RFC 6455 CLOSE payloads", async () => {
+        const writeSpy = vi.fn();
+        (
+          mockSocket as unknown as { writable: boolean; destroyed: boolean; write: unknown }
+        ).writable = true;
+        (
+          mockSocket as unknown as { writable: boolean; destroyed: boolean; write: unknown }
+        ).destroyed = false;
+        (mockSocket as unknown as { writable: boolean; destroyed: boolean; write: unknown }).write =
+          writeSpy;
+
+        const errors: ParserError[] = [];
+        emitter.on("dataParseError", (err) => errors.push(err));
+
+        mockSocket.emit("data", Buffer.from([0x88, 0x00]));
+        mockSocket.emit("data", Buffer.from([0x88, 0x01, 0x03]));
+
+        expect(errors).toHaveLength(2);
+        expect(errors[0]?.message).toContain("Steam closed the connection.");
+        expect(errors[1]?.message).toContain("invalid 1-byte close payload");
+        expect(writeSpy).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });

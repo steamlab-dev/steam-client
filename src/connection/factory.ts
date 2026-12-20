@@ -29,8 +29,8 @@ const sharedPipeline: ConnectionPipeline = new ConnectionPipeline()
   .addStep(new ConnectorStep())
   .addStep(new TransportStep())
   .addStep(new AttachDataSenderStep())
-  .addStep(new AttachDataParserStep())
-  .addStep(new EventManagerStep());
+  .addStep(new EventManagerStep())
+  .addStep(new AttachDataParserStep());
 
 /**
  * Initializes the connection pipeline context using provided options and component implementations.

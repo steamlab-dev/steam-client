@@ -37,7 +37,12 @@ export function resolvePollIntervalMs(intervalSeconds?: number): number {
 
 /** Extracts the numeric 64-bit SteamID from a Steam refresh token JWT `sub` claim. */
 export function extractSteamIdFromRefreshToken(refreshToken: string): bigint {
-  const token = jwtToJson(refreshToken);
+  let token: ReturnType<typeof jwtToJson>;
+  try {
+    token = jwtToJson(refreshToken);
+  } catch (err) {
+    throw new SteamClientError("Invalid refresh token format", "validation", err);
+  }
   if (typeof token.payload.sub !== "string" || !/^\d+$/.test(token.payload.sub)) {
     throw new SteamClientError("Invalid refresh token subject (sub)", "validation");
   }
@@ -70,7 +75,7 @@ async function submitGuardCode(
   clientId: bigint | undefined,
   steamId: bigint | undefined,
   credentials: CredentialLoginInput,
-  options?: LoginOptions,
+  signal: AbortSignal,
 ): Promise<boolean> {
   const GuardType = EAuthSessionGuardType;
   const hasDeviceCode = hasConfirmationType(
@@ -104,8 +109,8 @@ async function submitGuardCode(
     : GuardType.k_EAuthSessionGuardType_EmailCode;
 
   const code = await credentials.onGuardCode(mapSteamGuardToString(guardType));
-  if (options?.signal?.aborted) {
-    throw new SteamClientError("Login cancelled", "session", options.signal.reason);
+  if (signal.aborted) {
+    throw new SteamClientError("Login cancelled", "session", signal.reason);
   }
 
   await authService.UpdateAuthSessionWithSteamGuardCode(
@@ -115,7 +120,7 @@ async function submitGuardCode(
       client_id: clientId,
       steamid: steamId,
     },
-    options?.signal ? { signal: options.signal } : undefined,
+    { signal },
   );
   return true;
 }
@@ -149,6 +154,7 @@ async function handleLoginConfirmations(
   clientId: bigint | undefined,
   steamId: bigint | undefined,
   credentials: CredentialLoginInput,
+  signal: AbortSignal,
   options?: LoginOptions,
 ): Promise<void> {
   const preferCode =
@@ -157,21 +163,14 @@ async function handleLoginConfirmations(
 
   if (preferCode) {
     if (
-      (await submitGuardCode(
-        authService,
-        confirmations,
-        clientId,
-        steamId,
-        credentials,
-        options,
-      )) ||
+      (await submitGuardCode(authService, confirmations, clientId, steamId, credentials, signal)) ||
       notifyConfirmationRequired(confirmations, credentials)
     ) {
       return;
     }
   } else if (
     notifyConfirmationRequired(confirmations, credentials) ||
-    (await submitGuardCode(authService, confirmations, clientId, steamId, credentials, options))
+    (await submitGuardCode(authService, confirmations, clientId, steamId, credentials, signal))
   ) {
     return;
   }
@@ -200,7 +199,7 @@ export async function authenticateWithQr(
 
   const beginAuthRes = await authService.BeginAuthSessionViaQR(
     { device_details: deviceDetails },
-    options?.signal ? { signal: options.signal } : undefined,
+    { signal: pollSignal },
   );
 
   if (!beginAuthRes.challenge_url) {
@@ -246,9 +245,7 @@ export async function authenticateWithCredentials(
   };
 
   const rsaReq = { account_name: credentials.accountName };
-  const rsaKeyRes = options?.signal
-    ? await authService.GetPasswordRSAPublicKey(rsaReq, { signal: options.signal })
-    : await authService.GetPasswordRSAPublicKey(rsaReq);
+  const rsaKeyRes = await authService.GetPasswordRSAPublicKey(rsaReq, { signal: pollSignal });
 
   const encryptedPassword = await encryptRsaPassword(credentials.password, rsaKeyRes);
 
@@ -264,9 +261,9 @@ export async function authenticateWithCredentials(
       ? { remember_login: credentials.rememberLogin }
       : {}),
   };
-  const beginRes = options?.signal
-    ? await authService.BeginAuthSessionViaCredentials(beginReq, { signal: options.signal })
-    : await authService.BeginAuthSessionViaCredentials(beginReq);
+  const beginRes = await authService.BeginAuthSessionViaCredentials(beginReq, {
+    signal: pollSignal,
+  });
 
   await handleLoginConfirmations(
     authService,
@@ -274,11 +271,12 @@ export async function authenticateWithCredentials(
     beginRes.client_id,
     beginRes.steamid,
     credentials,
+    pollSignal,
     options,
   );
 
-  if (options?.signal?.aborted) {
-    throw new SteamClientError("Login cancelled", "session", options.signal.reason);
+  if (pollSignal.aborted) {
+    throw new SteamClientError("Login cancelled", "session", pollSignal.reason);
   }
 
   if (!beginRes.client_id || !beginRes.request_id) {

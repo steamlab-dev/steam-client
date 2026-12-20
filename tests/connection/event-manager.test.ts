@@ -60,6 +60,31 @@ describe("EventManager", () => {
       expect(emitterOnSpy).toHaveBeenCalledWith("dataParseError", expect.any(Function));
     });
 
+    it("enables TCP keepalive and wires optional idleTimeoutMs with cleanup reset", () => {
+      const keepAliveSocket = createMockSocket() as ReturnType<typeof createMockSocket> & {
+        setKeepAlive: ReturnType<typeof vi.fn>;
+        setTimeout: ReturnType<typeof vi.fn>;
+      };
+      keepAliveSocket.setKeepAlive = vi.fn();
+      keepAliveSocket.setTimeout = vi.fn();
+
+      manager.attachEvents({
+        socket: keepAliveSocket,
+        parser,
+        options: {
+          steamCM: { host: "127.0.0.1", port: 27017 },
+          timeout: 5_000,
+          idleTimeoutMs: 60_000,
+        },
+      } as unknown as ConnectionContext);
+
+      expect(keepAliveSocket.setKeepAlive).toHaveBeenCalledWith(true, 30_000);
+      expect(keepAliveSocket.setTimeout).toHaveBeenCalledWith(60_000);
+
+      manager.cleanUp();
+      expect(keepAliveSocket.setTimeout).toHaveBeenCalledWith(0);
+    });
+
     it("throws an error if context is invalid", () => {
       const expectedError = "A valid ConnectionContext with a socket and parser is required.";
       expect(() => manager.attachEvents(undefined as unknown as ConnectionContext)).toThrow(

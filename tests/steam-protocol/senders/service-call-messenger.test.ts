@@ -256,4 +256,31 @@ describe("ServiceCallMessenger", () => {
     expect(connection.send).not.toHaveBeenCalled();
     expect(headerBuilder.build).not.toHaveBeenCalled();
   });
+
+  it("tracks and cleans up expected response proto names for pending job IDs", async () => {
+    const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
+    const connection = { send: vi.fn().mockResolvedValue(undefined) };
+    const session = { isLoggedIn: vi.fn().mockReturnValue(true) };
+    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const messenger = new ServiceCallMessenger(
+      protos as never,
+      connection as never,
+      session as never,
+      headerBuilder as never,
+    );
+
+    const pending = messenger.sendWithResponse({
+      message: "CAuthentication_BeginAuthSessionViaQR_Request",
+      payload: {} as never,
+    });
+
+    expect(messenger.getExpectedResponseProto(1n)).toBe(
+      "CAuthentication_BeginAuthSessionViaQR_Response",
+    );
+    expect(messenger.getExpectedResponseProto(undefined)).toBeUndefined();
+
+    messenger.resolveRequest(1n, { client_id: 9n });
+    await expect(pending).resolves.toEqual({ client_id: 9n });
+    expect(messenger.getExpectedResponseProto(1n)).toBeUndefined();
+  });
 });

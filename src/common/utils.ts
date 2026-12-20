@@ -57,7 +57,9 @@ const isValidRefreshToken = (jwt: SteamJWT | string): boolean => {
 
   return (
     payload.iss === "steam" &&
-    payload.per === 1 &&
+    (payload.per === 0 || payload.per === 1) &&
+    Array.isArray(payload.aud) &&
+    payload.aud.includes("client") &&
     typeof payload.exp === "number" &&
     Number.isFinite(payload.exp) &&
     typeof payload.nbf === "number" &&

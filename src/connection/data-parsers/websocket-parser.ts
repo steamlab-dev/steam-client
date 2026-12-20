@@ -346,11 +346,10 @@ export class WebSocketDataParser implements DataParser {
     }
 
     // --- Handle Control Frames ---
-    if (opcode === WebSocketOpcode.CLOSE) {
-      throw new ParserError("Steam closed the connection.");
-    }
-
-    const isControlFrame = opcode === WebSocketOpcode.PING || opcode === WebSocketOpcode.PONG;
+    const isControlFrame =
+      opcode === WebSocketOpcode.CLOSE ||
+      opcode === WebSocketOpcode.PING ||
+      opcode === WebSocketOpcode.PONG;
 
     if (isControlFrame && !isFinal) {
       throw new ParserError("WebSocket control frames must not be fragmented");
@@ -420,9 +419,12 @@ export class WebSocketDataParser implements DataParser {
     }
 
     if (isControlFrame) {
-      if (opcode === WebSocketOpcode.PING) {
+      if (opcode === WebSocketOpcode.CLOSE) {
+        const closePayload = this.extractPayload(headerSize, payloadLength);
+        this.handleCloseFrame(closePayload);
+      } else if (opcode === WebSocketOpcode.PING) {
         const pingPayload = this.extractPayload(headerSize, payloadLength);
-        this.sendPong(pingPayload);
+        this.sendControlFrame(WebSocketOpcode.PONG, pingPayload);
       } else {
         this.consume(totalFrameSize);
       }
@@ -464,9 +466,31 @@ export class WebSocketDataParser implements DataParser {
   }
 
   /**
-   * Replies to a server PING control frame with a masked RFC 6455 PONG frame echoing the payload.
+   * Parses an RFC 6455 CLOSE frame payload, echoes a masked CLOSE frame, and throws
+   * a descriptive `ParserError` containing the status code and reason when present.
    */
-  private sendPong(payload: Buffer): void {
+  private handleCloseFrame(payload: Buffer): never {
+    if (payload.length === 1) {
+      this.sendControlFrame(WebSocketOpcode.CLOSE, EMPTY_BUFFER);
+      throw new ParserError("Steam closed the connection (invalid 1-byte close payload).");
+    }
+
+    if (payload.length >= 2) {
+      const code = payload.readUInt16BE(0);
+      const reason = payload.length > 2 ? payload.subarray(2).toString("utf8") : "";
+      this.sendControlFrame(WebSocketOpcode.CLOSE, payload.subarray(0, 2));
+      const detail = reason ? `code ${code}: ${reason}` : `code ${code}`;
+      throw new ParserError(`Steam closed the connection (${detail}).`);
+    }
+
+    this.sendControlFrame(WebSocketOpcode.CLOSE, EMPTY_BUFFER);
+    throw new ParserError("Steam closed the connection.");
+  }
+
+  /**
+   * Sends a masked RFC 6455 control frame (e.g. PONG or CLOSE echo).
+   */
+  private sendControlFrame(opcode: number, payload: Buffer): void {
     const socket = this.socket;
     if (!socket?.writable || socket.destroyed || typeof socket.write !== "function") {
       return;
@@ -475,7 +499,7 @@ export class WebSocketDataParser implements DataParser {
     const len = payload.length;
     const mask = randomBytes(4);
     const frame = Buffer.allocUnsafe(6 + len);
-    frame[0] = FIN_BIT | WebSocketOpcode.PONG;
+    frame[0] = FIN_BIT | opcode;
     frame[1] = MASK_BIT | len;
     frame[2] = mask[0] as number;
     frame[3] = mask[1] as number;

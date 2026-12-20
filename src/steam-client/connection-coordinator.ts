@@ -323,6 +323,17 @@ export class ConnectionCoordinator {
         continue;
       }
       const scope = this.getOrCreateScope(waiter.scopeKey);
+      this.advanceBreakerIfDue(scope.breaker, now);
+
+      if (scope.breaker.state === "OPEN") {
+        this.armProbeTimer(scope.breaker, now);
+        continue;
+      }
+
+      if (scope.breaker.state === "HALF_OPEN" && scope.breaker.canaryActive) {
+        continue;
+      }
+
       if (scope.rateLimitUntil > now) {
         this.armPacingTimer(scope, scope.rateLimitUntil, now);
         continue;
@@ -331,7 +342,7 @@ export class ConnectionCoordinator {
         continue;
       }
       this.queue.splice(i, 1);
-      this.grantPermit(waiter, scope, true, false, now);
+      this.grantPermit(waiter, scope, true, scope.breaker.state === "HALF_OPEN", now);
       return;
     }
   }
@@ -486,6 +497,8 @@ export class ConnectionCoordinator {
 
     if (isGlobalCanary || this.globalBreaker.state !== "CLOSED") {
       this.globalBreaker.reset();
+    } else {
+      this.globalBreaker.consecutiveFailures = 0;
     }
   }
 

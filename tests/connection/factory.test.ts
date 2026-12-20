@@ -123,8 +123,8 @@ describe("ConnectionFactory", () => {
       "connector-step",
       "transport-setup",
       "data-sender",
-      "data-parser",
       "event-manager",
+      "data-parser",
     ]);
   });
 });

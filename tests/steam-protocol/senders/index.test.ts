@@ -4,6 +4,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MessengerFactory } from "@/steam-protocol/senders";
+import { JobIdGenerator } from "@/steam-protocol/senders/common/job-id-generator";
 import { ProtoHeaderBuilder } from "@/steam-protocol/senders/common/proto-header-builder";
 import { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
 import { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-messenger";
@@ -41,12 +42,19 @@ describe("MessengerFactory", () => {
     const messengers = MessengerFactory(deps as never);
 
     expect(ProtoHeaderBuilder).toHaveBeenCalledWith(deps.protos, deps.session);
-    expect(ProtoMessenger).toHaveBeenCalledWith(deps.protos, deps.connection, headerBuilder);
+    expect(ProtoMessenger).toHaveBeenCalledWith(
+      deps.protos,
+      deps.connection,
+      headerBuilder,
+      expect.any(JobIdGenerator),
+    );
     expect(ServiceCallMessenger).toHaveBeenCalledWith(
       deps.protos,
       deps.connection,
       deps.session,
       headerBuilder,
+      undefined,
+      expect.any(JobIdGenerator),
     );
     expect(messengers).toEqual({
       protoMessenger,
@@ -64,12 +72,19 @@ describe("MessengerFactory", () => {
     } as never);
 
     expect(ProtoHeaderBuilder).not.toHaveBeenCalled();
-    expect(ProtoMessenger).toHaveBeenCalledWith(expect.anything(), expect.anything(), provided);
+    expect(ProtoMessenger).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      provided,
+      expect.any(JobIdGenerator),
+    );
     expect(ServiceCallMessenger).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
       expect.anything(),
       provided,
+      undefined,
+      expect.any(JobIdGenerator),
     );
   });
 });

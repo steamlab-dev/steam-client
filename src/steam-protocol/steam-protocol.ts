@@ -35,6 +35,8 @@ const EMPTY_SESSION: SteamProtocolSession = {
   isLoggedIn: false,
 };
 
+const DISCONNECT_DRAIN_TIMEOUT_MS = 1_000;
+
 /**
  * Reusable protocol-level orchestrator between `Connection` and `steam-client` services.
  *
@@ -58,6 +60,7 @@ export class SteamProtocol {
   private readonly hasSingleUseOverrides: boolean;
   private hasCreatedContext = false;
   private connecting = false;
+  private drainingDisconnect = false;
   private options: ConnectionOptions;
   private readonly instances?: SteamProtoContextImplementations;
   private readonly hooks?: SteamProtocolHooks;
@@ -160,8 +163,66 @@ export class SteamProtocol {
       return;
     }
 
+    // Wait for in-flight async CMsgMulti decompression (which often wraps CMsgClientLoggedOff)
+    // before tearing down the message handler and treating the drop as an unexpected disconnect.
+    if (
+      msg &&
+      typeof context.messageHandler.hasPendingWork === "function" &&
+      context.messageHandler.hasPendingWork() &&
+      !this.drainingDisconnect
+    ) {
+      this.drainingDisconnect = true;
+      context.connection.off("disconnected", this.disconnectHandler);
+      if (typeof context.messageHandler.stopListening === "function") {
+        context.messageHandler.stopListening();
+      }
+      context.heartBeat.cleanUp();
+      void this.drainAndFinalizeDisconnect(context, msg);
+      return;
+    }
+
+    this.finalizeCleanUp(context, msg);
+  }
+
+  private async drainAndFinalizeDisconnect(
+    context: SteamProtoContext,
+    msg: DisconnectMsg,
+  ): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const idlePromise =
+        typeof context.messageHandler.waitForIdle === "function"
+          ? context.messageHandler.waitForIdle()
+          : Promise.resolve();
+      await Promise.race([
+        idlePromise,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, DISCONNECT_DRAIN_TIMEOUT_MS);
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      this.drainingDisconnect = false;
+    }
+
+    if (this.context !== context) {
+      return;
+    }
+
+    this.finalizeCleanUp(context, msg);
+  }
+
+  private finalizeCleanUp(context: SteamProtoContext, msg?: DisconnectMsg): void {
+    if (this.context !== context) {
+      return;
+    }
+
     // Clear context reference immediately so cleanup is idempotent and non-reentrant.
     this.context = undefined;
+    this.drainingDisconnect = false;
 
     try {
       context.connection.off("disconnected", this.disconnectHandler);
@@ -219,6 +280,17 @@ export class SteamProtocol {
     const context = this.context;
     if (!context) {
       return;
+    }
+
+    if (context.connection.getState().connected && context.session.isLoggedIn()) {
+      try {
+        context.protoMessenger.send({
+          eMsg: EMsg.k_EMsgClientLogOff,
+          payload: {},
+        });
+      } catch {
+        // Best-effort graceful logoff before closing the underlying transport.
+      }
     }
 
     context.heartBeat.cleanUp();

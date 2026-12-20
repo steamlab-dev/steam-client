@@ -53,6 +53,12 @@ export interface SteamProtocolHooks {
   onDisconnected?: (msg?: DisconnectMsg) => void;
 }
 
+export interface HeartBeatOptions {
+  connection?: Connection;
+  onTimeout?: () => void;
+  missedThreshold?: number;
+}
+
 export interface SteamJWT {
   header: {
     /** Token type - always "JWT" */
@@ -65,7 +71,7 @@ export interface SteamJWT {
     iss: string;
     /** Subject - Steam ID (e.g. "76561197960410044") */
     sub: string;
-    /** Audience - ["web", "renew", "derive"] for refresh, ["web"] for access */
+    /** Audience - e.g. ["client", "web", "renew", "derive"] for client refresh tokens */
     aud: string[];
     /** Expiration time - Unix timestamp when token expires */
     exp: number;
@@ -77,7 +83,7 @@ export interface SteamJWT {
     jti: string;
     /** Original auth time - Unix timestamp of initial authentication */
     oat: number;
-    /** Permission level - 1 for refresh tokens, 0 for access tokens */
+    /** Session persistence (ESessionPersistence): 1 for persistent, 0 for ephemeral */
     per: number;
     /** IP subject - IP address of the authenticated user */
     ip_subject: string;
