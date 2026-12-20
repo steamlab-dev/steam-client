@@ -22,6 +22,7 @@ import {
   EResult,
   fetchSteamCMServers,
   isValidRefreshToken,
+  isValidWebAccessToken,
   type LoginResult,
   type MsgHandler,
   ProtoManager,
@@ -513,6 +514,21 @@ describe("Steam-Client Live Integration Suite", () => {
           payload: {},
         });
         expect(res).toBeDefined();
+      },
+      LIVE_OP_TIMEOUT_MS,
+    );
+
+    it(
+      "should lazily fetch, cache, and refresh a valid web access token via getWebAccessToken()",
+      async () => {
+        const token1 = await primaryClient.getWebAccessToken();
+        expect(isValidWebAccessToken(token1)).toBe(true);
+
+        const token2 = await primaryClient.getWebAccessToken();
+        expect(token2).toBe(token1);
+
+        const refreshed = await primaryClient.getWebAccessToken({ forceRefresh: true });
+        expect(isValidWebAccessToken(refreshed)).toBe(true);
       },
       LIVE_OP_TIMEOUT_MS,
     );
