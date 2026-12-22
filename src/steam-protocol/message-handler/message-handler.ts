@@ -22,8 +22,9 @@ const RESOLVED_PROMISE: Promise<void> = Promise.resolve();
 const MAX_QUEUED_FRAMES = 4_096;
 
 export class MessageHandler {
-  private readonly handlers: MsgHandler[] = [];
-  private readonly pendingFrames: Buffer[] = [];
+  private handlers: MsgHandler[] = [];
+  private pendingFrames: (Buffer | undefined)[] = [];
+  private pendingFrameIndex = 0;
   private cleanedUp = false;
   private activeAsyncTask: Promise<void> | null = null;
   private idleResolvers: (() => void)[] = [];
@@ -44,7 +45,10 @@ export class MessageHandler {
   }
 
   public addHandler(...items: MsgHandler[]): void {
-    this.handlers.push(...items);
+    if (items.length === 0) {
+      return;
+    }
+    this.handlers = [...this.handlers, ...items];
   }
 
   /** Detaches socket data listener without tearing down in-flight async parsing. */
@@ -54,7 +58,7 @@ export class MessageHandler {
 
   /** Whether an async message parse/dispatch task is currently in flight. */
   public hasPendingWork(): boolean {
-    return this.activeAsyncTask !== null || this.pendingFrames.length > 0;
+    return this.activeAsyncTask !== null || this.pendingFrameIndex < this.pendingFrames.length;
   }
 
   /** Resolves once all currently queued async parse/dispatch tasks complete. */
@@ -70,8 +74,9 @@ export class MessageHandler {
   public cleanUp(): void {
     this.cleanedUp = true;
     this.stopListening();
-    this.handlers.length = 0;
+    this.handlers = [];
     this.pendingFrames.length = 0;
+    this.pendingFrameIndex = 0;
     this.resolveIdleWaiters();
   }
 
@@ -86,8 +91,9 @@ export class MessageHandler {
     }
 
     if (this.activeAsyncTask !== null) {
-      if (this.pendingFrames.length >= MAX_QUEUED_FRAMES) {
+      if (this.pendingFrames.length - this.pendingFrameIndex >= MAX_QUEUED_FRAMES) {
         this.pendingFrames.length = 0;
+        this.pendingFrameIndex = 0;
         this.emitter.emit(
           "messageError",
           new MessageHandlerError(
@@ -149,8 +155,20 @@ export class MessageHandler {
   private async drainAsyncQueue(firstParsedPromise: Promise<ParsedMessage[]>): Promise<void> {
     await this.settleParsedPromise(firstParsedPromise);
 
-    while (!this.cleanedUp && this.pendingFrames.length > 0) {
-      const nextFrame = this.pendingFrames.shift();
+    while (!this.cleanedUp && this.pendingFrameIndex < this.pendingFrames.length) {
+      const idx = this.pendingFrameIndex++;
+      const nextFrame = this.pendingFrames[idx];
+      this.pendingFrames[idx] = undefined;
+      if (this.pendingFrameIndex >= this.pendingFrames.length) {
+        this.pendingFrames.length = 0;
+        this.pendingFrameIndex = 0;
+      } else if (
+        this.pendingFrameIndex >= 16 &&
+        this.pendingFrameIndex * 2 >= this.pendingFrames.length
+      ) {
+        this.pendingFrames = this.pendingFrames.slice(this.pendingFrameIndex);
+        this.pendingFrameIndex = 0;
+      }
       if (!nextFrame) {
         continue;
       }
@@ -189,7 +207,7 @@ export class MessageHandler {
       return;
     }
 
-    const handlersSnapshot = [...this.handlers];
+    const handlersSnapshot = this.handlers;
 
     for (let i = 0; i < messages.length; i++) {
       if (this.cleanedUp) {

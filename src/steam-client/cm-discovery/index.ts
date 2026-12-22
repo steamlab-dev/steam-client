@@ -108,17 +108,13 @@ export class CMServerDiscovery {
     }
 
     const pending = this.fetcher(options)
-      .then((servers) => this.cache.update(servers, options.proxy, Date.now(), options.cellId))
+      .then((servers) => this.cache.update(servers, options.proxy, Date.now()))
       .finally(() => {
         this.inFlightRefreshes.delete(scopeKey);
       });
 
     this.inFlightRefreshes.set(scopeKey, pending);
     return pending;
-  }
-
-  public getCachedCellId(proxy?: ProxyConfiguration): number | undefined {
-    return this.cache.getCellId(proxy);
   }
 
   public markFailure(

@@ -13,7 +13,7 @@ describe("ProtoMessenger", () => {
   const createMessenger = () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockResolvedValue(undefined) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xaa, 0xbb])) };
 
     const messenger = new ProtoMessenger(
       protos as never,
@@ -186,7 +186,7 @@ describe("ProtoMessenger", () => {
   it("correlates concurrent sendWithResponse calls by jobid_target", async () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockResolvedValue(undefined) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xaa, 0xbb])) };
     const messenger = new ProtoMessenger(
       protos as never,
       connection as never,
@@ -212,7 +212,7 @@ describe("ProtoMessenger", () => {
   it("rejects pending request when connection.send rejects asynchronously", async () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockRejectedValue(new Error("write failed")) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xaa, 0xbb])) };
     const messenger = new ProtoMessenger(
       protos as never,
       connection as never,
@@ -231,7 +231,6 @@ describe("ProtoMessenger", () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockResolvedValue(undefined) };
     const headerBuilder = {
-      build: vi.fn(),
       buildPacket: vi.fn().mockReturnValue(Buffer.from([0xcc])),
     };
     const messenger = new ProtoMessenger(

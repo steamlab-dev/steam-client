@@ -104,8 +104,6 @@ describe("CMServerDiscovery & helpers", () => {
 
       expect(stored).toHaveLength(20);
       expect(cache.getServers()).toEqual(servers.slice(0, 20));
-      expect(cache.hasServers()).toBe(true);
-      expect(cache.hasServers(proxy)).toBe(false);
       expect(cache.getServers(proxy)).toEqual([]);
       expect(cache.pickRandom(proxy)).toBeUndefined();
 
@@ -129,11 +127,11 @@ describe("CMServerDiscovery & helpers", () => {
       expect(cache.isQuarantined(cm0, undefined, now + 1_000)).toBe(false);
 
       cache.clear(proxy);
-      expect(cache.hasServers(proxy)).toBe(false);
-      expect(cache.hasServers()).toBe(true);
+      expect(cache.getServers(proxy)).toEqual([]);
+      expect(cache.getServers()).toHaveLength(20);
 
       cache.clear();
-      expect(cache.hasServers()).toBe(false);
+      expect(cache.getServers()).toEqual([]);
     });
 
     it("evicts least-recently-used proxy scopes when maxScopes is exceeded", () => {
@@ -148,9 +146,9 @@ describe("CMServerDiscovery & helpers", () => {
       expect(cache.getServers(p1)).toHaveLength(1);
       cache.update([{ host: "cm3.steam.net", port: 27019 }], p3);
 
-      expect(cache.hasServers(p1)).toBe(true);
-      expect(cache.hasServers(p2)).toBe(false);
-      expect(cache.hasServers(p3)).toBe(true);
+      expect(cache.getServers(p1)).toHaveLength(1);
+      expect(cache.getServers(p2)).toEqual([]);
+      expect(cache.getServers(p3)).toHaveLength(1);
     });
 
     it("isolates scopes by proxy username when sharing the same proxy host and port", () => {
@@ -627,7 +625,6 @@ describe("CMServerDiscovery & helpers", () => {
       const discovery = new CMServerDiscovery(cache, fetcher);
 
       await discovery.resolve({ timeout: 5_000, cellId: 42 });
-      expect(discovery.getCachedCellId()).toBe(42);
 
       // Force TTL expiry by passing refreshTtlMs: 0; refresh fails so stale cache is returned.
       expect(await discovery.resolve({ timeout: 5_000, refreshTtlMs: 0 })).toEqual(staleList[0]);

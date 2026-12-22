@@ -132,10 +132,7 @@ export class ProtoMessenger {
     };
 
     try {
-      const sendResult = this.connection.send(packet);
-      if (sendResult && typeof sendResult.catch === "function") {
-        sendResult.catch(failPending);
-      }
+      this.connection.send(packet).catch(failPending);
     } catch (err) {
       failPending(err);
     }
@@ -145,12 +142,9 @@ export class ProtoMessenger {
 
   public send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
     const packet = this.encodeProtoPacket(req.eMsg, req.payload);
-    const sendResult = this.connection.send(packet);
-    if (sendResult && typeof sendResult.catch === "function") {
-      sendResult.catch(() => {
-        // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
-      });
-    }
+    this.connection.send(packet).catch(() => {
+      // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
+    });
   }
 
   public resolveRequest(
@@ -242,11 +236,7 @@ export class ProtoMessenger {
     const protoName = this.getProtoName(eMsg);
     const body = this.protos.encode(protoName, payload as Record<string, unknown>);
     const header = jobIdSource ? { jobid_source: jobIdSource } : undefined;
-    if (typeof this.headerBuilder.buildPacket === "function") {
-      return this.headerBuilder.buildPacket(eMsg, body, header);
-    }
-    const builtHeader = this.headerBuilder.build(eMsg, header ?? {});
-    return Buffer.concat([builtHeader, body]);
+    return this.headerBuilder.buildPacket(eMsg, body, header);
   }
 
   private nextJobId(): bigint {

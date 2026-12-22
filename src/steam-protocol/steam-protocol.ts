@@ -35,6 +35,24 @@ const EMPTY_SESSION: SteamProtocolSession = Object.freeze({
 
 const DISCONNECT_DRAIN_TIMEOUT_MS = 1_000;
 
+function runCleanupSteps(steps: readonly (() => void)[]): void {
+  let firstError: unknown;
+  let hasError = false;
+  for (const step of steps) {
+    try {
+      step();
+    } catch (err) {
+      if (!hasError) {
+        firstError = err;
+        hasError = true;
+      }
+    }
+  }
+  if (hasError) {
+    throw firstError;
+  }
+}
+
 /**
  * Reusable protocol-level orchestrator between `Connection` and `steam-client` services.
  *
@@ -275,17 +293,10 @@ export class SteamProtocol {
 
     // Wait for in-flight async CMsgMulti decompression (which often wraps CMsgClientLoggedOff)
     // before tearing down the message handler and treating the drop as an unexpected disconnect.
-    if (
-      msg &&
-      typeof context.messageHandler.hasPendingWork === "function" &&
-      context.messageHandler.hasPendingWork() &&
-      !this.drainingDisconnect
-    ) {
+    if (msg && context.messageHandler.hasPendingWork() && !this.drainingDisconnect) {
       this.drainingDisconnect = true;
       context.connection.off("disconnected", this.disconnectHandler);
-      if (typeof context.messageHandler.stopListening === "function") {
-        context.messageHandler.stopListening();
-      }
+      context.messageHandler.stopListening();
       context.heartBeat.cleanUp();
       void this.drainAndFinalizeDisconnect(context, msg);
       return;
@@ -300,12 +311,8 @@ export class SteamProtocol {
   ): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
     try {
-      const idlePromise =
-        typeof context.messageHandler.waitForIdle === "function"
-          ? context.messageHandler.waitForIdle()
-          : Promise.resolve();
       await Promise.race([
-        idlePromise,
+        context.messageHandler.waitForIdle(),
         new Promise<void>((resolve) => {
           timer = setTimeout(resolve, DISCONNECT_DRAIN_TIMEOUT_MS);
           timer.unref?.();
@@ -339,31 +346,15 @@ export class SteamProtocol {
     }
     this.drainingDisconnect = false;
 
-    try {
-      context.connection.off("disconnected", this.disconnectHandler);
-    } finally {
-      try {
-        context.connection.disconnect();
-      } finally {
-        try {
-          context.session.cleanUp();
-        } finally {
-          try {
-            context.messageHandler.cleanUp();
-          } finally {
-            try {
-              context.protoMessenger.cleanUp();
-            } finally {
-              try {
-                context.serviceCallMessenger.cleanUp();
-              } finally {
-                context.heartBeat.cleanUp();
-              }
-            }
-          }
-        }
-      }
-    }
+    runCleanupSteps([
+      () => context.connection.off("disconnected", this.disconnectHandler),
+      () => context.connection.disconnect(),
+      () => context.session.cleanUp(),
+      () => context.messageHandler.cleanUp(),
+      () => context.protoMessenger.cleanUp(),
+      () => context.serviceCallMessenger.cleanUp(),
+      () => context.heartBeat.cleanUp(),
+    ]);
 
     // Notify internal lifecycle hooks before user listeners, ensuring user emission still runs on hook errors.
     if (msg) {

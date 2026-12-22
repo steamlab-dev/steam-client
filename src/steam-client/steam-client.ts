@@ -178,7 +178,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
   /** Currently tracked AppIDs being played as strings. */
   get playingGames(): string[] {
-    return this.gamesPlayedTracker.getCurrentlyPlayingGames().map((entry) => String(entry.game_id));
+    return this.gamesPlayedTracker.getPlayingGameIds();
   }
 
   /** Whether gameplay is currently blocked by another logged-in client on this account. */
@@ -1020,21 +1020,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       });
       this.recentReauthentication = false;
     }
-
-    if (!this.options.steamCM && (res.eresult === undefined || res.eresult === EResult.OK)) {
-      const cachedCellId = this.cmDiscovery.getCachedCellId?.(this.options.proxy);
-      const shouldForceRefresh = typeof res.cell_id === "number" && res.cell_id !== cachedCellId;
-      void this.cmDiscovery
-        .refresh({
-          proxy: this.options.proxy,
-          timeout: this.options.timeout,
-          cellId: res.cell_id,
-          force: shouldForceRefresh,
-        })
-        .catch(() => {
-          // Best-effort refresh; never fail logon on transient directory errors.
-        });
-    }
   }
 
   private addDefaultMsgHandlers(): void {
@@ -1178,10 +1163,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     ) {
       return;
     }
-    const games = this.gamesPlayedTracker
-      .getCurrentlyPlayingGames()
-      .map((entry) => entry.game_id)
-      .filter((id): id is bigint => typeof id === "bigint");
+    const games = this.gamesPlayedTracker.getPlayingGameBigInts();
     if (games.length > 0) {
       this.pendingGamesToRestore = games;
     }

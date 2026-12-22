@@ -24,7 +24,7 @@ export function createSteamProtoContext(
   options: ConnectionOptions,
   instances?: SteamProtoContextImplementations,
 ): SteamProtoContext {
-  const connection = instances?.connection ?? Connection.create(options);
+  const connection = instances?.connection ?? new Connection(options);
   const emitter = instances?.emitter ?? new TypedEventEmitter<SteamProtocolEvents>();
   const session = instances?.session ?? new SessionManager();
   const protos = instances?.protos ?? new ProtoManager("steam");

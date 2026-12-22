@@ -46,6 +46,16 @@ const createMachineName = (): string => {
   return `DESKTOP-${name}`;
 };
 
+function stripUndefinedEntries<T extends object>(obj: T): Partial<T> {
+  const out: Partial<T> = {};
+  for (const key of Object.keys(obj) as (keyof T)[]) {
+    if (obj[key] !== undefined) {
+      out[key] = obj[key];
+    }
+  }
+  return out;
+}
+
 const createMachineId = (): Buffer => {
   // Steam expects a Binary KeyValues (VDF) MessageObject with three null-terminated
   // 40-byte ASCII hex SHA-1 strings (BB3, FF2, 3B3) — never raw binary bytes that may contain 0x00.
@@ -53,23 +63,10 @@ const createMachineId = (): Buffer => {
   const hexFF2 = randomBytes(20).toString("hex");
   const hex3B3 = randomBytes(20).toString("hex");
 
-  return Buffer.concat([
-    Buffer.from([0x00]),
-    Buffer.from("MessageObject\0", "ascii"),
-    Buffer.from([0x01]),
-    Buffer.from("BB3\0", "ascii"),
-    Buffer.from(hexBB3, "ascii"),
-    Buffer.from([0x00]),
-    Buffer.from([0x01]),
-    Buffer.from("FF2\0", "ascii"),
-    Buffer.from(hexFF2, "ascii"),
-    Buffer.from([0x00]),
-    Buffer.from([0x01]),
-    Buffer.from("3B3\0", "ascii"),
-    Buffer.from(hex3B3, "ascii"),
-    Buffer.from([0x00]),
-    Buffer.from([0x08, 0x08]),
-  ]);
+  return Buffer.from(
+    `\x00MessageObject\x00\x01BB3\x00${hexBB3}\x00\x01FF2\x00${hexFF2}\x00\x013B3\x00${hex3B3}\x00\x08\x08`,
+    "latin1",
+  );
 };
 
 function stripLeadingZeroBytes(buf: Buffer): Buffer {
@@ -151,4 +148,5 @@ export {
   encryptRsaPassword,
   hasConfirmationType,
   mapSteamGuardToString,
+  stripUndefinedEntries,
 };

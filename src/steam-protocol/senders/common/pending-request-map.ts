@@ -147,10 +147,6 @@ export class PendingRequestMap<K, T> {
     return this.map.size;
   }
 
-  public pendingKeys(): K[] {
-    return [...this.map.keys()];
-  }
-
   public cleanUp(error: Error): void {
     const entries = [...this.map.values()];
     this.map.clear();

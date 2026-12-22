@@ -94,11 +94,7 @@ export class ServiceMethodResponseHandler implements MsgHandler {
       } as DecodedServiceMethodMessage;
     }
 
-    if (
-      isNotification &&
-      typeof this.protos.hasProto === "function" &&
-      !this.protos.hasProto(resolvedProtoName)
-    ) {
+    if (isNotification && !this.protos.hasProto(resolvedProtoName)) {
       throw new UnsupportedSteamMessageError(`Protocol buffer type ${resolvedProtoName} not found`);
     }
 

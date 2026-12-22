@@ -1,39 +1,19 @@
 /**
- * Unit tests for `createSteamProtoContext` default dependency assembly and override injection.
+ * Unit tests verifying `createSteamProtoContext` wires real default protocol dependencies and honors overrides.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import { Connection } from "@/connection";
+import { Connection, ConnectionError } from "@/connection";
+import type { DisconnectMsg } from "@/connection/types";
 import { createSteamProtoContext } from "@/steam-protocol/context-creator";
 import { HeartBeatManager } from "@/steam-protocol/heartbeat-manager";
-import { MessageHandlerFactory } from "@/steam-protocol/message-handler";
+import { MessageHandler } from "@/steam-protocol/message-handler/message-handler";
 import { ProtoManager } from "@/steam-protocol/proto-manager";
-import { MessengerFactory } from "@/steam-protocol/senders";
+import { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
+import { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-messenger";
 import { SessionManager } from "@/steam-protocol/session-manager";
-
-vi.mock("@/connection", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/connection")>();
-  return {
-    ...actual,
-    Connection: { create: vi.fn() },
-  };
-});
-vi.mock("@/steam-protocol/senders", () => ({
-  MessengerFactory: vi.fn(),
-}));
-vi.mock("@/steam-protocol/message-handler", () => ({
-  MessageHandlerFactory: vi.fn(),
-}));
-vi.mock("@/steam-protocol/heartbeat-manager", () => ({
-  HeartBeatManager: vi.fn(),
-}));
-vi.mock("@/steam-protocol/proto-manager", () => ({
-  ProtoManager: vi.fn(),
-}));
-vi.mock("@/steam-protocol/session-manager", () => ({
-  SessionManager: vi.fn(),
-}));
+import type { SteamProtocolEvents } from "@/steam-protocol/types";
 
 describe("createSteamProtoContext", () => {
   const options = {
@@ -41,110 +21,63 @@ describe("createSteamProtoContext", () => {
     timeout: 5000,
   };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it("wires real default instances and routes heartbeat timeout and logged-off cleanup", async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = createSteamProtoContext(options);
+
+      expect(ctx.options).toBe(options);
+      expect(ctx.connection).toBeInstanceOf(Connection);
+      expect(ctx.protos).toBeInstanceOf(ProtoManager);
+      expect(ctx.session).toBeInstanceOf(SessionManager);
+      expect(ctx.protoMessenger).toBeInstanceOf(ProtoMessenger);
+      expect(ctx.serviceCallMessenger).toBeInstanceOf(ServiceCallMessenger);
+      expect(ctx.heartBeat).toBeInstanceOf(HeartBeatManager);
+      expect(ctx.messageHandler).toBeInstanceOf(MessageHandler);
+      expect(ctx.emitter).toBeInstanceOf(TypedEventEmitter);
+
+      // Heartbeat timeout emits a transport disconnect event on the wired connection.
+      const disconnected = vi.fn<(msg: DisconnectMsg) => void>();
+      ctx.connection.on("disconnected", disconnected);
+      ctx.heartBeat.start(5);
+      // 3 unanswered intervals + 1 tick to trigger timeout
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      expect(disconnected).toHaveBeenCalledOnce();
+      const msg = disconnected.mock.calls[0]?.[0];
+      expect(msg?.source).toBe("socket");
+      expect(msg?.error).toBeInstanceOf(ConnectionError);
+      expect(msg?.error.message).toBe("Heartbeat timeout");
+
+      ctx.messageHandler.cleanUp();
+      ctx.connection.disconnect();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("creates a context from defaults when instances are not provided", () => {
-    const connection = { id: "connection" };
-    const protos = { id: "protos" };
-    const session = { id: "session" };
-    const protoMessenger = { id: "proto-messenger", cleanUp: vi.fn() };
-    const serviceCallMessenger = { id: "service-call-messenger", cleanUp: vi.fn() };
-    const heartBeat = { id: "heartbeat" };
-    const messageHandler = { id: "message-handler" };
+  it("reuses injected instances when overrides are supplied", () => {
+    const connection = new Connection(options);
+    const protos = new ProtoManager("steam");
+    const session = new SessionManager();
+    const emitter = new TypedEventEmitter<SteamProtocolEvents>();
 
-    vi.mocked(Connection.create).mockReturnValue(connection as never);
-    vi.mocked(ProtoManager).mockImplementation(function ProtoManagerMock() {
-      return protos as never;
-    });
-    vi.mocked(SessionManager).mockImplementation(function SessionManagerMock() {
-      return session as never;
-    });
-    vi.mocked(MessengerFactory).mockReturnValue({
-      protoMessenger,
-      serviceCallMessenger,
-    } as never);
-    vi.mocked(HeartBeatManager).mockImplementation(function HeartBeatManagerMock() {
-      return heartBeat as never;
-    });
-    vi.mocked(MessageHandlerFactory).mockReturnValue(messageHandler as never);
-
-    const context = createSteamProtoContext(options as never);
-
-    expect(Connection.create).toHaveBeenCalledWith(options);
-    expect(ProtoManager).toHaveBeenCalledWith("steam");
-    expect(SessionManager).toHaveBeenCalledTimes(1);
-    expect(MessengerFactory).toHaveBeenCalledWith({ connection, protos, session });
-    expect(HeartBeatManager).toHaveBeenCalledWith(protoMessenger, {
+    const ctx = createSteamProtoContext(options, {
       connection,
-      onTimeout: expect.any(Function),
-    });
-    expect(MessageHandlerFactory).toHaveBeenCalledWith(
-      expect.objectContaining({
-        connection,
-        protos,
-        protoMessenger,
-        serviceCallMessenger,
-        session,
-        heartBeat,
-        emitter: expect.any(TypedEventEmitter),
-        onLoggedOff: expect.any(Function),
-      }),
-    );
-    expect(context).toEqual(
-      expect.objectContaining({
-        options,
-        connection,
-        protos,
-        session,
-        protoMessenger,
-        serviceCallMessenger,
-        heartBeat,
-        messageHandler,
-        emitter: expect.any(TypedEventEmitter),
-      }),
-    );
-
-    const handlerFactoryArg = vi.mocked(MessageHandlerFactory).mock.calls[0]?.[0];
-    handlerFactoryArg?.onLoggedOff?.();
-    expect(protoMessenger.cleanUp).toHaveBeenCalledTimes(1);
-    expect(serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
-  });
-
-  it("uses injected instances when provided", () => {
-    const connection = { id: "provided-connection" };
-    const protos = { id: "provided-protos" };
-    const session = { id: "provided-session" };
-    const emitter = new TypedEventEmitter();
-    const protoMessenger = { id: "proto-messenger" };
-    const serviceCallMessenger = { id: "service-call-messenger" };
-    const heartBeat = { id: "heartbeat" };
-    const messageHandler = { id: "message-handler" };
-
-    vi.mocked(MessengerFactory).mockReturnValue({
-      protoMessenger,
-      serviceCallMessenger,
-    } as never);
-    vi.mocked(HeartBeatManager).mockImplementation(function HeartBeatManagerMock() {
-      return heartBeat as never;
-    });
-    vi.mocked(MessageHandlerFactory).mockReturnValue(messageHandler as never);
-
-    const context = createSteamProtoContext(options as never, {
-      connection: connection as never,
-      protos: protos as never,
-      session: session as never,
-      emitter: emitter as never,
+      protos,
+      session,
+      emitter,
     });
 
-    expect(Connection.create).not.toHaveBeenCalled();
-    expect(ProtoManager).not.toHaveBeenCalled();
-    expect(SessionManager).not.toHaveBeenCalled();
-    expect(MessengerFactory).toHaveBeenCalledWith({ connection, protos, session });
-    expect(context.connection).toBe(connection);
-    expect(context.protos).toBe(protos);
-    expect(context.session).toBe(session);
-    expect(context.emitter).toBe(emitter);
+    expect(ctx.connection).toBe(connection);
+    expect(ctx.protos).toBe(protos);
+    expect(ctx.session).toBe(session);
+    expect(ctx.emitter).toBe(emitter);
+    expect(ctx.protoMessenger).toBeInstanceOf(ProtoMessenger);
+    expect(ctx.serviceCallMessenger).toBeInstanceOf(ServiceCallMessenger);
+
+    ctx.messageHandler.cleanUp();
+    ctx.heartBeat.cleanUp();
+    connection.disconnect();
   });
 });

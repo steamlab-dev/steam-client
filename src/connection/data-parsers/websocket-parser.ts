@@ -4,10 +4,9 @@
 
 import { randomBytes } from "node:crypto";
 import type { Socket } from "node:net";
-import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { sanitizeRemoteText } from "@/connection/common/http-response";
 import { DataParserError as ParserError } from "./error";
-import type { DataParser, DataParserCallbacks, DataParserEvents } from "./types";
+import type { DataParser, DataParserCallbacks } from "./types";
 
 const WebSocketOpcode = {
   CONTINUATION: 0x0,
@@ -63,24 +62,9 @@ export class WebSocketDataParser implements DataParser {
   private readonly onData: (payload: Buffer) => void;
   private readonly onError: (error: ParserError) => void;
 
-  constructor(
-    callbacksOrEmitter:
-      | DataParserCallbacks
-      | TypedEventEmitter<DataParserEvents & { dataParseError?: (error: ParserError) => void }>,
-  ) {
-    if ("onData" in callbacksOrEmitter) {
-      this.onData = callbacksOrEmitter.onData;
-      this.onError = callbacksOrEmitter.onError;
-    } else {
-      this.onData = (payload) => callbacksOrEmitter.emit("data", payload);
-      this.onError = (error) =>
-        (
-          callbacksOrEmitter as TypedEventEmitter<{
-            data: (payload: Buffer) => void;
-            dataParseError: (err: ParserError) => void;
-          }>
-        ).emit("dataParseError", error);
-    }
+  constructor(callbacks: DataParserCallbacks) {
+    this.onData = callbacks.onData;
+    this.onError = callbacks.onError;
   }
 
   /**

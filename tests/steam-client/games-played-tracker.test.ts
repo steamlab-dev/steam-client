@@ -17,6 +17,8 @@ describe("GamesPlayedTracker", () => {
     const replaced = tracker.replace([730, "570", 440n], STEAM_ID_64);
     expect(replaced.map((entry) => entry.game_id)).toEqual([730n, 570n, 440n]);
     expect(trackedIds(tracker)).toEqual([730n, 570n, 440n]);
+    expect(tracker.getPlayingGameIds()).toEqual(["730", "570", "440"]);
+    expect(tracker.getPlayingGameBigInts()).toEqual([730n, 570n, 440n]);
 
     const single = tracker.replace(730, STEAM_ID_64);
     expect(single.map((entry) => entry.game_id)).toEqual([730n]);

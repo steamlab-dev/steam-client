@@ -76,6 +76,8 @@ export function readHttpHeadBytes(
 
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
+    const tailBuf = Buffer.allocUnsafe(6);
+    let tailLen = 0;
     let totalLength = 0;
     let settled = false;
 
@@ -125,22 +127,19 @@ export function readHttpHeadBytes(
       }
 
       const prevLength = totalLength;
-      const prevChunk = chunks[chunks.length - 1];
       totalLength += chunk.length;
 
-      // Check for terminator inside the new chunk or across the boundary with the previous chunk.
+      // Check for terminator inside the new chunk or across the rolling 3-byte tail boundary.
       let headerEnd = -1;
       const inChunkIdx = chunk.indexOf(HTTP_HEADER_TERMINATOR);
       if (inChunkIdx !== -1) {
         headerEnd = prevLength + inChunkIdx;
-      } else if (prevChunk) {
-        const boundaryWindow = Buffer.concat([
-          prevChunk.subarray(Math.max(0, prevChunk.length - 3)),
-          chunk.subarray(0, Math.min(3, chunk.length)),
-        ]);
-        const boundaryIdx = boundaryWindow.indexOf(HTTP_HEADER_TERMINATOR);
+      } else if (tailLen > 0) {
+        const headCopy = Math.min(3, chunk.length);
+        chunk.copy(tailBuf, tailLen, 0, headCopy);
+        const boundaryIdx = tailBuf.subarray(0, tailLen + headCopy).indexOf(HTTP_HEADER_TERMINATOR);
         if (boundaryIdx !== -1) {
-          headerEnd = prevLength - Math.min(3, prevChunk.length) + boundaryIdx;
+          headerEnd = prevLength - tailLen + boundaryIdx;
         }
       }
 
@@ -148,6 +147,18 @@ export function readHttpHeadBytes(
         if (totalLength > maxHeaderSize) {
           fail(onTooLarge());
           return;
+        }
+        // Keep the last up to 3 bytes across arbitrary small chunk splits without allocating.
+        if (chunk.length >= 3) {
+          chunk.copy(tailBuf, 0, chunk.length - 3, chunk.length);
+          tailLen = 3;
+        } else {
+          const keepFromOld = Math.min(tailLen, 3 - chunk.length);
+          if (keepFromOld > 0) {
+            tailBuf.copy(tailBuf, 0, tailLen - keepFromOld, tailLen);
+          }
+          chunk.copy(tailBuf, keepFromOld, 0, chunk.length);
+          tailLen = keepFromOld + chunk.length;
         }
         chunks.push(chunk);
         return;

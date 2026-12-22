@@ -16,8 +16,14 @@ import {
   mockWriteSuccess,
 } from "../../helpers/socket-mocks";
 
-vi.mock("net");
-vi.mock("tls", () => ({ connect: vi.fn() }));
+vi.mock("node:net", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:net")>();
+  return {
+    ...actual,
+    Socket: vi.fn(),
+  };
+});
+vi.mock("node:tls", () => ({ connect: vi.fn() }));
 
 describe("HttpsProxyConnector", () => {
   let proxySocket: EventEmitterSocket;

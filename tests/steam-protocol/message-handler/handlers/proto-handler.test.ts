@@ -9,7 +9,10 @@ import { ProtoResponseHandler } from "@/steam-protocol/message-handler/handlers/
 
 describe("ProtoResponseHandler", () => {
   it("resolves pending proto request on OK result", () => {
-    const protos = { decode: vi.fn().mockReturnValue({ eresult: EResult.OK }) };
+    const protos = {
+      decode: vi.fn().mockReturnValue({ eresult: EResult.OK }),
+      getExplicitFieldDefault: vi.fn(),
+    };
     const protoMessenger = {
       resolveRequest: vi.fn(),
       rejectRequest: vi.fn(),
@@ -168,6 +171,7 @@ describe("ProtoResponseHandler", () => {
       decode: vi.fn().mockImplementation(() => {
         throw decodeErr;
       }),
+      getExplicitFieldDefault: vi.fn(),
     };
     const protoMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
     const handler = new ProtoResponseHandler(protos as never, protoMessenger as never);

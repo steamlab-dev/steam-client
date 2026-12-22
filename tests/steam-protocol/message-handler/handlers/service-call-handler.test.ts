@@ -128,7 +128,10 @@ describe("ServiceMethodResponseHandler", () => {
   });
 
   it("handles k_EMsgServiceMethod notifications with _Notification suffix", () => {
-    const protos = { decode: vi.fn().mockReturnValue({ state: 1 }) };
+    const protos = {
+      decode: vi.fn().mockReturnValue({ state: 1 }),
+      hasProto: vi.fn().mockReturnValue(true),
+    };
     const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
     const handler = new ServiceMethodResponseHandler(
       protos as never,
@@ -213,7 +216,10 @@ describe("ServiceMethodResponseHandler", () => {
   });
 
   it("resolves non-1:1 response and notification proto names from ServiceReqtoResMap", () => {
-    const protos = { decode: vi.fn().mockReturnValue({}) };
+    const protos = {
+      decode: vi.fn().mockReturnValue({}),
+      hasProto: vi.fn().mockReturnValue(true),
+    };
     const serviceCallMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
     const handler = new ServiceMethodResponseHandler(
       protos as never,
@@ -364,7 +370,10 @@ describe("ServiceMethodResponseHandler", () => {
   });
 
   it("handles k_EMsgServiceMethodSendToClient notifications without touching serviceCallMessenger", () => {
-    const protos = { decode: vi.fn().mockReturnValue({ body: "hi" }) };
+    const protos = {
+      decode: vi.fn().mockReturnValue({ body: "hi" }),
+      hasProto: vi.fn().mockReturnValue(true),
+    };
     const serviceCallMessenger = {
       resolveRequest: vi.fn(),
       rejectRequest: vi.fn(),

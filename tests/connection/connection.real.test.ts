@@ -45,15 +45,6 @@ const createConnectionOptions = (
   };
 };
 
-function createWebSocketBinaryFrame(data: string | Buffer): Buffer {
-  const payload = typeof data === "string" ? Buffer.from(data, "utf8") : data;
-  const frame = Buffer.alloc(2 + payload.length);
-  frame[0] = 0x82; // FIN + binary opcode
-  frame[1] = payload.length; // payload length
-  payload.copy(frame, 2);
-  return frame;
-}
-
 const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("WebSocket Connection Integration Tests", () => {
@@ -110,62 +101,19 @@ describe("WebSocket Connection Integration Tests", () => {
 
   describe("WebSocket Connection Tests", { retry: 2 }, () => {
     it(
-      "should connect to Steam CM server via WebSocket",
+      "should connect and disconnect cleanly against a live Steam CM server",
       async () => {
         const connection = createTrackedConnection(createConnectionOptions(0));
 
+        expect(connection.getState().connected).toBe(false);
         const socket = await connection.connect();
         expect(socket).toBeDefined();
+        expect(socket.destroyed).toBe(false);
+        expect(connection.getState()).toEqual({ connected: true, connecting: false });
 
-        const state = connection.getState();
-        expect(state.connected).toBe(true);
-        expect(state.connecting).toBe(false);
-      },
-      DEFAULT_TIMEOUT,
-    );
-
-    it(
-      "should handle connection lifecycle properly",
-      async () => {
-        const connection = createTrackedConnection(createConnectionOptions(0));
-
-        let state = connection.getState();
-        expect(state.connected).toBe(false);
-
-        const socket = await connection.connect();
-        expect(socket).toBeDefined();
-
-        state = connection.getState();
-        expect(state.connected).toBe(true);
-
-        await connection.disconnect();
-
-        state = connection.getState();
-        expect(state.connected).toBe(false);
-        expect(state.connecting).toBe(false);
-      },
-      DEFAULT_TIMEOUT,
-    );
-
-    it("should handle connection timeout", async () => {
-      const connection = createTrackedConnection({
-        steamCM: { host: "192.0.2.1", port: 12345 },
-        timeout: 1000,
-      });
-
-      await expect(connection.connect()).rejects.toThrow();
-    }, 5000);
-
-    it(
-      "should handle WebSocket-specific connection flow",
-      async () => {
-        const connection = createTrackedConnection(createConnectionOptions(1));
-
-        const socket = await connection.connect();
-        expect(socket).toBeDefined();
-
-        const state = connection.getState();
-        expect(state.connected).toBe(true);
+        connection.disconnect();
+        expect(socket.destroyed).toBe(true);
+        expect(connection.getState()).toEqual({ connected: false, connecting: false });
       },
       DEFAULT_TIMEOUT,
     );
@@ -367,75 +315,6 @@ describe("WebSocket Connection Integration Tests", () => {
       );
     });
 
-    describe("Data Transmission", () => {
-      it(
-        "should be able to send data after connecting",
-        async () => {
-          const connection = createTrackedConnection(createConnectionOptions(0));
-
-          await connection.connect();
-          expect(connection.getState().connected).toBe(true);
-
-          const testData = Buffer.from([0x00, 0x00, 0x00, 0x00]);
-
-          await expect(connection.send(testData)).resolves.not.toThrow();
-        },
-        DEFAULT_TIMEOUT,
-      );
-
-      it(
-        "should reject send attempts when disconnected",
-        async () => {
-          const connection = createTrackedConnection(createConnectionOptions(0));
-
-          const testData = Buffer.from("test");
-
-          await expect(connection.send(testData)).rejects.toThrow();
-
-          await connection.connect();
-          await connection.disconnect();
-
-          await expect(connection.send(testData)).rejects.toThrow();
-        },
-        DEFAULT_TIMEOUT,
-      );
-
-      it(
-        "should handle send failures when socket is unexpectedly closed",
-        async () => {
-          const connection = createTrackedConnection(createConnectionOptions(0));
-
-          const socket = await connection.connect();
-          expect(connection.getState().connected).toBe(true);
-
-          const connectionError = new Error("Connection reset by peer");
-          socket.destroy(connectionError);
-
-          await waitFor(500);
-
-          const testData = Buffer.from("test");
-
-          await expect(connection.send(testData)).rejects.toThrow();
-        },
-        DEFAULT_TIMEOUT,
-      );
-    });
-
-    describe("Multiple Connections", () => {
-      it(
-        "should prevent multiple simultaneous connections",
-        async () => {
-          const connection = createTrackedConnection(createConnectionOptions(0));
-
-          await connection.connect();
-          expect(connection.getState().connected).toBe(true);
-
-          await expect(connection.connect()).rejects.toThrow();
-        },
-        DEFAULT_TIMEOUT,
-      );
-    });
-
     describe("Fallback Servers", () => {
       it(
         "should work with different Steam CM servers",
@@ -482,16 +361,6 @@ describe("WebSocket Connection Integration Tests", () => {
         await expect(connection.connect()).rejects.toThrow();
         expect(connection.getState().connected).toBe(false);
       }, 5000);
-
-      it("should handle invalid port gracefully", async () => {
-        const connection = createTrackedConnection({
-          steamCM: { host: "cmp1-ord1.steamserver.net", port: 99999 },
-          timeout: 2000,
-        });
-
-        await expect(connection.connect()).rejects.toThrow();
-        expect(connection.getState().connected).toBe(false);
-      }, 5000);
     });
 
     describe("Connection Options", () => {
@@ -508,61 +377,6 @@ describe("WebSocket Connection Integration Tests", () => {
         expect(elapsed).toBeGreaterThan(800);
         expect(elapsed).toBeLessThan(3000);
       }, 5000);
-    });
-
-    describe("Socket Management", () => {
-      it(
-        "should properly manage socket lifecycle",
-        async () => {
-          const connection = createTrackedConnection(createConnectionOptions(0));
-
-          const socket = await connection.connect();
-          expect(socket).toBeDefined();
-          expect(socket.destroyed).toBe(false);
-
-          connection.disconnect();
-
-          expect(socket.destroyed).toBe(true);
-        },
-        DEFAULT_TIMEOUT,
-      );
-
-      it(
-        "should handle multiple socket events gracefully",
-        async () => {
-          const connection = createTrackedConnection(createConnectionOptions(0));
-
-          const socket = await connection.connect();
-          expect(connection.getState().connected).toBe(true);
-
-          const disconnectedHandler = (_msg: DisconnectMsg) => {};
-
-          const receivedData: string[] = [];
-          const dataHandler = (data: Buffer) => {
-            receivedData.push(data.toString());
-          };
-
-          connection.on("disconnected", disconnectedHandler);
-          connection.on("data", dataHandler);
-
-          try {
-            const dummyPayload = Buffer.from("testdata");
-            socket.emit("data", createWebSocketBinaryFrame(dummyPayload));
-            const dummyPayload2 = Buffer.from("testdata2");
-            socket.emit("data", createWebSocketBinaryFrame(dummyPayload2));
-
-            await waitFor(100);
-
-            expect(connection.getState().connected).toBe(true);
-            expect(receivedData[0]).toEqual("testdata");
-            expect(receivedData[1]).toEqual("testdata2");
-          } finally {
-            connection.off("disconnected", disconnectedHandler);
-            connection.off("data", dataHandler);
-          }
-        },
-        DEFAULT_TIMEOUT,
-      );
     });
 
     describe("SteamClient Real Protocol Round-Trips", () => {

@@ -41,6 +41,7 @@ import type {
 } from "@/steam-protocol/senders/types";
 import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
 import type { PollAuthSessionOptions } from "./types";
+import { stripUndefinedEntries } from "./utils";
 
 type ImplementedAuthenticationService = Pick<
   AuthenticationServiceContract,
@@ -65,16 +66,6 @@ const RETRYABLE_POLL_ERESULTS = new Set<number>([
   EResult.Timeout,
   EResult.ServiceUnavailable,
 ]);
-
-function stripUndefinedEntries<T extends object>(obj: T): Partial<T> {
-  const out: Partial<T> = {};
-  for (const key of Object.keys(obj) as (keyof T)[]) {
-    if (obj[key] !== undefined) {
-      out[key] = obj[key];
-    }
-  }
-  return out;
-}
 
 /**
  * Wrapper for Steam's `IAuthentication` unified service.

@@ -84,7 +84,10 @@ describe("WebSocketDataParser", () => {
 
   beforeEach(() => {
     emitter = new TypedEventEmitter<DataParserEvents>();
-    parser = new WebSocketDataParser(emitter);
+    parser = new WebSocketDataParser({
+      onData: (payload) => emitter.emit("data", payload),
+      onError: (error) => emitter.emit("dataParseError", error),
+    });
     mockSocket = new MockSocket();
   });
 
@@ -558,7 +561,10 @@ describe("WebSocketDataParser", () => {
         stream.unshift(createWebSocketFrame(payload));
 
         const streamEmitter = new TypedEventEmitter<DataParserEvents>();
-        const streamParser = new WebSocketDataParser(streamEmitter);
+        const streamParser = new WebSocketDataParser({
+          onData: (payload) => streamEmitter.emit("data", payload),
+          onError: () => {},
+        });
         const dataPromise = new Promise<Buffer>((resolve) => {
           streamEmitter.on("data", resolve);
         });

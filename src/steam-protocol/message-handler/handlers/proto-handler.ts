@@ -83,7 +83,7 @@ export class ProtoResponseHandler implements MsgHandler {
 
     const rawEResult = extractEResult(decodedBody, headerEResult);
     const defaultEResult =
-      rawEResult === undefined && typeof this.protos.getExplicitFieldDefault === "function"
+      rawEResult === undefined
         ? this.protos.getExplicitFieldDefault(protoName, "eresult")
         : undefined;
     const eresult = rawEResult ?? (typeof defaultEResult === "number" ? defaultEResult : undefined);

@@ -8,23 +8,17 @@ import type { ProtoManager } from "@/steam-protocol/proto-manager";
 import type { SessionManager } from "@/steam-protocol/session-manager";
 
 export class ProtoHeaderBuilder {
+  private static readonly EMPTY_BUFFER = Buffer.alloc(0);
+
   private readonly protos: ProtoManager;
   private readonly session: SessionManager;
+  private cachedSteamId?: bigint;
+  private cachedClientId?: number;
+  private cachedDefaultHeader?: Buffer;
 
   constructor(protos: ProtoManager, session: SessionManager) {
     this.protos = protos;
     this.session = session;
-  }
-
-  public build(eMsg: EMsg, header?: Partial<SteamProtos["CMsgProtoBufHeader"]>): Buffer {
-    const encodedHeader = this.encodeHeader(header);
-    const buffer = Buffer.allocUnsafe(8 + encodedHeader.length);
-
-    buffer.writeUInt32LE((eMsg | SteamProtoConstants.ProtoMask) >>> 0, 0);
-    buffer.writeUInt32LE(encodedHeader.length, 4);
-    encodedHeader.copy(buffer, 8);
-
-    return buffer;
   }
 
   /**
@@ -42,7 +36,9 @@ export class ProtoHeaderBuilder {
 
     buffer.writeUInt32LE((eMsg | SteamProtoConstants.ProtoMask) >>> 0, 0);
     buffer.writeUInt32LE(headerLength, 4);
-    encodedHeader.copy(buffer, 8);
+    if (headerLength > 0) {
+      encodedHeader.copy(buffer, 8);
+    }
     if (body.length > 0) {
       body.copy(buffer, 8 + headerLength);
     }
@@ -51,16 +47,39 @@ export class ProtoHeaderBuilder {
   }
 
   private encodeHeader(header?: Partial<SteamProtos["CMsgProtoBufHeader"]>): Buffer {
-    const message: SteamProtos["CMsgProtoBufHeader"] = header
-      ? {
-          steamid: this.session.getSteamId(),
-          client_sessionid: this.session.getClientId(),
-          ...header,
-        }
-      : {
-          steamid: this.session.getSteamId(),
-          client_sessionid: this.session.getClientId(),
-        };
+    const steamId = this.session.getSteamId();
+    const clientId = this.session.getClientId();
+
+    if (!header) {
+      if (steamId === 0n && clientId === 0) {
+        return ProtoHeaderBuilder.EMPTY_BUFFER;
+      }
+      if (
+        steamId === this.cachedSteamId &&
+        clientId === this.cachedClientId &&
+        this.cachedDefaultHeader
+      ) {
+        return this.cachedDefaultHeader;
+      }
+      const message: SteamProtos["CMsgProtoBufHeader"] = {};
+      if (steamId !== 0n) {
+        message.steamid = steamId;
+      }
+      if (clientId !== 0) {
+        message.client_sessionid = clientId;
+      }
+      const encoded = this.protos.encode("CMsgProtoBufHeader", message);
+      this.cachedSteamId = steamId;
+      this.cachedClientId = clientId;
+      this.cachedDefaultHeader = encoded;
+      return encoded;
+    }
+
+    const message: SteamProtos["CMsgProtoBufHeader"] = {
+      ...(steamId !== 0n ? { steamid: steamId } : {}),
+      ...(clientId !== 0 ? { client_sessionid: clientId } : {}),
+      ...header,
+    };
 
     return this.protos.encode("CMsgProtoBufHeader", message);
   }

@@ -23,6 +23,7 @@ let sharedCombinedRegistry: NamespaceRegistry | undefined;
 
 const SHARED_HAS_64_BIT_FIELD_CACHE = new WeakMap<protobuf.Type, boolean>();
 const SHARED_64_BIT_FIELDS_CACHE = new WeakMap<protobuf.Type, Map<string, protobuf.Field> | null>();
+const SHARED_FIELD_DEFAULT_CACHE = new WeakMap<protobuf.Type, Map<string, unknown>>();
 
 const PROTO_64_BIT_INTEGER_TYPES = new Set<Proto64BitIntegerType>([
   "int64",
@@ -173,12 +174,24 @@ export class ProtoManager {
    * Returns the explicit `.proto` `[default = ...]` option for a field if declared, or `undefined`.
    */
   public getExplicitFieldDefault(protoName: string, fieldName: string): unknown {
-    if (!this.hasProto(protoName)) {
+    if (!this.loaded || !protoName) {
       return undefined;
     }
-    const proto = this.getProtoType(protoName);
-    const field = proto.fields?.[fieldName];
-    return field?.options?.default;
+    const proto = this.lookupProtoType(protoName);
+    if (!proto) {
+      return undefined;
+    }
+    let fieldCache = SHARED_FIELD_DEFAULT_CACHE.get(proto);
+    if (fieldCache?.has(fieldName)) {
+      return fieldCache.get(fieldName);
+    }
+    const value = proto.fields?.[fieldName]?.options?.default;
+    if (!fieldCache) {
+      fieldCache = new Map();
+      SHARED_FIELD_DEFAULT_CACHE.set(proto, fieldCache);
+    }
+    fieldCache.set(fieldName, value);
+    return value;
   }
 
   /**
@@ -204,32 +217,6 @@ export class ProtoManager {
   }
 
   /**
-   * Verifies and encodes a payload object into a binary buffer using a specified proto definition.
-   * @param protoName The fully qualified name of the message type to use for encoding.
-   * @param body The JavaScript object to encode.
-   * @throws {SteamProtoError} If the payload fails validation or if encoding fails.
-   */
-  public encodeRaw(protoName: string, body: Record<string, unknown>): Buffer {
-    const proto = this.getProtoType(protoName);
-    if (!this.isPlainObject(body)) {
-      throw new SteamProtoError(`Validation failed for ${protoName}: payload must be an object`);
-    }
-    const verified = proto.verify(body);
-    if (verified) {
-      throw new SteamProtoError(`Validation failed: ${verified}`);
-    }
-
-    try {
-      const encoded = proto.encode(body).finish();
-      return Buffer.isBuffer(encoded)
-        ? encoded
-        : Buffer.from(encoded.buffer, encoded.byteOffset, encoded.byteLength);
-    } catch (error) {
-      throw new SteamProtoError(`Encoding failed for ${protoName}`, error);
-    }
-  }
-
-  /**
    * Encodes a payload object using bigint-aware normalization.
    * @param protoName The fully qualified name of the message type to use for encoding.
    * @param body The JavaScript object to encode.
@@ -244,7 +231,7 @@ export class ProtoManager {
     try {
       const normalizedBody =
         fields64 !== null
-          ? (this.normalizeForEncode(fields64, body, new Set<object>()) as Record<string, unknown>)
+          ? (this.normalizeForEncode(fields64, body, body, null, true) as Record<string, unknown>)
           : body;
       const encoded = proto.encode(normalizedBody).finish();
       return Buffer.isBuffer(encoded)
@@ -255,30 +242,6 @@ export class ProtoManager {
         throw error;
       }
       throw new SteamProtoError(`Encoding failed for ${protoName}`, error);
-    }
-  }
-
-  /**
-   * Decodes a binary buffer into a JavaScript object using a specified proto definition.
-   * @param protoName The fully qualified name of the message type to use for decoding.
-   * @param buffer The binary buffer to decode.
-   * @throws {SteamProtoError} If decoding fails.
-   */
-  public decodeRaw(protoName: string, buffer: Buffer): Record<string, unknown> {
-    const proto = this.getProtoType(protoName);
-    if (!(buffer instanceof Uint8Array)) {
-      throw new SteamProtoError(
-        `Decoding failed for ${protoName}: buffer must be a Buffer or Uint8Array`,
-      );
-    }
-    try {
-      const message = proto.decode(buffer);
-      return proto.toObject(message);
-    } catch (error) {
-      throw new SteamProtoError(
-        `Decoding failed for ${protoName}, data [${formatBufferPreview(buffer)}]`,
-        error,
-      );
     }
   }
 
@@ -312,17 +275,6 @@ export class ProtoManager {
         error,
       );
     }
-  }
-
-  /**
-   * Retrieves a list of all loaded and cached proto message type names.
-   * @throws {SteamProtoError} If protos have not been loaded yet.
-   */
-  public getProtoNames(): string[] {
-    if (!this.loaded) {
-      throw new SteamProtoError("Protocol buffers not loaded. Call loadProtos() first.");
-    }
-    return Array.from(this.protoCache.keys());
   }
 
   private async performLoadProtos(): Promise<ProtoManager> {
@@ -419,15 +371,7 @@ export class ProtoManager {
     }
   }
 
-  private getProtoType(protoName: string): protobuf.Type {
-    if (!this.loaded) {
-      throw new SteamProtoError("Proto types not loaded. Call loadProtos() first.");
-    }
-
-    if (!protoName) {
-      throw new SteamProtoError("Proto type cannot be undefined.");
-    }
-
+  private lookupProtoType(protoName: string): protobuf.Type | undefined {
     let proto = this.shortNameCache.get(protoName) ?? this.protoCache.get(protoName);
     if (!proto) {
       const suffix = `.${protoName}`;
@@ -439,7 +383,19 @@ export class ProtoManager {
         }
       }
     }
+    return proto;
+  }
 
+  private getProtoType(protoName: string): protobuf.Type {
+    if (!this.loaded) {
+      throw new SteamProtoError("Proto types not loaded. Call loadProtos() first.");
+    }
+
+    if (!protoName) {
+      throw new SteamProtoError("Proto type cannot be undefined.");
+    }
+
+    const proto = this.lookupProtoType(protoName);
     if (!proto) {
       const known: string[] = [];
       for (const key of this.protoCache.keys()) {
@@ -453,10 +409,7 @@ export class ProtoManager {
       );
     }
 
-    if (
-      !proto.resolved &&
-      typeof (proto as protobuf.Type & { resolveAll?: () => unknown }).resolveAll === "function"
-    ) {
+    if (!proto.resolved && typeof proto.resolveAll === "function") {
       proto.resolveAll();
     }
     return proto;
@@ -569,17 +522,28 @@ export class ProtoManager {
   private normalizeForEncode(
     fields64: Map<string, protobuf.Field>,
     input: unknown,
-    active: Set<object>,
+    rootObj: object | null,
+    active: Set<object> | null,
+    isRoot = false,
   ): unknown {
     if (this.isBinaryLike(input) || !input || typeof input !== "object") {
       return input;
     }
 
-    if (active.has(input)) {
-      throw new SteamProtoError("Circular reference detected during protobuf encoding");
+    let nextActive = active;
+    if (!isRoot) {
+      if (input === rootObj || active?.has(input)) {
+        throw new SteamProtoError("Circular reference detected during protobuf encoding");
+      }
+      if (nextActive === null) {
+        nextActive = new Set<object>();
+        if (rootObj !== null) {
+          nextActive.add(rootObj);
+        }
+      }
+      nextActive.add(input);
     }
 
-    active.add(input);
     try {
       const source = input as Record<string, unknown>;
       let out: Record<string, unknown> | null = null;
@@ -596,7 +560,7 @@ export class ProtoManager {
         if (value == null) {
           continue;
         }
-        const encoded = this.encodeField(field, value, active);
+        const encoded = this.encodeField(field, value, rootObj, nextActive);
         if (encoded !== value) {
           if (out === null) {
             out = { ...source };
@@ -607,16 +571,23 @@ export class ProtoManager {
 
       return out ?? source;
     } finally {
-      active.delete(input);
+      if (!isRoot && nextActive !== null) {
+        nextActive.delete(input);
+      }
     }
   }
 
-  private encodeField(field: protobuf.Field, value: unknown, active: Set<object>): unknown {
+  private encodeField(
+    field: protobuf.Field,
+    value: unknown,
+    rootObj: object | null,
+    active: Set<object> | null,
+  ): unknown {
     if (field.repeated && Array.isArray(value)) {
       let copy: unknown[] | null = null;
       for (let i = 0; i < value.length; i++) {
         const item = value[i];
-        const encoded = this.encodeSingle(field, item, active);
+        const encoded = this.encodeSingle(field, item, rootObj, active);
         if (encoded !== item) {
           if (copy === null) {
             copy = value.slice();
@@ -634,7 +605,7 @@ export class ProtoManager {
           continue;
         }
         const entry = value[key];
-        const encoded = this.encodeSingle(field, entry, active);
+        const encoded = this.encodeSingle(field, entry, rootObj, active);
         if (encoded !== entry) {
           if (copy === null) {
             copy = { ...value };
@@ -645,10 +616,15 @@ export class ProtoManager {
       return copy ?? value;
     }
 
-    return this.encodeSingle(field, value, active);
+    return this.encodeSingle(field, value, rootObj, active);
   }
 
-  private encodeSingle(field: protobuf.Field, value: unknown, active: Set<object>): unknown {
+  private encodeSingle(
+    field: protobuf.Field,
+    value: unknown,
+    rootObj: object | null,
+    active: Set<object> | null,
+  ): unknown {
     if (value == null) {
       return value;
     }
@@ -658,7 +634,7 @@ export class ProtoManager {
       if (nestedFields64 === null) {
         return value;
       }
-      return this.normalizeForEncode(nestedFields64, value, active);
+      return this.normalizeForEncode(nestedFields64, value, rootObj, active);
     }
 
     if (this.is64BitIntegerField(field) && typeof value === "bigint") {

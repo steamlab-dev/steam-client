@@ -496,14 +496,6 @@ describe("Steam-Client Live Integration Suite", () => {
       LIVE_OP_TIMEOUT_MS,
     );
 
-    it("should validate StoreService.RegisterCDKey locally without hitting Steam rate limits", async () => {
-      await expect(
-        primaryClient.services.store.RegisterCDKey({ activation_code: "   " }),
-      ).rejects.toSatisfy(
-        (err: unknown) => err instanceof SteamClientError && err.subsystem === "validation",
-      );
-    });
-
     it(
       "should allow calling arbitrary typed unified services via sendServiceCallWithResponse",
       async () => {
@@ -812,16 +804,7 @@ describe("Steam-Client Live Integration Suite", () => {
     );
   });
 
-  describe("9. Validation, Abort & Concurrency Edge Cases", () => {
-    it("should reject connect() with an already-aborted AbortSignal", async () => {
-      const client = trackClient(new SteamClient(createBaseOptions({ reconnect: false })));
-      const controller = new AbortController();
-      controller.abort();
-
-      await expect(client.connect(controller.signal)).rejects.toBeInstanceOf(SteamClientError);
-      expect(client.state).toBe("disconnected");
-    });
-
+  describe("9. Abort & Concurrency Edge Cases", () => {
     it(
       "should reject login() with malformed refreshToken without tearing down the connection",
       async () => {

@@ -17,7 +17,6 @@ const MAX_FAILURE_COOLDOWN_MS = 300_000;
 interface CachedScopeEntry {
   servers: SteamCMServer[];
   updatedAt: number;
-  cellId?: number;
 }
 
 interface HealthEntry {
@@ -72,7 +71,6 @@ export class CMServerCache {
     servers: readonly SteamCMServer[],
     proxy?: ProxyConfiguration,
     now: number = Date.now(),
-    cellId?: number,
   ): SteamCMServer[] {
     const deduped: SteamCMServer[] = [];
     const seen = new Set<string>();
@@ -107,7 +105,7 @@ export class CMServerCache {
           this.deleteScope(oldestKey);
         }
       }
-      this.scopes.set(scopeKey, { servers: deduped, updatedAt: now, cellId });
+      this.scopes.set(scopeKey, { servers: deduped, updatedAt: now });
     }
 
     return deduped.map((server) => ({ ...server }));
@@ -119,15 +117,6 @@ export class CMServerCache {
       return [];
     }
     return cached.servers.map((server) => ({ ...server }));
-  }
-
-  public getCellId(proxy?: ProxyConfiguration): number | undefined {
-    return this.scopes.get(toProxyScopeKey(proxy))?.cellId;
-  }
-
-  public hasServers(proxy?: ProxyConfiguration): boolean {
-    const cached = this.scopes.get(toProxyScopeKey(proxy));
-    return cached !== undefined && cached.servers.length > 0;
   }
 
   public isFresh(

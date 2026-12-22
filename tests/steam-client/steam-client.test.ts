@@ -80,18 +80,12 @@ describe("SteamClient", () => {
     }),
     untrack: vi.fn(() => [{ game_id: 730n }]),
     getCurrentlyPlayingGames: vi.fn(() => trackedGames),
+    getPlayingGameIds: vi.fn(() => trackedGames.map((entry) => String(entry.game_id))),
+    getPlayingGameBigInts: vi.fn(() => trackedGames.map((entry) => entry.game_id)),
     clear: vi.fn(() => {
       trackedGames = [];
     }),
     restore: vi.fn(),
-  };
-  const session = {
-    playingBlocked: false,
-    playingStateKnown: false,
-    reset: vi.fn(() => {
-      session.playingBlocked = false;
-      session.playingStateKnown = false;
-    }),
   };
   const authService = {
     kind: "auth-service",
@@ -146,7 +140,6 @@ describe("SteamClient", () => {
     vi.spyOn(defaultCMDiscovery, "refresh").mockResolvedValue([]);
     vi.spyOn(defaultCMDiscovery, "markSuccess").mockImplementation(() => {});
     vi.spyOn(defaultCMDiscovery, "markFailure").mockImplementation(() => {});
-    session.playingBlocked = false;
     trackedGames = [];
     capturedProtocolHooks = undefined;
     steamProtocol.connect.mockReset().mockResolvedValue(undefined);
@@ -417,7 +410,6 @@ describe("SteamClient", () => {
   });
 
   it("starts playing without kick when not blocked", async () => {
-    session.playingBlocked = false;
     const client = new SteamClient(options as never, { coordinator });
 
     await client.setPlayingGames(730);
@@ -601,7 +593,6 @@ describe("SteamClient", () => {
     const cmDiscovery = {
       resolve: vi.fn().mockResolvedValueOnce(cm1).mockResolvedValueOnce(cm2),
       refresh: vi.fn().mockResolvedValue([cm1, cm2]),
-      getCachedCellId: vi.fn().mockReturnValue(undefined),
       markFailure: vi.fn(),
       markSuccess: vi.fn(),
     };
@@ -846,7 +837,6 @@ describe("SteamClient", () => {
           typeof h?.canHandle === "function" &&
           h.canHandle({ eMsg: EMsg.k_EMsgClientPlayingSessionState }),
       );
-      session.playingBlocked = true;
       playingHandler?.handle?.({
         eMsg: EMsg.k_EMsgClientPlayingSessionState,
         body: { playing_blocked: true },
@@ -984,7 +974,6 @@ describe("SteamClient", () => {
   });
 
   it("rolls back tracker state when setPlayingGames or stopPlaying send fails", async () => {
-    session.playingBlocked = false;
     steamProtocol.send.mockImplementationOnce(() => {
       throw new Error("send failed");
     });
@@ -1000,7 +989,7 @@ describe("SteamClient", () => {
     expect(tracker.restore).toHaveBeenCalledTimes(2);
   });
 
-  it("discovers CM server on connect when steamCM is omitted and refreshes cache after login", async () => {
+  it("discovers CM server on connect when steamCM is omitted and passes last cell_id on next resolve", async () => {
     const discoveredCM = { host: "discovered.steam.net", port: 27019 };
     const cmDiscovery = {
       resolve: vi.fn().mockResolvedValue(discoveredCM),
@@ -1029,12 +1018,17 @@ describe("SteamClient", () => {
     steamProtocol.sendWithResponse.mockResolvedValueOnce({ eresult: 1, cell_id: 99 });
     await client.login({ refreshToken: makeRefreshToken() });
 
-    expect(cmDiscovery.refresh).toHaveBeenCalledWith({
-      proxy: { protocol: "socks5", host: "127.0.0.1", port: 1080 },
-      timeout: 5000,
-      cellId: 99,
-      force: true,
-    });
+    expect(cmDiscovery.refresh).not.toHaveBeenCalled();
+
+    client.disconnect();
+    await client.connect();
+    expect(cmDiscovery.resolve).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        proxy: { protocol: "socks5", host: "127.0.0.1", port: 1080 },
+        timeout: 5000,
+        cellId: 99,
+      }),
+    );
   });
 
   it("waitForMessage resolves with matching message and cleans up listeners", async () => {
@@ -1172,12 +1166,10 @@ describe("SteamClient", () => {
       // Simulate remote session blocking play before restorePendingGames runs:
       // reconnect succeeds without kicking the remote session or tearing down login
       steamProtocol.sendWithResponse.mockResolvedValueOnce({ eresult: EResult.OK }); // logon OK
-      session.playingBlocked = false;
       capturedProtocolHooks?.onDisconnected?.({
         source: "socket",
         error: new ConnectionError("drop", "transport"),
       });
-      session.playingBlocked = true;
 
       await vi.runAllTimersAsync();
       expect(client.state).toBe("loggedIn");

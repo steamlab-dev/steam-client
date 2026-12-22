@@ -21,7 +21,7 @@ describe("HeartBeatManager", () => {
     vi.useRealTimers();
   });
 
-  it("starts heartbeat using the default delay and requests replies", async () => {
+  it("starts heartbeat using the default delay without requesting replies when liveness is disabled", async () => {
     const manager = new HeartBeatManager(messenger as never);
 
     manager.start();
@@ -29,7 +29,7 @@ describe("HeartBeatManager", () => {
 
     expect(messenger.send).toHaveBeenCalledWith({
       eMsg: EMsg.k_EMsgClientHeartBeat,
-      payload: { send_reply: true },
+      payload: {},
     });
   });
 
@@ -50,7 +50,7 @@ describe("HeartBeatManager", () => {
     expect(messenger.send).toHaveBeenCalledTimes(1);
   });
 
-  it("invokes onTimeout after consecutive missed heartbeats and resets on inbound data", async () => {
+  it("only requests a reply on the threshold probe tick and resets on inbound data", async () => {
     let dataHandler: (() => void) | undefined;
     const connection = {
       on: vi.fn((event: string, cb: () => void) => {
@@ -70,11 +70,23 @@ describe("HeartBeatManager", () => {
     manager.start(10);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(onTimeout).not.toHaveBeenCalled();
+    expect(messenger.send).toHaveBeenNthCalledWith(1, {
+      eMsg: EMsg.k_EMsgClientHeartBeat,
+      payload: {},
+    });
+    expect(messenger.send).toHaveBeenNthCalledWith(2, {
+      eMsg: EMsg.k_EMsgClientHeartBeat,
+      payload: {},
+    });
 
     // Inbound data resets the missed counter
     dataHandler?.();
     await vi.advanceTimersByTimeAsync(30_000);
     expect(onTimeout).not.toHaveBeenCalled();
+    expect(messenger.send).toHaveBeenNthCalledWith(5, {
+      eMsg: EMsg.k_EMsgClientHeartBeat,
+      payload: { send_reply: true },
+    });
 
     // Fourth tick after 3 consecutive unanswered heartbeats triggers timeout and cleans up
     await vi.advanceTimersByTimeAsync(10_000);

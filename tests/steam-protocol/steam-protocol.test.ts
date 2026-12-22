@@ -49,6 +49,9 @@ describe("SteamProtocol", () => {
     const messageHandler = {
       addHandler: vi.fn(),
       cleanUp: vi.fn(),
+      hasPendingWork: vi.fn().mockReturnValue(false),
+      stopListening: vi.fn(),
+      waitForIdle: vi.fn().mockResolvedValue(undefined),
     };
 
     const protoMessenger = {

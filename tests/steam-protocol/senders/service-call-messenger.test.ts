@@ -1,5 +1,5 @@
 /**
- * Unit tests for `ServiceCallMessenger` RPC dispatch, login guards, and job-ID correlation.
+ * Unit tests for `ServiceCallMessenger` RPC dispatch, login guards, and bigint job-ID correlation.
  */
 
 import { describe, expect, it, vi } from "vitest";
@@ -10,9 +10,9 @@ import { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-mess
 describe("ServiceCallMessenger", () => {
   const createMessenger = (isLoggedIn: boolean) => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xcc])) };
-    const connection = { send: vi.fn() };
+    const connection = { send: vi.fn().mockResolvedValue(undefined) };
     const session = { isLoggedIn: vi.fn().mockReturnValue(isLoggedIn) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xdd])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xdd, 0xcc])) };
     const pendingRequest = {
       add: vi.fn().mockReturnValue(Promise.resolve({ ok: true })),
       resolve: vi.fn().mockReturnValue(true),
@@ -39,8 +39,9 @@ describe("ServiceCallMessenger", () => {
       payload: {} as never,
     });
 
-    expect(headerBuilder.build).toHaveBeenCalledWith(
+    expect(headerBuilder.buildPacket).toHaveBeenCalledWith(
       EMsg.k_EMsgServiceMethodCallFromClient,
+      Buffer.from([0xcc]),
       expect.objectContaining({ target_job_name: "Authentication.BeginAuthSessionViaQR#1" }),
     );
     expect(connection.send).toHaveBeenCalledWith(Buffer.from([0xdd, 0xcc]));
@@ -54,13 +55,14 @@ describe("ServiceCallMessenger", () => {
       payload: {} as never,
     });
 
-    expect(headerBuilder.build).toHaveBeenCalledWith(
+    expect(headerBuilder.buildPacket).toHaveBeenCalledWith(
       EMsg.k_EMsgServiceMethodCallFromClientNonAuthed,
+      Buffer.from([0xcc]),
       expect.objectContaining({ target_job_name: "Authentication.BeginAuthSessionViaQR#1" }),
     );
   });
 
-  it("generates monotonic jobid_source values", async () => {
+  it("generates monotonic bigint jobid_source values", async () => {
     const { messenger, headerBuilder } = createMessenger(true);
 
     await messenger.sendWithResponse({
@@ -73,13 +75,11 @@ describe("ServiceCallMessenger", () => {
       payload: {} as never,
     });
 
-    const first = headerBuilder.build.mock.calls[0]?.[1]?.jobid_source;
-    const second = headerBuilder.build.mock.calls[1]?.[1]?.jobid_source;
+    const first = headerBuilder.buildPacket.mock.calls[0]?.[2]?.jobid_source;
+    const second = headerBuilder.buildPacket.mock.calls[1]?.[2]?.jobid_source;
 
-    expect(first).toBeDefined();
-    expect(second).toBeDefined();
-    expect(first.toString()).toBe("1");
-    expect(second.toString()).toBe("2");
+    expect(first).toBe(1n);
+    expect(second).toBe(2n);
   });
 
   it("throws typed error for invalid proto message format", async () => {
@@ -108,16 +108,14 @@ describe("ServiceCallMessenger", () => {
     expect(pendingRequest.reject).not.toHaveBeenCalled();
   });
 
-  it("resolveRequest/rejectRequest delegate to pending map for valid job ids", () => {
+  it("resolveRequest/rejectRequest delegate to pending map with bigint job ids", () => {
     const { messenger, pendingRequest } = createMessenger(true);
 
-    expect(messenger.resolveRequest({ toString: () => "42" } as never, { ok: true })).toBe(true);
-    expect(messenger.rejectRequest({ toString: () => "42" } as never, new Error("boom"))).toBe(
-      true,
-    );
+    expect(messenger.resolveRequest(42n, { ok: true })).toBe(true);
+    expect(messenger.rejectRequest(42n, new Error("boom"))).toBe(true);
 
-    expect(pendingRequest.resolve).toHaveBeenCalledWith("42", { ok: true });
-    expect(pendingRequest.reject).toHaveBeenCalledWith("42", expect.any(Error));
+    expect(pendingRequest.resolve).toHaveBeenCalledWith(42n, { ok: true });
+    expect(pendingRequest.reject).toHaveBeenCalledWith(42n, expect.any(Error));
   });
 
   it("cleanup rejects pending requests with typed messenger error", () => {
@@ -134,7 +132,7 @@ describe("ServiceCallMessenger", () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockResolvedValue(undefined) };
     const session = { isLoggedIn: vi.fn().mockReturnValue(true) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xaa, 0xbb])) };
     const pendingRequest = {
       add: vi.fn().mockReturnValue(Promise.resolve({})),
       resolve: vi.fn(),
@@ -155,8 +153,9 @@ describe("ServiceCallMessenger", () => {
       payload: {} as never,
     });
 
-    expect(headerBuilder.build).toHaveBeenCalledWith(
+    expect(headerBuilder.buildPacket).toHaveBeenCalledWith(
       EMsg.k_EMsgServiceMethodCallFromClient,
+      Buffer.from([0xbb]),
       expect.objectContaining({
         target_job_name: "Authentication.RevokeToken#1",
       }),
@@ -167,7 +166,7 @@ describe("ServiceCallMessenger", () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockRejectedValue(new Error("socket closed")) };
     const session = { isLoggedIn: vi.fn().mockReturnValue(true) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xaa, 0xbb])) };
 
     const messenger = new ServiceCallMessenger(
       protos as never,
@@ -192,9 +191,11 @@ describe("ServiceCallMessenger", () => {
       payload: { client_id: 1n, did_confirm_login: true },
     });
 
-    expect(headerBuilder.build).toHaveBeenCalledWith(EMsg.k_EMsgServiceMethodCallFromClient, {
-      target_job_name: "Authentication.NotifyRiskQuizResults#1",
-    });
+    expect(headerBuilder.buildPacket).toHaveBeenCalledWith(
+      EMsg.k_EMsgServiceMethodCallFromClient,
+      Buffer.from([0xcc]),
+      { target_job_name: "Authentication.NotifyRiskQuizResults#1" },
+    );
     expect(connection.send).toHaveBeenCalledWith(Buffer.from([0xdd, 0xcc]));
     expect(pendingRequest.add).not.toHaveBeenCalled();
   });
@@ -207,8 +208,9 @@ describe("ServiceCallMessenger", () => {
       payload: { selected_action: "allow" },
     });
 
-    expect(headerBuilder.build).toHaveBeenCalledWith(
+    expect(headerBuilder.buildPacket).toHaveBeenCalledWith(
       EMsg.k_EMsgServiceMethodCallFromClientNonAuthed,
+      Buffer.from([0xcc]),
       { target_job_name: "Authentication.NotifyRiskQuizResults#1" },
     );
 
@@ -220,7 +222,7 @@ describe("ServiceCallMessenger", () => {
     ).toThrow(ServiceCallMessengerError);
   });
 
-  it("forwards timeoutMs and signal options to pendingRequest.add", async () => {
+  it("forwards timeoutMs and signal options to pendingRequest.add with bigint key", async () => {
     const { messenger, pendingRequest } = createMessenger(true);
     const controller = new AbortController();
 
@@ -232,7 +234,7 @@ describe("ServiceCallMessenger", () => {
       { timeoutMs: 5_000, signal: controller.signal },
     );
 
-    expect(pendingRequest.add).toHaveBeenCalledWith("1", {
+    expect(pendingRequest.add).toHaveBeenCalledWith(1n, {
       timeoutMs: 5_000,
       signal: controller.signal,
     });
@@ -254,14 +256,14 @@ describe("ServiceCallMessenger", () => {
     ).rejects.toThrow("Service call aborted");
 
     expect(connection.send).not.toHaveBeenCalled();
-    expect(headerBuilder.build).not.toHaveBeenCalled();
+    expect(headerBuilder.buildPacket).not.toHaveBeenCalled();
   });
 
-  it("tracks and cleans up expected response proto names for pending job IDs", async () => {
+  it("tracks and cleans up expected response proto names for pending bigint job IDs", async () => {
     const protos = { encode: vi.fn().mockReturnValue(Buffer.from([0xbb])) };
     const connection = { send: vi.fn().mockResolvedValue(undefined) };
     const session = { isLoggedIn: vi.fn().mockReturnValue(true) };
-    const headerBuilder = { build: vi.fn().mockReturnValue(Buffer.from([0xaa])) };
+    const headerBuilder = { buildPacket: vi.fn().mockReturnValue(Buffer.from([0xaa, 0xbb])) };
     const messenger = new ServiceCallMessenger(
       protos as never,
       connection as never,

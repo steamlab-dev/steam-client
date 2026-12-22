@@ -80,6 +80,22 @@ export class GamesPlayedTracker {
     return [...this.games.values()].map(cloneEntry);
   }
 
+  /** Returns the currently tracked AppIDs as strings without cloning full game entries. */
+  getPlayingGameIds(): string[] {
+    return [...this.games.keys()];
+  }
+
+  /** Returns the currently tracked AppIDs as bigints without cloning full game entries. */
+  getPlayingGameBigInts(): bigint[] {
+    const ids: bigint[] = [];
+    for (const entry of this.games.values()) {
+      if (typeof entry.game_id === "bigint") {
+        ids.push(entry.game_id);
+      }
+    }
+    return ids;
+  }
+
   clear(): void {
     this.games.clear();
   }

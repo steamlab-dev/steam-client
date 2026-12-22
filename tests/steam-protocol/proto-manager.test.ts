@@ -84,32 +84,6 @@ describe("ProtoManager", () => {
     );
   });
 
-  it("throws on encode validation failures", () => {
-    const manager = new ProtoManager("steam") as unknown as {
-      loaded: boolean;
-      protoCache: Map<string, unknown>;
-      encodeRaw: (protoName: string, body: Record<string, unknown>) => Buffer;
-    };
-
-    const fakeType = {
-      verify: vi.fn().mockReturnValue("missing required field"),
-      create: vi.fn(),
-      encode: vi.fn(),
-    };
-
-    manager.loaded = true;
-    manager.protoCache = new Map([["steam.CMsgProtoBufHeader", fakeType]]);
-
-    expect(() => manager.encodeRaw("CMsgProtoBufHeader", { a: 1 })).toThrow("Validation failed");
-  });
-
-  it("throws when getting proto names before loading", () => {
-    const manager = new ProtoManager("steam");
-    expect(() => manager.getProtoNames()).toThrow(
-      "Protocol buffers not loaded. Call loadProtos() first.",
-    );
-  });
-
   it("throws for missing or unknown proto types", () => {
     const manager = new ProtoManager("steam") as unknown as {
       loaded: boolean;
@@ -136,7 +110,7 @@ describe("ProtoManager", () => {
     const manager = new ProtoManager() as unknown as {
       loadProtos: () => Promise<unknown>;
       loaded: boolean;
-      getProtoNames: () => string[];
+      hasProto: (protoName: string) => boolean;
     };
 
     const fakeRoot = protobuf.parse(`
@@ -158,7 +132,8 @@ describe("ProtoManager", () => {
 
     expect(fromJsonSpy).toHaveBeenCalledTimes(2);
     expect(manager.loaded).toBe(true);
-    expect(manager.getProtoNames()).toEqual(["steam.SteamOnly"]);
+    expect(manager.hasProto("steam.SteamOnly")).toBe(true);
+    expect(manager.hasProto("google.protobuf.Empty")).toBe(false);
   });
 
   it("normalizes bigint values for encode and decode", () => {
@@ -167,8 +142,6 @@ describe("ProtoManager", () => {
       protoCache: Map<string, protobuf.Type>;
       encode: (protoName: string, body: Record<string, unknown>) => Buffer;
       decode: (protoName: string, buffer: Buffer) => Record<string, unknown>;
-      encodeRaw: (protoName: string, body: Record<string, unknown>) => Buffer;
-      decodeRaw: (protoName: string, buffer: Buffer) => Record<string, unknown>;
     };
 
     const root = protobuf.parse(`
@@ -205,16 +178,6 @@ describe("ProtoManager", () => {
 
     const encoded = manager.encode("Example", payload);
     const decoded = manager.decode("Example", encoded);
-    const rawEncoded = manager.encodeRaw("Example", {
-      ...payload,
-      id: 1,
-      ids: [2, 3],
-      counts: { alpha: 4 },
-      nested: { value: 5 },
-      items: [{ value: 6 }],
-      nested_map: { bravo: { value: 7 } },
-    });
-    const rawDecoded = manager.decodeRaw("Example", rawEncoded);
 
     expect(decoded).toMatchObject({
       id: 1n,
@@ -226,8 +189,6 @@ describe("ProtoManager", () => {
     expect(Buffer.from(decoded.payload as Uint8Array)).toEqual(
       Buffer.from([0xde, 0xad, 0xbe, 0xef]),
     );
-
-    expect(rawDecoded.id).not.toBe(1n);
   });
 
   it("wraps encode failures even when payload contains bigint values", () => {
@@ -329,25 +290,26 @@ describe("ProtoManager", () => {
     await third.loadProtos();
 
     expect(fromJsonSpy).toHaveBeenCalledTimes(1);
-    expect(first.getProtoNames()).toEqual(["steam.SharedMsg"]);
-    expect(third.getProtoNames()).toEqual(["steam.SharedMsg"]);
+    expect(first.hasProto("steam.SharedMsg")).toBe(true);
+    expect(third.hasProto("steam.SharedMsg")).toBe(true);
   });
 
-  it("reuses combined namespace registry across default ProtoManager instances and rejects circular objects", async () => {
+  it("reuses combined namespace registry across default ProtoManager instances and rejects circular objects while allowing shared DAG nodes", async () => {
     const first = new ProtoManager();
     const second = new ProtoManager();
     await first.loadProtos();
     await second.loadProtos();
 
-    expect(first.getProtoNames().length).toBeGreaterThan(3000);
-    expect(second.getProtoNames().length).toBe(first.getProtoNames().length);
+    expect(first.hasProto("steam.CMsgClientLogon")).toBe(true);
+    expect(second.hasProto("steam.CMsgClientLogon")).toBe(true);
+    expect(first.hasProto("csgo.AccountActivity")).toBe(true);
 
-    const circularNode: Record<string, unknown> = { id: 1n };
     const root = protobuf.parse(`
       syntax = "proto3";
       message Node {
         uint64 id = 1;
         Node child = 2;
+        Node sibling = 3;
       }
     `).root;
     const nodeType = root.lookupType("Node") as protobuf.Type;
@@ -355,12 +317,32 @@ describe("ProtoManager", () => {
       loaded: boolean;
       protoCache: Map<string, protobuf.Type>;
       encode: (protoName: string, body: Record<string, unknown>) => Buffer;
+      decode: (protoName: string, buffer: Buffer) => Record<string, unknown>;
     };
     mgr.loaded = true;
     mgr.protoCache = new Map([["steam.Node", nodeType]]);
 
-    circularNode.child = circularNode;
-    expect(() => mgr.encode("Node", circularNode)).toThrow("Circular reference detected");
+    // Shared non-circular DAG reference is allowed
+    const shared = { id: 99n };
+    const encodedDag = mgr.encode("Node", { id: 1n, child: shared, sibling: shared });
+    expect(mgr.decode("Node", encodedDag)).toMatchObject({
+      id: 1n,
+      child: { id: 99n },
+      sibling: { id: 99n },
+    });
+
+    // Root self-cycle
+    const rootCycle: Record<string, unknown> = { id: 1n };
+    rootCycle.child = rootCycle;
+    expect(() => mgr.encode("Node", rootCycle)).toThrow("Circular reference detected");
+
+    // Nested 2-node cycle
+    const nestedA: Record<string, unknown> = { id: 2n };
+    const nestedB: Record<string, unknown> = { id: 3n, child: nestedA };
+    nestedA.child = nestedB;
+    expect(() => mgr.encode("Node", { id: 1n, child: nestedA })).toThrow(
+      "Circular reference detected",
+    );
   });
 
   it("normalizes mocked toObject 64-bit values across repeated, map, nested, and number forms", () => {
@@ -413,9 +395,7 @@ describe("ProtoManager", () => {
       await steamProtos.loadProtos();
       expect(steamProtos.isLoaded()).toBe(true);
 
-      const protoNames = steamProtos.getProtoNames();
-      expect(Array.isArray(protoNames)).toBe(true);
-      expect(protoNames.length).toBeGreaterThan(0);
+      expect(steamProtos.hasProto("steam.CMsgClientLogon")).toBe(true);
 
       await expect(steamProtos.loadProtos()).rejects.toThrow("Protos were already loaded");
       expect(() => steamProtos.encode("csgo.AccountActivity", {})).toThrow(
@@ -429,15 +409,9 @@ describe("ProtoManager", () => {
           steamProtos.encode("steam.CMsgClientLogon", message),
         ),
       ).toEqual(message);
-      expect(
-        steamProtos.decode(
-          "steam.CMsgClientLogon",
-          steamProtos.encodeRaw("steam.CMsgClientLogon", message),
-        ),
-      ).toEqual(message);
     });
 
-    it("does not leak sensitive payload values in encode or encodeRaw error messages", async () => {
+    it("does not leak sensitive payload values in encode error messages", async () => {
       const steamProtos = new ProtoManager("steam");
       await steamProtos.loadProtos();
       const secretToken = "SUPER_SECRET_REFRESH_TOKEN_DO_NOT_LEAK";
@@ -457,30 +431,21 @@ describe("ProtoManager", () => {
       expect(encodeErr).toBeInstanceOf(Error);
       expect((encodeErr as Error).message).not.toContain(secretToken);
       expect((encodeErr as Error).message).not.toContain(secretPassword);
-
-      let encodeRawErr: unknown;
-      try {
-        steamProtos.encodeRaw("steam.CMsgProtoBufHeader", {
-          steamid: "bad" as unknown as number,
-          password: secretPassword,
-          access_token: secretToken,
-        });
-      } catch (err) {
-        encodeRawErr = err;
-      }
-
-      expect(encodeRawErr).toBeInstanceOf(Error);
-      expect((encodeRawErr as Error).message).not.toContain(secretToken);
-      expect((encodeRawErr as Error).message).not.toContain(secretPassword);
     });
 
-    it("handles getExplicitFieldDefault for missing proto and non-defaulted fields", async () => {
+    it("caches getExplicitFieldDefault and handles missing proto and non-defaulted fields", async () => {
       const steamProtos = new ProtoManager("steam");
       await steamProtos.loadProtos();
       expect(steamProtos.getExplicitFieldDefault("steam.DoesNotExist", "eresult")).toBeUndefined();
       expect(
         steamProtos.getExplicitFieldDefault("steam.CMsgProtoBufHeader", "steamid"),
       ).toBeUndefined();
+      expect(steamProtos.getExplicitFieldDefault("steam.CMsgClientLogOnResponse", "eresult")).toBe(
+        2,
+      );
+      expect(steamProtos.getExplicitFieldDefault("steam.CMsgClientLogOnResponse", "eresult")).toBe(
+        2,
+      );
     });
   });
 });

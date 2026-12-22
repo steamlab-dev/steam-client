@@ -68,29 +68,31 @@ export class HeartBeatManager {
     this.cleanUp();
     this.missedHeartbeats = 0;
 
-    if (this.connection && this.onTimeout) {
+    const hasLiveness = Boolean(this.connection && this.onTimeout);
+    if (hasLiveness && this.connection) {
       this.connection.on("data", this.onInboundData);
       this.listeningToData = true;
     }
 
     this.interval = setInterval(() => {
-      if (this.connection && this.onTimeout && this.missedHeartbeats >= this.missedThreshold) {
+      if (hasLiveness && this.onTimeout && this.missedHeartbeats >= this.missedThreshold) {
         const timeoutCallback = this.onTimeout;
         this.cleanUp();
         timeoutCallback();
         return;
       }
 
+      const requestReply = hasLiveness && this.missedHeartbeats >= this.missedThreshold - 1;
       try {
         this.protoMessenger.send({
           eMsg: EMsg.k_EMsgClientHeartBeat,
-          payload: { send_reply: true },
+          payload: requestReply ? { send_reply: true } : {},
         });
       } catch {
         // Ignore send errors on a closing/disconnected socket; disconnect handling cleans up.
       }
 
-      if (this.connection && this.onTimeout) {
+      if (hasLiveness) {
         this.missedHeartbeats += 1;
       }
     }, delay * 1000);

@@ -87,14 +87,11 @@ describe("PendingRequestMap", () => {
     const p1Rejection = expect(p1).rejects.toThrow("cancelled");
     const p2Rejection = expect(p2).rejects.toThrow("cancelled");
 
-    expect(pending.pendingKeys().sort()).toEqual(["k1", "k2"]);
-
     pending.cleanUp(new Error("cancelled"));
 
     await p1Rejection;
     await p2Rejection;
     expect(pending.size()).toBe(0);
-    expect(pending.pendingKeys()).toEqual([]);
   });
 
   it("supports per-call timeoutMs and AbortSignal", async () => {

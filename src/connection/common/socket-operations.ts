@@ -13,7 +13,6 @@ import { socketRace } from "./socket-race";
 
 const noopErrorHandler = () => {};
 const socketsWithNoopErrorGuard = new WeakSet<Socket>();
-const IPV4_LITERAL_REGEX = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
 export { isIPv4 };
 
@@ -95,11 +94,7 @@ export function parseIPv6Bytes(host: string): Buffer | null {
  */
 export function isIpLiteral(host: string): boolean {
   const stripped = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
-  const version = isIP(stripped);
-  if (typeof version === "number") {
-    return version !== 0;
-  }
-  return stripped.includes(":") || IPV4_LITERAL_REGEX.test(stripped);
+  return Boolean(isIP(stripped));
 }
 
 /**

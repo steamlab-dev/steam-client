@@ -11,6 +11,7 @@ import { SteamClientError } from "@/steam-client/error";
 import { SteamProtocolEResultError } from "@/steam-protocol/error";
 import type { MessengerRequestOptions } from "@/steam-protocol/senders/types";
 import type { SteamProtocol } from "@/steam-protocol/steam-protocol";
+import { stripUndefinedEntries } from "./utils";
 
 type ImplementedPlayerService = Pick<PlayerServiceContract, "GetOwnedGames">;
 
@@ -32,14 +33,8 @@ export class PlayerService implements ImplementedPlayerService {
     request: CPlayer_GetOwnedGames_Request = {},
     options?: MessengerRequestOptions,
   ): Promise<CPlayer_GetOwnedGames_Response> {
-    const cleanRequest: CPlayer_GetOwnedGames_Request = {};
-    if (request && typeof request === "object") {
-      for (const key of Object.keys(request) as (keyof CPlayer_GetOwnedGames_Request)[]) {
-        if (request[key] !== undefined) {
-          cleanRequest[key] = request[key] as never;
-        }
-      }
-    }
+    const cleanRequest: CPlayer_GetOwnedGames_Request =
+      request && typeof request === "object" ? stripUndefinedEntries(request) : {};
 
     const steamId = cleanRequest.steamid ?? this.steamProtocol.getSession().steamId;
     if (!steamId || steamId === 0n) {

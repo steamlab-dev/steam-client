@@ -33,16 +33,16 @@ export class ServiceCallMessenger {
   private readonly connection: Connection;
   private readonly session: SessionManager;
   private readonly headerBuilder: ProtoHeaderBuilder;
-  private readonly pendingRequest: PendingRequestMap<string, unknown>;
+  private readonly pendingRequest: PendingRequestMap<bigint, unknown>;
   private readonly jobIdGenerator: JobIdGenerator;
-  private readonly pendingResponseProtos = new Map<string, string>();
+  private readonly pendingResponseProtos = new Map<bigint, string>();
 
   constructor(
     protos: ProtoManager,
     connection: Connection,
     session: SessionManager,
     headerBuilder: ProtoHeaderBuilder,
-    pendingRequest: PendingRequestMap<string, unknown> = new PendingRequestMap(
+    pendingRequest: PendingRequestMap<bigint, unknown> = new PendingRequestMap(
       PENDING_REQUEST_TIMEOUT_MS,
     ),
     jobIdGenerator: JobIdGenerator = new JobIdGenerator(),
@@ -75,17 +75,18 @@ export class ServiceCallMessenger {
     const jobIdSource = this.genUniqueJobIdSource();
     const packet = this.buildServiceCallPacket(req.message, req.payload, jobIdSource);
 
-    const key = jobIdSource.toString();
     const expectedResProto = ServiceCallToResMap[req.message];
     if (expectedResProto) {
-      this.pendingResponseProtos.set(key, expectedResProto);
+      this.pendingResponseProtos.set(jobIdSource, expectedResProto);
     }
 
     let promise: Promise<ServiceCallResponsePayload<K>>;
     try {
-      promise = this.pendingRequest.add(key, options) as Promise<ServiceCallResponsePayload<K>>;
+      promise = this.pendingRequest.add(jobIdSource, options) as Promise<
+        ServiceCallResponsePayload<K>
+      >;
     } catch (err) {
-      this.pendingResponseProtos.delete(key);
+      this.pendingResponseProtos.delete(jobIdSource);
       throw err;
     }
 
@@ -99,10 +100,7 @@ export class ServiceCallMessenger {
     };
 
     try {
-      const sendResult = this.connection.send(packet);
-      if (sendResult && typeof sendResult.catch === "function") {
-        sendResult.catch(failPending);
-      }
+      this.connection.send(packet).catch(failPending);
     } catch (err) {
       failPending(err);
     }
@@ -110,18 +108,15 @@ export class ServiceCallMessenger {
     try {
       return await promise;
     } finally {
-      this.pendingResponseProtos.delete(key);
+      this.pendingResponseProtos.delete(jobIdSource);
     }
   }
 
   public send<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
     const packet = this.buildServiceCallPacket(req.message, req.payload);
-    const sendResult = this.connection.send(packet);
-    if (sendResult && typeof sendResult.catch === "function") {
-      sendResult.catch(() => {
-        // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
-      });
-    }
+    this.connection.send(packet).catch(() => {
+      // Transport disconnect/error handling surfaces send failures on fire-and-forget writes.
+    });
   }
 
   /**
@@ -133,7 +128,7 @@ export class ServiceCallMessenger {
     if (!jobIdTarget || jobIdTarget === SteamProtoConstants.JobNone) {
       return undefined;
     }
-    return this.pendingResponseProtos.get(jobIdTarget.toString());
+    return this.pendingResponseProtos.get(jobIdTarget);
   }
 
   public resolveRequest(
@@ -144,9 +139,8 @@ export class ServiceCallMessenger {
       return false;
     }
 
-    const key = jobIdTarget.toString();
-    this.pendingResponseProtos.delete(key);
-    return this.pendingRequest.resolve(key, body);
+    this.pendingResponseProtos.delete(jobIdTarget);
+    return this.pendingRequest.resolve(jobIdTarget, body);
   }
 
   public rejectRequest(
@@ -157,9 +151,8 @@ export class ServiceCallMessenger {
       return false;
     }
 
-    const key = jobIdTarget.toString();
-    this.pendingResponseProtos.delete(key);
-    return this.pendingRequest.reject(key, error);
+    this.pendingResponseProtos.delete(jobIdTarget);
+    return this.pendingRequest.reject(jobIdTarget, error);
   }
 
   public cleanUp(error?: Error): void {
@@ -180,9 +173,7 @@ export class ServiceCallMessenger {
       ? { target_job_name: targetJobName, jobid_source: jobIdSource }
       : { target_job_name: targetJobName };
 
-    return typeof this.headerBuilder.buildPacket === "function"
-      ? this.headerBuilder.buildPacket(eMsg, body, header)
-      : Buffer.concat([this.headerBuilder.build(eMsg, header), body]);
+    return this.headerBuilder.buildPacket(eMsg, body, header);
   }
 
   private buildTargetJobName(protoMessageName: string): string {

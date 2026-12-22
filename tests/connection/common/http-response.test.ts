@@ -87,6 +87,18 @@ describe("http-response helpers", () => {
     const p5 = readHttpHeadBytes(s5, 10, () => new Error("too large"));
     s5.emit("data", Buffer.from("0123456789\r\n\r\n"));
     await expect(p5).rejects.toThrow("too large");
+
+    // Terminator split across 4 separate single-byte chunks
+    const s6 = new EventEmitter() as unknown as Socket;
+    const p6 = readHttpHeadBytes(s6, 1024, () => new Error("too large"));
+    s6.emit("data", Buffer.from("HTTP/1.1 200 OK\r"));
+    s6.emit("data", Buffer.from("\n"));
+    s6.emit("data", Buffer.from("\r"));
+    s6.emit("data", Buffer.from("\n"));
+    s6.emit("data", Buffer.from("tail"));
+    const res6 = await p6;
+    expect(res6.headerText).toBe("HTTP/1.1 200 OK\r\n\r\n");
+    expect(res6.trailing.toString("latin1")).toBe("");
   });
 
   it("resumes a paused Node stream in readHttpHeadBytes", async () => {
