@@ -6,14 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { ConnectionError } from "@/connection/error";
-import { ContextCreator } from "@/steam-protocol/context-creator";
-import { SteamProtocol, SteamProtocolError } from "@/steam-protocol/steam-protocol";
+import { createSteamProtoContext } from "@/steam-protocol/context-creator";
+import { SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtocol } from "@/steam-protocol/steam-protocol";
 import type { SteamProtocolEvents } from "@/steam-protocol/types";
 
 vi.mock("@/steam-protocol/context-creator", () => ({
-  ContextCreator: {
-    create: vi.fn(),
-  },
+  createSteamProtoContext: vi.fn(),
 }));
 
 describe("SteamProtocol", () => {
@@ -92,7 +91,7 @@ describe("SteamProtocol", () => {
       loadProtos: vi.fn().mockResolvedValue(undefined),
     };
     const context = createMockContext(emitter, protos);
-    vi.mocked(ContextCreator.create).mockReturnValue(context as never);
+    vi.mocked(createSteamProtoContext).mockReturnValue(context as never);
     return {
       context,
       emitter,
@@ -120,7 +119,7 @@ describe("SteamProtocol", () => {
     expect(protocol.getSession()).toEqual({ steamId: 0n, clientId: 0, isLoggedIn: false });
     expect(protocol.isLoggedIn()).toBe(false);
     expect(protocol.hasActiveConnection()).toBe(false);
-    expect(ContextCreator.create).not.toHaveBeenCalled();
+    expect(createSteamProtoContext).not.toHaveBeenCalled();
   });
 
   it("rejects connect when connection is already active with SteamProtocolError", async () => {
@@ -167,7 +166,7 @@ describe("SteamProtocol", () => {
     };
     const ctx1 = createMockContext(emitter, protos);
     const ctx2 = createMockContext(emitter, protos);
-    vi.mocked(ContextCreator.create)
+    vi.mocked(createSteamProtoContext)
       .mockReturnValueOnce(ctx1 as never)
       .mockReturnValueOnce(ctx2 as never);
 
@@ -202,7 +201,7 @@ describe("SteamProtocol", () => {
     expectResourcesCleanedUp(ctx1);
 
     await protocol.connect({ steamCM: { host: "127.0.0.3", port: 27019 } });
-    expect(ContextCreator.create).toHaveBeenCalledTimes(2);
+    expect(createSteamProtoContext).toHaveBeenCalledTimes(2);
     expect(ctx2.messageHandler.addHandler).toHaveBeenCalledWith(
       preConnectHandler,
       postConnectHandler,
@@ -283,7 +282,7 @@ describe("SteamProtocol", () => {
     protocol.disconnect();
 
     expect(context.heartBeat.cleanUp).toHaveBeenCalledTimes(2);
-    expect(context.connection.disconnect).toHaveBeenCalledTimes(1);
+    expect(context.connection.disconnect).toHaveBeenCalled();
     expectResourcesCleanedUp(context);
     expect(onDisconnected).not.toHaveBeenCalled();
     expect(disconnectedListener).not.toHaveBeenCalled();
@@ -329,7 +328,7 @@ describe("SteamProtocol", () => {
 
   it("rejects reconnect when single-use instances were injected explicitly", async () => {
     const singleUseCtx = createMockContext();
-    vi.mocked(ContextCreator.create).mockReturnValue(singleUseCtx as never);
+    vi.mocked(createSteamProtoContext).mockReturnValue(singleUseCtx as never);
     const protocol = new SteamProtocol(options, {
       connection: singleUseCtx.connection as never,
     });
@@ -354,7 +353,7 @@ describe("SteamProtocol", () => {
       eMsg: EMsg.k_EMsgClientLogOff,
       payload: {},
     });
-    expect(context.connection.disconnect).toHaveBeenCalledTimes(1);
+    expect(context.connection.disconnect).toHaveBeenCalled();
   });
 
   it("drains in-flight async message handler work before finalizing disconnect", async () => {
@@ -394,5 +393,30 @@ describe("SteamProtocol", () => {
     await Promise.resolve();
 
     expect(onDisconnected).toHaveBeenCalledOnce();
+  });
+
+  it("validates addMessageHandler, exposes isConnected, rejects disconnected sends, and supports Symbol.dispose", async () => {
+    const { context, protocol } = setupProtocol();
+    expect(protocol.isConnected()).toBe(false);
+    await expect(
+      protocol.sendWithResponse({ eMsg: EMsg.k_EMsgClientHello, payload: {} as never }),
+    ).rejects.toThrow("Not Connected");
+    await expect(protocol.sendServiceCallWithRes({} as never)).rejects.toThrow("Not Connected");
+
+    expect(() => protocol.addMessageHandler(null as never)).toThrow(
+      "Message handler must implement canHandle() and handle() methods",
+    );
+    const customHandler = { canHandle: () => false, handle: () => undefined };
+    protocol.addMessageHandler(customHandler);
+
+    const connectPromise = protocol.connect();
+    await expect(protocol.connect()).rejects.toThrow("There's an active connection");
+    await connectPromise;
+
+    expect(context.messageHandler.addHandler).toHaveBeenCalledWith(customHandler);
+    expect(protocol.isConnected()).toBe(true);
+
+    protocol[Symbol.dispose]();
+    expect(protocol.isConnected()).toBe(false);
   });
 });

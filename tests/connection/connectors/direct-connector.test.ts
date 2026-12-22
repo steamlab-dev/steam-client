@@ -100,8 +100,6 @@ describe("DirectConnector", () => {
     mockSocket.destroyed = true;
     const connectPromise = DirectConnector.connect(options);
 
-    mockSocket.emit("error", new Error("already destroyed"));
-
     await expect(connectPromise).rejects.toThrow(
       `Failed to connect directly to ${options.steamCM.host}:${options.steamCM.port}`,
     );

@@ -86,8 +86,44 @@ describe("ServiceMethodResponseHandler", () => {
       eresultCode: EResult.Fail,
       eresultName: "Fail",
       jobIdTarget: "7",
+      response: { eresult: EResult.Fail },
     });
     expect((rejectedError as Error).message).toContain("EResult.Fail=2");
+    expect(serviceCallMessenger.resolveRequest).not.toHaveBeenCalled();
+  });
+
+  it("preserves decoded RegisterCDKey response details on non-OK header eresult", () => {
+    const cdKeyBody = {
+      purchase_result_details: 53,
+      purchase_receipt_info: { packageid: 12345, result_detail: 53 },
+    };
+    const protos = { decode: vi.fn().mockReturnValue(cdKeyBody) };
+    const serviceCallMessenger = {
+      resolveRequest: vi.fn(),
+      rejectRequest: vi.fn(),
+    };
+
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+    handler.handle({
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.from([1, 2]),
+      header: {
+        target_job_name: "Store.RegisterCDKey#1",
+        jobid_target: 11n,
+        eresult: EResult.Fail,
+      },
+    } as never);
+
+    const rejectedError = serviceCallMessenger.rejectRequest.mock
+      .calls[0]?.[1] as SteamProtocolEResultError;
+    expect(rejectedError).toBeInstanceOf(SteamProtocolEResultError);
+    expect(rejectedError.eresultCode).toBe(EResult.Fail);
+    expect(rejectedError.response).toEqual(cdKeyBody);
     expect(serviceCallMessenger.resolveRequest).not.toHaveBeenCalled();
   });
 
@@ -248,6 +284,7 @@ describe("ServiceMethodResponseHandler", () => {
 
   it("throws UnsupportedSteamMessageError when a k_EMsgServiceMethod notification proto is unknown", () => {
     const protos = {
+      hasProto: vi.fn().mockReturnValue(false),
       decode: vi.fn().mockImplementation(() => {
         throw new SteamProtoError("Protocol buffer type CUnknown_Notify_Notification not found");
       }),
@@ -350,5 +387,64 @@ describe("ServiceMethodResponseHandler", () => {
     expect(decoded?.body).toEqual({ body: "hi" });
     expect(serviceCallMessenger.resolveRequest).not.toHaveBeenCalled();
     expect(serviceCallMessenger.rejectRequest).not.toHaveBeenCalled();
+  });
+
+  it("handles missing target_job_name on notifications, non-OK headers, and empty responses", () => {
+    const protos = {
+      decode: vi.fn(),
+      hasProto: vi.fn().mockReturnValue(false),
+    };
+    const serviceCallMessenger = {
+      resolveRequest: vi.fn(),
+      rejectRequest: vi.fn(),
+      getExpectedResponseProto: vi.fn().mockReturnValue(undefined),
+    };
+    const handler = new ServiceMethodResponseHandler(
+      protos as never,
+      serviceCallMessenger as never,
+    );
+
+    expect(() =>
+      handler.handle({
+        eMsg: EMsg.k_EMsgServiceMethodSendToClient,
+        isProto: true,
+        msgName: "ServiceMethodSendToClient",
+        rawBody: Buffer.alloc(0),
+        header: {},
+      } as never),
+    ).toThrow("Service notification missing target_job_name");
+
+    expect(() =>
+      handler.handle({
+        eMsg: EMsg.k_EMsgServiceMethodSendToClient,
+        isProto: true,
+        msgName: "ServiceMethodSendToClient",
+        rawBody: Buffer.alloc(0),
+        header: { target_job_name: "Unknown.Notif#1" },
+      } as never),
+    ).toThrow("Protocol buffer type CUnknown_Notif_Notification not found");
+
+    const errRes = handler.handle({
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.alloc(0),
+      header: { jobid_target: 5n, eresult: EResult.Fail },
+    } as never);
+    expect(errRes?.body).toEqual({});
+    expect(serviceCallMessenger.rejectRequest).toHaveBeenCalledWith(
+      5n,
+      expect.objectContaining({ eresultCode: EResult.Fail }),
+    );
+
+    const emptyRes = handler.handle({
+      eMsg: EMsg.k_EMsgServiceMethodResponse,
+      isProto: true,
+      msgName: "ServiceMethodResponse",
+      rawBody: Buffer.alloc(0),
+      header: { jobid_target: 6n, eresult: EResult.OK },
+    } as never);
+    expect(emptyRes?.body).toEqual({});
+    expect(serviceCallMessenger.resolveRequest).toHaveBeenCalledWith(6n, {});
   });
 });

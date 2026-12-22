@@ -60,11 +60,6 @@ export interface MessengerRequestOptions {
   signal?: AbortSignal;
 }
 
-export interface PendingRequestOptions {
-  timeoutMs?: number;
-  signal?: AbortSignal;
-}
-
 export type ServiceCallRequest<K extends ServiceCallsWithOutRes = ServiceCallsWithOutRes> = {
   message: K;
   payload: ServiceCallRequestPayload<K>;

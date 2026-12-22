@@ -67,9 +67,12 @@ describe("WebSocketDataSender", () => {
   });
 
   describe("attach method", () => {
-    it("should attach a socket", () => {
+    it("should attach a socket and reject duplicate attach without cleanUp", () => {
       sender.attach(mockSocket);
-      // We can't directly test the private socket property, but we can test behavior
+      expect(() => sender.attach(mockSocket)).toThrow(DataSenderError);
+      expect(() => sender.attach(mockSocket)).toThrow("Sender is already attached");
+
+      sender.cleanUp();
       expect(() => sender.attach(mockSocket)).not.toThrow();
     });
   });
@@ -180,10 +183,12 @@ describe("WebSocketDataSender", () => {
       const firstSend = sender.send(Buffer.from("first"));
       const secondSend = sender.send(Buffer.from("second"));
 
+      const cleanupAssertions = Promise.all([
+        expect(firstSend).rejects.toThrow("Socket cleaned up while awaiting drain."),
+        expect(secondSend).rejects.toThrow("Socket cleaned up while awaiting drain."),
+      ]);
       sender.cleanUp();
-
-      await expect(firstSend).rejects.toThrow("Socket cleaned up while awaiting drain.");
-      await expect(secondSend).rejects.toThrow("Socket cleaned up while awaiting drain.");
+      await cleanupAssertions;
 
       const freshSender = new WebSocketDataSender();
       const freshSocket = createMockSocket();
@@ -192,10 +197,22 @@ describe("WebSocketDataSender", () => {
 
       const s1 = freshSender.send(Buffer.from("a"));
       const s2 = freshSender.send(Buffer.from("b"));
+      const closeAssertions = Promise.all([
+        expect(s1).rejects.toThrow("Socket closed while awaiting drain."),
+        expect(s2).rejects.toThrow("Socket closed while awaiting drain."),
+      ]);
       freshSocket.emit("close");
+      await closeAssertions;
 
-      await expect(s1).rejects.toThrow("Socket closed or errored while awaiting drain.");
-      await expect(s2).rejects.toThrow("Socket closed or errored while awaiting drain.");
+      const errSender = new WebSocketDataSender();
+      const errSocket = createMockSocket();
+      errSender.attach(errSocket);
+      errSocket.write.mockReturnValueOnce(false);
+
+      const e1 = errSender.send(Buffer.from("x"));
+      const errAssertion = expect(e1).rejects.toThrow("Socket errored while awaiting drain.");
+      errSocket.emit("error", new Error("EPIPE"));
+      await errAssertion;
     });
 
     it("rejects queued send when queue exceeds maximum buffered size", async () => {
@@ -387,12 +404,11 @@ describe("WebSocketDataSender", () => {
       expect(firstFrame.subarray(2, 6)).not.toEqual(secondFrame.subarray(2, 6));
     });
 
-    it("falls back to zero for missing payload bytes", async () => {
-      await sender.send({ length: 2 } as unknown as Buffer);
-
-      const writtenFrame = getWrittenFrame();
-      const mask = writtenFrame.subarray(2, 6);
-      expect(writtenFrame.subarray(6, 8)).toEqual(Buffer.from([mask[0] ?? 0, mask[1] ?? 0]));
+    it("rejects non-Buffer payloads to prevent silent data corruption", async () => {
+      await expect(sender.send({ length: 2 } as unknown as Buffer)).rejects.toThrow(
+        "Payload must be a Buffer",
+      );
+      expect(mockSocket.write).not.toHaveBeenCalled();
     });
   });
 

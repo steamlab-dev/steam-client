@@ -1,11 +1,25 @@
 /**
- * Shared HTTP head-reading and header-parsing helpers used by HTTP proxy tunnels and WebSocket handshakes.
+ * Shared HTTP head-reading, header-parsing, and remote-string sanitization helpers.
  */
 
 import type { Socket } from "node:net";
+import { ConnectionError } from "@/connection/error";
 import type { ParsedHttpHead } from "@/connection/types";
 
 export const HTTP_HEADER_TERMINATOR = Buffer.from("\r\n\r\n");
+
+/**
+ * Strips ASCII control characters from untrusted remote strings and caps length before logging/erroring.
+ */
+export function sanitizeRemoteText(text: string, maxLen = 200): string {
+  let out = "";
+  const limit = Math.min(text.length, maxLen);
+  for (let i = 0; i < limit; i++) {
+    const code = text.charCodeAt(i);
+    out += code <= 0x1f || code === 0x7f ? " " : text[i];
+  }
+  return text.length > maxLen ? `${out}...` : out;
+}
 
 /**
  * Parses HTTP header lines into a case-insensitive map, joining duplicate header
@@ -43,6 +57,7 @@ export function parseHttpHead(headerText: string): ParsedHttpHead {
 /**
  * Reads data from `socket` until `\r\n\r\n` is encountered, returning the raw header bytes
  * (including `\r\n\r\n`) and any trailing bytes that arrived in the same chunk.
+ * Scans incrementally without O(n^2) concatenation and rejects oversized buffers before allocating.
  */
 export function readHttpHeadBytes(
   socket: Socket,
@@ -55,7 +70,7 @@ export function readHttpHeadBytes(
     return Promise.reject(
       options.signal.reason instanceof Error
         ? options.signal.reason
-        : new Error("HTTP header read aborted"),
+        : new ConnectionError("HTTP header read aborted", "transport"),
     );
   }
 
@@ -67,6 +82,7 @@ export function readHttpHeadBytes(
     const cleanup = () => {
       socket.removeListener("data", onData);
       socket.removeListener("end", onEnd);
+      socket.removeListener("close", onClose);
       options?.signal?.removeEventListener("abort", onAbort);
     };
 
@@ -76,49 +92,95 @@ export function readHttpHeadBytes(
       }
       settled = true;
       cleanup();
+      chunks.length = 0;
       reject(err);
     };
 
     const onAbort = () => {
       const reason = options?.signal?.reason;
-      fail(reason instanceof Error ? reason : new Error("HTTP header read aborted"));
+      fail(
+        reason instanceof Error
+          ? reason
+          : new ConnectionError("HTTP header read aborted", "transport"),
+      );
     };
 
     const onEnd = () => {
-      fail(options?.onEndError?.() ?? new Error("Socket ended before HTTP headers completed"));
+      fail(
+        options?.onEndError?.() ??
+          new ConnectionError("Socket ended before HTTP headers completed", "transport"),
+      );
+    };
+
+    const onClose = () => {
+      fail(
+        options?.onEndError?.() ??
+          new ConnectionError("Socket closed before HTTP headers completed", "transport"),
+      );
     };
 
     const onData = (chunk: Buffer) => {
-      chunks.push(chunk);
-      totalLength += chunk.length;
-
-      const receivedBuffer =
-        chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
-      const headerEnd = receivedBuffer.indexOf(HTTP_HEADER_TERMINATOR);
-      if (headerEnd !== -1) {
-        const headerByteLength = headerEnd + HTTP_HEADER_TERMINATOR.length;
-        if (headerByteLength > maxHeaderSize) {
-          fail(onTooLarge());
-          return;
-        }
-        settled = true;
-        cleanup();
-        const headerText = receivedBuffer.subarray(0, headerByteLength).toString(encoding);
-        const trailing =
-          headerByteLength < receivedBuffer.length
-            ? receivedBuffer.subarray(headerByteLength)
-            : Buffer.alloc(0);
-        resolve({ headerText, trailing });
+      if (chunk.length === 0) {
         return;
       }
 
-      if (totalLength > maxHeaderSize) {
-        fail(onTooLarge());
+      const prevLength = totalLength;
+      const prevChunk = chunks[chunks.length - 1];
+      totalLength += chunk.length;
+
+      // Check for terminator inside the new chunk or across the boundary with the previous chunk.
+      let headerEnd = -1;
+      const inChunkIdx = chunk.indexOf(HTTP_HEADER_TERMINATOR);
+      if (inChunkIdx !== -1) {
+        headerEnd = prevLength + inChunkIdx;
+      } else if (prevChunk) {
+        const boundaryWindow = Buffer.concat([
+          prevChunk.subarray(Math.max(0, prevChunk.length - 3)),
+          chunk.subarray(0, Math.min(3, chunk.length)),
+        ]);
+        const boundaryIdx = boundaryWindow.indexOf(HTTP_HEADER_TERMINATOR);
+        if (boundaryIdx !== -1) {
+          headerEnd = prevLength - Math.min(3, prevChunk.length) + boundaryIdx;
+        }
       }
+
+      if (headerEnd === -1) {
+        if (totalLength > maxHeaderSize) {
+          fail(onTooLarge());
+          return;
+        }
+        chunks.push(chunk);
+        return;
+      }
+
+      const headerByteLength = headerEnd + HTTP_HEADER_TERMINATOR.length;
+      if (headerByteLength > maxHeaderSize) {
+        fail(onTooLarge());
+        return;
+      }
+
+      chunks.push(chunk);
+      settled = true;
+      cleanup();
+
+      const receivedBuffer =
+        chunks.length === 1 ? (chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(chunks, totalLength);
+      chunks.length = 0;
+
+      const headerText = receivedBuffer.subarray(0, headerByteLength).toString(encoding);
+      const trailing =
+        headerByteLength < receivedBuffer.length
+          ? receivedBuffer.subarray(headerByteLength)
+          : Buffer.alloc(0);
+      resolve({ headerText, trailing });
     };
 
     options?.signal?.addEventListener("abort", onAbort, { once: true });
     socket.on("data", onData);
     socket.once("end", onEnd);
+    socket.once("close", onClose);
+    if (typeof socket.resume === "function") {
+      socket.resume();
+    }
   });
 }

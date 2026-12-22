@@ -3,7 +3,7 @@
  */
 
 import type { SteamProtos } from "@/common/steam-language";
-import type { ESessionPersistence } from "@/common/steam-language/steam/enums";
+import type { ESessionPersistence, ETokenRenewalType } from "@/common/steam-language/steam/enums";
 import type { CAuthentication_DeviceDetails } from "@/common/steam-language/steam/protos";
 import type { ConnectionOptions, ProxyConfiguration, SteamCMServer } from "@/connection/types";
 import type { CMServerDiscovery } from "@/steam-client/cm-discovery";
@@ -27,6 +27,15 @@ export interface PlayGamesOptions {
    * when `playingBlocked` is true. Defaults to `false`.
    */
   allowKick?: boolean;
+  /**
+   * When kicking another playing session (`allowKick: true`), only stop the running game rather than
+   * logging off the other Steam client. Defaults to `false`.
+   */
+  onlyStopGame?: boolean;
+  /** Timeout in milliseconds when waiting for Steam to acknowledge kicking another playing session. */
+  kickTimeoutMs?: number;
+  /** Abort signal cancelling the kick-playing-session request while waiting for Steam's response. */
+  signal?: AbortSignal;
 }
 
 export interface GetWebAccessTokenOptions {
@@ -34,6 +43,16 @@ export interface GetWebAccessTokenOptions {
   signal?: AbortSignal;
   /** Force fetching a new access token from Steam even if a cached token is still valid. Defaults to `false`. */
   forceRefresh?: boolean;
+  /**
+   * Controls whether Steam may rotate/renew the refresh token during `GenerateAccessTokenForApp`
+   * (takes effect when a new token is actually requested, e.g. cache miss or `forceRefresh: true`).
+   * Defaults to `ETokenRenewalType.k_ETokenRenewalType_None`.
+   */
+  renewalType?: ETokenRenewalType;
+}
+
+export interface RefreshTokenRotatedEvent {
+  refreshToken: string;
 }
 
 export type ClientState =
@@ -54,7 +73,7 @@ export interface ReconnectingEvent {
 export interface ReconnectOptions {
   /** Whether automatic reconnect is active on unexpected disconnects or transient `loggedOff`. Defaults to `true`. */
   enabled?: boolean;
-  /** Maximum reconnect attempts before giving up and emitting `"reconnectFailed"`. Defaults to `Infinity`. */
+  /** Maximum reconnect attempts before giving up and emitting `"reconnectFailed"`. Defaults to `10`. */
   maxAttempts?: number;
   /** Initial per-client jittered backoff before entering coordinator queue (ms). Defaults to `1000`. */
   baseDelayMs?: number;
@@ -87,6 +106,17 @@ export interface SavedReconnectSession {
 }
 
 export type FailureCategory = "cm_rotate" | "infra" | "rate_limit" | "fatal" | "cancelled";
+
+export type EPersonaState = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export type BreakerState = "CLOSED" | "OPEN" | "HALF_OPEN";
+
+export interface CoordinatorSnapshot {
+  globalState: BreakerState;
+  scopeState: BreakerState;
+  activeInScope: number;
+  queuedWaiters: number;
+}
 
 export type CoordinatorPhase = "connect" | "logon";
 
@@ -167,6 +197,7 @@ export type LoginCredentials =
 
 export interface LoginOptions {
   signal?: AbortSignal;
+  /** Maximum duration in milliseconds to poll Steam Guard / QR confirmation (defaults to `120_000`). */
   timeoutMs?: number;
   preferred2faMethod?: "code" | "confirmation";
   /** Persona state sent via `CMsgClientChangeStatus` after logon (defaults to `1` Online; pass `null` to skip). */
@@ -198,6 +229,7 @@ export interface SteamClientLifecycleEvents extends SteamProtocolLifecycleEvents
   reconnecting: (event: ReconnectingEvent) => void;
   reconnected: (result: LoginResult) => void;
   reconnectFailed: (error: unknown) => void;
+  refreshTokenRotated: (event: RefreshTokenRotatedEvent) => void;
 }
 
 export type SteamClientEvents = SteamClientLifecycleEvents & SteamMessageEvents;

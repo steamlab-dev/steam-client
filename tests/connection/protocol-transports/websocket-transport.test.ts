@@ -198,18 +198,19 @@ describe("WebSocketTransport", () => {
     });
 
     it("does not destroy TLS socket twice if it is already destroyed", async () => {
-      (mockTlsSocket as unknown as { destroyed?: boolean }).destroyed = true;
       const setupPromise = WebSocketTransport.setupTransport(
         mockInitialSocket,
         mockConnectionOptions,
       );
+      const assertion = expect(setupPromise).rejects.toThrow(getWrappedErrorPrefix());
 
       await vi.advanceTimersByTimeAsync(0);
       mockTlsSocket.emit("secureConnect");
       await vi.advanceTimersByTimeAsync(0);
+      (mockTlsSocket as unknown as { destroyed?: boolean }).destroyed = true;
       mockTlsSocket.emit("data", Buffer.from("HTTP/1.1 500 Internal Server Error\r\n\r\n"));
 
-      await expect(setupPromise).rejects.toThrow(getWrappedErrorPrefix());
+      await assertion;
       expect(mockTlsSocket.destroy).not.toHaveBeenCalled();
       expect(mockInitialSocket.destroy).toHaveBeenCalled();
     });
@@ -362,6 +363,52 @@ describe("WebSocketTransport", () => {
       await expect(setupPromise).rejects.toSatisfy((e: TransportError) =>
         (e.cause as Error).message.includes("Socket ended before WebSocket handshake completed"),
       );
+    });
+
+    it("rejects Sec-WebSocket-Extensions header and pre-aborted AbortSignal", async () => {
+      const extResponse = [
+        "HTTP/1.1 101 Switching Protocols",
+        "Upgrade: websocket",
+        "Connection: Upgrade",
+        `Sec-WebSocket-Accept: ${FAKE_ACCEPT_KEY}`,
+        "Sec-WebSocket-Extensions: permessage-deflate",
+        "\r\n",
+      ].join("\r\n");
+      await testHandshakeFailure(extResponse, "Unexpected Sec-WebSocket-Extensions header");
+
+      const controller = new AbortController();
+      controller.abort(new Error("user cancelled"));
+      await expect(
+        WebSocketTransport.setupTransport(
+          mockInitialSocket,
+          mockConnectionOptions,
+          controller.signal,
+        ),
+      ).rejects.toThrow(getWrappedErrorPrefix());
+    });
+
+    it("pauses socket and unshifts trailing WebSocket bytes received with 101 response", async () => {
+      const pause = vi.fn();
+      const unshift = vi.fn();
+      Object.assign(mockTlsSocket, { pause, unshift });
+
+      const setupPromise = WebSocketTransport.setupTransport(
+        mockInitialSocket,
+        mockConnectionOptions,
+      );
+
+      await vi.advanceTimersByTimeAsync(0);
+      mockTlsSocket.emit("secureConnect");
+      await vi.advanceTimersByTimeAsync(0);
+      const trailing = Buffer.from([0x82, 0x02, 0xaa, 0xbb]);
+      mockTlsSocket.emit(
+        "data",
+        Buffer.concat([Buffer.from(SUCCESSFUL_HANDSHAKE_RESPONSE), trailing]),
+      );
+
+      await expect(setupPromise).resolves.toBe(mockTlsSocket);
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(unshift).toHaveBeenCalledWith(trailing);
     });
   });
 });

@@ -36,7 +36,7 @@ describe("failure-classifier", () => {
     expect(classifyEResult(EResult.Timeout)).toBe("infra");
 
     expect(classifyEResult(EResult.RateLimitExceeded)).toBe("rate_limit");
-    expect(classifyEResult(EResult.AccountLoginDeniedThrottle)).toBe("fatal");
+    expect(classifyEResult(EResult.AccountLoginDeniedThrottle)).toBe("rate_limit");
 
     expect(classifyEResult(EResult.InvalidPassword)).toBe("fatal");
     expect(classifyEResult(EResult.LoggedInElsewhere)).toBe("fatal");
@@ -45,7 +45,11 @@ describe("failure-classifier", () => {
     expect(classifyEResult(EResult.Expired)).toBe("fatal");
 
     expect(classifyFailure(new ConnectionError("ECONNREFUSED", "connector"))).toBe("infra");
+    expect(classifyFailure(new ConnectionError("bad port", "validator"))).toBe("fatal");
     expect(classifyFailure(new SteamProtocolError("Not Connected", "protocol"))).toBe("infra");
+    expect(
+      classifyFailure(new SteamProtocolError("Request aborted for eMsg: 5514", "proto-messenger")),
+    ).toBe("cancelled");
     expect(classifyFailure(new SteamClientError("bad input", "validation"))).toBe("fatal");
     expect(classifyFailure(new SteamClientError("Waiting cancelled", "client"))).toBe("cancelled");
 
@@ -467,5 +471,118 @@ describe("ConnectionCoordinator", () => {
     canary.reportOutcome("logon", "infra_failure");
     expect(coordinator.getSnapshot().scopeState).toBe("OPEN");
     expect(coordinator.getSnapshot().activeInScope).toBe(0);
+  });
+
+  it("isolates rotating proxy credentials that differ only by password", () => {
+    const coordinator = new ConnectionCoordinator({
+      failureThreshold: 1,
+      baseOutageDelayMs: 5_000,
+      now: () => Date.now(),
+      random: () => 0,
+    });
+
+    const proxyA = {
+      protocol: "http" as const,
+      host: "gate.proxy.example",
+      port: 8080,
+      username: "shared-user",
+      password: "secret-exit-node-a",
+    };
+    const proxyB = {
+      protocol: "http" as const,
+      host: "gate.proxy.example",
+      port: 8080,
+      username: "shared-user",
+      password: "secret-exit-node-b",
+    };
+
+    coordinator.recordOutageSignal(proxyA, "connect", "infra_failure");
+
+    expect(coordinator.getSnapshot(proxyA).scopeState).toBe("OPEN");
+    expect(coordinator.getSnapshot(proxyB).scopeState).toBe("CLOSED");
+
+    const trackedScopes = [
+      ...(
+        coordinator as unknown as {
+          scopes: Map<string, unknown>;
+        }
+      ).scopes.keys(),
+    ];
+    expect(trackedScopes).toHaveLength(1);
+    expect(trackedScopes[0]).not.toContain("secret-exit-node-a");
+  });
+
+  it("validates numeric options, tracks distinct cm_failure hosts, and cleans up queued waiters on dispose", async () => {
+    expect(() => new ConnectionCoordinator({ minSpacingMs: -1 })).toThrow(
+      "minSpacingMs must be a finite number >= 0",
+    );
+    expect(() => new ConnectionCoordinator({ failureThreshold: 0 })).toThrow(
+      "failureThreshold must be a finite number >= 1",
+    );
+    expect(() => new ConnectionCoordinator({ canaryLeaseTimeoutMs: 50 })).toThrow(
+      "canaryLeaseTimeoutMs must be a finite number >= 100",
+    );
+
+    const coordinator = new ConnectionCoordinator({
+      minSpacingMs: 0,
+      spacingJitterMs: 0,
+      failureThreshold: 2,
+      baseOutageDelayMs: 5_000,
+      canaryLeaseTimeoutMs: 1_000,
+      now: () => Date.now(),
+      random: () => 0,
+    });
+
+    coordinator.recordOutageSignal(undefined, "connect", "cm_failure", {
+      host: "cm1.steam.example",
+      port: 27017,
+    });
+    expect(coordinator.getSnapshot().scopeState).toBe("CLOSED");
+
+    coordinator.recordOutageSignal(undefined, "connect", "cm_failure", {
+      host: "cm2.steam.example",
+      port: 27017,
+    });
+    expect(coordinator.getSnapshot().scopeState).toBe("OPEN");
+
+    const waiter = coordinator.acquire({ phase: "connect" });
+    coordinator[Symbol.dispose]();
+    await expect(waiter).rejects.toThrow("Coordinator reset");
+  });
+
+  it("prioritizes logon waiters over connect waiters on scope HALF_OPEN logon outage and guards duplicate reportOutcome", async () => {
+    const coordinator = new ConnectionCoordinator({
+      minSpacingMs: 0,
+      spacingJitterMs: 0,
+      failureThreshold: 1,
+      baseOutageDelayMs: 1_000,
+      now: () => Date.now(),
+      random: () => 0,
+    });
+
+    coordinator.recordOutageSignal(undefined, "logon", "infra_failure");
+    expect(coordinator.getSnapshot().scopeState).toBe("OPEN");
+
+    const order: string[] = [];
+    const connectWaiter = coordinator.acquire({ phase: "connect" }).then((p) => {
+      order.push("connect");
+      return p;
+    });
+    const logonWaiter = coordinator.acquire({ phase: "logon" }).then((p) => {
+      order.push("logon");
+      return p;
+    });
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    const logonPermit = await logonWaiter;
+    expect(order).toEqual(["logon"]);
+    expect(logonPermit.isCanary).toBe(true);
+
+    // Releasing without reporting outcome releases canary neutrally, and duplicate reportOutcome is ignored
+    logonPermit.reportOutcome("logon", "success");
+    logonPermit.reportOutcome("logon", "infra_failure");
+    const connectPermit = await connectWaiter;
+    expect(order).toEqual(["logon", "connect"]);
+    connectPermit.release();
   });
 });

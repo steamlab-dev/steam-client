@@ -1,19 +1,21 @@
 /**
- * Low-level TCP/TLS socket utilities (connect, teardown, and IP/host formatting) shared by all connectors.
+ * Low-level TCP/TLS socket utilities (connect, TLS upgrade, teardown, and IP/host formatting) shared by all connectors.
  */
 
-import type { Socket } from "node:net";
-import type { TLSSocket } from "node:tls";
+import { isIP, isIPv4, isIPv6, type Socket } from "node:net";
+import {
+  type TLSSocket,
+  type ConnectionOptions as TlsConnectionOptions,
+  connect as tlsConnect,
+} from "node:tls";
+import { ConnectionError } from "@/connection/error";
+import { socketRace } from "./socket-race";
 
-const IPV4_PART_REGEX = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+const noopErrorHandler = () => {};
+const socketsWithNoopErrorGuard = new WeakSet<Socket>();
+const IPV4_LITERAL_REGEX = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 
-/**
- * Checks if a host string is a valid dotted-quad IPv4 literal.
- */
-export function isIPv4(host: string): boolean {
-  const parts = host.split(".");
-  return parts.length === 4 && parts.every((part) => IPV4_PART_REGEX.test(part));
-}
+export { isIPv4 };
 
 /**
  * Parses a valid IPv6 address literal (with optional `::` compression and optional embedded IPv4)
@@ -21,12 +23,7 @@ export function isIPv4(host: string): boolean {
  */
 export function parseIPv6Bytes(host: string): Buffer | null {
   const stripped = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
-  if (!stripped.includes(":")) {
-    return null;
-  }
-
-  // Reject zone indices or invalid chars
-  if (stripped.includes("%")) {
+  if (!stripped || stripped.includes("%") || !isIPv6(stripped)) {
     return null;
   }
 
@@ -97,7 +94,12 @@ export function parseIPv6Bytes(host: string): Buffer | null {
  * Checks whether a host string is an IPv4 or IPv6 literal (not a DNS hostname).
  */
 export function isIpLiteral(host: string): boolean {
-  return isIPv4(host) || parseIPv6Bytes(host) !== null;
+  const stripped = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+  const version = isIP(stripped);
+  if (typeof version === "number") {
+    return version !== 0;
+  }
+  return stripped.includes(":") || IPV4_LITERAL_REGEX.test(stripped);
 }
 
 /**
@@ -109,17 +111,20 @@ export function formatHostPort(host: string, port: number): string {
 }
 
 /**
- * Destroys a socket safely without triggering an uncaught 'error' event if no
- * error listeners remain attached.
+ * Destroys a socket safely without triggering an uncaught 'error' event if
+ * operational listeners are removed during or after teardown.
  */
 export function destroySocketSafely(socket: Socket | undefined): void {
-  if (!socket || socket.destroyed) {
+  if (!socket) {
     return;
   }
-  if (typeof socket.listenerCount === "function" && socket.listenerCount("error") === 0) {
-    socket.on("error", () => {});
+  if (!socketsWithNoopErrorGuard.has(socket) && typeof socket.on === "function") {
+    socketsWithNoopErrorGuard.add(socket);
+    socket.on("error", noopErrorHandler);
   }
-  socket.destroy();
+  if (!socket.destroyed && typeof socket.destroy === "function") {
+    socket.destroy();
+  }
 }
 
 /**
@@ -151,17 +156,18 @@ export function waitForTlsSecureConnect(tlsSocket: TLSSocket): Promise<TLSSocket
     const onClose = (hadError: boolean) => {
       cleanup();
       reject(
-        new Error(
+        new ConnectionError(
           hadError
             ? "TLS socket closed due to error during handshake"
             : "TLS socket closed before handshake completed",
+          "transport",
         ),
       );
     };
 
     const onEnd = () => {
       cleanup();
-      reject(new Error("TLS socket ended before handshake completed"));
+      reject(new ConnectionError("TLS socket ended before handshake completed", "transport"));
     };
 
     const onSecureConnect = () => {
@@ -174,4 +180,44 @@ export function waitForTlsSecureConnect(tlsSocket: TLSSocket): Promise<TLSSocket
     tlsSocket.once("close", onClose);
     tlsSocket.once("end", onEnd);
   });
+}
+
+/**
+ * Upgrades an existing TCP socket to TLS 1.2/1.3 with strict certificate verification
+ * and safe teardown on timeout, abort, or handshake failure.
+ */
+export async function upgradeSocketToTls(
+  socket: Socket,
+  host: string,
+  port: number,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<TLSSocket> {
+  const tlsOptions: TlsConnectionOptions = {
+    socket,
+    host,
+    port,
+    servername: isIpLiteral(host) ? undefined : host,
+    minVersion: "TLSv1.2",
+    maxVersion: "TLSv1.3",
+    rejectUnauthorized: true,
+  };
+
+  const tlsSocket = tlsConnect(tlsOptions);
+  if (!tlsSocket) {
+    throw new ConnectionError("TLS socket is unavailable", "transport");
+  }
+
+  try {
+    await socketRace({
+      socket,
+      operation: waitForTlsSecureConnect(tlsSocket),
+      timeoutMs,
+      signal,
+    });
+    return tlsSocket;
+  } catch (err) {
+    destroySocketSafely(tlsSocket);
+    throw err;
+  }
 }

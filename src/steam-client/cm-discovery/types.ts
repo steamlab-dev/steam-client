@@ -27,11 +27,13 @@ export interface CMDiscoveryOptions {
   timeout: number;
   cellId?: number;
   apiUrl?: string;
+  /** Optional abort signal cancelling directory lookups and proxy/TLS handshakes. */
+  signal?: AbortSignal;
   /** Server to avoid selecting when rotating after a CM-specific failure (e.g., `TryAnotherCM`). */
   exclude?: SteamCMServer;
   /** Bypass the freshness TTL and force a directory fetch. */
   force?: boolean;
-  /** Freshness TTL in milliseconds before `refresh()` hits the Steam directory again. */
+  /** Freshness TTL in milliseconds before `refresh()` / `resolve()` hits the Steam directory again. */
   refreshTtlMs?: number;
 }
 

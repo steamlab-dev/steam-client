@@ -120,8 +120,6 @@ describe("WebSocket Connection Integration Tests", () => {
         const state = connection.getState();
         expect(state.connected).toBe(true);
         expect(state.connecting).toBe(false);
-        expect(state.steamConnected).toBe(true);
-        expect(state.transportReady).toBe(true);
       },
       DEFAULT_TIMEOUT,
     );
@@ -143,8 +141,8 @@ describe("WebSocket Connection Integration Tests", () => {
         await connection.disconnect();
 
         state = connection.getState();
-        expect(state.transportReady).toBe(false);
-        expect(state.steamConnected).toBe(false);
+        expect(state.connected).toBe(false);
+        expect(state.connecting).toBe(false);
       },
       DEFAULT_TIMEOUT,
     );

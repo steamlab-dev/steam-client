@@ -1,17 +1,12 @@
 /**
- * Shared TypeScript interfaces and event contracts for the `connection` module and its pipeline context.
+ * Shared TypeScript interfaces and event contracts for the `connection` module.
  */
 
-import type { Socket } from "node:net";
-import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { Connector } from "./connectors/types";
 import type { DataParser, DataParserEvents } from "./data-parsers/types";
 import type { DataSender } from "./data-senders/types";
 import type { ConnectionError } from "./error";
-import type { EventManager } from "./event-manager";
-import type { ConnectionOptionsValidator } from "./options-validator";
 import type { Transport } from "./protocol-transports/types";
-import type { StateManager } from "./state-manager";
 
 /**
  * Defines the structure of the message emitted on a 'disconnected' event.
@@ -22,14 +17,11 @@ export interface DisconnectMsg {
 }
 
 /**
- * Defines the flags that represent the various stages of a connection.
+ * Represents the lifecycle state of a `Connection`.
  */
 export interface ConnectionState {
   connecting: boolean;
   connected: boolean;
-  steamConnected: boolean;
-  proxyConnected: boolean;
-  transportReady: boolean;
 }
 
 /** Parsed HTTP response header status line and lower-cased header map. */
@@ -69,29 +61,18 @@ export interface ConnectionOptions {
 }
 
 /**
- * Defines the available transport protocols for the connection.
- */
-export type TransportType = "ws";
-
-/**
  * Defines the events that a Connection instance can emit.
  */
 export interface ConnectionEvents extends DataParserEvents {
   disconnected(message: DisconnectMsg): void;
 }
 
-// Connection context
-export interface ConnectionContext {
-  readonly options: ConnectionOptions;
-  socket?: Socket; // set by transports and/or connectors. Passing socket to connection has no effect
-  readonly connectionOptionsValidator: typeof ConnectionOptionsValidator;
-  readonly stateManager: StateManager;
-  readonly connector: Connector;
-  readonly transport: Transport;
-  readonly eventManager: EventManager;
-  readonly sender: DataSender;
-  readonly parser: DataParser;
-  readonly emitter: TypedEventEmitter<ConnectionEvents>;
+/**
+ * Optional dependency overrides for `Connection` (primarily for unit tests).
+ */
+export interface ConnectionDeps {
+  connector?: Connector;
+  transport?: Transport;
+  parser?: DataParser;
+  sender?: DataSender;
 }
-
-export type ConnectionContextImps = Partial<Omit<ConnectionContext, "options" | "emitter">>;

@@ -65,6 +65,7 @@ describe("ProtoResponseHandler", () => {
       eresultCode: EResult.Fail,
       eresultName: "Fail",
       eMsg: EMsg.k_EMsgClientLogOnResponse,
+      response: { eresult: EResult.Fail },
     });
     expect((rejectedError as SteamProtocolEResultError).protoName).toContain("ClientLogOnResponse");
     expect((rejectedError as Error).message).toContain("EResult.Fail=2");
@@ -119,7 +120,10 @@ describe("ProtoResponseHandler", () => {
   });
 
   it("rejects CMsgClientLogOnResponse with EResult.Fail when eresult is omitted on the wire", () => {
-    const protos = { decode: vi.fn().mockReturnValue({}) };
+    const protos = {
+      decode: vi.fn().mockReturnValue({}),
+      getExplicitFieldDefault: vi.fn().mockReturnValue(2),
+    };
     const protoMessenger = {
       resolveRequest: vi.fn(),
       rejectRequest: vi.fn(),
@@ -142,6 +146,59 @@ describe("ProtoResponseHandler", () => {
         eresultName: "Fail",
       }),
       77n,
+    );
+  });
+
+  it("checks canHandle for regular proto vs non-proto/service messages", () => {
+    const handler = new ProtoResponseHandler({} as never, {} as never);
+    expect(
+      handler.canHandle({ eMsg: EMsg.k_EMsgClientLogOnResponse, isProto: true } as never),
+    ).toBe(true);
+    expect(handler.canHandle({ eMsg: EMsg.k_EMsgServiceMethod, isProto: true } as never)).toBe(
+      false,
+    );
+    expect(
+      handler.canHandle({ eMsg: EMsg.k_EMsgClientLogOnResponse, isProto: false } as never),
+    ).toBe(false);
+  });
+
+  it("handles decode failures with and without non-OK header eresult", () => {
+    const decodeErr = new Error("bad protobuf");
+    const protos = {
+      decode: vi.fn().mockImplementation(() => {
+        throw decodeErr;
+      }),
+    };
+    const protoMessenger = { resolveRequest: vi.fn(), rejectRequest: vi.fn() };
+    const handler = new ProtoResponseHandler(protos as never, protoMessenger as never);
+
+    const decodedFallback = handler.handle({
+      eMsg: EMsg.k_EMsgClientLogOnResponse,
+      isProto: true,
+      msgName: "ClientLogOnResponse",
+      rawBody: Buffer.from([1]),
+      header: { eresult: EResult.ServiceUnavailable, jobid_target: 88n },
+    } as never);
+    expect(decodedFallback.body).toEqual({});
+    expect(protoMessenger.rejectRequest).toHaveBeenCalledWith(
+      EMsg.k_EMsgClientLogOnResponse,
+      expect.objectContaining({ eresultCode: EResult.ServiceUnavailable }),
+      88n,
+    );
+
+    expect(() =>
+      handler.handle({
+        eMsg: EMsg.k_EMsgClientLogOnResponse,
+        isProto: true,
+        msgName: "ClientLogOnResponse",
+        rawBody: Buffer.from([1]),
+        header: { eresult: EResult.OK, jobid_target: 89n },
+      } as never),
+    ).toThrow(decodeErr);
+    expect(protoMessenger.rejectRequest).toHaveBeenCalledWith(
+      EMsg.k_EMsgClientLogOnResponse,
+      decodeErr,
+      89n,
     );
   });
 });

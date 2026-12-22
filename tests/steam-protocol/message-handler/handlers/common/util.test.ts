@@ -1,5 +1,5 @@
 /**
- * Unit tests for protocol message handler predicates, EResult extraction, and summary formatters.
+ * Unit tests for protocol message handler predicates, EResult extraction, and prefix stripping.
  */
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import {
   isNonProtoMessage,
   isRegularProtoMessage,
   isServiceCallMessage,
-  resolveEResultName,
+  stripCMsgPrefix,
 } from "@/steam-protocol/message-handler/handlers/common/util";
 
 describe("message-handler common util", () => {
@@ -68,15 +68,16 @@ describe("message-handler common util", () => {
     ).toBe(false);
   });
 
-  it("extracts eresult from body first, then header fallback", () => {
+  it("extracts eresult from body or header without masking non-OK header eresult", () => {
     expect(extractEResult({ eresult: 5 }, 1)).toBe(5);
+    expect(extractEResult({ eresult: 1 }, 5)).toBe(5);
     expect(extractEResult({}, 9)).toBe(9);
+    expect(extractEResult({ eresult: 1 }, 1)).toBe(1);
   });
 
-  it("resolves EResult names and uses Unknown fallback", () => {
-    expect(resolveEResultName(1)).toBe("OK");
-    expect(resolveEResultName(5)).toBe("InvalidPassword");
-    expect(resolveEResultName(999_999)).toBe("Unknown");
+  it("strips leading CMsg prefix only", () => {
+    expect(stripCMsgPrefix("CMsgClientLogon")).toBe("ClientLogon");
+    expect(stripCMsgPrefix("ServiceMethod")).toBe("ServiceMethod");
   });
 
   it("checks object keys safely", () => {

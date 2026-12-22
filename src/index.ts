@@ -17,6 +17,9 @@ import {
   defaultConnectionCoordinator,
 } from "./steam-client/connection-coordinator";
 import { SteamClientError, type SteamClientSubsystem } from "./steam-client/error";
+import { classifyEResult } from "./steam-client/failure-classifier";
+import { EPersonaState } from "./steam-client/persona-state";
+import { createMachineId, createMachineName } from "./steam-client/services/utils";
 import { SteamClient } from "./steam-client/steam-client";
 import {
   MessageHandlerError,
@@ -35,11 +38,11 @@ export * from "./common/steam-language/steam/EMsgMapping";
 export {
   EMsg,
   steamEnums,
-  steamEnums as SteamEnums,
 } from "./common/steam-language/steam/enums";
 export type { SteamProtos } from "./common/steam-language/steam/protos";
 export * from "./common/steam-language/steam/ServiceReqtoResMap";
 export type { SteamServices } from "./common/steam-language/steam/services";
+export type { SteamJWT } from "./common/types";
 export type {
   ConnectionEvents,
   ConnectionOptions,
@@ -55,11 +58,14 @@ export type {
 } from "./steam-client/cm-discovery";
 export type {
   AcquireOptions,
+  BreakerState,
   ClientState,
   ConnectionCoordinatorOptions,
   CoordinatorOutcome,
   CoordinatorPermit,
   CoordinatorPhase,
+  CoordinatorSnapshot,
+  FailureCategory,
   GameId,
   GetWebAccessTokenOptions,
   LoginCredentials,
@@ -69,6 +75,7 @@ export type {
   PollAuthSessionOptions,
   ReconnectingEvent,
   ReconnectOptions,
+  RefreshTokenRotatedEvent,
   Services,
   StateChangeEvent,
   SteamAuthTokens,
@@ -92,7 +99,6 @@ export type {
 export type {
   MessageHandlerLifecycleEvents,
   MsgHandler,
-  SteamJWT,
   SteamMessage,
   SteamMessageEvents,
   SteamMessageName,
@@ -109,8 +115,12 @@ export {
   CMServerDiscovery,
   ConnectionCoordinator,
   ConnectionError,
+  classifyEResult,
+  createMachineId,
+  createMachineName,
   defaultCMDiscovery,
   defaultConnectionCoordinator,
+  EPersonaState,
   fetchSteamCMServers,
   GenericError,
   isValidRefreshToken,

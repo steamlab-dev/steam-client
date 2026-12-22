@@ -1,20 +1,24 @@
 /**
- * Unit tests for `ContextCreator` default dependency assembly and override injection.
+ * Unit tests for `createSteamProtoContext` default dependency assembly and override injection.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { Connection } from "@/connection";
-import { ContextCreator } from "@/steam-protocol/context-creator";
+import { createSteamProtoContext } from "@/steam-protocol/context-creator";
 import { HeartBeatManager } from "@/steam-protocol/heartbeat-manager";
 import { MessageHandlerFactory } from "@/steam-protocol/message-handler";
 import { ProtoManager } from "@/steam-protocol/proto-manager";
 import { MessengerFactory } from "@/steam-protocol/senders";
 import { SessionManager } from "@/steam-protocol/session-manager";
 
-vi.mock("@/connection", () => ({
-  Connection: { create: vi.fn() },
-}));
+vi.mock("@/connection", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/connection")>();
+  return {
+    ...actual,
+    Connection: { create: vi.fn() },
+  };
+});
 vi.mock("@/steam-protocol/senders", () => ({
   MessengerFactory: vi.fn(),
 }));
@@ -31,7 +35,7 @@ vi.mock("@/steam-protocol/session-manager", () => ({
   SessionManager: vi.fn(),
 }));
 
-describe("ContextCreator", () => {
+describe("createSteamProtoContext", () => {
   const options = {
     steamCM: { host: "127.0.0.1", port: 27017 },
     timeout: 5000,
@@ -45,8 +49,8 @@ describe("ContextCreator", () => {
     const connection = { id: "connection" };
     const protos = { id: "protos" };
     const session = { id: "session" };
-    const protoMessenger = { id: "proto-messenger" };
-    const serviceCallMessenger = { id: "service-call-messenger" };
+    const protoMessenger = { id: "proto-messenger", cleanUp: vi.fn() };
+    const serviceCallMessenger = { id: "service-call-messenger", cleanUp: vi.fn() };
     const heartBeat = { id: "heartbeat" };
     const messageHandler = { id: "message-handler" };
 
@@ -66,7 +70,7 @@ describe("ContextCreator", () => {
     });
     vi.mocked(MessageHandlerFactory).mockReturnValue(messageHandler as never);
 
-    const context = ContextCreator.create(options as never);
+    const context = createSteamProtoContext(options as never);
 
     expect(Connection.create).toHaveBeenCalledWith(options);
     expect(ProtoManager).toHaveBeenCalledWith("steam");
@@ -85,6 +89,7 @@ describe("ContextCreator", () => {
         session,
         heartBeat,
         emitter: expect.any(TypedEventEmitter),
+        onLoggedOff: expect.any(Function),
       }),
     );
     expect(context).toEqual(
@@ -100,6 +105,11 @@ describe("ContextCreator", () => {
         emitter: expect.any(TypedEventEmitter),
       }),
     );
+
+    const handlerFactoryArg = vi.mocked(MessageHandlerFactory).mock.calls[0]?.[0];
+    handlerFactoryArg?.onLoggedOff?.();
+    expect(protoMessenger.cleanUp).toHaveBeenCalledTimes(1);
+    expect(serviceCallMessenger.cleanUp).toHaveBeenCalledTimes(1);
   });
 
   it("uses injected instances when provided", () => {
@@ -121,7 +131,7 @@ describe("ContextCreator", () => {
     });
     vi.mocked(MessageHandlerFactory).mockReturnValue(messageHandler as never);
 
-    const context = ContextCreator.create(options as never, {
+    const context = createSteamProtoContext(options as never, {
       connection: connection as never,
       protos: protos as never,
       session: session as never,

@@ -1,406 +1,232 @@
 /**
- * Unit tests for `Connection` connect/disconnect lifecycle, send guards, and event forwarding.
+ * Unit tests for `Connection` connect/disconnect lifecycle, validation, abort handling, listener isolation, and cleanup.
  */
 
+import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
-import type { MockedFunction } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Connection } from "@/connection/connection";
 import { ConnectionError } from "@/connection/error";
-import { ConnectionFactory } from "@/connection/factory";
-import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
+import type { ConnectionDeps, ConnectionOptions, DisconnectMsg } from "@/connection/types";
 
-// Mock the ConnectionFactory
-vi.mock("@/connection/factory");
-
-// MockPipeline interface
-interface MockPipeline {
-  execute: MockedFunction<(context: unknown) => Promise<void>>;
+class MockSocket extends EventEmitter {
+  destroyed = false;
+  setKeepAlive = vi.fn();
+  setTimeout = vi.fn();
+  pause = vi.fn();
+  resume = vi.fn();
+  write = vi.fn().mockReturnValue(true);
+  destroy = vi.fn(() => {
+    this.destroyed = true;
+  });
 }
 
-// MockContext interface with proper typing
-interface MockContext {
-  stateManager: {
-    hasActiveConnection: MockedFunction<() => boolean>;
-    setDisconnected: MockedFunction<() => void>;
-    setConnecting: MockedFunction<() => void>;
-    getState: MockedFunction<() => unknown>;
-  };
-  eventManager: {
-    cleanUp: MockedFunction<() => void>;
-    attachEvents: MockedFunction<(context: unknown) => void>;
-  };
-  sender: {
-    send: MockedFunction<(data: Buffer) => Promise<void>>;
-    cleanUp: MockedFunction<() => void>;
-  };
-  socket: Socket;
-  parser: {
-    cleanUp: MockedFunction<() => void>;
-  };
-  connector: object;
-  transport: object;
-  connectionOptionsValidator: {
-    validate: MockedFunction<() => void>;
-  };
-  emitter: {
-    on: MockedFunction<(event: string, callback: (...args: unknown[]) => unknown) => void>;
-    once: MockedFunction<(event: string, callback: (...args: unknown[]) => unknown) => void>;
-    emit: MockedFunction<(event: string, ...args: unknown[]) => void>;
-  };
-}
-
-// Factory function for creating mock Socket
-const createMockSocket = (): Socket =>
-  ({
-    removeAllListeners: vi.fn(),
-    destroy: vi.fn(),
-    write: vi.fn(),
-    connect: vi.fn(),
-    setEncoding: vi.fn(),
-  }) as unknown as Socket;
-
-// Factory function for creating mock context
-const createMockContext = (): MockContext => ({
-  stateManager: {
-    hasActiveConnection: vi.fn(() => false),
-    setDisconnected: vi.fn(),
-    setConnecting: vi.fn(),
-    getState: vi.fn(() => ({
-      status: "Disconnected",
-      connected: false,
-    })),
-  },
-  eventManager: {
-    cleanUp: vi.fn(),
-    attachEvents: vi.fn(),
-  },
-  sender: {
-    send: vi.fn().mockResolvedValue(undefined),
-    cleanUp: vi.fn(),
-  },
-  socket: createMockSocket(),
-  parser: {
-    cleanUp: vi.fn(),
-  },
-  connector: {},
-  transport: {},
-  connectionOptionsValidator: {
-    validate: vi.fn(),
-  },
-  emitter: {
-    on: vi.fn(),
-    once: vi.fn(),
-    emit: vi.fn(),
-  },
-});
-
-// Factory function for creating mock pipeline
-const createMockPipeline = (): MockPipeline => ({
-  execute: vi.fn().mockResolvedValue(undefined),
-});
-
-// Default connection options
 const DEFAULT_OPTIONS: ConnectionOptions = {
   steamCM: { host: "127.0.0.1", port: 27020 },
   timeout: 5000,
-} as const;
+};
+
+function createDeps(socket = new MockSocket()) {
+  const connector = {
+    connect: vi.fn().mockResolvedValue(socket),
+  };
+  const transport = {
+    setupTransport: vi.fn().mockResolvedValue(socket),
+  };
+  const parser = {
+    attach: vi.fn(),
+    cleanUp: vi.fn(),
+  };
+  const sender = {
+    attach: vi.fn(),
+    send: vi.fn().mockResolvedValue(undefined),
+    cleanUp: vi.fn(),
+  };
+  return { socket, connector, transport, parser, sender };
+}
 
 describe("Connection", () => {
-  let connection: Connection;
-  let mockPipeline: MockPipeline;
-  let mockContext: MockContext;
-  let mockConnectionFactory: unknown;
+  let activeConnections: Connection[] = [];
 
   beforeEach(() => {
-    mockPipeline = createMockPipeline();
-    mockContext = createMockContext();
-
-    // Get the mocked ConnectionFactory
-    mockConnectionFactory = vi.mocked(ConnectionFactory);
-
-    // Setup default mocks for ConnectionFactory
-    const mf = mockConnectionFactory as unknown as {
-      createConnection: (...args: unknown[]) => unknown;
-      createPipeline: () => MockPipeline;
-    };
-    mf.createConnection = vi.fn().mockReturnValue(mockContext);
-    mf.createPipeline = vi.fn().mockReturnValue(mockPipeline);
-
-    connection = new Connection(DEFAULT_OPTIONS);
+    activeConnections = [];
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
+    for (const conn of activeConnections) {
+      conn.disconnect();
+    }
+    vi.restoreAllMocks();
   });
 
-  describe("connect", () => {
-    it("should throw ConnectionError if connection is already active", async () => {
-      mockContext.stateManager.hasActiveConnection.mockReturnValue(true);
+  function track(conn: Connection): Connection {
+    activeConnections.push(conn);
+    return conn;
+  }
 
-      await expect(connection.connect()).rejects.toThrow(ConnectionError);
-      expect(mockContext.stateManager.hasActiveConnection).toHaveBeenCalledOnce();
-    });
+  it("connects, configures keepAlive/idleTimeout, attaches sender/parser, and updates state", async () => {
+    const deps = createDeps();
+    const conn = track(
+      new Connection({ ...DEFAULT_OPTIONS, idleTimeoutMs: 10_000 }, deps as ConnectionDeps),
+    );
 
-    it("should execute pipeline successfully", async () => {
-      // Configure the mock pipeline's execute method to simulate the side-effect
-      // of the EventManagerStep, which is to call attachEvents.
-      mockPipeline.execute.mockImplementation(async (context: unknown) => {
-        const ctx = context as MockContext;
-        ctx.eventManager.attachEvents(ctx);
-        return Promise.resolve();
-      });
+    expect(conn.hasActiveConnection()).toBe(false);
+    expect(conn.getState()).toEqual({ connecting: false, connected: false });
 
-      await connection.connect();
-
-      // Now, all assertions will pass
-      expect(mockPipeline.execute).toHaveBeenCalledOnce();
-      expect(mockPipeline.execute).toHaveBeenCalledWith(mockContext);
-      expect(mockContext.eventManager.attachEvents).toHaveBeenCalledWith(mockContext);
-    });
-
-    it("should clean up and throw ConnectionError when pipeline execution fails", async () => {
-      const pipelineError = new Error("Pipeline execution failed");
-      mockPipeline.execute.mockRejectedValue(pipelineError);
-      const cleanUpSpy = vi.spyOn(
-        connection as unknown as { cleanUp: () => Promise<void> },
-        "cleanUp",
-      );
-
-      await expect(connection.connect()).rejects.toThrow(ConnectionError);
-
-      expect(cleanUpSpy).toHaveBeenCalledOnce();
-    });
-
-    it("wraps unknown connect errors as pipeline ConnectionError", async () => {
-      const pipelineError = new Error("Pipeline execution failed");
-      mockPipeline.execute.mockRejectedValue(pipelineError);
-
-      await expect(connection.connect()).rejects.toMatchObject({
-        subsystem: "pipeline",
-        cause: pipelineError,
-      });
-    });
-
-    it("does not double-wrap ConnectionError from pipeline", async () => {
-      const pipelineError = new ConnectionError("pipeline failed", "pipeline");
-      mockPipeline.execute.mockRejectedValue(pipelineError);
-
-      await expect(connection.connect()).rejects.toBe(pipelineError);
-    });
-
-    it("should still connect when pipeline is undefined", async () => {
-      (connection as unknown as { pipeline?: unknown }).pipeline = undefined;
-
-      await expect(connection.connect()).resolves.toBe(mockContext.socket);
-      expect(mockPipeline.execute).not.toHaveBeenCalled();
-    });
-
-    it("should throw when context socket is missing after pipeline execution", async () => {
-      (mockContext as unknown as { socket?: Socket }).socket = undefined;
-
-      await expect(connection.connect()).rejects.toThrow("Connection socket is undefined");
-    });
+    const sock = await conn.connect();
+    expect(sock).toBe(deps.socket);
+    expect(deps.connector.connect).toHaveBeenCalledTimes(1);
+    expect(deps.transport.setupTransport).toHaveBeenCalledTimes(1);
+    expect(deps.socket.setKeepAlive).toHaveBeenCalledWith(true, 30_000);
+    expect(deps.socket.setTimeout).toHaveBeenCalledWith(10_000);
+    expect(deps.sender.attach).toHaveBeenCalledWith(deps.socket);
+    expect(deps.parser.attach).toHaveBeenCalledWith(deps.socket);
+    expect(conn.hasActiveConnection()).toBe(true);
+    expect(conn.getState()).toEqual({ connecting: false, connected: true });
   });
 
-  describe("disconnect", () => {
-    it("should call cleanUp method", async () => {
-      const cleanUpSpy = vi
-        .spyOn(connection as unknown as { cleanUp: () => void }, "cleanUp")
-        .mockImplementation(() => {});
-
-      connection.disconnect();
-
-      expect(cleanUpSpy).toHaveBeenCalledOnce();
-    });
-
-    it("should be safe to call multiple times", async () => {
-      // We need to establish a context for cleanup to work on
-      await connection.connect();
-      const destroySpy = vi.spyOn(mockContext.socket, "destroy");
-
-      connection.disconnect();
-      connection.disconnect();
-
-      expect(destroySpy).toHaveBeenCalledOnce();
-    });
-  });
-
-  describe("getState", () => {
-    it("should return current connection state", () => {
-      const expectedState = { status: "Connected", connected: true };
-      // Simulate an active connection by assigning the persistent state manager
-      (connection as unknown as { state?: unknown }).state = mockContext.stateManager;
-      // Make the mock state return the connected state
-      mockContext.stateManager.getState.mockReturnValue(expectedState);
-      const result = connection.getState();
-
-      expect(result).toEqual(expectedState);
-      expect(mockContext.stateManager.getState).toHaveBeenCalledOnce();
-    });
-
-    it("should return state even if context is undefined", () => {
-      const expectedState = { status: "Disconnected", connected: false };
-
-      // The state manager is persistent, so even if context is undefined,
-      // we should still be able to get state through the persistent state manager
-      (connection as unknown as { context?: unknown }).context = undefined;
-
-      const result = connection.getState();
-      expect(result).toEqual(expectedState);
-    });
-  });
-
-  describe("send", () => {
-    beforeEach(async () => {
-      // Ensure there's a context for send operations
-      await connection.connect();
-    });
-
-    it("should send data using sender", async () => {
-      const testData = Buffer.from("test data");
-
-      await connection.send(testData);
-
-      expect(mockContext.sender.send).toHaveBeenCalledOnce();
-      expect(mockContext.sender.send).toHaveBeenCalledWith(testData);
-    });
-
-    it("should throw ConnectionError if context is undefined", async () => {
-      (connection as unknown as { context?: unknown }).context = undefined;
-      const testData = Buffer.from("test");
-
-      await expect(connection.send(testData)).rejects.toThrow(ConnectionError);
-    });
-
-    it("should propagate sender errors", async () => {
-      const senderError = new Error("Send failed");
-      mockContext.sender.send.mockRejectedValue(senderError);
-
-      await expect(connection.send(Buffer.from("test"))).rejects.toThrow(senderError);
-    });
-  });
-
-  describe("event handling", () => {
-    it("should set up event handlers correctly", async () => {
-      // Spy on the connection's event emitter methods
-      const onSpy = vi.spyOn(connection, "once");
-
-      await connection.connect();
-
-      // Check that the 'disconnected' event handler is set up
-      expect(onSpy).toHaveBeenCalledWith("disconnected", expect.any(Function));
-    });
-
-    it("should not register duplicate disconnected handlers when already attached", async () => {
-      const onceSpy = vi.spyOn(connection, "once");
-      await connection.connect();
-
-      (connection as unknown as { handleEvents: () => void }).handleEvents();
-
-      expect(onceSpy).toHaveBeenCalledTimes(1);
-    });
-
-    const emitInternalEvent = (event: string, payload: unknown) => {
-      const internalEmitter = (
-        connection as unknown as {
-          emitter?: { emit: (eventName: string, data: unknown) => void };
-        }
-      ).emitter;
-      internalEmitter?.emit(event, payload);
+  it("validates options on connect() before calling connector and rejects mutated invalid options", async () => {
+    const deps = createDeps();
+    const mutableOpts: ConnectionOptions = {
+      steamCM: { host: "127.0.0.1", port: 0 },
+      timeout: 5000,
     };
+    const conn = track(new Connection(mutableOpts, deps));
 
-    it("should handle 'disconnected' event and cleanup", async () => {
-      const disconnectedListener = vi.fn();
-      connection.on("disconnected", disconnectedListener);
+    await expect(conn.connect()).rejects.toThrow(ConnectionError);
+    expect(deps.connector.connect).not.toHaveBeenCalled();
 
-      const cleanUpSpy = vi.spyOn(
-        connection as unknown as { cleanUp: () => Promise<void> },
-        "cleanUp",
-      );
+    // Mutating caller's options object after construction does not bypass cloned options
+    const validOpts: ConnectionOptions = {
+      ...DEFAULT_OPTIONS,
+      steamCM: { ...DEFAULT_OPTIONS.steamCM },
+    };
+    const conn2 = track(new Connection(validOpts, deps));
+    validOpts.steamCM.port = 999_999;
+    await expect(conn2.connect()).resolves.toBe(deps.socket);
+  });
 
-      // Connect to set up the context and listeners
-      await connection.connect();
+  it("rejects concurrent connect() and reuse after disconnect()", async () => {
+    const deps = createDeps();
+    let resolveConnect!: (s: Socket) => void;
+    deps.connector.connect.mockReturnValue(
+      new Promise<Socket>((r) => {
+        resolveConnect = r;
+      }),
+    );
 
-      const disconnectedMsg: DisconnectMsg = {
-        error: new ConnectionError("Socket closed", "transport"),
-        source: "socket",
-      };
-      emitInternalEvent("disconnected", disconnectedMsg);
+    const conn = track(new Connection(DEFAULT_OPTIONS, deps));
+    const p1 = conn.connect();
+    await expect(conn.connect()).rejects.toThrow("There's an active connection");
 
-      expect(cleanUpSpy).toHaveBeenCalledOnce();
-      expect(disconnectedListener).toHaveBeenCalledOnce();
-      expect(disconnectedListener).toHaveBeenCalledWith(disconnectedMsg);
+    resolveConnect(deps.socket as unknown as Socket);
+    await p1;
+
+    conn.disconnect();
+    await expect(conn.connect()).rejects.toThrow("cannot be reused");
+  });
+
+  it("aborts in-flight connector handshake when disconnect() is called", async () => {
+    const deps = createDeps();
+    let capturedSignal: AbortSignal | undefined;
+    deps.connector.connect.mockImplementation(
+      (_opts: ConnectionOptions, signal?: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          capturedSignal = signal;
+          signal?.addEventListener("abort", () =>
+            reject(new ConnectionError("aborted", "connector")),
+          );
+        }),
+    );
+
+    const conn = track(new Connection(DEFAULT_OPTIONS, deps));
+    const connectPromise = conn.connect();
+    conn.disconnect();
+
+    expect(capturedSignal?.aborted).toBe(true);
+    await expect(connectPromise).rejects.toThrow(ConnectionError);
+    expect(conn.getState()).toEqual({ connecting: false, connected: false });
+  });
+
+  it("cleans up even if user calls connection.removeAllListeners()", async () => {
+    const deps = createDeps();
+    const conn = track(new Connection(DEFAULT_OPTIONS, deps));
+    await conn.connect();
+
+    conn.removeAllListeners();
+    deps.socket.emit("close");
+
+    await new Promise((r) => setImmediate(r));
+    expect(conn.getState()).toEqual({ connecting: false, connected: false });
+    expect(deps.parser.cleanUp).toHaveBeenCalled();
+    expect(deps.sender.cleanUp).toHaveBeenCalled();
+    expect(deps.socket.destroyed).toBe(true);
+  });
+
+  it("emits disconnected once with source='socket' on error/close/timeout and cleans up", async () => {
+    const deps = createDeps();
+    const conn = track(new Connection(DEFAULT_OPTIONS, deps));
+    await conn.connect();
+
+    const events: DisconnectMsg[] = [];
+    conn.on("disconnected", (msg) => events.push(msg));
+
+    deps.socket.emit("error", new Error("boom"));
+    deps.socket.emit("close");
+    deps.socket.emit("timeout");
+
+    await new Promise((r) => setImmediate(r));
+    expect(events).toHaveLength(1);
+    expect(events[0]?.source).toBe("socket");
+    expect(events[0]?.error.message).toContain("boom");
+    expect(conn.hasActiveConnection()).toBe(false);
+  });
+
+  it("emits disconnected with source='parser' when WebSocketDataParser reports an error", async () => {
+    const socket = new MockSocket();
+    const conn = track(
+      new Connection(DEFAULT_OPTIONS, {
+        connector: { connect: vi.fn().mockResolvedValue(socket) },
+        transport: { setupTransport: vi.fn().mockResolvedValue(socket) },
+      }),
+    );
+    await conn.connect();
+
+    const events: DisconnectMsg[] = [];
+    conn.on("disconnected", (msg) => events.push(msg));
+
+    // Send an invalid masked server frame
+    socket.emit("data", Buffer.from([0x82, 0x80, 0x01, 0x02, 0x03, 0x04]));
+
+    await new Promise((r) => setImmediate(r));
+    expect(events).toHaveLength(1);
+    expect(events[0]?.source).toBe("parser");
+    expect(conn.getState().connected).toBe(false);
+  });
+
+  it("rejects if socket is already destroyed before transport attachment", async () => {
+    const deps = createDeps();
+    deps.transport.setupTransport.mockImplementation(async (s: MockSocket) => {
+      s.destroyed = true;
+      return s;
     });
 
-    it("should forward events from emitter", async () => {
-      const dataListener = vi.fn();
-      connection.on("data", dataListener);
+    const conn = track(new Connection(DEFAULT_OPTIONS, deps));
+    await expect(conn.connect()).rejects.toThrow("Transport socket destroyed");
+    expect(conn.getState()).toEqual({ connecting: false, connected: false });
+  });
 
-      await connection.connect();
+  it("sends buffers when connected and rejects when disconnected", async () => {
+    const deps = createDeps();
+    const conn = track(new Connection(DEFAULT_OPTIONS, deps));
 
-      const testPayload = Buffer.from("hello world");
-      emitInternalEvent("data", testPayload);
+    await expect(conn.send(Buffer.from("hi"))).rejects.toThrow("Connection is not active");
 
-      expect(dataListener).toHaveBeenCalledOnce();
-      expect(dataListener).toHaveBeenCalledWith(testPayload);
-    });
+    await conn.connect();
+    await conn.send(Buffer.from("hi"));
+    expect(deps.sender.send).toHaveBeenCalledWith(Buffer.from("hi"));
 
-    describe("cleanup", () => {
-      beforeEach(async () => {
-        // Ensure there's a context to clean up
-        await connection.connect();
-      });
-
-      it("should perform complete cleanup", async () => {
-        await (connection as unknown as { cleanUp: () => Promise<void> }).cleanUp();
-
-        expect(mockContext.stateManager.setDisconnected).toHaveBeenCalledOnce();
-        expect(mockContext.socket.destroy).toHaveBeenCalledOnce();
-        expect(mockContext.eventManager.cleanUp).toHaveBeenCalledOnce();
-        expect(mockContext.parser.cleanUp).toHaveBeenCalledOnce();
-        expect((connection as unknown as { context?: unknown }).context).toBeUndefined();
-      });
-
-      it("should cleanup safely when context has no socket", async () => {
-        (connection as unknown as { context?: unknown }).context = {
-          ...mockContext,
-          socket: undefined,
-        };
-
-        await (connection as unknown as { cleanUp: () => Promise<void> }).cleanUp();
-
-        expect(mockContext.stateManager.setDisconnected).toHaveBeenCalledOnce();
-        expect(mockContext.eventManager.cleanUp).toHaveBeenCalledOnce();
-      });
-
-      it("should be idempotent", async () => {
-        const destroySpy = vi.spyOn(mockContext.socket, "destroy");
-
-        await (connection as unknown as { cleanUp: () => Promise<void> }).cleanUp();
-        await (connection as unknown as { cleanUp: () => Promise<void> }).cleanUp();
-
-        expect(destroySpy).toHaveBeenCalledOnce();
-      });
-    });
-
-    describe("hasActiveConnection", () => {
-      it("should return the result from state manager", () => {
-        const mockState = (
-          connection as unknown as {
-            state?: { hasActiveConnection: () => boolean };
-          }
-        ).state;
-        const ms = mockState as unknown as {
-          hasActiveConnection: import("vitest").MockedFunction<() => boolean>;
-        };
-        vi.spyOn(ms, "hasActiveConnection").mockReturnValue(true);
-
-        const result = connection.hasActiveConnection();
-
-        expect(result).toBe(true);
-        expect(ms.hasActiveConnection).toHaveBeenCalledOnce();
-      });
-    });
+    conn[Symbol.dispose]();
+    expect(conn.hasActiveConnection()).toBe(false);
   });
 });

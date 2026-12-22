@@ -3,9 +3,9 @@
  */
 
 import { Socket } from "node:net";
-import { connectSocket, destroySocketSafely } from "../common/socket-operations";
-import { socketRace } from "../common/socket-race";
-import type { ConnectionOptions } from "../types";
+import { connectSocket, destroySocketSafely } from "@/connection/common/socket-operations";
+import { socketRace } from "@/connection/common/socket-race";
+import type { ConnectionOptions } from "@/connection/types";
 import { ConnectorError } from "./error";
 import { performHttpConnect } from "./http-connect-shared";
 import type { Connector } from "./types";
@@ -16,7 +16,7 @@ const MAX_HEADER_SIZE = 8192;
  * Handles establishing a TCP connection through an HTTP proxy.
  */
 const HttpProxyConnector: Connector = {
-  async connect(options: ConnectionOptions): Promise<Socket> {
+  async connect(options: ConnectionOptions, signal?: AbortSignal): Promise<Socket> {
     if (!options.proxy) {
       throw new ConnectorError("Proxy configuration is required for HttpProxyConnector");
     }
@@ -27,7 +27,7 @@ const HttpProxyConnector: Connector = {
 
     const startOperation = async () => {
       await connectSocket(socket, proxy.host, proxy.port);
-      await performHttpConnect(socket, host, port, proxy, "HTTP", MAX_HEADER_SIZE);
+      await performHttpConnect(socket, host, port, proxy, "HTTP", MAX_HEADER_SIZE, signal);
     };
 
     try {
@@ -35,6 +35,7 @@ const HttpProxyConnector: Connector = {
         socket,
         operation: startOperation(),
         timeoutMs: options.timeout,
+        signal,
       });
     } catch (error) {
       destroySocketSafely(socket);

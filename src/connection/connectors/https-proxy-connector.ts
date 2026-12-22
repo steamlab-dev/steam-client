@@ -3,54 +3,26 @@
  */
 
 import { Socket } from "node:net";
-import {
-  type ConnectionOptions as NodeTlsConnectionOptions,
-  type TLSSocket,
-  connect as tlsConnect,
-} from "node:tls";
+import type { TLSSocket } from "node:tls";
 import {
   connectSocket,
   destroySocketSafely,
-  isIpLiteral,
-  waitForTlsSecureConnect,
-} from "../common/socket-operations";
-import { socketRace } from "../common/socket-race";
-import type { ConnectionOptions, ProxyConfiguration } from "../types";
+  upgradeSocketToTls,
+} from "@/connection/common/socket-operations";
+import { socketRace } from "@/connection/common/socket-race";
+import type { ConnectionOptions } from "@/connection/types";
 import { ConnectorError } from "./error";
 import { performHttpConnect } from "./http-connect-shared";
 import type { Connector } from "./types";
 
 const MAX_HEADER_SIZE = 8192;
 
-function performProxyTlsUpgrade(
-  socket: Socket,
-  proxy: ProxyConfiguration,
-  onSocketCreated?: (tlsSocket: TLSSocket) => void,
-): Promise<TLSSocket> {
-  const servername = isIpLiteral(proxy.host) ? undefined : proxy.host;
-  const tlsOptions: NodeTlsConnectionOptions = {
-    socket,
-    host: proxy.host,
-    port: proxy.port,
-    servername,
-    minVersion: "TLSv1.2",
-    maxVersion: "TLSv1.3",
-    rejectUnauthorized: true,
-  };
-  const created = tlsConnect(tlsOptions);
-  if (!created) {
-    return Promise.reject(new ConnectorError("HTTPS proxy TLS socket is unavailable"));
-  }
-  onSocketCreated?.(created);
-  return waitForTlsSecureConnect(created);
-}
-
 /**
  * Handles establishing a TCP connection through an HTTPS proxy
  * (HTTP CONNECT over a TLS session with the proxy endpoint).
  */
 const HttpsProxyConnector: Connector = {
-  async connect(options: ConnectionOptions): Promise<Socket> {
+  async connect(options: ConnectionOptions, signal?: AbortSignal): Promise<Socket> {
     if (!options.proxy) {
       throw new ConnectorError("Proxy configuration is required for HttpsProxyConnector");
     }
@@ -61,29 +33,39 @@ const HttpsProxyConnector: Connector = {
     const deadline = Date.now() + options.timeout;
     let tlsSocket: TLSSocket | undefined;
 
-    const connectAndUpgradeOperation = async () => {
-      await connectSocket(socket, proxy.host, proxy.port);
-      tlsSocket = await performProxyTlsUpgrade(socket, proxy, (created) => {
-        tlsSocket = created;
-      });
-    };
-
     try {
       await socketRace({
         socket,
-        operation: connectAndUpgradeOperation(),
+        operation: connectSocket(socket, proxy.host, proxy.port),
         timeoutMs: options.timeout,
+        signal,
       });
 
-      if (!tlsSocket) {
-        throw new ConnectorError("HTTPS proxy TLS socket is unavailable");
+      const tlsTimeout = deadline - Date.now();
+      if (tlsTimeout <= 0) {
+        throw new ConnectorError("HTTPS proxy connection timed out before TLS handshake");
       }
 
-      const remainingTimeout = Math.max(1, deadline - Date.now());
+      tlsSocket = await upgradeSocketToTls(socket, proxy.host, proxy.port, tlsTimeout, signal);
+
+      const remainingTimeout = deadline - Date.now();
+      if (remainingTimeout <= 0) {
+        throw new ConnectorError("HTTPS proxy connection timed out before CONNECT");
+      }
+
       await socketRace({
         socket: tlsSocket,
-        operation: performHttpConnect(tlsSocket, host, port, proxy, "HTTPS", MAX_HEADER_SIZE),
+        operation: performHttpConnect(
+          tlsSocket,
+          host,
+          port,
+          proxy,
+          "HTTPS",
+          MAX_HEADER_SIZE,
+          signal,
+        ),
         timeoutMs: remainingTimeout,
+        signal,
       });
     } catch (error) {
       destroySocketSafely(tlsSocket);

@@ -32,17 +32,31 @@ export class PlayerService implements ImplementedPlayerService {
     request: CPlayer_GetOwnedGames_Request = {},
     options?: MessengerRequestOptions,
   ): Promise<CPlayer_GetOwnedGames_Response> {
+    const cleanRequest: CPlayer_GetOwnedGames_Request = {};
+    if (request && typeof request === "object") {
+      for (const key of Object.keys(request) as (keyof CPlayer_GetOwnedGames_Request)[]) {
+        if (request[key] !== undefined) {
+          cleanRequest[key] = request[key] as never;
+        }
+      }
+    }
+
+    const steamId = cleanRequest.steamid ?? this.steamProtocol.getSession().steamId;
+    if (!steamId || steamId === 0n) {
+      throw new SteamClientError("Not logged in (and no steamid provided)", "validation");
+    }
+
     try {
       const serviceReq = {
         message: "CPlayer_GetOwnedGames_Request" as const,
         payload: {
-          steamid: this.steamProtocol.getSession().steamId,
+          steamid: steamId,
           include_appinfo: true,
           include_played_free_games: true,
           include_free_sub: false,
           skip_unvetted_apps: false,
           include_extended_appinfo: true,
-          ...request,
+          ...cleanRequest,
         },
       };
       return options

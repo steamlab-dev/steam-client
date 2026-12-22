@@ -32,16 +32,26 @@ export class StoreService implements ImplementedStoreService {
     request: CStore_RegisterCDKey_Request & { activation_code: string },
     options?: MessengerRequestOptions,
   ): Promise<CStore_RegisterCDKey_Response> {
-    if (!request.activation_code?.trim()) {
+    if (
+      !request ||
+      typeof request !== "object" ||
+      typeof request.activation_code !== "string" ||
+      !request.activation_code.trim()
+    ) {
       throw new SteamClientError("activation_code is required", "validation");
+    }
+
+    if (!this.steamProtocol.isLoggedIn()) {
+      throw new SteamClientError("Not logged in", "session");
     }
 
     try {
       const serviceReq = {
         message: "CStore_RegisterCDKey_Request" as const,
         payload: {
-          is_request_from_client: true,
           ...request,
+          activation_code: request.activation_code.trim(),
+          is_request_from_client: request.is_request_from_client ?? true,
         },
       };
       return options

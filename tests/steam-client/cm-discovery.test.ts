@@ -6,7 +6,7 @@ import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { deflateSync, gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConnectorFactory } from "@/connection/connectors/factory";
+import * as connectorFactory from "@/connection/connectors/factory";
 import type { ProxyConfiguration } from "@/connection/types";
 import {
   buildCMDirectoryUrl,
@@ -239,7 +239,7 @@ describe("CMServerDiscovery & helpers", () => {
       }) as unknown as Socket & EventEmitter;
 
       const connectMock = vi.fn().mockResolvedValue(mockSocket);
-      vi.spyOn(ConnectorFactory, "create").mockReturnValue({ connect: connectMock });
+      vi.spyOn(connectorFactory, "createConnector").mockReturnValue({ connect: connectMock });
 
       const proxy: ProxyConfiguration = {
         protocol: "http",
@@ -258,6 +258,7 @@ describe("CMServerDiscovery & helpers", () => {
           steamCM: { host: "api.steampowered.com", port: 80 },
           proxy,
         }),
+        undefined,
       );
       expect(servers).toEqual([{ host: "proxied-cm.steam", port: 27019 }]);
     });
@@ -290,7 +291,7 @@ describe("CMServerDiscovery & helpers", () => {
         }),
       }) as unknown as Socket & EventEmitter;
 
-      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+      vi.spyOn(connectorFactory, "createConnector").mockReturnValueOnce({
         connect: vi.fn().mockResolvedValue(clSocket),
       });
 
@@ -321,7 +322,7 @@ describe("CMServerDiscovery & helpers", () => {
         }),
       }) as unknown as Socket & EventEmitter;
 
-      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+      vi.spyOn(connectorFactory, "createConnector").mockReturnValueOnce({
         connect: vi.fn().mockResolvedValue(chunkSocket),
       });
 
@@ -366,7 +367,7 @@ describe("CMServerDiscovery & helpers", () => {
         }),
       }) as unknown as Socket & EventEmitter;
 
-      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+      vi.spyOn(connectorFactory, "createConnector").mockReturnValueOnce({
         connect: vi.fn().mockResolvedValue(gzipSocket),
       });
 
@@ -404,7 +405,7 @@ describe("CMServerDiscovery & helpers", () => {
         }),
       }) as unknown as Socket & EventEmitter;
 
-      vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+      vi.spyOn(connectorFactory, "createConnector").mockReturnValueOnce({
         connect: vi.fn().mockResolvedValue(deflateSocket),
       });
 
@@ -427,7 +428,7 @@ describe("CMServerDiscovery & helpers", () => {
             });
           }),
         }) as unknown as Socket & EventEmitter;
-        vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+        vi.spyOn(connectorFactory, "createConnector").mockReturnValueOnce({
           connect: vi.fn().mockResolvedValue(sock),
         });
         return fetchSteamCMServers({
@@ -482,7 +483,7 @@ describe("CMServerDiscovery & helpers", () => {
           }),
         }) as unknown as Socket & EventEmitter;
 
-        vi.spyOn(ConnectorFactory, "create").mockReturnValueOnce({
+        vi.spyOn(connectorFactory, "createConnector").mockReturnValueOnce({
           connect: vi.fn().mockResolvedValue(sock),
         });
         return fetchSteamCMServers({
@@ -611,6 +612,98 @@ describe("CMServerDiscovery & helpers", () => {
 
       // markSuccess clears quarantine without touching other servers
       discovery.markSuccess(fallback);
+    });
+
+    it("refreshes stale caches on resolve() and falls back to cached CMs if refresh fails", async () => {
+      const staleList = [{ host: "stale.steam", port: 27019 }];
+      const freshList = [{ host: "fresh.steam", port: 27019 }];
+      const fetcher = vi
+        .fn()
+        .mockResolvedValueOnce(staleList)
+        .mockRejectedValueOnce(new Error("directory 503"))
+        .mockResolvedValueOnce(freshList);
+
+      const cache = new CMServerCache();
+      const discovery = new CMServerDiscovery(cache, fetcher);
+
+      await discovery.resolve({ timeout: 5_000, cellId: 42 });
+      expect(discovery.getCachedCellId()).toBe(42);
+
+      // Force TTL expiry by passing refreshTtlMs: 0; refresh fails so stale cache is returned.
+      expect(await discovery.resolve({ timeout: 5_000, refreshTtlMs: 0 })).toEqual(staleList[0]);
+
+      // Next stale resolve succeeds and updates cache.
+      expect(await discovery.resolve({ timeout: 5_000, refreshTtlMs: 0 })).toEqual(freshList[0]);
+      expect(fetcher).toHaveBeenCalledTimes(3);
+    });
+
+    it("isolates rotating proxies that differ only by password and rejects SSRF internal endpoints", () => {
+      const cache = new CMServerCache();
+      const p1: ProxyConfiguration = {
+        protocol: "socks5",
+        host: "gateway.proxy.net",
+        port: 1080,
+        username: "user",
+        password: "session-us",
+      };
+      const p2: ProxyConfiguration = {
+        protocol: "socks5",
+        host: "gateway.proxy.net",
+        port: 1080,
+        username: "user",
+        password: "session-jp",
+      };
+
+      cache.update([{ host: "us.steam.net", port: 27019 }], p1);
+      cache.update([{ host: "jp.steam.net", port: 27019 }], p2);
+      expect(cache.getServers(p1)).toEqual([{ host: "us.steam.net", port: 27019 }]);
+      expect(cache.getServers(p2)).toEqual([{ host: "jp.steam.net", port: 27019 }]);
+
+      expect(() => buildCMDirectoryUrl("ftp://example.com")).toThrow(
+        "Unsupported CM directory protocol",
+      );
+      expect(parseEndpoint("127.0.0.1:27019")).toBeNull();
+      expect(parseEndpoint("0.0.0.1:27019")).toBeNull();
+      expect(parseEndpoint("169.254.169.254:443")).toBeNull();
+      expect(parseEndpoint("[::1]:27019")).toBeNull();
+      expect(parseEndpoint("[::]:27019")).toBeNull();
+      expect(parseEndpoint("[fe80::1]:27019")).toBeNull();
+      expect(parseEndpoint("[::ffff:127.0.0.1]:27019")).toBeNull();
+      expect(parseEndpoint("")).toBeNull();
+      expect(parseEndpoint("no-port")).toBeNull();
+      expect(parseEndpoint("[::1]")).toBeNull();
+      expect(parseEndpoint("[not-ipv6]:27019")).toBeNull();
+      expect(parseEndpoint("bad host:27019")).toBeNull();
+      expect(parseEndpoint("cm.steam.com:0")).toBeNull();
+      expect(parseEndpoint("cm.steam.com:70000")).toBeNull();
+      expect(parseEndpoint("cm.steam.com:abc")).toBeNull();
+      expect(parseEndpoint("[2001:db8::1]:27019")).toEqual({ host: "2001:db8::1", port: 27019 });
+    });
+
+    it("validates timeout and handles oversized or invalid-JSON direct fetch responses", async () => {
+      await expect(fetchSteamCMServers({ timeout: 0 })).rejects.toThrow(
+        "CM discovery timeout must be a positive finite number",
+      );
+
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response("not-json", { status: 200 }),
+      );
+      await expect(fetchSteamCMServers({ timeout: 5_000 })).rejects.toThrow(
+        "Invalid JSON response from CM directory",
+      );
+
+      const oversizedStream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(2 * 1024 * 1024 + 10));
+          controller.close();
+        },
+      });
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(oversizedStream, { status: 200 }),
+      );
+      await expect(fetchSteamCMServers({ timeout: 5_000 })).rejects.toThrow(
+        "CM directory response exceeded maximum size",
+      );
     });
   });
 });

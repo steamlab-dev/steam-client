@@ -5,7 +5,7 @@
 import { EMsg } from "@/common/steam-language";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { Connection } from "@/connection/connection";
-import { MessageHandlerError, UnsupportedSteamMessageError } from "../error";
+import { MessageHandlerError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
 import { isServiceNotificationEMsg } from "./handlers/common/util";
 import type { MessageParser } from "./parser";
 import type {
@@ -19,11 +19,14 @@ import type {
 } from "./types";
 
 const RESOLVED_PROMISE: Promise<void> = Promise.resolve();
+const MAX_QUEUED_FRAMES = 4_096;
 
 export class MessageHandler {
   private readonly handlers: MsgHandler[] = [];
+  private readonly pendingFrames: Buffer[] = [];
   private cleanedUp = false;
-  private processingTail: Promise<void> | null = null;
+  private activeAsyncTask: Promise<void> | null = null;
+  private idleResolvers: (() => void)[] = [];
   private readonly connection: Connection;
   private readonly emitter: TypedEventEmitter<MessageHandlerEvents>;
   private readonly parser: MessageParser;
@@ -51,18 +54,25 @@ export class MessageHandler {
 
   /** Whether an async message parse/dispatch task is currently in flight. */
   public hasPendingWork(): boolean {
-    return this.processingTail !== null;
+    return this.activeAsyncTask !== null || this.pendingFrames.length > 0;
   }
 
   /** Resolves once all currently queued async parse/dispatch tasks complete. */
   public waitForIdle(): Promise<void> {
-    return this.processingTail ?? RESOLVED_PROMISE;
+    if (!this.hasPendingWork()) {
+      return RESOLVED_PROMISE;
+    }
+    return new Promise<void>((resolve) => {
+      this.idleResolvers.push(resolve);
+    });
   }
 
-  public cleanUp() {
+  public cleanUp(): void {
     this.cleanedUp = true;
     this.stopListening();
     this.handlers.length = 0;
+    this.pendingFrames.length = 0;
+    this.resolveIdleWaiters();
   }
 
   /** Unsubscribes from incoming connection data for `using` cleanup. */
@@ -70,103 +80,116 @@ export class MessageHandler {
     this.cleanUp();
   }
 
-  /**
-   * Processes incoming WebSocket frames synchronously when idle and serializes
-   * through a promise queue only when an async gunzip/parse is in flight.
-   */
-  private handleIncomingData(data: Buffer): Promise<void> {
+  private handleIncomingData(data: Buffer): void {
     if (this.cleanedUp) {
-      return RESOLVED_PROMISE;
+      return;
     }
 
-    if (this.processingTail === null) {
-      const parser = this.parser as MessageParser & {
-        parseSyncOrAsync?: (buf: Buffer) => ParsedMessage[] | Promise<ParsedMessage[]>;
-      };
-      if (typeof parser.parseSyncOrAsync === "function") {
-        try {
-          const parsed = parser.parseSyncOrAsync(data);
-          if (!(parsed instanceof Promise)) {
-            this.dispatchParsedMessages(parsed);
-            return RESOLVED_PROMISE;
-          }
-          return this.trackAsyncTask(this.consumeParsedPromise(parsed));
-        } catch (error) {
-          if (!this.cleanedUp) {
-            this.emitter.emit(
-              "messageError",
-              new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
-            );
-          }
-          return RESOLVED_PROMISE;
+    if (this.activeAsyncTask !== null) {
+      if (this.pendingFrames.length >= MAX_QUEUED_FRAMES) {
+        this.pendingFrames.length = 0;
+        this.emitter.emit(
+          "messageError",
+          new MessageHandlerError(
+            `Incoming message queue exceeded maximum of ${MAX_QUEUED_FRAMES} frames`,
+            undefined,
+          ),
+        );
+        return;
+      }
+      this.pendingFrames.push(data);
+      return;
+    }
+
+    try {
+      const parsed = this.parser.parseSyncOrAsync(data);
+      if (!(parsed instanceof Promise)) {
+        this.dispatchParsedMessages(parsed);
+        return;
+      }
+      this.startAsyncDrain(parsed);
+    } catch (error) {
+      if (!this.cleanedUp) {
+        this.emitter.emit(
+          "messageError",
+          new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
+        );
+      }
+    }
+  }
+
+  private startAsyncDrain(firstParsedPromise: Promise<ParsedMessage[]>): void {
+    const task = this.drainAsyncQueue(firstParsedPromise).finally(() => {
+      if (this.activeAsyncTask === task) {
+        this.activeAsyncTask = null;
+      }
+      if (!this.hasPendingWork()) {
+        this.resolveIdleWaiters();
+      }
+    });
+    this.activeAsyncTask = task;
+  }
+
+  private async settleParsedPromise(parsedPromise: Promise<ParsedMessage[]>): Promise<void> {
+    try {
+      const parsedMessages = await parsedPromise;
+      if (!this.cleanedUp) {
+        this.dispatchParsedMessages(parsedMessages);
+      }
+    } catch (error) {
+      if (!this.cleanedUp) {
+        this.emitter.emit(
+          "messageError",
+          new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
+        );
+      }
+    }
+  }
+
+  private async drainAsyncQueue(firstParsedPromise: Promise<ParsedMessage[]>): Promise<void> {
+    await this.settleParsedPromise(firstParsedPromise);
+
+    while (!this.cleanedUp && this.pendingFrames.length > 0) {
+      const nextFrame = this.pendingFrames.shift();
+      if (!nextFrame) {
+        continue;
+      }
+
+      try {
+        const parsed = this.parser.parseSyncOrAsync(nextFrame);
+        if (parsed instanceof Promise) {
+          await this.settleParsedPromise(parsed);
+        } else {
+          this.dispatchParsedMessages(parsed);
+        }
+      } catch (error) {
+        if (!this.cleanedUp) {
+          this.emitter.emit(
+            "messageError",
+            new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
+          );
         }
       }
     }
-
-    const base = this.processingTail ?? RESOLVED_PROMISE;
-    return this.trackAsyncTask(base.then(() => this.processIncomingData(data)));
   }
 
-  private trackAsyncTask(task: Promise<void>): Promise<void> {
-    const clearTail = () => {
-      if (this.processingTail === tail) {
-        this.processingTail = null;
-      }
-    };
-    const tail = task.then(clearTail, clearTail);
-    this.processingTail = tail;
-    return task;
-  }
-
-  private async consumeParsedPromise(parsedPromise: Promise<ParsedMessage[]>): Promise<void> {
-    if (this.cleanedUp) {
+  private resolveIdleWaiters(): void {
+    if (this.idleResolvers.length === 0) {
       return;
     }
-
-    let parsedMessages: ParsedMessage[];
-    try {
-      parsedMessages = await parsedPromise;
-    } catch (error) {
-      if (this.cleanedUp) {
-        return;
-      }
-      this.emitter.emit(
-        "messageError",
-        new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
-      );
-      return;
+    const resolvers = this.idleResolvers;
+    this.idleResolvers = [];
+    for (const resolve of resolvers) {
+      resolve();
     }
-
-    this.dispatchParsedMessages(parsedMessages);
-  }
-
-  private async processIncomingData(data: Buffer): Promise<void> {
-    if (this.cleanedUp) {
-      return;
-    }
-
-    let parsedMessages: ParsedMessage[];
-
-    try {
-      parsedMessages = await this.parser.parse(data);
-    } catch (error) {
-      if (this.cleanedUp) {
-        return;
-      }
-      this.emitter.emit(
-        "messageError",
-        new MessageHandlerError("Failed to parse incoming steam message", undefined, error),
-      );
-      return;
-    }
-
-    this.dispatchParsedMessages(parsedMessages);
   }
 
   private dispatchParsedMessages(messages: ParsedMessage[]): void {
     if (this.cleanedUp || messages.length === 0) {
       return;
     }
+
+    const handlersSnapshot = [...this.handlers];
 
     for (let i = 0; i < messages.length; i++) {
       if (this.cleanedUp) {
@@ -182,13 +205,19 @@ export class MessageHandler {
       let serviceNotification: DecodedServiceMethodMessage | undefined;
       let failed = false;
 
-      for (let h = 0; h < this.handlers.length; h++) {
-        const handler = this.handlers[h];
-        if (!handler?.canHandle(currentMessage)) {
+      for (let h = 0; h < handlersSnapshot.length; h++) {
+        if (this.cleanedUp) {
+          return;
+        }
+        const handler = handlersSnapshot[h];
+        if (!handler) {
           continue;
         }
 
         try {
+          if (!handler.canHandle(currentMessage)) {
+            continue;
+          }
           const decoded = handler.handle(currentMessage);
           if (!decoded) {
             continue;
@@ -221,6 +250,10 @@ export class MessageHandler {
         }
       }
 
+      if (this.cleanedUp) {
+        return;
+      }
+
       if (!failed && serviceNotification) {
         this.emitServiceNotification(serviceNotification);
       } else if (!failed && publicMessage) {
@@ -231,11 +264,7 @@ export class MessageHandler {
 
   private emitPublicMessage(message: PublicSteamMessage): void {
     const msgName = message.msgName as SteamMessageName;
-    const hasListeners =
-      typeof this.emitter.listenerCount === "function"
-        ? this.emitter.listenerCount(msgName) > 0
-        : true;
-    if (!hasListeners) {
+    if (this.emitter.listenerCount(msgName) === 0) {
       return;
     }
 
@@ -252,11 +281,7 @@ export class MessageHandler {
   }
 
   private emitServiceNotification(message: DecodedServiceMethodMessage): void {
-    const hasListeners =
-      typeof this.emitter.listenerCount === "function"
-        ? this.emitter.listenerCount("serviceNotification") > 0
-        : true;
-    if (!hasListeners) {
+    if (this.emitter.listenerCount("serviceNotification") === 0) {
       return;
     }
 
@@ -280,7 +305,6 @@ export class MessageHandler {
     return isServiceNotificationEMsg(message.eMsg);
   }
 
-  // Service calls are resolved directly on their pending RPC promises by ServiceCallMessenger.
   private isPublicMessage(message: SteamMessage): message is PublicSteamMessage {
     return (
       message.eMsg !== EMsg.k_EMsgServiceMethod &&

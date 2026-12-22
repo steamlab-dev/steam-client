@@ -197,9 +197,6 @@ describe("HttpsProxyConnector", () => {
     proxySocket.destroyed = true;
     const connectPromise = HttpsProxyConnector.connect(options);
 
-    await flushMicrotasks();
-    secureProxySocket.emit("error", new Error("tls fail"));
-
     await expect(connectPromise).rejects.toThrow(wrappedErrorPrefix);
     expect(proxySocket.destroy).not.toHaveBeenCalled();
   });

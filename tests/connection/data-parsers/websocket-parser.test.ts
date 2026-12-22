@@ -73,10 +73,14 @@ function createWebSocketFrame(payload: Buffer, opcode = 0x82, masked = false): B
   return Buffer.concat([header, payload]);
 }
 
+type TestParserEvents = DataParserEvents & {
+  dataParseError: (error: ParserError) => void;
+};
+
 describe("WebSocketDataParser", () => {
   let parser: WebSocketDataParser;
   let mockSocket: MockSocket;
-  let emitter: TypedEventEmitter<DataParserEvents>;
+  let emitter: TypedEventEmitter<TestParserEvents>;
 
   beforeEach(() => {
     emitter = new TypedEventEmitter<DataParserEvents>();
@@ -366,6 +370,8 @@ describe("WebSocketDataParser", () => {
         mockSocket.emit("data", unexpectedContinuation);
         expect((await firstError).message).toContain("Unexpected continuation frame");
 
+        // Parser detaches on error; re-attach for the next frame check.
+        parser.attach(mockSocket as unknown as Socket);
         const fragmentedPing = Buffer.from([0x09, 0x00]);
         const secondError = new Promise<ParserError>((resolve) => {
           emitter.once("dataParseError", resolve);
@@ -629,12 +635,68 @@ describe("WebSocketDataParser", () => {
         emitter.on("dataParseError", (err) => errors.push(err));
 
         mockSocket.emit("data", Buffer.from([0x88, 0x00]));
+        parser.attach(mockSocket as unknown as Socket);
         mockSocket.emit("data", Buffer.from([0x88, 0x01, 0x03]));
 
         expect(errors).toHaveLength(2);
         expect(errors[0]?.message).toContain("Steam closed the connection.");
         expect(errors[1]?.message).toContain("invalid 1-byte close payload");
         expect(writeSpy).toHaveBeenCalledTimes(2);
+      });
+
+      it("detaches immediately on CLOSE and ignores subsequent chunks", () => {
+        const errors: ParserError[] = [];
+        const payloads: Buffer[] = [];
+        emitter.on("dataParseError", (err) => errors.push(err));
+        emitter.on("data", (buf) => payloads.push(buf));
+
+        mockSocket.emit("data", Buffer.from([0x88, 0x00]));
+        mockSocket.emit("data", createWebSocketFrame(Buffer.from("after-close")));
+
+        expect(errors).toHaveLength(1);
+        expect(payloads).toHaveLength(0);
+      });
+
+      it("rejects fragmentation bombs exceeding maximum fragment count", async () => {
+        const errorPromise = new Promise<ParserError>((resolve) => {
+          emitter.once("dataParseError", resolve);
+        });
+        const firstFrag = Buffer.from([0x02, 0x00]);
+        const contFrag = Buffer.from([0x00, 0x00]);
+        const flood = Buffer.concat([firstFrag, ...Array.from({ length: 4_100 }, () => contFrag)]);
+        mockSocket.emit("data", flood);
+        const err = await errorPromise;
+        expect(err.message).toContain("exceeded maximum fragment count");
+      });
+
+      it("ignores PONG control frames and rejects non-minimal 16-bit and 64-bit length encodings", () => {
+        const payloads: Buffer[] = [];
+        const errors: ParserError[] = [];
+        emitter.on("data", (buf) => payloads.push(buf));
+        emitter.on("dataParseError", (err) => errors.push(err));
+
+        // PONG (0x8A) with 2-byte payload followed by valid binary frame
+        mockSocket.emit(
+          "data",
+          Buffer.concat([
+            Buffer.from([0x8a, 0x02, 0x01, 0x02]),
+            createWebSocketFrame(Buffer.from("ok")),
+          ]),
+        );
+        expect(payloads).toEqual([Buffer.from("ok")]);
+
+        // Non-minimal 16-bit encoding (126 with length 10)
+        mockSocket.emit("data", Buffer.from([0x82, 126, 0x00, 10, ...new Array(10).fill(0)]));
+        expect(errors[0]?.message).toContain("Non-minimal 16-bit");
+
+        // Re-attach and test non-minimal 64-bit encoding (127 with length 100)
+        parser.attach(mockSocket as unknown as Socket);
+        const len64 = Buffer.alloc(10 + 100);
+        len64[0] = 0x82;
+        len64[1] = 127;
+        len64.writeBigUInt64BE(100n, 2);
+        mockSocket.emit("data", len64);
+        expect(errors[1]?.message).toContain("Non-minimal 64-bit");
       });
     });
   });

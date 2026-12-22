@@ -18,17 +18,14 @@ describe("MessageHandler", () => {
       listenerCount: vi.fn(listenerCountImpl ?? (() => 1)),
     };
 
-    const parser: {
-      parse: ReturnType<typeof vi.fn>;
-      parseSyncOrAsync?: ReturnType<typeof vi.fn>;
-    } = {
-      parse: vi.fn(),
+    const parseMock = vi.fn();
+    const parser = {
+      parse: parseMock,
+      parseSyncOrAsync: vi.fn((buf: Buffer) => parseMock(buf)),
     };
 
     const handler = new MessageHandler(connection as never, emitter as never, parser as never);
-    const onData = connection.on.mock.calls[0]?.[1] as
-      | ((data: Buffer) => Promise<void>)
-      | undefined;
+    const onData = connection.on.mock.calls[0]?.[1] as ((data: Buffer) => void) | undefined;
 
     return { connection, emitter, parser, handler, onData };
   };
@@ -151,11 +148,12 @@ describe("MessageHandler", () => {
   });
 
   it("emits messageError when parsing fails without rejecting the data listener", async () => {
-    const { emitter, parser, onData } = createBase();
+    const { emitter, parser, handler, onData } = createBase();
     const parseError = new Error("bad packet");
     parser.parse.mockRejectedValue(parseError);
 
-    await expect(onData?.(Buffer.from([0x04]))).resolves.toBeUndefined();
+    expect(() => onData?.(Buffer.from([0x04]))).not.toThrow();
+    await handler.waitForIdle();
 
     expect(emitter.emit).toHaveBeenCalledWith(
       "messageError",
@@ -297,8 +295,8 @@ describe("MessageHandler", () => {
     });
     const secondMsg = { eMsg: 2, isProto: true, rawBody: Buffer.alloc(0), header: {} };
     const parser = {
-      parse: vi.fn().mockResolvedValue([secondMsg]),
-      parseSyncOrAsync: vi.fn().mockReturnValueOnce(asyncPromise),
+      parse: vi.fn(),
+      parseSyncOrAsync: vi.fn().mockReturnValueOnce(asyncPromise).mockReturnValueOnce([secondMsg]),
     };
 
     const handler = new MessageHandler(connection as never, emitter as never, parser as never);
@@ -318,12 +316,12 @@ describe("MessageHandler", () => {
       },
     } as never);
 
-    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
-    const p1 = onData(Buffer.from([1]));
-    const p2 = onData(Buffer.from([2]));
+    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => void;
+    onData(Buffer.from([1]));
+    onData(Buffer.from([2]));
 
     resolveAsync([{ eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} }]);
-    await Promise.all([p1, p2]);
+    await handler.waitForIdle();
 
     expect(order).toEqual([1, 2]);
   });
@@ -336,9 +334,10 @@ describe("MessageHandler", () => {
       parseSyncOrAsync: vi.fn().mockReturnValueOnce(Promise.reject(new Error("async boom"))),
     };
 
-    new MessageHandler(connection as never, emitter as never, parser as never);
-    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => Promise<void>;
-    await expect(onData(Buffer.from([1]))).resolves.toBeUndefined();
+    const handler = new MessageHandler(connection as never, emitter as never, parser as never);
+    const onData = connection.on.mock.calls[0]?.[1] as (data: Buffer) => void;
+    expect(() => onData(Buffer.from([1]))).not.toThrow();
+    await handler.waitForIdle();
 
     expect(emitter.emit).toHaveBeenCalledWith(
       "messageError",
@@ -448,7 +447,8 @@ describe("MessageHandler", () => {
       return true;
     });
 
-    await expect(onData?.(Buffer.from([1]))).resolves.toBeUndefined();
+    expect(() => onData?.(Buffer.from([1]))).not.toThrow();
+    await handler.waitForIdle();
     expect(emitter.emit).toHaveBeenCalledWith(
       "messageError",
       expect.objectContaining({
@@ -459,6 +459,42 @@ describe("MessageHandler", () => {
     expect(emitter.emit).toHaveBeenCalledWith(
       "ClientLogOnResponse",
       expect.objectContaining({ body: { seq: 2 } }),
+    );
+  });
+
+  it("catches exceptions thrown by handler.canHandle and continues processing batch", async () => {
+    const { emitter, parser, handler, onData } = createBase();
+    const m1 = { eMsg: 1, isProto: true, rawBody: Buffer.alloc(0), header: {} };
+    const m2 = { eMsg: 2, isProto: true, rawBody: Buffer.alloc(0), header: {} };
+    parser.parseSyncOrAsync = vi.fn().mockReturnValue([m1, m2]);
+
+    handler.addHandler({
+      canHandle: (msg: { eMsg: number }) => {
+        if (msg.eMsg === 1) {
+          throw new Error("canHandle exploded");
+        }
+        return true;
+      },
+      handle: (msg: { eMsg: number }) => ({
+        ...msg,
+        msgName: "ClientLogOnResponse",
+        body: { ok: true },
+      }),
+    } as never);
+
+    expect(() => onData?.(Buffer.from([1]))).not.toThrow();
+    await handler.waitForIdle();
+
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "messageError",
+      expect.objectContaining({
+        name: "MessageHandlerError",
+        message: expect.stringContaining("Failed to process steam message"),
+      }),
+    );
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "ClientLogOnResponse",
+      expect.objectContaining({ eMsg: 2, body: { ok: true } }),
     );
   });
 
@@ -526,5 +562,32 @@ describe("MessageHandler", () => {
     resolveParse([]);
     await Promise.all([pending, idle]);
     expect(handler.hasPendingWork()).toBe(false);
+    await expect(handler.waitForIdle()).resolves.toBeUndefined();
+  });
+
+  it("drops queued frames and emits messageError when async backlog exceeds MAX_QUEUED_FRAMES", async () => {
+    const { emitter, parser, handler, onData } = createBase();
+    let resolveFirst!: (msgs: unknown[]) => void;
+    parser.parseSyncOrAsync = vi.fn().mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveFirst = resolve;
+      }),
+    );
+
+    onData?.(Buffer.from([1]));
+    for (let i = 0; i < 4_097; i++) {
+      onData?.(Buffer.from([2]));
+    }
+
+    expect(emitter.emit).toHaveBeenCalledWith(
+      "messageError",
+      expect.objectContaining({
+        message: expect.stringContaining("Incoming message queue exceeded maximum"),
+      }),
+    );
+
+    resolveFirst([]);
+    await handler.waitForIdle();
+    handler[Symbol.dispose]();
   });
 });

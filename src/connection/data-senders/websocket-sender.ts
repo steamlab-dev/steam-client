@@ -9,6 +9,7 @@ import type { DataSender } from "./types";
 
 const RESOLVED_PROMISE: Promise<void> = Promise.resolve();
 const MASK_POOL_SIZE = 8192;
+const MAX_FRAME_PAYLOAD_SIZE = 64 * 1024 * 1024;
 const MAX_QUEUED_BYTES = 16 * 1024 * 1024;
 const maskPool = Buffer.allocUnsafe(MASK_POOL_SIZE);
 let maskPoolOffset = MASK_POOL_SIZE;
@@ -36,51 +37,27 @@ function nextMaskOffset(): number {
 export class WebSocketDataSender implements DataSender {
   private socket: Socket | null = null;
   private drainHandler: (() => void) | null = null;
-  private drainAbortHandler: ((err?: Error) => void) | null = null;
+  private drainCloseHandler: ((hadError: boolean) => void) | null = null;
+  private drainErrorHandler: ((err: Error) => void) | null = null;
   private drainReject: ((err: DataSenderError) => void) | null = null;
-  private writeQueue: QueuedWrite[] = [];
+  private writeQueue: (QueuedWrite | undefined)[] = [];
   private writeQueueIndex = 0;
   private queuedBytes = 0;
 
   /**
    * Attaches a socket to the sender for future data transmission.
+   * @throws {DataSenderError} If already attached or socket is invalid.
    */
   public attach(socket: Socket): void {
+    if (!socket) {
+      throw new DataSenderError("Socket is required to attach sender");
+    }
+    if (this.socket) {
+      throw new DataSenderError(
+        "Sender is already attached. Call cleanUp() before attaching again.",
+      );
+    }
     this.socket = socket;
-  }
-
-  /**
-   * Detaches the socket and removes any event listeners to prevent memory leaks.
-   */
-  public cleanUp(): void {
-    const socket = this.socket;
-    const drainHandler = this.drainHandler;
-    const drainAbortHandler = this.drainAbortHandler;
-    const drainReject = this.drainReject;
-
-    if (socket && drainHandler) {
-      socket.off("drain", drainHandler);
-    }
-    if (socket && drainAbortHandler) {
-      socket.off("close", drainAbortHandler);
-      socket.off("error", drainAbortHandler);
-    }
-
-    this.drainHandler = null;
-    this.drainAbortHandler = null;
-    this.drainReject = null;
-    this.socket = null;
-
-    const cleanupError = new DataSenderError("Socket cleaned up while awaiting drain.");
-    if (drainReject) {
-      drainReject(cleanupError);
-    }
-    this.rejectQueue(cleanupError);
-  }
-
-  /** Detaches socket drain listeners and rejects pending writes for `using` cleanup. */
-  public [Symbol.dispose](): void {
-    this.cleanUp();
   }
 
   /**
@@ -89,6 +66,18 @@ export class WebSocketDataSender implements DataSender {
    * 'drain' under socket backpressure, and queues concurrent writes in order.
    */
   public send(data: Buffer): Promise<void> {
+    if (!Buffer.isBuffer(data)) {
+      return Promise.reject(new DataSenderError("Payload must be a Buffer"));
+    }
+
+    if (data.length > MAX_FRAME_PAYLOAD_SIZE) {
+      return Promise.reject(
+        new DataSenderError(
+          `Payload length ${data.length} exceeds maximum allowed size of ${MAX_FRAME_PAYLOAD_SIZE} bytes`,
+        ),
+      );
+    }
+
     const socket = this.socket;
     if (!socket) {
       return Promise.reject(new DataSenderError("Socket is not attached"));
@@ -141,6 +130,44 @@ export class WebSocketDataSender implements DataSender {
     });
   }
 
+  /**
+   * Detaches the socket and removes any event listeners to prevent memory leaks.
+   */
+  public cleanUp(): void {
+    const socket = this.socket;
+    const drainHandler = this.drainHandler;
+    const drainCloseHandler = this.drainCloseHandler;
+    const drainErrorHandler = this.drainErrorHandler;
+    const drainReject = this.drainReject;
+
+    if (socket && drainHandler) {
+      socket.off("drain", drainHandler);
+    }
+    if (socket && drainCloseHandler) {
+      socket.off("close", drainCloseHandler);
+    }
+    if (socket && drainErrorHandler) {
+      socket.off("error", drainErrorHandler);
+    }
+
+    this.drainHandler = null;
+    this.drainCloseHandler = null;
+    this.drainErrorHandler = null;
+    this.drainReject = null;
+    this.socket = null;
+
+    const cleanupError = new DataSenderError("Socket cleaned up while awaiting drain.");
+    if (drainReject) {
+      drainReject(cleanupError);
+    }
+    this.rejectQueue(cleanupError);
+  }
+
+  /** Detaches socket drain listeners and rejects pending writes for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.cleanUp();
+  }
+
   private awaitDrain(
     socket: Socket,
     resolve: () => void,
@@ -150,12 +177,15 @@ export class WebSocketDataSender implements DataSender {
       if (this.drainHandler) {
         socket.off("drain", this.drainHandler);
       }
-      if (this.drainAbortHandler) {
-        socket.off("close", this.drainAbortHandler);
-        socket.off("error", this.drainAbortHandler);
+      if (this.drainCloseHandler) {
+        socket.off("close", this.drainCloseHandler);
+      }
+      if (this.drainErrorHandler) {
+        socket.off("error", this.drainErrorHandler);
       }
       this.drainHandler = null;
-      this.drainAbortHandler = null;
+      this.drainCloseHandler = null;
+      this.drainErrorHandler = null;
       this.drainReject = null;
     };
 
@@ -165,16 +195,22 @@ export class WebSocketDataSender implements DataSender {
       resolve();
       this.flushQueue();
     };
-    this.drainAbortHandler = (err?: Error) => {
+    this.drainCloseHandler = () => {
       clearDrainListeners();
-      const abortError = new DataSenderError("Socket closed or errored while awaiting drain.", err);
+      const abortError = new DataSenderError("Socket closed while awaiting drain.");
+      reject(abortError);
+      this.rejectQueue(abortError);
+    };
+    this.drainErrorHandler = (err: Error) => {
+      clearDrainListeners();
+      const abortError = new DataSenderError("Socket errored while awaiting drain.", err);
       reject(abortError);
       this.rejectQueue(abortError);
     };
 
     socket.once("drain", this.drainHandler);
-    socket.once("close", this.drainAbortHandler);
-    socket.once("error", this.drainAbortHandler);
+    socket.once("close", this.drainCloseHandler);
+    socket.once("error", this.drainErrorHandler);
   }
 
   private flushQueue(): void {
@@ -185,7 +221,9 @@ export class WebSocketDataSender implements DataSender {
         return;
       }
 
-      const next = this.writeQueue[this.writeQueueIndex++];
+      const idx = this.writeQueueIndex++;
+      const next = this.writeQueue[idx];
+      this.writeQueue[idx] = undefined;
       if (this.writeQueueIndex >= this.writeQueue.length) {
         this.writeQueue.length = 0;
         this.writeQueueIndex = 0;
@@ -238,13 +276,10 @@ export class WebSocketDataSender implements DataSender {
     this.writeQueueIndex = 0;
     this.queuedBytes = 0;
     for (const item of pending) {
-      item.reject(error);
+      item?.reject(error);
     }
   }
 
-  /**
-   * Creates a WebSocket frame with a masked payload for client-to-server communication.
-   */
   private createClientFrame(data: Buffer): Buffer {
     const payloadLength = data.length;
     let headerLength: number;
@@ -283,7 +318,6 @@ export class WebSocketDataSender implements DataSender {
     frame[offset + 3] = m3;
     offset += 4;
 
-    // 4-byte unrolled XOR masking loop avoids per-byte modulo/branching overhead.
     const alignedLength = payloadLength & ~3;
     let i = 0;
     let dst = offset;

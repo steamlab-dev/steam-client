@@ -2,8 +2,8 @@
  * Tracks in-flight request promises with bounded concurrency, timeouts, and AbortSignal cancellation.
  */
 
-import { PendingRequestMapError } from "../../error";
-import type { PendingRequestOptions } from "../types";
+import { PendingRequestMapError } from "@/steam-protocol/error";
+import type { MessengerRequestOptions } from "@/steam-protocol/senders/types";
 
 type PendingEntry<T> = {
   resolve: (value: T) => void;
@@ -13,6 +13,7 @@ type PendingEntry<T> = {
 };
 
 const DEFAULT_MAX_PENDING = 1_000;
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 /**
  * Generic manager for pending requests keyed by K, resolving T.
@@ -32,6 +33,9 @@ export class PendingRequestMap<K, T> {
     ) {
       throw new PendingRequestMapError("Timeout must be between 10_000 and 60_000 ms");
     }
+    if (!Number.isInteger(maxPending) || maxPending < 1) {
+      throw new PendingRequestMapError("maxPending must be a positive integer");
+    }
     this.timeout = timeout;
     this.maxPending = maxPending;
   }
@@ -41,28 +45,39 @@ export class PendingRequestMap<K, T> {
    * @param key - The unique key for the request.
    * @returns A promise that resolves when the request is completed.
    */
-  public add(key: K, options?: PendingRequestOptions): Promise<T> {
+  public add(key: K, options?: MessengerRequestOptions): Promise<T> {
     if (this.map.has(key)) {
-      const errorMsg = `Pending request for key already exists: ${key}`;
-      throw new PendingRequestMapError(errorMsg);
+      return Promise.reject(
+        new PendingRequestMapError(`Pending request for key already exists: ${String(key)}`),
+      );
     }
 
     if (this.map.size >= this.maxPending) {
-      throw new PendingRequestMapError(`Maximum pending requests (${this.maxPending}) exceeded`);
+      return Promise.reject(
+        new PendingRequestMapError(`Maximum pending requests (${this.maxPending}) exceeded`),
+      );
     }
 
     const effectiveTimeout = options?.timeoutMs ?? this.timeout;
     if (
       typeof effectiveTimeout !== "number" ||
       !Number.isFinite(effectiveTimeout) ||
-      effectiveTimeout <= 0
+      effectiveTimeout <= 0 ||
+      effectiveTimeout > MAX_TIMER_DELAY_MS
     ) {
-      throw new PendingRequestMapError("timeoutMs must be a positive finite number");
+      return Promise.reject(
+        new PendingRequestMapError(
+          `timeoutMs must be a positive finite number <= ${MAX_TIMER_DELAY_MS}`,
+        ),
+      );
     }
 
     if (options?.signal?.aborted) {
       return Promise.reject(
-        new PendingRequestMapError(`Request aborted for key: ${key}`, options.signal.reason),
+        new PendingRequestMapError(
+          `Request aborted for key: ${String(key)}`,
+          options.signal.reason,
+        ),
       );
     }
 
@@ -70,11 +85,11 @@ export class PendingRequestMap<K, T> {
       const timeout = setTimeout(() => {
         const entry = this.map.get(key);
         if (!entry) {
-          return; // Already resolved/rejected
+          return;
         }
         this.map.delete(key);
         entry.abortCleanup?.();
-        const msg = `Timeout waiting for response for key: ${key} after ${effectiveTimeout}ms`;
+        const msg = `Timeout waiting for response for key: ${String(key)} after ${effectiveTimeout}ms`;
         reject(new PendingRequestMapError(msg));
       }, effectiveTimeout);
       timeout?.unref?.();
@@ -85,7 +100,7 @@ export class PendingRequestMap<K, T> {
         const onAbort = () => {
           this.reject(
             key,
-            new PendingRequestMapError(`Request aborted for key: ${key}`, signal.reason),
+            new PendingRequestMapError(`Request aborted for key: ${String(key)}`, signal.reason),
           );
         };
         signal.addEventListener("abort", onAbort, { once: true });
@@ -128,6 +143,14 @@ export class PendingRequestMap<K, T> {
     return true;
   }
 
+  public size(): number {
+    return this.map.size;
+  }
+
+  public pendingKeys(): K[] {
+    return [...this.map.keys()];
+  }
+
   public cleanUp(error: Error): void {
     const entries = [...this.map.values()];
     this.map.clear();
@@ -136,14 +159,6 @@ export class PendingRequestMap<K, T> {
       entry.abortCleanup?.();
       entry.reject(error);
     }
-  }
-
-  public size(): number {
-    return this.map.size;
-  }
-
-  public pendingKeys(): K[] {
-    return [...this.map.keys()];
   }
 
   /** Rejects all pending entries and clears timers for `using` cleanup. */

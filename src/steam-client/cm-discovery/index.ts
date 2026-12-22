@@ -4,11 +4,11 @@
 
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
 import { SteamClientError } from "@/steam-client/error";
-import { CMServerCache, toScopeKey } from "./cm-cache";
+import { CMServerCache, toProxyScopeKey } from "./cm-cache";
 import { fetchSteamCMServers } from "./cm-fetcher";
 import type { CMDiscoveryOptions, CMFetcher } from "./types";
 
-export { CMServerCache } from "./cm-cache";
+export { CMServerCache, toProxyScopeKey } from "./cm-cache";
 export {
   buildCMDirectoryUrl,
   fetchSteamCMServers,
@@ -44,13 +44,37 @@ export class CMServerDiscovery {
 
   /**
    * Returns a uniformly random healthy CM server from the cached top 5 for the given scope.
-   * Refreshes the directory cache if empty or if all non-excluded cached CMs are quarantined.
+   * Refreshes the directory cache if empty, stale past `refreshTtlMs`, or if all non-excluded cached CMs are quarantined.
    */
   public async resolve(options: CMDiscoveryOptions): Promise<SteamCMServer> {
-    let chosen = this.cache.pickRandom(options.proxy, { exclude: options.exclude });
+    const ttlMs = options.refreshTtlMs ?? DEFAULT_REFRESH_TTL_MS;
+    const isFresh = this.cache.isFresh(options.proxy, ttlMs);
+    let chosen = isFresh
+      ? this.cache.pickRandom(options.proxy, { exclude: options.exclude })
+      : undefined;
 
     if (!chosen) {
-      await this.refresh({ ...options, force: true });
+      try {
+        await this.refresh({ ...options, force: true });
+      } catch (err) {
+        // If directory refresh fails (transient Steam API outage or abort), fall back to cached
+        // servers unless the caller explicitly aborted.
+        if (options.signal?.aborted) {
+          throw err;
+        }
+        const staleFallback =
+          this.cache.pickRandom(options.proxy, { exclude: options.exclude }) ??
+          this.cache.pickRandom(options.proxy, {
+            exclude: options.exclude,
+            allowQuarantined: true,
+          }) ??
+          this.cache.pickRandom(options.proxy, { allowQuarantined: true });
+        if (staleFallback) {
+          return staleFallback;
+        }
+        throw err;
+      }
+
       chosen =
         this.cache.pickRandom(options.proxy, { exclude: options.exclude }) ??
         this.cache.pickRandom(options.proxy, {
@@ -70,10 +94,6 @@ export class CMServerDiscovery {
   /**
    * Fetches a fresh list of Steam WebSocket CMs (through `options.proxy` if provided)
    * and updates the cached server list for that scope.
-   *
-   * Skips hitting the Steam directory when the scope cache is within `refreshTtlMs`
-   * (default 24 hours) unless `force` is true, and coalesces concurrent refreshes
-   * per proxy scope to prevent thundering-herd API bursts.
    */
   public refresh(options: CMDiscoveryOptions): Promise<SteamCMServer[]> {
     const ttlMs = options.refreshTtlMs ?? DEFAULT_REFRESH_TTL_MS;
@@ -81,20 +101,24 @@ export class CMServerDiscovery {
       return Promise.resolve(this.cache.getServers(options.proxy));
     }
 
-    const scopeKey = toScopeKey(options.proxy);
+    const scopeKey = `${toProxyScopeKey(options.proxy)}|${options.cellId ?? 0}`;
     const existing = this.inFlightRefreshes.get(scopeKey);
     if (existing) {
       return existing;
     }
 
     const pending = this.fetcher(options)
-      .then((servers) => this.cache.update(servers, options.proxy))
+      .then((servers) => this.cache.update(servers, options.proxy, Date.now(), options.cellId))
       .finally(() => {
         this.inFlightRefreshes.delete(scopeKey);
       });
 
     this.inFlightRefreshes.set(scopeKey, pending);
     return pending;
+  }
+
+  public getCachedCellId(proxy?: ProxyConfiguration): number | undefined {
+    return this.cache.getCellId(proxy);
   }
 
   public markFailure(

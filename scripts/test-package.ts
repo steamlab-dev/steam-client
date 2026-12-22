@@ -85,12 +85,14 @@ async function runTests() {
       "login",
       "setPersonaState",
       "waitForMessage",
-      "startPlaying",
+      "setPlayingGames",
       "stopPlaying",
+      "getWebAccessToken",
       "send",
       "sendWithResponse",
       "sendServiceCall",
       "sendServiceCallWithResponse",
+      "addMsgHandler",
     ];
     const hasAllMethods = publicMethods.every((method) =>
       Object.getOwnPropertyNames(SteamClient.prototype).includes(method),

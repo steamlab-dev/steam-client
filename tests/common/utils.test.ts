@@ -1,5 +1,5 @@
 /**
- * Unit tests for JWT parsing (`jwtToJson`) and refresh-token validation (`isValidRefreshToken`).
+ * Unit tests for JWT parsing (`jwtToJson`), refresh-token validation (`isValidRefreshToken`), and web access token validation.
  */
 
 import { describe, expect, it } from "vitest";
@@ -18,6 +18,12 @@ describe("common/utils", () => {
     expect(parsed.payload.iss).toBe("steam");
 
     expect(() => jwtToJson("invalid-token")).toThrow("Invalid JWT format");
+    expect(() =>
+      jwtToJson(
+        `${toBase64Url(JSON.stringify(header))}.${toBase64Url(JSON.stringify(payload))}.bad!sig`,
+      ),
+    ).toThrow("Invalid JWT format");
+    expect(() => jwtToJson(123 as never)).toThrow("Invalid JWT format");
   });
 
   it("validates refresh token objects and token strings", () => {
@@ -26,6 +32,7 @@ describe("common/utils", () => {
       header: { typ: "JWT", alg: "EdDSA" },
       payload: {
         iss: "steam",
+        sub: "76561197960410044",
         aud: ["client", "web", "renew", "derive"],
         per: 1,
         exp: now + 300,
@@ -42,8 +49,42 @@ describe("common/utils", () => {
       } as never),
     ).toBe(true);
 
+    // Minor clock skew leeway on nbf (<= 60s) is accepted, larger future nbf is rejected
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, nbf: now + 30 },
+      } as never),
+    ).toBe(true);
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, nbf: now + 120 },
+      } as never),
+    ).toBe(false);
+
     const token = `${toBase64Url(JSON.stringify(valid.header))}.${toBase64Url(JSON.stringify(valid.payload))}.sig`;
     expect(isValidRefreshToken(token)).toBe(true);
+
+    // Missing, zero, or out-of-range sub is rejected
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, sub: undefined },
+      } as never),
+    ).toBe(false);
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, sub: "0" },
+      } as never),
+    ).toBe(false);
+    expect(
+      isValidRefreshToken({
+        ...valid,
+        payload: { ...valid.payload, sub: "18446744073709551616" },
+      } as never),
+    ).toBe(false);
 
     expect(
       isValidRefreshToken({
@@ -51,7 +92,6 @@ describe("common/utils", () => {
         payload: { ...valid.payload, iss: "other" },
       } as never),
     ).toBe(false);
-    // Web-only / mobile-only tokens without "client" audience are rejected
     expect(
       isValidRefreshToken({
         ...valid,
@@ -64,7 +104,6 @@ describe("common/utils", () => {
         payload: { ...valid.payload, aud: undefined },
       } as never),
     ).toBe(false);
-    // Invalid persistence value is rejected
     expect(
       isValidRefreshToken({
         ...valid,
@@ -75,12 +114,6 @@ describe("common/utils", () => {
       isValidRefreshToken({
         ...valid,
         payload: { ...valid.payload, exp: now - 1 },
-      } as never),
-    ).toBe(false);
-    expect(
-      isValidRefreshToken({
-        ...valid,
-        payload: { ...valid.payload, nbf: now + 100 },
       } as never),
     ).toBe(false);
 
@@ -139,7 +172,7 @@ describe("common/utils", () => {
       } as never),
     ).toBe(false);
 
-    // Respects minRemainingSeconds buffer
+    // Respects minRemainingSeconds buffer and rejects invalid minRemainingSeconds
     expect(
       isValidWebAccessToken(
         {
@@ -158,8 +191,10 @@ describe("common/utils", () => {
         10,
       ),
     ).toBe(true);
+    expect(isValidWebAccessToken(valid as never, Number.NaN)).toBe(false);
+    expect(isValidWebAccessToken(valid as never, -1)).toBe(false);
 
-    // Rejects invalid issuer, future nbf, expired token, non-object payload, and malformed strings
+    // Rejects invalid issuer, large future nbf, expired token, non-object payload, and malformed strings
     expect(
       isValidWebAccessToken({
         ...valid,
@@ -169,7 +204,7 @@ describe("common/utils", () => {
     expect(
       isValidWebAccessToken({
         ...valid,
-        payload: { ...valid.payload, nbf: now + 10 },
+        payload: { ...valid.payload, nbf: now + 120 },
       } as never),
     ).toBe(false);
     expect(

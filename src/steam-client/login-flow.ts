@@ -23,6 +23,7 @@ import type { AuthenticatedSession, LoginCredentials, LoginOptions } from "@/ste
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
 const MIN_POLL_INTERVAL_MS = 2_000;
 const MAX_POLL_INTERVAL_MS = 10_000;
+const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
 
 type ConfirmationEntry = SteamProtos["CAuthentication_AllowedConfirmation"];
 type CredentialLoginInput = Extract<LoginCredentials, { accountName: string }>;
@@ -46,7 +47,11 @@ export function extractSteamIdFromRefreshToken(refreshToken: string): bigint {
   if (typeof token.payload.sub !== "string" || !/^\d+$/.test(token.payload.sub)) {
     throw new SteamClientError("Invalid refresh token subject (sub)", "validation");
   }
-  return BigInt(token.payload.sub);
+  const steamId = BigInt(token.payload.sub);
+  if (steamId <= 0n || steamId > MAX_UINT64) {
+    throw new SteamClientError("Refresh token subject (sub) out of uint64 range", "validation");
+  }
+  return steamId;
 }
 
 function buildAuthenticatedSession(
@@ -108,14 +113,17 @@ async function submitGuardCode(
     ? GuardType.k_EAuthSessionGuardType_DeviceCode
     : GuardType.k_EAuthSessionGuardType_EmailCode;
 
-  const code = await credentials.onGuardCode(mapSteamGuardToString(guardType));
+  const rawCode = await credentials.onGuardCode(mapSteamGuardToString(guardType));
   if (signal.aborted) {
     throw new SteamClientError("Login cancelled", "session", signal.reason);
+  }
+  if (typeof rawCode !== "string" || !rawCode.trim()) {
+    throw new SteamClientError("Steam Guard code must be a non-empty string", "validation");
   }
 
   await authService.UpdateAuthSessionWithSteamGuardCode(
     {
-      code,
+      code: rawCode.trim(),
       code_type: guardType,
       client_id: clientId,
       steamid: steamId,
@@ -157,6 +165,13 @@ async function handleLoginConfirmations(
   signal: AbortSignal,
   options?: LoginOptions,
 ): Promise<void> {
+  if (
+    confirmations.length === 0 ||
+    hasConfirmationType(confirmations, EAuthSessionGuardType.k_EAuthSessionGuardType_None)
+  ) {
+    return;
+  }
+
   const preferCode =
     options?.preferred2faMethod === "code" ||
     (options?.preferred2faMethod === undefined && credentials.onGuardCode !== undefined);
@@ -182,6 +197,8 @@ async function handleLoginConfirmations(
   ) {
     throw new SteamClientError("Machine token authentication is not supported yet.", "validation");
   }
+
+  throw new SteamClientError("Unsupported Steam Guard confirmation type", "validation");
 }
 
 /** Runs QR-code session creation and polling until Steam issues refresh/access tokens. */
@@ -191,6 +208,10 @@ export async function authenticateWithQr(
   pollSignal: AbortSignal,
   options?: LoginOptions,
 ): Promise<AuthenticatedSession> {
+  if (!credentials.qr || typeof credentials.qr.onChallenge !== "function") {
+    throw new SteamClientError("qr.onChallenge callback is required", "validation");
+  }
+
   const deviceDetails: CAuthentication_DeviceDetails = {
     device_friendly_name: createMachineName(),
     machine_id: createMachineId(),
@@ -234,7 +255,9 @@ export async function authenticateWithCredentials(
   pollSignal: AbortSignal,
   options?: LoginOptions,
 ): Promise<AuthenticatedSession> {
-  if (!credentials.accountName?.trim() || !credentials.password) {
+  const accountName =
+    typeof credentials.accountName === "string" ? credentials.accountName.trim() : "";
+  if (!accountName || typeof credentials.password !== "string" || !credentials.password) {
     throw new SteamClientError("accountName and password are required", "validation");
   }
 
@@ -244,13 +267,13 @@ export async function authenticateWithCredentials(
     ...(credentials.deviceDetails ?? {}),
   };
 
-  const rsaReq = { account_name: credentials.accountName };
+  const rsaReq = { account_name: accountName };
   const rsaKeyRes = await authService.GetPasswordRSAPublicKey(rsaReq, { signal: pollSignal });
 
   const encryptedPassword = await encryptRsaPassword(credentials.password, rsaKeyRes);
 
   const beginReq = {
-    account_name: credentials.accountName,
+    account_name: accountName,
     encrypted_password: encryptedPassword,
     encryption_timestamp: rsaKeyRes.timestamp,
     device_details: deviceDetails,

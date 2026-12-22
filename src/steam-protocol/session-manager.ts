@@ -4,6 +4,10 @@
 
 import type { SteamProtocolSession } from "./types";
 
+const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
+const MIN_INT32 = -2_147_483_648;
+const MAX_INT32 = 2_147_483_647;
+
 /**
  * Manages the session state for a Steam connection, including SteamID, clientID,
  * and login status. The SteamID and clientID are designed to be "write-once"
@@ -27,9 +31,10 @@ export class SessionManager {
    * once logged in.
    */
   public setSteamId(steamId?: bigint): void {
-    if (!this.isLoggedInState && steamId !== undefined && steamId > 0n) {
-      this.steamId = steamId;
-    } else if (this.steamId === 0n && steamId !== undefined && steamId > 0n) {
+    if (typeof steamId !== "bigint" || steamId <= 0n || steamId > MAX_UINT64) {
+      return;
+    }
+    if (!this.isLoggedInState || this.steamId === 0n) {
       this.steamId = steamId;
     }
   }
@@ -47,11 +52,15 @@ export class SessionManager {
    */
   public setClientId(clientId?: number): void {
     if (
-      (!this.isLoggedInState || this.clientId === 0) &&
-      typeof clientId === "number" &&
-      Number.isInteger(clientId) &&
-      clientId !== 0
+      typeof clientId !== "number" ||
+      !Number.isInteger(clientId) ||
+      clientId === 0 ||
+      clientId < MIN_INT32 ||
+      clientId > MAX_INT32
     ) {
+      return;
+    }
+    if (!this.isLoggedInState || this.clientId === 0) {
       this.clientId = clientId;
     }
   }

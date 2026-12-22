@@ -251,7 +251,37 @@ describe("ProtoManager", () => {
     manager.loaded = true;
     manager.protoCache = new Map([["steam.CMsgProtoBufHeader", fakeType]]);
 
-    expect(() => manager.encode("CMsgProtoBufHeader", { id: 123n })).toThrow(SteamProtoError);
+    let caughtError: unknown;
+    try {
+      manager.encode("CMsgProtoBufHeader", { id: 123n, access_token: "super-secret-jwt" });
+    } catch (err) {
+      caughtError = err;
+    }
+    expect(caughtError).toBeInstanceOf(SteamProtoError);
+    expect((caughtError as Error).message).not.toContain("super-secret-jwt");
+    expect((caughtError as Error).message).toContain("CMsgProtoBufHeader");
+  });
+
+  it("validates payload objects, Buffer inputs, bigint bounds, hasProto, and explicit proto2 defaults", async () => {
+    const steamProtos = new ProtoManager("steam");
+    await steamProtos.loadProtos();
+
+    expect(steamProtos.hasProto("CMsgClientLogOnResponse")).toBe(true);
+    expect(steamProtos.hasProto("NonExistentProto")).toBe(false);
+    expect(steamProtos.getExplicitFieldDefault("CMsgClientLogOnResponse", "eresult")).toBe(2);
+    expect(
+      steamProtos.getExplicitFieldDefault("CMsgClientLogOnResponse", "cell_id"),
+    ).toBeUndefined();
+
+    expect(() => steamProtos.encode("CMsgClientLogon", "not-an-object" as never)).toThrow(
+      SteamProtoError,
+    );
+    expect(() => steamProtos.decode("CMsgClientLogon", "not-a-buffer" as never)).toThrow(
+      SteamProtoError,
+    );
+    expect(() => steamProtos.encode("CMsgProtoBufHeader", { steamid: -1n })).toThrow(
+      "out of range",
+    );
   });
 
   it("normalizes Long-like decoded 64-bit values into bigint", () => {
@@ -405,6 +435,52 @@ describe("ProtoManager", () => {
           steamProtos.encodeRaw("steam.CMsgClientLogon", message),
         ),
       ).toEqual(message);
+    });
+
+    it("does not leak sensitive payload values in encode or encodeRaw error messages", async () => {
+      const steamProtos = new ProtoManager("steam");
+      await steamProtos.loadProtos();
+      const secretToken = "SUPER_SECRET_REFRESH_TOKEN_DO_NOT_LEAK";
+      const secretPassword = "SUPER_SECRET_PASSWORD_123";
+
+      let encodeErr: unknown;
+      try {
+        steamProtos.encode("steam.CMsgProtoBufHeader", {
+          steamid: -1n,
+          password: secretPassword,
+          access_token: secretToken,
+        });
+      } catch (err) {
+        encodeErr = err;
+      }
+
+      expect(encodeErr).toBeInstanceOf(Error);
+      expect((encodeErr as Error).message).not.toContain(secretToken);
+      expect((encodeErr as Error).message).not.toContain(secretPassword);
+
+      let encodeRawErr: unknown;
+      try {
+        steamProtos.encodeRaw("steam.CMsgProtoBufHeader", {
+          steamid: "bad" as unknown as number,
+          password: secretPassword,
+          access_token: secretToken,
+        });
+      } catch (err) {
+        encodeRawErr = err;
+      }
+
+      expect(encodeRawErr).toBeInstanceOf(Error);
+      expect((encodeRawErr as Error).message).not.toContain(secretToken);
+      expect((encodeRawErr as Error).message).not.toContain(secretPassword);
+    });
+
+    it("handles getExplicitFieldDefault for missing proto and non-defaulted fields", async () => {
+      const steamProtos = new ProtoManager("steam");
+      await steamProtos.loadProtos();
+      expect(steamProtos.getExplicitFieldDefault("steam.DoesNotExist", "eresult")).toBeUndefined();
+      expect(
+        steamProtos.getExplicitFieldDefault("steam.CMsgProtoBufHeader", "steamid"),
+      ).toBeUndefined();
     });
   });
 });

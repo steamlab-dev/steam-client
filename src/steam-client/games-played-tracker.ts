@@ -1,8 +1,9 @@
 /**
- * Tracks active AppIDs/non-Steam games played on the session and formats `CMsgClientGamesPlayed` payloads.
+ * Tracks active Steam AppIDs/GameIDs played on the session and formats `CMsgClientGamesPlayed` payloads.
  */
 
 import type { SteamProtos } from "@/common/steam-language";
+import { SteamClientError } from "@/steam-client/error";
 import type { GameId } from "@/steam-client/types";
 
 type GamesPlayedEntry = NonNullable<SteamProtos["CMsgClientGamesPlayed"]["games_played"]>[number];
@@ -10,6 +11,25 @@ type GamesPlayedEntry = NonNullable<SteamProtos["CMsgClientGamesPlayed"]["games_
 const MAX_UINT32 = 0xffff_ffffn;
 const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
 const MAX_GAMES_PLAYED = 32;
+
+/**
+ * Validates, normalizes, and deduplicates an AppID/GameID list, enforcing the 32-game cap.
+ * @throws {SteamClientError} With subsystem `"validation"` if any ID is invalid or count exceeds 32.
+ */
+export function validateGameIds(gameId: GameId | GameId[]): bigint[] {
+  const gameIds = Array.isArray(gameId) ? gameId : [gameId];
+  const deduped = new Set<bigint>();
+  for (const id of gameIds) {
+    deduped.add(parseGameId(id));
+  }
+  if (deduped.size > MAX_GAMES_PLAYED) {
+    throw new SteamClientError(
+      `Cannot play more than ${MAX_GAMES_PLAYED} games simultaneously`,
+      "validation",
+    );
+  }
+  return [...deduped];
+}
 
 export class GamesPlayedTracker {
   private games = new Map<string, GamesPlayedEntry>();
@@ -22,24 +42,15 @@ export class GamesPlayedTracker {
   }
 
   replace(gameId: GameId | GameId[], steamId: bigint): GamesPlayedEntry[] {
-    const gameIds = Array.isArray(gameId) ? gameId : [gameId];
+    const normalizedIds = validateGameIds(gameId);
     const ownerId = steamId64ToSteamId32(steamId);
 
     // Validate and deduplicate the entire replacement set before mutating active state.
     const next = new Map<string, GamesPlayedEntry>();
-    for (const id of gameIds) {
-      const normalized = parseGameId(id);
+    for (const normalized of normalizedIds) {
       const key = normalized.toString();
-      if (next.has(key)) {
-        continue;
-      }
-
       // Preserve existing process_id_list so Steam treats retained games as uninterrupted.
       next.set(key, this.games.get(key) ?? this.createEntry(normalized, ownerId));
-    }
-
-    if (next.size > MAX_GAMES_PLAYED) {
-      throw new Error(`Cannot play more than ${MAX_GAMES_PLAYED} games simultaneously`);
     }
 
     this.games = next;
@@ -119,25 +130,31 @@ function parseGameId(gameId: GameId): bigint {
     normalized = gameId;
   } else if (typeof gameId === "number") {
     if (!Number.isInteger(gameId) || gameId < 0 || gameId > Number.MAX_SAFE_INTEGER) {
-      throw new Error("gameId must be a positive integer within safe range");
+      throw new SteamClientError(
+        "gameId must be a positive integer within safe range",
+        "validation",
+      );
     }
     normalized = BigInt(gameId);
   } else if (typeof gameId === "string") {
     const trimmed = gameId.trim();
     if (!trimmed || !/^\d+$/.test(trimmed)) {
-      throw new Error("gameId string must contain only digits");
+      throw new SteamClientError("gameId string must contain only digits", "validation");
     }
     normalized = BigInt(trimmed);
   } else {
-    throw new Error("Invalid gameId type - must be bigint, number, or string");
+    throw new SteamClientError(
+      "Invalid gameId type - must be bigint, number, or string",
+      "validation",
+    );
   }
 
   if (normalized <= 0n) {
-    throw new Error("gameId must be positive");
+    throw new SteamClientError("gameId must be positive", "validation");
   }
 
   if (normalized > MAX_UINT64) {
-    throw new Error("gameId exceeds uint64 maximum");
+    throw new SteamClientError("gameId exceeds uint64 maximum", "validation");
   }
 
   return normalized;
@@ -145,16 +162,16 @@ function parseGameId(gameId: GameId): bigint {
 
 function steamId64ToSteamId32(steamId64: bigint): number {
   if (typeof steamId64 !== "bigint") {
-    throw new Error("Input must be a bigint");
+    throw new SteamClientError("Input must be a bigint", "validation");
   }
 
   if (steamId64 <= 0n || steamId64 > MAX_UINT64) {
-    throw new Error("Invalid SteamID64: out of range");
+    throw new SteamClientError("Invalid SteamID64: out of range", "validation");
   }
 
   const accountId = Number(steamId64 & MAX_UINT32);
   if (accountId === 0) {
-    throw new Error("Invalid SteamID64: account ID is zero");
+    throw new SteamClientError("Invalid SteamID64: account ID is zero", "validation");
   }
 
   return accountId;

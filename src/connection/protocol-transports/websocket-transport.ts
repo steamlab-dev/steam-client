@@ -4,20 +4,19 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import type { Socket } from "node:net";
+import type { TLSSocket } from "node:tls";
 import {
-  type TLSSocket,
-  type ConnectionOptions as TlsConnectionOptions,
-  connect as tlsConnect,
-} from "node:tls";
-import { parseHttpHead, readHttpHeadBytes } from "../common/http-response";
+  parseHttpHead,
+  readHttpHeadBytes,
+  sanitizeRemoteText,
+} from "@/connection/common/http-response";
 import {
   destroySocketSafely,
   formatHostPort,
-  isIpLiteral,
-  waitForTlsSecureConnect,
-} from "../common/socket-operations";
-import { socketRace } from "../common/socket-race";
-import type { ConnectionOptions } from "../types";
+  upgradeSocketToTls,
+} from "@/connection/common/socket-operations";
+import { socketRace } from "@/connection/common/socket-race";
+import type { ConnectionOptions } from "@/connection/types";
 import { TransportError } from "./error";
 import type { Transport } from "./types";
 
@@ -55,7 +54,9 @@ function validateHandshakeHeaders(headers: Map<string, string>, expectedAccept: 
   }
 
   if (acceptHeader !== expectedAccept) {
-    throw new TransportError(`Invalid Sec-WebSocket-Accept header value (got: "${acceptHeader}")`);
+    throw new TransportError(
+      `Invalid Sec-WebSocket-Accept header value (got: "${sanitizeRemoteText(acceptHeader)}")`,
+    );
   }
 
   const upgradeHeader = headers.get("upgrade");
@@ -73,7 +74,14 @@ function validateHandshakeHeaders(headers: Map<string, string>, expectedAccept: 
   const versionHeader = headers.get("sec-websocket-version");
   if (versionHeader && versionHeader !== DEFAULT_WS_VERSION) {
     throw new TransportError(
-      `Unexpected Sec-WebSocket-Version header value (expected: "${DEFAULT_WS_VERSION}", got: "${versionHeader}")`,
+      `Unexpected Sec-WebSocket-Version header value (expected: "${DEFAULT_WS_VERSION}", got: "${sanitizeRemoteText(versionHeader)}")`,
+    );
+  }
+
+  const extensionsHeader = headers.get("sec-websocket-extensions");
+  if (extensionsHeader && extensionsHeader.trim().length > 0) {
+    throw new TransportError(
+      `Unexpected Sec-WebSocket-Extensions header: "${sanitizeRemoteText(extensionsHeader)}"`,
     );
   }
 }
@@ -81,33 +89,44 @@ function validateHandshakeHeaders(headers: Map<string, string>, expectedAccept: 
 function validateHandshakeResponse(headerText: string, expectedAccept: string): void {
   const { statusLine, headers } = parseHttpHead(headerText);
 
-  const statusMatch = statusLine.match(/^HTTP\/1\.1 (\d{3})/);
+  const statusMatch = statusLine.match(/^HTTP\/1\.1\s+(\d{3})(?:\s|$)/);
   const statusText = statusMatch?.[1];
   if (!statusText) {
-    throw new TransportError("Invalid HTTP response during WebSocket handshake");
+    throw new TransportError(
+      `Invalid HTTP response during WebSocket handshake: ${sanitizeRemoteText(statusLine)}`,
+    );
   }
 
   const statusCode = Number.parseInt(statusText, 10);
   if (statusCode !== HTTP_SWITCHING_PROTOCOLS) {
-    throw new TransportError(`WebSocket handshake failed with status: ${statusLine}`);
+    throw new TransportError(
+      `WebSocket handshake failed with status: ${sanitizeRemoteText(statusLine)}`,
+    );
   }
 
   validateHandshakeHeaders(headers, expectedAccept);
 }
 
-async function performWebSocketHandshake(socket: Socket, wsUrl: URL): Promise<void> {
+async function performWebSocketHandshake(
+  socket: Socket,
+  wsUrl: URL,
+  signal?: AbortSignal,
+): Promise<void> {
   const handshakeKey = generateHandshakeKey();
   const expectedAccept = calculateExpectedAccept(handshakeKey);
   const request = buildHandshakeRequest(wsUrl, handshakeKey);
   const abortController = new AbortController();
+  const combinedSignal = signal
+    ? AbortSignal.any([signal, abortController.signal])
+    : abortController.signal;
 
   const responsePromise = readHttpHeadBytes(
     socket,
     MAX_HEADER_SIZE,
     () => new TransportError("WebSocket handshake response headers too large"),
-    "utf8",
+    "latin1",
     {
-      signal: abortController.signal,
+      signal: combinedSignal,
       onEndError: () => new TransportError("Socket ended before WebSocket handshake completed"),
     },
   );
@@ -145,36 +164,29 @@ async function performWebSocketHandshake(socket: Socket, wsUrl: URL): Promise<vo
  * Upgrades a TCP socket to TLS and completes the WebSocket opening handshake.
  */
 const WebSocketTransport: Transport = {
-  async setupTransport(socket: Socket, options: ConnectionOptions): Promise<Socket> {
+  async setupTransport(
+    socket: Socket,
+    options: ConnectionOptions,
+    signal?: AbortSignal,
+  ): Promise<Socket> {
     const { host, port } = options.steamCM;
-    const wsUrl = new URL(`wss://${formatHostPort(host, port)}/cmsocket/`);
     const deadline = Date.now() + options.timeout;
     let tlsSocket: TLSSocket | undefined;
 
     try {
-      const servername = isIpLiteral(host) ? undefined : host;
-      const tlsOptions: TlsConnectionOptions = {
-        socket,
-        host,
-        port,
-        servername,
-        minVersion: "TLSv1.2",
-        maxVersion: "TLSv1.3",
-        rejectUnauthorized: true,
-      };
+      const wsUrl = new URL(`wss://${formatHostPort(host, port)}/cmsocket/`);
+      tlsSocket = await upgradeSocketToTls(socket, host, port, options.timeout, signal);
 
-      tlsSocket = tlsConnect(tlsOptions);
-      await socketRace({
-        socket,
-        operation: waitForTlsSecureConnect(tlsSocket),
-        timeoutMs: options.timeout,
-      });
+      const remainingTimeout = deadline - Date.now();
+      if (remainingTimeout <= 0) {
+        throw new TransportError("WebSocket transport timed out before handshake");
+      }
 
-      const remainingTimeout = Math.max(1, deadline - Date.now());
       await socketRace({
         socket: tlsSocket,
-        operation: performWebSocketHandshake(tlsSocket, wsUrl),
+        operation: performWebSocketHandshake(tlsSocket, wsUrl, signal),
         timeoutMs: remainingTimeout,
+        signal,
       });
     } catch (error) {
       destroySocketSafely(tlsSocket);

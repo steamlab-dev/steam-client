@@ -3,9 +3,9 @@
  */
 
 import { Socket } from "node:net";
-import { connectSocket, destroySocketSafely } from "../common/socket-operations";
-import { socketRace } from "../common/socket-race";
-import type { ConnectionOptions } from "../types";
+import { connectSocket, destroySocketSafely } from "@/connection/common/socket-operations";
+import { socketRace } from "@/connection/common/socket-race";
+import type { ConnectionOptions } from "@/connection/types";
 import { ConnectorError } from "./error";
 import type { Connector } from "./types";
 
@@ -14,7 +14,7 @@ import type { Connector } from "./types";
  * bypassing any proxy.
  */
 const DirectConnector: Connector = {
-  async connect(options: ConnectionOptions): Promise<Socket> {
+  async connect(options: ConnectionOptions, signal?: AbortSignal): Promise<Socket> {
     const socket = new Socket();
     const { host, port } = options.steamCM;
 
@@ -23,6 +23,7 @@ const DirectConnector: Connector = {
         socket,
         operation: connectSocket(socket, host, port),
         timeoutMs: options.timeout,
+        signal,
       });
     } catch (error) {
       destroySocketSafely(socket);

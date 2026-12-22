@@ -41,15 +41,17 @@ client.on("ClientAccountInfo", (msg) => {
 });
 
 await client.connect();
+await client.login({ refreshToken });
 ```
 
 ## Authentication
 
 ### QR Login
 
-Pass `{ qr: { onChallenge } }` to `client.login()`. The call polls Steam in the background, logs on once approved, and returns `{ logon, tokens }`.
+Pass `{ qr: { onChallenge } }` to `client.login()` after `client.connect()`. The call polls Steam in the background, logs on once approved, and returns `{ logon, tokens }`.
 
 ```ts
+await client.connect();
 const { logon, tokens } = await client.login({
   qr: {
     onChallenge: (challengeUrl) => {
@@ -64,9 +66,10 @@ console.log("Refresh token:", tokens?.refreshToken);
 
 ### Credential Login
 
-Pass `{ accountName, password }` with optional `onGuardCode` / `onConfirmationRequired` callbacks. `onGuardCode` is only called if Steam requests `"device_code"` or `"email_code"`.
+Pass `{ accountName, password }` with optional `onGuardCode` / `onConfirmationRequired` callbacks after `client.connect()`. `onGuardCode` is only called if Steam requests `"device_code"` or `"email_code"`.
 
 ```ts
+await client.connect();
 const { logon, tokens } = await client.login({
   accountName: "your-username",
   password: "your-password",
@@ -90,6 +93,7 @@ If you already saved a refresh token from an earlier login, check its validity l
 import { isValidRefreshToken } from "@steamlab/steam-client";
 
 if (isValidRefreshToken(refreshToken)) {
+  await client.connect();
   const { logon } = await client.login({ refreshToken });
 }
 ```
@@ -98,12 +102,13 @@ if (isValidRefreshToken(refreshToken)) {
 
 Pass optional `SteamClientOptions` to `new SteamClient(options?, context?)`:
 
-| Option      | Type                          | Default  | Description                                                                           |
-| ----------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `timeout`   | `number`                      | `15_000` | Connection and directory lookup timeout in milliseconds (`1000`–`45000`)              |
-| `steamCM`   | `SteamCMServer`               | auto     | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted         |
-| `proxy`     | `ProxyConfiguration`          | none     | HTTP, HTTPS, or SOCKS5 proxy configuration                                            |
-| `reconnect` | `boolean \| ReconnectOptions` | `true`   | Auto-reconnect policy (enabled by default, restores `personaState` and `gamesPlayed`) |
+| Option          | Type                          | Default  | Description                                                                           |
+| --------------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `timeout`       | `number`                      | `15_000` | Connection and directory lookup timeout in milliseconds (`1000`–`45000`)              |
+| `idleTimeoutMs` | `number`                      | none     | Optional socket idle timeout in milliseconds (`>= 1000`)                              |
+| `steamCM`       | `SteamCMServer`               | auto     | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted         |
+| `proxy`         | `ProxyConfiguration`          | none     | HTTP, HTTPS, or SOCKS5 proxy configuration                                            |
+| `reconnect`     | `boolean \| ReconnectOptions` | `true`   | Auto-reconnect policy (enabled by default, restores `personaState` and `gamesPlayed`) |
 
 ```ts
 const client = new SteamClient({
@@ -125,23 +130,23 @@ You can also pass an optional second `context` argument (`{ protos, cmDiscovery,
 Properties / getters:
 
 - `client.state` (`"disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting"`)
-- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.currentCM`, `client.playingGames`, `client.playingBlocked`
+- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.currentCM`, `client.playingGames`, `client.playingBlocked`, `client.playingStateKnown`
 
-| Method                                              | Description                                                                                                           |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`                                    |
-| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, and resets local client state                                                    |
-| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam                                                 |
-| `client.setPersonaState(personaState)`              | Updates online persona state (`steamEnums.EPersonaState.*`) and reconnect state                                       |
-| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter                                      |
-| `client.setPlayingGames(gameId, options?)`          | Atomically replaces currently played AppIDs (`GameId` or `GameId[]`; `[]` stops all; `allowKick` defaults to `false`) |
-| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (or all games when omitted)                                                           |
-| `client.getWebAccessToken(options?)`                | Lazily returns a cached or freshly generated Steam web `access_token`                                                 |
-| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                                                                  |
-| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response                                               |
-| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                                                      |
-| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response                                               |
-| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                                                  |
+| Method                                              | Description                                                                                                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`                                                                    |
+| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, settles pending `waitForMessage()` calls, and resets local client state                                          |
+| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam                                                                                 |
+| `client.setPersonaState(personaState)`              | Updates online persona state (`EPersonaState.*`) and reconnect state (also works while `"reconnecting"`)                                              |
+| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter                                                                      |
+| `client.setPlayingGames(gameId, options?)`          | Atomically replaces currently played AppIDs (`GameId` or `GameId[]`; `[]` stops all; supports `allowKick`, `onlyStopGame`, `kickTimeoutMs`, `signal`) |
+| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (or all games when omitted)                                                                                           |
+| `client.getWebAccessToken(options?)`                | Lazily returns a cached or freshly generated Steam web `access_token` (supports `renewalType` for token rotation)                                     |
+| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                                                                                                  |
+| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response                                                                               |
+| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                                                                                      |
+| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response                                                                               |
+| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                                                                                  |
 
 `SteamClient` also implements `[Symbol.dispose]()` so it works with TypeScript `using` declarations.
 
@@ -150,10 +155,10 @@ Properties / getters:
 Beyond the high-level wrappers on `client.services`, you can call any typed Steam protobuf message or unified service RPC directly:
 
 ```ts
-import { EMsg, steamEnums } from "@steamlab/steam-client";
+import { EMsg, EPersonaState } from "@steamlab/steam-client";
 
 // Update persona state
-client.setPersonaState(steamEnums.EPersonaState.Away);
+client.setPersonaState(EPersonaState.Away);
 
 // Call any typed unified service RPC
 const nicknames = await client.sendServiceCallWithResponse({
@@ -164,7 +169,7 @@ const nicknames = await client.sendServiceCallWithResponse({
 // Send any typed protobuf message
 client.send({
   eMsg: EMsg.k_EMsgClientChangeStatus,
-  payload: { persona_state: steamEnums.EPersonaState.Online },
+  payload: { persona_state: EPersonaState.Online },
 });
 ```
 
@@ -173,8 +178,9 @@ client.send({
 The package exports typed error classes and helpers for handling Steam failures:
 
 - `SteamClientError` (`subsystem`: `"client" | "session" | "gameplay" | "validation" | "protocol" | "services"`)
-- `SteamProtocolEResultError` (`eresultCode`, `eresultName`, `protoName`)
+- `SteamProtocolEResultError` (`eresultCode`, `eresultName`, `protoName`, `response`)
 - `SteamProtocolError`, `SteamProtoError`, `MessageHandlerError`, `UnsupportedSteamMessageError`, `ConnectionError`
+- `EPersonaState`, `classifyEResult(code)`, `createMachineId()`, `createMachineName()`
 - `isValidRefreshToken(token)`, `isValidWebAccessToken(token)`, `jwtToJson(token)`, `resolveEResultName(code)`
 
 ## Services
@@ -189,17 +195,26 @@ Available on `client.services`:
 
 Listen directly on `client` (`client.on(...)` / `client.once(...)` / `client.off(...)`):
 
-| Event             | Payload                            | Description                                                      |
-| ----------------- | ---------------------------------- | ---------------------------------------------------------------- |
-| `<MessageName>`   | `SteamMessagesByName[MessageName]` | Typed incoming Steam protocol message (e.g. `ClientAccountInfo`) |
-| `stateChange`     | `StateChangeEvent`                 | Emitted on lifecycle state transitions (`previous`, `current`)   |
-| `reconnecting`    | `ReconnectingEvent`                | Emitted before scheduling a background reconnect attempt         |
-| `reconnected`     | `LoginResult`                      | Emitted after auto-reconnect restores the Steam session          |
-| `reconnectFailed` | `unknown`                          | Emitted when auto-reconnect stops due to fatal error or max cap  |
-| `messageError`    | `MessageHandlerError`              | Emitted when parsing, handling, or a listener throws             |
-| `messageWarning`  | `SteamMessageWarning`              | Emitted when an unsupported/unmapped Steam message arrives       |
-| `loggedOff`       | `CMsgClientLoggedOff`              | Emitted when Steam sends `k_EMsgClientLoggedOff`                 |
-| `disconnected`    | `DisconnectMsg`                    | Emitted when the connection drops                                |
+| Event                 | Payload                            | Description                                                                  |
+| --------------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| `<MessageName>`       | `SteamMessagesByName[MessageName]` | Typed incoming Steam protocol message (e.g. `ClientAccountInfo`)             |
+| `stateChange`         | `StateChangeEvent`                 | Emitted on lifecycle state transitions (`previous`, `current`)               |
+| `reconnecting`        | `ReconnectingEvent`                | Emitted before scheduling a background reconnect attempt                     |
+| `reconnected`         | `LoginResult`                      | Emitted after auto-reconnect restores the Steam session                      |
+| `reconnectFailed`     | `unknown`                          | Emitted when auto-reconnect stops due to fatal error, rate limit, or max cap |
+| `refreshTokenRotated` | `RefreshTokenRotatedEvent`         | Emitted when Steam returns a rotated refresh token during token generation   |
+| `messageError`        | `MessageHandlerError`              | Emitted when parsing, handling, or a listener throws                         |
+| `messageWarning`      | `SteamMessageWarning`              | Emitted when an unsupported/unmapped Steam message arrives                   |
+| `serviceNotification` | `DecodedServiceMethodMessage`      | Emitted when an incoming Steam unified service notification arrives          |
+| `loggedOff`           | `CMsgClientLoggedOff`              | Emitted when Steam sends `k_EMsgClientLoggedOff`                             |
+| `disconnected`        | `DisconnectMsg`                    | Emitted when the connection drops                                            |
+
+## Subpath Exports
+
+Secondary entrypoints are available for CS:GO and WebUI protobuf/service definitions:
+
+- `@steamlab/steam-client/csgo` (`csgoEnums`, `CsgoProtos`, `CsgoServices`)
+- `@steamlab/steam-client/webui` (`WebuiProtos`, `WebuiServices`)
 
 ## License
 

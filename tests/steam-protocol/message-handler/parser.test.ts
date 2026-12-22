@@ -122,7 +122,7 @@ describe("MessageParser", () => {
     };
 
     const parser = new MessageParser(protos as never);
-    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0xff])]);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0xff]));
 
     const parsed = await parser.parse(topPacket);
 
@@ -150,7 +150,7 @@ describe("MessageParser", () => {
     };
 
     const parser = new MessageParser(protos as never);
-    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0x11])]);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x11]));
 
     const parsed = await parser.parse(topPacket);
     expect(parsed).toHaveLength(1);
@@ -167,7 +167,7 @@ describe("MessageParser", () => {
     };
 
     const parser = new MessageParser(protos as never);
-    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0x00])]);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x00]));
 
     await expect(parser.parse(topPacket)).rejects.toThrow(MessageParserError);
     await expect(parser.parse(topPacket)).rejects.toThrow(
@@ -189,7 +189,7 @@ describe("MessageParser", () => {
     };
 
     const parser = new MessageParser(protos as never);
-    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0x00])]);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x00]));
 
     await expect(parser.parse(topPacket)).rejects.toThrow(
       "Malformed multi-message chunk: expected 32 bytes but only 4 available",
@@ -307,7 +307,7 @@ describe("MessageParser", () => {
     };
 
     const parser = new MessageParser(protos as never);
-    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0x01])]);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x01]));
 
     await expect(parser.parse(topPacket)).rejects.toThrow("Multi message missing body");
   });
@@ -352,7 +352,7 @@ describe("MessageParser", () => {
       }),
     };
     const parserOversized = new MessageParser(protosOversized as never);
-    const topPacket = Buffer.concat([encodeRawEMsg(EMsg.k_EMsgMulti, false), Buffer.from([0x01])]);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x01]));
     await expect(parserOversized.parse(topPacket)).rejects.toThrow("exceeds maximum allowed size");
 
     const protosMismatch = {
@@ -363,5 +363,53 @@ describe("MessageParser", () => {
     };
     const parserMismatch = new MessageParser(protosMismatch as never);
     await expect(parserMismatch.parse(topPacket)).rejects.toThrow("unzipped length mismatch");
+  });
+
+  it("rejects non-proto k_EMsgMulti packets", async () => {
+    const parser = new MessageParser({ decode: vi.fn() } as never);
+    const nonProtoMulti = Buffer.concat([
+      encodeRawEMsg(EMsg.k_EMsgMulti, false),
+      Buffer.from([0x01, 0x02]),
+    ]);
+
+    await expect(parser.parse(nonProtoMulti)).rejects.toThrow(
+      "Malformed k_EMsgMulti packet: expected protobuf header",
+    );
+  });
+
+  it("enforces cumulative unzipped byte cap across sibling CMsgMulti frames", async () => {
+    const largeSubPacket = buildProtoPacket(
+      EMsg.k_EMsgClientHello,
+      Buffer.alloc(0),
+      Buffer.alloc(33 * 1024 * 1024),
+    );
+    const largeFrame = Buffer.alloc(4 + largeSubPacket.length);
+    largeFrame.writeUInt32LE(largeSubPacket.length, 0);
+    largeSubPacket.copy(largeFrame, 4);
+    const largeGz = gzipSync(largeFrame);
+
+    const siblingMulti = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x02]));
+    const frameEntry = Buffer.alloc(4 + siblingMulti.length);
+    frameEntry.writeUInt32LE(siblingMulti.length, 0);
+    siblingMulti.copy(frameEntry, 4);
+    const outerBody = Buffer.concat([frameEntry, frameEntry]);
+
+    let call = 0;
+    const protos = {
+      decode: vi.fn((name: string) => {
+        if (name === "CMsgMulti") {
+          call += 1;
+          if (call === 1) {
+            return { message_body: outerBody, size_unzipped: 0 };
+          }
+          return { message_body: largeGz, size_unzipped: largeFrame.length };
+        }
+        return {};
+      }),
+    };
+
+    const parser = new MessageParser(protos as never);
+    const topPacket = buildProtoPacket(EMsg.k_EMsgMulti, Buffer.alloc(0), Buffer.from([0x01]));
+    await expect(parser.parse(topPacket)).rejects.toThrow("exceeds maximum allowed size");
   });
 });

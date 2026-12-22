@@ -1,5 +1,5 @@
 /**
- * Classifies connection, protocol, and `EResult` failures into `infra`, `cm_rotate`, or `fatal` reconnect policies.
+ * Classifies connection, protocol, and `EResult` failures into `infra`, `cm_rotate`, `rate_limit`, `fatal`, or `cancelled` policies.
  */
 
 import { EResult } from "@/common/steam-language/EResult";
@@ -10,6 +10,12 @@ import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/
 
 /** Single-CM problems that warrant rotating to a different CM without treating Steam as down. */
 const CM_ROTATE_ERESULTS = new Set<number>([EResult.TryAnotherCM, EResult.Busy]);
+
+/** Rate-limit EResults warranting an egress-scope cooldown. */
+const RATE_LIMIT_ERESULTS = new Set<number>([
+  EResult.RateLimitExceeded,
+  EResult.AccountLoginDeniedThrottle,
+]);
 
 /** Transient infrastructure/Steam-edge problems safe to retry through the outage coordinator. */
 const INFRA_ERESULTS = new Set<number>([
@@ -24,7 +30,7 @@ const INFRA_ERESULTS = new Set<number>([
   EResult.Fail,
 ]);
 
-/** Walks nested `SteamClientError.cause` chains to extract an underlying Steam `EResult` code. */
+/** Walks nested `Error.cause` chains to extract an underlying Steam `EResult` code. */
 export function extractEResultCode(error: unknown): number | undefined {
   let current: unknown = error;
   const seen = new Set<unknown>();
@@ -33,7 +39,7 @@ export function extractEResultCode(error: unknown): number | undefined {
     if (current instanceof SteamProtocolEResultError) {
       return current.eresultCode;
     }
-    if (!(current instanceof SteamClientError) || current.cause === undefined) {
+    if (!(current instanceof Error) || current.cause === undefined) {
       return undefined;
     }
     seen.add(current);
@@ -55,10 +61,23 @@ export function classifyEResult(eresult?: number): FailureCategory {
   if (CM_ROTATE_ERESULTS.has(eresult)) {
     return "cm_rotate";
   }
-  if (eresult === EResult.RateLimitExceeded) {
+  if (RATE_LIMIT_ERESULTS.has(eresult)) {
     return "rate_limit";
   }
   return "fatal";
+}
+
+function isAbortOrCancelError(error: Error): boolean {
+  if (error.name === "AbortError") {
+    return true;
+  }
+  const lower = error.message.toLowerCase();
+  return (
+    lower.includes("cancelled") ||
+    lower.includes("canceled") ||
+    lower.includes("aborted") ||
+    lower.includes("disconnected while logging in")
+  );
 }
 
 /** Classifies arbitrary connection, protocol, or service errors into a `FailureCategory`. */
@@ -68,7 +87,7 @@ export function classifyFailure(error: unknown, seen = new Set<unknown>()): Fail
     return classifyEResult(eresultCode);
   }
 
-  if (error instanceof Error && error.name === "AbortError") {
+  if (error instanceof Error && isAbortOrCancelError(error)) {
     return "cancelled";
   }
 
@@ -76,15 +95,17 @@ export function classifyFailure(error: unknown, seen = new Set<unknown>()): Fail
     if (error.subsystem === "validation") {
       return "fatal";
     }
-    if (error.subsystem === "client" || error.subsystem === "session") {
-      const msg = error.message;
-      if (msg.includes("cancelled") || msg.includes("Disconnected while logging in")) {
-        return "cancelled";
-      }
-    }
-    if (error.cause !== undefined && !seen.has(error)) {
-      seen.add(error);
-      return classifyFailure(error.cause, seen);
+  }
+
+  if (error instanceof ConnectionError && error.subsystem === "validator") {
+    return "fatal";
+  }
+
+  if (error instanceof Error && error.cause !== undefined && !seen.has(error)) {
+    seen.add(error);
+    const causeCategory = classifyFailure(error.cause, seen);
+    if (causeCategory !== "infra") {
+      return causeCategory;
     }
   }
 

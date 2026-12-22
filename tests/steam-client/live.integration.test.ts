@@ -81,13 +81,11 @@ function getLiveSocket(client: SteamClient): Socket {
   const connection = protoContext
     ? (Reflect.get(protoContext, "connection") as object | undefined)
     : undefined;
-  const connContext = connection
-    ? (Reflect.get(connection, "context") as { socket?: Socket } | undefined)
-    : undefined;
-  if (!connContext?.socket) {
+  const socket = connection ? (Reflect.get(connection, "socket") as Socket | undefined) : undefined;
+  if (!socket) {
     throw new Error("Unable to locate active socket on connected SteamClient");
   }
-  return connContext.socket;
+  return socket;
 }
 
 async function authenticateViaQr(steamClient: SteamClient): Promise<LoginResult> {
@@ -642,8 +640,8 @@ describe("Steam-Client Live Integration Suite", () => {
         const client = trackClient(new SteamClient(createBaseOptions({ reconnect: false })));
         await client.connect();
 
-        const pending = client.waitForMessage("ClientLoggedOff", { timeoutMs: 10_000 });
         const socket = getLiveSocket(client);
+        const pending = client.waitForMessage("ClientLoggedOff", { timeoutMs: 10_000 });
         socket.destroy(new Error("Simulated drop while waiting for message"));
 
         await expect(pending).rejects.toSatisfy(

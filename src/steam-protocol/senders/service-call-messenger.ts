@@ -10,10 +10,10 @@ import {
   type SteamProtos,
 } from "@/common/steam-language";
 import type { Connection } from "@/connection/connection";
-import { SteamProtoConstants } from "../constants";
-import { ServiceCallMessengerError } from "../error";
-import type { ProtoManager as SteamProtoManager } from "../proto-manager";
-import type { SessionManager } from "../session-manager";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import { ServiceCallMessengerError } from "@/steam-protocol/error";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
+import type { SessionManager } from "@/steam-protocol/session-manager";
 import { JobIdGenerator } from "./common/job-id-generator";
 import { PendingRequestMap } from "./common/pending-request-map";
 import type { ProtoHeaderBuilder } from "./common/proto-header-builder";
@@ -29,7 +29,7 @@ const PENDING_REQUEST_TIMEOUT_MS = 30_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ServiceCallMessenger";
 
 export class ServiceCallMessenger {
-  private readonly protos: SteamProtoManager;
+  private readonly protos: ProtoManager;
   private readonly connection: Connection;
   private readonly session: SessionManager;
   private readonly headerBuilder: ProtoHeaderBuilder;
@@ -38,7 +38,7 @@ export class ServiceCallMessenger {
   private readonly pendingResponseProtos = new Map<string, string>();
 
   constructor(
-    protos: SteamProtoManager,
+    protos: ProtoManager,
     connection: Connection,
     session: SessionManager,
     headerBuilder: ProtoHeaderBuilder,
@@ -55,27 +55,25 @@ export class ServiceCallMessenger {
     this.jobIdGenerator = jobIdGenerator;
   }
 
-  public sendWithResponse<K extends ServiceCallNamesWithResponse>(
+  public async sendWithResponse<K extends ServiceCallNamesWithResponse>(
     req: ServiceCallRequestWithResponse<K>,
     options?: MessengerRequestOptions,
   ): Promise<ServiceCallResponsePayload<K>> {
     if (options?.signal?.aborted) {
-      return Promise.reject(
-        new ServiceCallMessengerError(
-          `Service call aborted for message: '${req.message}'`,
-          options.signal.reason,
-        ),
+      throw new ServiceCallMessengerError(
+        `Service call aborted for message: '${req.message}'`,
+        options.signal.reason,
       );
     }
 
-    let jobIdSource: bigint;
-    let packet: Buffer;
-    try {
-      jobIdSource = this.genUniqueJobIdSource();
-      packet = this.buildServiceCallPacket(req.message, req.payload, jobIdSource);
-    } catch (err) {
-      return Promise.reject(err);
+    if (!Object.hasOwn(ServiceCallToResMap, req.message)) {
+      throw new ServiceCallMessengerError(
+        `Service call message does not expect a response: '${req.message}'`,
+      );
     }
+
+    const jobIdSource = this.genUniqueJobIdSource();
+    const packet = this.buildServiceCallPacket(req.message, req.payload, jobIdSource);
 
     const key = jobIdSource.toString();
     const expectedResProto = ServiceCallToResMap[req.message];
@@ -91,18 +89,9 @@ export class ServiceCallMessenger {
       throw err;
     }
 
-    promise.then(
-      () => {
-        this.pendingResponseProtos.delete(key);
-      },
-      () => {
-        this.pendingResponseProtos.delete(key);
-      },
-    );
-
     const failPending = (err: unknown) => {
-      this.pendingRequest.reject(
-        key,
+      this.rejectRequest(
+        jobIdSource,
         err instanceof Error
           ? err
           : new ServiceCallMessengerError("Failed to send service call", err),
@@ -118,7 +107,11 @@ export class ServiceCallMessenger {
       failPending(err);
     }
 
-    return promise;
+    try {
+      return await promise;
+    } finally {
+      this.pendingResponseProtos.delete(key);
+    }
   }
 
   public send<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
@@ -169,9 +162,9 @@ export class ServiceCallMessenger {
     return this.pendingRequest.reject(key, error);
   }
 
-  public cleanUp(): void {
+  public cleanUp(error?: Error): void {
     this.pendingResponseProtos.clear();
-    this.pendingRequest.cleanUp(new ServiceCallMessengerError(CLEANUP_ERROR_MESSAGE));
+    this.pendingRequest.cleanUp(error ?? new ServiceCallMessengerError(CLEANUP_ERROR_MESSAGE));
   }
 
   /** Cancels pending service calls and clears timers for `using` cleanup. */
@@ -193,8 +186,9 @@ export class ServiceCallMessenger {
   }
 
   private buildTargetJobName(protoMessageName: string): string {
-    const targetJobName =
-      ServiceCallTargetJobNameMap[protoMessageName as keyof typeof ServiceCallTargetJobNameMap];
+    const targetJobName = Object.hasOwn(ServiceCallTargetJobNameMap, protoMessageName)
+      ? ServiceCallTargetJobNameMap[protoMessageName as keyof typeof ServiceCallTargetJobNameMap]
+      : undefined;
     if (!targetJobName) {
       throw new ServiceCallMessengerError(`Unknown service call message: '${protoMessageName}'`);
     }

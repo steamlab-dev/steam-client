@@ -39,8 +39,8 @@ describe("PendingRequestMap", () => {
     const first = pending.add("k1");
 
     try {
-      pending.add("k1");
-      throw new Error("Expected duplicate add to throw");
+      await pending.add("k1");
+      throw new Error("Expected duplicate add to reject");
     } catch (error) {
       expect(error).toBeInstanceOf(PendingRequestMapError);
       expect((error as PendingRequestMapError).subsystem).toBe("pending-request");

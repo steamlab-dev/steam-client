@@ -3,13 +3,13 @@
  */
 
 import type { Socket } from "node:net";
-import { readHttpHeadBytes } from "../common/http-response";
-import { formatHostPort } from "../common/socket-operations";
-import type { ProxyConfiguration } from "../types";
+import { readHttpHeadBytes, sanitizeRemoteText } from "@/connection/common/http-response";
+import { formatHostPort } from "@/connection/common/socket-operations";
+import type { ProxyConfiguration } from "@/connection/types";
 import { ConnectorError } from "./error";
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: Explicitly rejects ASCII control chars for CRLF/header injection defense
-const INVALID_HOST_CHARS = /[\x00-\x20\x7f]/;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: Explicitly rejects ASCII control chars and URI delimiters for CRLF/authority injection defense
+const INVALID_HOST_CHARS = /[\x00-\x20\x7f/@?#\\]/;
 
 /**
  * Constructs an HTTP CONNECT request with optional Basic proxy auth.
@@ -19,7 +19,7 @@ export function buildConnectRequest(
   port: number,
   proxy: Pick<ProxyConfiguration, "username" | "password">,
 ): string {
-  if (!host || INVALID_HOST_CHARS.test(host)) {
+  if (typeof host !== "string" || !host || INVALID_HOST_CHARS.test(host)) {
     throw new ConnectorError("Invalid target host for HTTP CONNECT request");
   }
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -32,10 +32,17 @@ export function buildConnectRequest(
   const hasUsername = proxy.username !== undefined;
   const hasPassword = proxy.password !== undefined;
   if (hasUsername || hasPassword) {
-    if (!proxy.username || proxy.password === undefined) {
+    if (
+      typeof proxy.username !== "string" ||
+      !proxy.username ||
+      typeof proxy.password !== "string"
+    ) {
       throw new ConnectorError(
         "HTTP proxy authentication requires a non-empty username and a password",
       );
+    }
+    if (proxy.username.includes(":")) {
+      throw new ConnectorError("HTTP proxy username cannot contain ':'");
     }
     const credentials = Buffer.from(`${proxy.username}:${proxy.password}`).toString("base64");
     request += `Proxy-Authorization: Basic ${credentials}\r\n`;
@@ -47,7 +54,7 @@ export function buildConnectRequest(
 
 /**
  * Reads incoming proxy response headers until the HTTP header terminator is received.
- * Preserves any trailing bytes after `\r\n\r\n` by unshifting them back onto the socket.
+ * Pauses the socket and preserves any trailing bytes after `\r\n\r\n` by unshifting them back.
  */
 export async function readHttpHeadersUntilTerminator(
   socket: Socket,
@@ -64,13 +71,11 @@ export async function readHttpHeadersUntilTerminator(
       onEndError: () => new ConnectorError("Socket closed before proxy CONNECT headers completed."),
     },
   );
-  if (trailing.length > 0) {
-    if (typeof socket.pause === "function") {
-      socket.pause();
-    }
-    if (typeof socket.unshift === "function") {
-      socket.unshift(trailing);
-    }
+  if (typeof socket.pause === "function") {
+    socket.pause();
+  }
+  if (trailing.length > 0 && typeof socket.unshift === "function") {
+    socket.unshift(trailing);
   }
   return headerText;
 }
@@ -86,14 +91,14 @@ export async function performHttpConnect(
   proxy: Pick<ProxyConfiguration, "username" | "password">,
   protocolName: "HTTP" | "HTTPS",
   maxHeaderSize: number,
+  signal?: AbortSignal,
 ): Promise<void> {
   const connectRequest = buildConnectRequest(targetHost, targetPort, proxy);
   const abortController = new AbortController();
-  const responsePromise = readHttpHeadersUntilTerminator(
-    socket,
-    maxHeaderSize,
-    abortController.signal,
-  );
+  const combinedSignal = signal
+    ? AbortSignal.any([signal, abortController.signal])
+    : abortController.signal;
+  const responsePromise = readHttpHeadersUntilTerminator(socket, maxHeaderSize, combinedSignal);
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -122,18 +127,13 @@ export async function performHttpConnect(
  */
 export function parseHttpStatusCode(response: string): string {
   const statusLine = response.split("\r\n")[0] ?? "";
-  const match = statusLine.match(/^HTTP\/\d\.\d\s+(\d{3})/);
+  const match = statusLine.match(/^HTTP\/1\.[01]\s+(\d{3})(?:\s|$)/);
 
-  if (!match) {
-    throw new ConnectorError(`Invalid HTTP response from proxy: ${statusLine}`);
+  if (!match?.[1]) {
+    throw new ConnectorError(`Invalid HTTP response from proxy: ${sanitizeRemoteText(statusLine)}`);
   }
 
-  const statusCode = match[1];
-  if (!statusCode) {
-    throw new ConnectorError(`Invalid HTTP response from proxy: ${statusLine}`);
-  }
-
-  return statusCode;
+  return match[1];
 }
 
 /**
@@ -148,7 +148,7 @@ export function validateProxyConnectStatus(
     return;
   }
 
-  const statusLine = response.split("\r\n")[0] || "No status line found";
+  const statusLine = sanitizeRemoteText(response.split("\r\n")[0] || "No status line found");
 
   switch (statusCode) {
     case "400":

@@ -72,11 +72,19 @@ const createMachineId = (): Buffer => {
   ]);
 };
 
+function stripLeadingZeroBytes(buf: Buffer): Buffer {
+  let offset = 0;
+  while (offset < buf.length && buf[offset] === 0) {
+    offset += 1;
+  }
+  return offset === 0 ? buf : buf.subarray(offset);
+}
+
 const encryptRsaPassword = async (
   text: string,
   response: SteamProtos["CAuthentication_GetPasswordRSAPublicKey_Response"],
 ): Promise<string> => {
-  if (!response.publickey_mod || !response.publickey_exp) {
+  if (!response?.publickey_mod || !response?.publickey_exp) {
     throw new Error("Missing RSA key components from Steam response");
   }
 
@@ -94,11 +102,14 @@ const encryptRsaPassword = async (
       response.publickey_exp.length % 2 === 1
         ? `0${response.publickey_exp}`
         : response.publickey_exp;
-    const modulus = Buffer.from(response.publickey_mod, "hex");
-    const exponent = Buffer.from(normalizedExp, "hex");
+    const modulus = stripLeadingZeroBytes(Buffer.from(response.publickey_mod, "hex"));
+    const exponent = stripLeadingZeroBytes(Buffer.from(normalizedExp, "hex"));
 
     if (modulus.length < MIN_RSA_MODULUS_BYTES) {
       throw new Error(`RSA modulus too short (${modulus.length * 8} bits)`);
+    }
+    if (exponent.length === 0) {
+      throw new Error("RSA exponent cannot be zero");
     }
 
     const publicKey = createPublicKey({

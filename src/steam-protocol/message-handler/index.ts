@@ -4,11 +4,11 @@
 
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { Connection } from "@/connection/connection";
-import type { HeartBeatManager } from "../heartbeat-manager";
-import type { ProtoManager } from "../proto-manager";
-import type { ProtoMessenger } from "../senders/proto-messenger";
-import type { ServiceCallMessenger } from "../senders/service-call-messenger";
-import type { SessionManager } from "../session-manager";
+import type { HeartBeatManager } from "@/steam-protocol/heartbeat-manager";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
+import type { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
+import type { ServiceCallMessenger } from "@/steam-protocol/senders/service-call-messenger";
+import type { SessionManager } from "@/steam-protocol/session-manager";
 import { ErrorResponseHandler } from "./handlers/error-handler";
 import { LogOnResponseHandler } from "./handlers/logon-handler";
 import { NonProtoResponseHandler } from "./handlers/non-proto-response-handler";
@@ -41,6 +41,7 @@ function MessageHandlerFactory({
   session,
   heartBeat,
   messageParser = getSharedParser(protos),
+  onLoggedOff,
 }: {
   connection: Connection;
   emitter: TypedEventEmitter<MessageHandlerEvents>;
@@ -50,6 +51,7 @@ function MessageHandlerFactory({
   serviceCallMessenger: ServiceCallMessenger;
   session: SessionManager;
   heartBeat: HeartBeatManager;
+  onLoggedOff?: (eresult?: number) => void;
 }): MessageHandler {
   const handlers = createDefaultHandlers(
     protos,
@@ -57,6 +59,7 @@ function MessageHandlerFactory({
     serviceCallMessenger,
     session,
     heartBeat,
+    onLoggedOff,
   );
 
   const messageDispatcher = new MessageHandler(connection, emitter, messageParser);
@@ -70,13 +73,14 @@ function createDefaultHandlers(
   serviceCallMessenger: ServiceCallMessenger,
   session: SessionManager,
   heartBeat: HeartBeatManager,
+  onLoggedOff?: (eresult?: number) => void,
 ): MsgHandler[] {
   return [
     SHARED_ERROR_HANDLER,
     new ProtoResponseHandler(protos, protoMessenger),
     new ServiceMethodResponseHandler(protos, serviceCallMessenger),
     SHARED_NON_PROTO_HANDLER,
-    new LogOnResponseHandler(session, heartBeat),
+    new LogOnResponseHandler(session, heartBeat, onLoggedOff),
   ];
 }
 

@@ -2,7 +2,7 @@
  * Selects the direct or proxy socket connector matching the caller's `ConnectionOptions`.
  */
 
-import type { ConnectionOptions } from "../types";
+import type { ConnectionOptions } from "@/connection/types";
 import { DirectConnector } from "./direct-connector";
 import { ConnectorError } from "./error";
 import { HttpProxyConnector } from "./http-proxy-connector";
@@ -27,14 +27,8 @@ export function createConnector(options: ConnectionOptions): Connector {
 
   const protocol = options.proxy.protocol;
   if (!Object.hasOwn(PROXY_CONNECTOR_MAP, protocol)) {
-    throw new ConnectorError(`Unsupported proxy protocol: ${protocol}`);
+    throw new ConnectorError(`Unsupported proxy protocol: ${String(protocol)}`);
   }
 
   return PROXY_CONNECTOR_MAP[protocol];
 }
-
-const ConnectorFactory = {
-  create: createConnector,
-};
-
-export { ConnectorFactory };

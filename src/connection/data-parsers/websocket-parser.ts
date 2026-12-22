@@ -5,8 +5,9 @@
 import { randomBytes } from "node:crypto";
 import type { Socket } from "node:net";
 import type { TypedEventEmitter } from "@/common/typed-event-emitter";
+import { sanitizeRemoteText } from "@/connection/common/http-response";
 import { DataParserError as ParserError } from "./error";
-import type { DataParser, DataParserEvents } from "./types";
+import type { DataParser, DataParserCallbacks, DataParserEvents } from "./types";
 
 const WebSocketOpcode = {
   CONTINUATION: 0x0,
@@ -27,10 +28,20 @@ const PAYLOAD_LEN_MASK = 0x7f;
 const TWO_BYTE_PAYLOAD_LEN = 126;
 const EIGHT_BYTE_PAYLOAD_LEN = 127;
 const MAX_FRAME_PAYLOAD_SIZE = 64 * 1024 * 1024; // 64 MiB safety cap against OOM DoS
-const MAX_BUFFER_SIZE = MAX_FRAME_PAYLOAD_SIZE + 16;
+const MAX_BUFFER_SIZE = MAX_FRAME_PAYLOAD_SIZE + 65_536;
+const MAX_FRAGMENT_COUNT = 4_096;
+const MAX_OUTBOUND_PONG_BACKLOG = 16 * 1024 * 1024;
 const SLAB_COMPACT_MAX_REMAINDER = 4096;
 const SLAB_COMPACT_MIN_BACKING = 8192;
 const EMPTY_BUFFER = Buffer.alloc(0);
+
+function isValidWireCloseCode(code: number): boolean {
+  return (
+    (code >= 1000 && code <= 1003) ||
+    (code >= 1007 && code <= 1014) ||
+    (code >= 3000 && code <= 4999)
+  );
+}
 
 /**
  * Parses raw data from a socket into discrete WebSocket message payloads.
@@ -44,14 +55,32 @@ export class WebSocketDataParser implements DataParser {
   private bufferedBytes = 0;
   private readonly fragmentChunks: Buffer[] = [];
   private fragmentBytes = 0;
+  private fragmentCount = 0;
   private isFragmentedMessage = false;
   private socket: Socket | null = null;
   private dataHandler: ((data: Buffer) => void) | null = null;
   private isAttached = false;
-  private readonly emitter: TypedEventEmitter<DataParserEvents>;
+  private readonly onData: (payload: Buffer) => void;
+  private readonly onError: (error: ParserError) => void;
 
-  constructor(emitter: TypedEventEmitter<DataParserEvents>) {
-    this.emitter = emitter;
+  constructor(
+    callbacksOrEmitter:
+      | DataParserCallbacks
+      | TypedEventEmitter<DataParserEvents & { dataParseError?: (error: ParserError) => void }>,
+  ) {
+    if ("onData" in callbacksOrEmitter) {
+      this.onData = callbacksOrEmitter.onData;
+      this.onError = callbacksOrEmitter.onError;
+    } else {
+      this.onData = (payload) => callbacksOrEmitter.emit("data", payload);
+      this.onError = (error) =>
+        (
+          callbacksOrEmitter as TypedEventEmitter<{
+            data: (payload: Buffer) => void;
+            dataParseError: (err: ParserError) => void;
+          }>
+        ).emit("dataParseError", error);
+    }
   }
 
   /**
@@ -65,6 +94,13 @@ export class WebSocketDataParser implements DataParser {
     this.socket = socket;
     this.isAttached = true;
     this.setupDataHandler();
+  }
+
+  /**
+   * Returns the current size of the internal data buffer in bytes.
+   */
+  public getBufferSize(): number {
+    return this.bufferedBytes;
   }
 
   /**
@@ -90,13 +126,6 @@ export class WebSocketDataParser implements DataParser {
     this.cleanUp();
   }
 
-  /**
-   * Returns the current size of the internal data buffer in bytes.
-   */
-  public getBufferSize(): number {
-    return this.bufferedBytes;
-  }
-
   private resetBuffer(): void {
     this.chunks.length = 0;
     this.chunkIndex = 0;
@@ -104,12 +133,10 @@ export class WebSocketDataParser implements DataParser {
     this.bufferedBytes = 0;
     this.fragmentChunks.length = 0;
     this.fragmentBytes = 0;
+    this.fragmentCount = 0;
     this.isFragmentedMessage = false;
   }
 
-  /**
-   * Sets up the internal 'data' event handler on the attached socket to process incoming data.
-   */
   private setupDataHandler(): void {
     this.dataHandler = (data: Buffer) => {
       this.processIncomingChunk(data);
@@ -123,19 +150,16 @@ export class WebSocketDataParser implements DataParser {
 
   /**
    * Appends incoming data and emits all complete WebSocket frames directly,
-   * stopping immediately if a listener detaches the parser mid-chunk.
-   * Isolates frame-parsing errors from downstream `"data"` listener errors so
-   * user-land listener exceptions do not corrupt parser state or trigger `dataParseError`.
+   * stopping immediately if a fatal error/CLOSE occurs or a listener detaches the parser.
    */
   private processIncomingChunk(data: Buffer): void {
-    if (!data.length) {
+    if (!this.isAttached || !data.length) {
       return;
     }
 
     if (this.bufferedBytes + data.length > MAX_BUFFER_SIZE) {
-      this.resetBuffer();
-      this.emitter.emit(
-        "dataParseError",
+      this.cleanUp();
+      this.onError(
         new ParserError(
           "Failed to parse WebSocket frame",
           new ParserError(`WebSocket buffer exceeded maximum size of ${MAX_BUFFER_SIZE} bytes`),
@@ -147,28 +171,36 @@ export class WebSocketDataParser implements DataParser {
     this.chunks.push(data);
     this.bufferedBytes += data.length;
 
+    let pendingPongPayload: Buffer | null = null;
+
     while (this.isAttached && this.bufferedBytes >= 2) {
-      let frame: Buffer | "control" | null;
+      let frame: Buffer | { control: "ping"; payload: Buffer } | "control" | null;
       try {
         frame = this.parseNextFrame();
       } catch (error) {
-        this.resetBuffer();
-        this.emitter.emit(
-          "dataParseError",
-          new ParserError("Failed to parse WebSocket frame", error),
-        );
+        this.cleanUp();
+        this.onError(new ParserError("Failed to parse WebSocket frame", error));
         return;
       }
 
       if (frame === null) {
         break;
       }
+      if (typeof frame === "object" && "control" in frame) {
+        // Coalesce multiple PING frames within the same chunk per RFC 6455 §5.5.2.
+        pendingPongPayload = frame.payload;
+        continue;
+      }
       if (frame !== "control") {
-        this.emitter.emit("data", frame);
+        this.onData(frame);
       }
     }
 
-    // Prevent a tiny partial frame tail from pinning a large backing ArrayBuffer (e.g. 256 KiB TLS/frame slab).
+    if (pendingPongPayload && this.isAttached) {
+      this.sendControlFrame(WebSocketOpcode.PONG, pendingPongPayload);
+    }
+
+    // Prevent a tiny partial frame tail from pinning a large backing ArrayBuffer.
     if (this.isAttached && this.chunks.length - this.chunkIndex === 1 && this.bufferedBytes > 0) {
       const head = this.chunks[this.chunkIndex];
       if (
@@ -184,9 +216,6 @@ export class WebSocketDataParser implements DataParser {
     }
   }
 
-  /**
-   * Reads a single byte at `offset` bytes from the current read cursor.
-   */
   private peekByte(offset: number): number {
     let remaining = offset;
     for (let i = this.chunkIndex; i < this.chunks.length; i++) {
@@ -204,9 +233,6 @@ export class WebSocketDataParser implements DataParser {
     return 0;
   }
 
-  /**
-   * Reads a big-endian uint16 at `offset` bytes from the current read cursor.
-   */
   private peekUInt16BE(offset: number): number {
     const head = this.chunks[this.chunkIndex];
     if (head && this.headOffset + offset + 2 <= head.length) {
@@ -215,9 +241,6 @@ export class WebSocketDataParser implements DataParser {
     return (this.peekByte(offset) << 8) | this.peekByte(offset + 1);
   }
 
-  /**
-   * Reads a big-endian uint64 at `offset` bytes from the current read cursor.
-   */
   private peekBigUInt64BE(offset: number): bigint {
     const head = this.chunks[this.chunkIndex];
     if (head && this.headOffset + offset + 8 <= head.length) {
@@ -231,6 +254,7 @@ export class WebSocketDataParser implements DataParser {
   }
 
   private advanceChunk(): void {
+    this.chunks[this.chunkIndex] = EMPTY_BUFFER;
     this.chunkIndex += 1;
     this.headOffset = 0;
     if (this.chunkIndex >= this.chunks.length) {
@@ -242,9 +266,6 @@ export class WebSocketDataParser implements DataParser {
     }
   }
 
-  /**
-   * Advances the read cursor by `byteCount` bytes, dropping fully consumed chunks.
-   */
   private consume(byteCount: number): void {
     let remaining = byteCount;
     this.bufferedBytes -= byteCount;
@@ -264,11 +285,6 @@ export class WebSocketDataParser implements DataParser {
     }
   }
 
-  /**
-   * Extracts `payloadLength` bytes after skipping `headerSize` bytes, avoiding copies
-   * when the entire frame fits in a single non-oversized chunk and performing a single
-   * allocation when spanning multiple chunks.
-   */
   private extractPayload(headerSize: number, payloadLength: number): Buffer {
     if (payloadLength === 0) {
       this.consume(headerSize);
@@ -289,7 +305,6 @@ export class WebSocketDataParser implements DataParser {
       return payload;
     }
 
-    // Multi-chunk frame: skip header, then copy payload into a single exact-sized Buffer.
     this.consume(headerSize);
     const out = Buffer.allocUnsafe(payloadLength);
     let written = 0;
@@ -315,12 +330,7 @@ export class WebSocketDataParser implements DataParser {
     return out;
   }
 
-  /**
-   * Attempts to parse a single, complete WebSocket frame from the internal chunk queue.
-   * Returns `"control"` when a Ping/Pong control frame is cleanly consumed.
-   * @throws {ParserError} If a protocol violation is detected (e.g., masked frame, invalid opcode).
-   */
-  private parseNextFrame(): Buffer | "control" | null {
+  private parseNextFrame(): Buffer | { control: "ping"; payload: Buffer } | "control" | null {
     if (this.bufferedBytes < 2) {
       return null;
     }
@@ -336,16 +346,13 @@ export class WebSocketDataParser implements DataParser {
       secondByte = this.peekByte(1);
     }
 
-    // --- Parse First Byte ---
     const isFinal = (firstByte & FIN_BIT) !== 0;
     const opcode = firstByte & OPCODE_MASK;
 
-    // Per RFC 6455, the reserved bits MUST be 0 unless an extension is negotiated.
     if ((firstByte & RSV_BITS) !== 0) {
       throw new ParserError("Reserved bits are set without a negotiated extension");
     }
 
-    // --- Handle Control Frames ---
     const isControlFrame =
       opcode === WebSocketOpcode.CLOSE ||
       opcode === WebSocketOpcode.PING ||
@@ -374,8 +381,6 @@ export class WebSocketDataParser implements DataParser {
       throw new ParserError("Unexpected continuation frame received without an active fragment");
     }
 
-    // --- Parse Second Byte and Payload Length ---
-    // Server-to-client frames MUST NOT be masked.
     if ((secondByte & MASK_BIT) !== 0) {
       throw new ParserError("Received masked frame from server (protocol violation)");
     }
@@ -392,6 +397,9 @@ export class WebSocketDataParser implements DataParser {
         return null;
       }
       payloadLength = this.peekUInt16BE(2);
+      if (payloadLength < 126) {
+        throw new ParserError("Non-minimal 16-bit WebSocket frame length encoding");
+      }
       headerSize = 4;
     } else if (payloadLength === EIGHT_BYTE_PAYLOAD_LEN) {
       if (this.bufferedBytes < 10) {
@@ -404,6 +412,9 @@ export class WebSocketDataParser implements DataParser {
       }
 
       payloadLength = Number(bigIntLength);
+      if (payloadLength < 65_536) {
+        throw new ParserError("Non-minimal 64-bit WebSocket frame length encoding");
+      }
       headerSize = 10;
     }
 
@@ -424,7 +435,7 @@ export class WebSocketDataParser implements DataParser {
         this.handleCloseFrame(closePayload);
       } else if (opcode === WebSocketOpcode.PING) {
         const pingPayload = this.extractPayload(headerSize, payloadLength);
-        this.sendControlFrame(WebSocketOpcode.PONG, pingPayload);
+        return { control: "ping", payload: pingPayload };
       } else {
         this.consume(totalFrameSize);
       }
@@ -435,6 +446,13 @@ export class WebSocketDataParser implements DataParser {
 
     if (!this.isFragmentedMessage && isFinal) {
       return payload;
+    }
+
+    this.fragmentCount += 1;
+    if (this.fragmentCount > MAX_FRAGMENT_COUNT) {
+      throw new ParserError(
+        `Fragmented message exceeded maximum fragment count of ${MAX_FRAGMENT_COUNT}`,
+      );
     }
 
     if (this.fragmentBytes + payload.length > MAX_FRAME_PAYLOAD_SIZE) {
@@ -461,14 +479,11 @@ export class WebSocketDataParser implements DataParser {
           : Buffer.concat(this.fragmentChunks, this.fragmentBytes);
     this.fragmentChunks.length = 0;
     this.fragmentBytes = 0;
+    this.fragmentCount = 0;
     this.isFragmentedMessage = false;
     return assembled;
   }
 
-  /**
-   * Parses an RFC 6455 CLOSE frame payload, echoes a masked CLOSE frame, and throws
-   * a descriptive `ParserError` containing the status code and reason when present.
-   */
   private handleCloseFrame(payload: Buffer): never {
     if (payload.length === 1) {
       this.sendControlFrame(WebSocketOpcode.CLOSE, EMPTY_BUFFER);
@@ -477,8 +492,10 @@ export class WebSocketDataParser implements DataParser {
 
     if (payload.length >= 2) {
       const code = payload.readUInt16BE(0);
-      const reason = payload.length > 2 ? payload.subarray(2).toString("utf8") : "";
-      this.sendControlFrame(WebSocketOpcode.CLOSE, payload.subarray(0, 2));
+      const reason =
+        payload.length > 2 ? sanitizeRemoteText(payload.subarray(2).toString("utf8"), 128) : "";
+      const echoPayload = isValidWireCloseCode(code) ? payload.subarray(0, 2) : EMPTY_BUFFER;
+      this.sendControlFrame(WebSocketOpcode.CLOSE, echoPayload);
       const detail = reason ? `code ${code}: ${reason}` : `code ${code}`;
       throw new ParserError(`Steam closed the connection (${detail}).`);
     }
@@ -487,12 +504,16 @@ export class WebSocketDataParser implements DataParser {
     throw new ParserError("Steam closed the connection.");
   }
 
-  /**
-   * Sends a masked RFC 6455 control frame (e.g. PONG or CLOSE echo).
-   */
   private sendControlFrame(opcode: number, payload: Buffer): void {
     const socket = this.socket;
     if (!socket?.writable || socket.destroyed || typeof socket.write !== "function") {
+      return;
+    }
+    if (
+      opcode === WebSocketOpcode.PONG &&
+      typeof socket.writableLength === "number" &&
+      socket.writableLength > MAX_OUTBOUND_PONG_BACKLOG
+    ) {
       return;
     }
 

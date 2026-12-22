@@ -6,7 +6,7 @@ import { EMsg, type ServiceCallsWithOutRes } from "@/common/steam-language";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import type { ConnectionOptions, DisconnectMsg } from "@/connection/types";
 import { SteamProtoConstants } from "./constants";
-import { ContextCreator } from "./context-creator";
+import { createSteamProtoContext } from "./context-creator";
 import { SteamProtocolError } from "./error";
 import type { MsgHandler } from "./message-handler/types";
 import { ProtoManager } from "./proto-manager";
@@ -27,13 +27,11 @@ import type {
   SteamProtocolSession,
 } from "./types";
 
-export { SteamProtocolError } from "./error";
-
-const EMPTY_SESSION: SteamProtocolSession = {
+const EMPTY_SESSION: SteamProtocolSession = Object.freeze({
   steamId: 0n,
   clientId: 0,
   isLoggedIn: false,
-};
+});
 
 const DISCONNECT_DRAIN_TIMEOUT_MS = 1_000;
 
@@ -44,22 +42,16 @@ const DISCONNECT_DRAIN_TIMEOUT_MS = 1_000;
  * lives on `SteamProtocol` across disconnects, while per-connection state (`Connection`,
  * `SessionManager`, `MessageHandler`, messengers, and `HeartBeatManager`) is created lazily
  * on each `connect()` call and torn down on disconnect or failure.
- *
- * Protocol events emitted on `emitter`:
- * - `<SteamMessageName>`: Decoded incoming Steam protocol message (e.g. `"ClientLogOnResponse"`).
- * - `"messageError"`: `MessageHandlerError` when parsing, handling, or a listener fails.
- * - `"messageWarning"`: `SteamMessageWarning` when an unsupported/unmapped Steam message arrives.
- * - `"disconnected"`: `DisconnectMsg` from the underlying connection (`source` is `"socket"` or `"parser"`).
  */
 export class SteamProtocol {
   private context?: SteamProtoContext;
+  private connectingContext?: SteamProtoContext;
   private readonly disconnectHandler: (msg: DisconnectMsg) => void;
   private readonly emitter: TypedEventEmitter<SteamProtocolEvents>;
   private readonly protos: ProtoManager;
   private readonly persistentHandlers: MsgHandler[] = [];
   private readonly hasSingleUseOverrides: boolean;
   private hasCreatedContext = false;
-  private connecting = false;
   private drainingDisconnect = false;
   private options: ConnectionOptions;
   private readonly instances?: SteamProtoContextImplementations;
@@ -86,9 +78,20 @@ export class SteamProtocol {
     );
   }
 
-  public async connect(overrideOptions?: Partial<ConnectionOptions>): Promise<void> {
-    if (this.connecting || this.context?.connection.hasActiveConnection()) {
+  public async connect(
+    overrideOptions?: Partial<ConnectionOptions>,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (
+      this.connectingContext ||
+      this.drainingDisconnect ||
+      this.context?.connection.hasActiveConnection()
+    ) {
       throw new SteamProtocolError("There's an active connection", "protocol");
+    }
+
+    if (signal?.aborted) {
+      throw new SteamProtocolError("Connection was disconnected while connecting", "protocol");
     }
 
     if (overrideOptions) {
@@ -96,20 +99,27 @@ export class SteamProtocol {
     }
 
     const context = this.createContext();
-    this.connecting = true;
+    this.connectingContext = context;
+
+    const onAbort = () => {
+      if (this.context === context) {
+        this.disconnect();
+      }
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
       if (!context.protos.isLoaded()) {
         await context.protos.loadProtos();
       }
 
-      if (this.context !== context) {
+      if (this.context !== context || signal?.aborted) {
         throw new SteamProtocolError("Connection was disconnected while connecting", "protocol");
       }
 
       await context.connection.connect();
 
-      if (this.context !== context) {
+      if (this.context !== context || signal?.aborted) {
         context.connection.disconnect();
         throw new SteamProtocolError("Connection was disconnected while connecting", "protocol");
       }
@@ -124,8 +134,108 @@ export class SteamProtocol {
       }
       throw error;
     } finally {
-      this.connecting = false;
+      signal?.removeEventListener("abort", onAbort);
+      if (this.connectingContext === context) {
+        this.connectingContext = undefined;
+      }
     }
+  }
+
+  public addMessageHandler(...msgHandler: MsgHandler[]): void {
+    for (const handler of msgHandler) {
+      if (
+        !handler ||
+        typeof handler.canHandle !== "function" ||
+        typeof handler.handle !== "function"
+      ) {
+        throw new SteamProtocolError(
+          "Message handler must implement canHandle() and handle() methods",
+          "handler",
+        );
+      }
+    }
+    this.persistentHandlers.push(...msgHandler);
+    if (this.context && msgHandler.length > 0) {
+      this.context.messageHandler.addHandler(...msgHandler);
+    }
+  }
+
+  public getEmitter(): TypedEventEmitter<SteamProtocolEvents> {
+    return this.emitter;
+  }
+
+  public getSession(): SteamProtocolSession {
+    return this.context?.session.getSession() ?? EMPTY_SESSION;
+  }
+
+  public isLoggedIn(): boolean {
+    return this.context?.session.isLoggedIn() ?? false;
+  }
+
+  public isConnected(): boolean {
+    return this.context?.connection.getState().connected ?? false;
+  }
+
+  public hasActiveConnection(): boolean {
+    return (
+      Boolean(this.connectingContext) || (this.context?.connection.hasActiveConnection() ?? false)
+    );
+  }
+
+  public send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
+    this.requireConnectedContext().protoMessenger.send(req);
+  }
+
+  public async sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
+    req: ProtoRequestMessage<K, T>,
+    options?: MessengerRequestOptions,
+  ): Promise<ProtoResponseMessage<K, T>> {
+    return this.requireConnectedContext().protoMessenger.sendWithResponse(req, options);
+  }
+
+  public setSteamId(steamId: bigint): void {
+    this.requireConnectedContext().session.setSteamId(steamId);
+  }
+
+  public sendServiceCall<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
+    this.requireConnectedContext().serviceCallMessenger.send(req);
+  }
+
+  public async sendServiceCallWithRes<K extends ServiceCallNamesWithResponse>(
+    req: ServiceCallRequestWithResponse<K>,
+    options?: MessengerRequestOptions,
+  ): Promise<ServiceCallResponsePayload<K>> {
+    return this.requireConnectedContext().serviceCallMessenger.sendWithResponse(req, options);
+  }
+
+  public disconnect(): void {
+    const context = this.context;
+    if (!context) {
+      return;
+    }
+
+    if (context.connection.getState().connected && context.session.isLoggedIn()) {
+      try {
+        context.protoMessenger.send({
+          eMsg: EMsg.k_EMsgClientLogOff,
+          payload: {},
+        });
+      } catch {
+        // Best-effort graceful logoff before closing the underlying transport.
+      }
+    }
+
+    context.heartBeat.cleanUp();
+    try {
+      context.connection.disconnect();
+    } finally {
+      this.cleanUp();
+    }
+  }
+
+  /** Disconnects transport and protocol resources for `using` cleanup. */
+  public [Symbol.dispose](): void {
+    this.disconnect();
   }
 
   private createContext(): SteamProtoContext {
@@ -145,7 +255,7 @@ export class SteamProtocol {
         ? { emitter: this.emitter, protos: this.protos }
         : { ...this.instances, emitter: this.emitter, protos: this.protos };
 
-    const context = ContextCreator.create({ ...this.options }, overrides);
+    const context = createSteamProtoContext({ ...this.options }, overrides);
     this.hasCreatedContext = true;
     this.context = context;
 
@@ -205,7 +315,9 @@ export class SteamProtocol {
       if (timer) {
         clearTimeout(timer);
       }
-      this.drainingDisconnect = false;
+      if (this.context === context) {
+        this.drainingDisconnect = false;
+      }
     }
 
     if (this.context !== context) {
@@ -222,114 +334,45 @@ export class SteamProtocol {
 
     // Clear context reference immediately so cleanup is idempotent and non-reentrant.
     this.context = undefined;
+    if (this.connectingContext === context) {
+      this.connectingContext = undefined;
+    }
     this.drainingDisconnect = false;
 
     try {
       context.connection.off("disconnected", this.disconnectHandler);
     } finally {
       try {
-        context.session.cleanUp();
+        context.connection.disconnect();
       } finally {
         try {
-          context.messageHandler.cleanUp();
+          context.session.cleanUp();
         } finally {
           try {
-            context.protoMessenger.cleanUp();
+            context.messageHandler.cleanUp();
           } finally {
             try {
-              context.serviceCallMessenger.cleanUp();
+              context.protoMessenger.cleanUp();
             } finally {
-              context.heartBeat.cleanUp();
+              try {
+                context.serviceCallMessenger.cleanUp();
+              } finally {
+                context.heartBeat.cleanUp();
+              }
             }
           }
         }
       }
     }
 
-    // Notify internal lifecycle hooks (e.g. SteamClient state reset) before user listeners.
+    // Notify internal lifecycle hooks before user listeners, ensuring user emission still runs on hook errors.
     if (msg) {
-      this.hooks?.onDisconnected?.(msg);
-      this.emitter.emit("disconnected", msg);
-    }
-  }
-
-  addMessageHandler(...msgHandler: MsgHandler[]) {
-    this.persistentHandlers.push(...msgHandler);
-    if (this.context && msgHandler.length > 0) {
-      this.context.messageHandler.addHandler(...msgHandler);
-    }
-  }
-
-  getEmitter(): TypedEventEmitter<SteamProtocolEvents> {
-    return this.emitter;
-  }
-
-  getSession(): SteamProtocolSession {
-    return this.context?.session.getSession() ?? EMPTY_SESSION;
-  }
-
-  isLoggedIn(): boolean {
-    return this.context?.session.isLoggedIn() ?? false;
-  }
-
-  hasActiveConnection(): boolean {
-    return this.connecting || (this.context?.connection.hasActiveConnection() ?? false);
-  }
-
-  disconnect(): void {
-    const context = this.context;
-    if (!context) {
-      return;
-    }
-
-    if (context.connection.getState().connected && context.session.isLoggedIn()) {
       try {
-        context.protoMessenger.send({
-          eMsg: EMsg.k_EMsgClientLogOff,
-          payload: {},
-        });
-      } catch {
-        // Best-effort graceful logoff before closing the underlying transport.
+        this.hooks?.onDisconnected?.(msg);
+      } finally {
+        this.emitter.emit("disconnected", msg);
       }
     }
-
-    context.heartBeat.cleanUp();
-    try {
-      context.connection.disconnect();
-    } finally {
-      this.cleanUp();
-    }
-  }
-
-  /** Disconnects transport and protocol resources for `using` cleanup. */
-  [Symbol.dispose](): void {
-    this.disconnect();
-  }
-
-  send<K extends EMsg>(req: Omit<ProtoRequestMessage<K>, "eMsgRes">): void {
-    this.requireConnectedContext().protoMessenger.send(req);
-  }
-
-  sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
-    req: ProtoRequestMessage<K, T>,
-    options?: MessengerRequestOptions,
-  ): Promise<ProtoResponseMessage<K, T>> {
-    return this.requireConnectedContext().protoMessenger.sendWithResponse(req, options);
-  }
-
-  setSteamId(steamId: bigint) {
-    this.requireConnectedContext().session.setSteamId(steamId);
-  }
-
-  sendServiceCall<K extends ServiceCallsWithOutRes>(req: ServiceCallRequest<K>): void {
-    this.requireConnectedContext().serviceCallMessenger.send(req);
-  }
-
-  sendServiceCallWithRes<K extends ServiceCallNamesWithResponse>(
-    req: ServiceCallRequestWithResponse<K>,
-    options?: MessengerRequestOptions,
-  ): Promise<ServiceCallResponsePayload<K>> {
-    return this.requireConnectedContext().serviceCallMessenger.sendWithResponse(req, options);
   }
 
   private requireConnectedContext(): SteamProtoContext {

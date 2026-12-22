@@ -8,9 +8,9 @@ import {
   destroySocketSafely,
   isIPv4,
   parseIPv6Bytes,
-} from "../common/socket-operations";
-import { socketRace } from "../common/socket-race";
-import type { ConnectionOptions } from "../types";
+} from "@/connection/common/socket-operations";
+import { socketRace } from "@/connection/common/socket-race";
+import type { ConnectionOptions } from "@/connection/types";
 import { ConnectorError } from "./error";
 import type { Connector } from "./types";
 
@@ -60,24 +60,40 @@ function readSocks5Response(
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let totalLength = 0;
+    let settled = false;
 
     const cleanup = () => {
       socket.off("data", onData);
       socket.off("end", onEnd);
+      socket.off("close", onClose);
+    };
+
+    const fail = (err: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      reject(err);
     };
 
     const onEnd = () => {
-      cleanup();
-      reject(new ConnectorError("Socket ended before SOCKS5 response completed."));
+      fail(new ConnectorError("Socket ended before SOCKS5 response completed."));
+    };
+
+    const onClose = () => {
+      fail(new ConnectorError("Socket closed before SOCKS5 response completed."));
     };
 
     const onData = (chunk: Buffer) => {
+      if (settled) {
+        return;
+      }
       chunks.push(chunk);
       totalLength += chunk.length;
 
       if (totalLength > SOCKS5_CONSTANTS.MAX_BUFFER_SIZE) {
-        cleanup();
-        reject(new ConnectorError("SOCKS5 response unexpectedly large."));
+        fail(new ConnectorError("SOCKS5 response unexpectedly large."));
         return;
       }
 
@@ -90,30 +106,33 @@ function readSocks5Response(
           return;
         }
 
+        settled = true;
         cleanup();
-        if (receivedBuffer.length > expectedLength) {
-          if (typeof socket.pause === "function") {
-            socket.pause();
-          }
-          if (typeof socket.unshift === "function") {
-            socket.unshift(receivedBuffer.subarray(expectedLength));
-          }
+        if (typeof socket.pause === "function") {
+          socket.pause();
+        }
+        if (receivedBuffer.length > expectedLength && typeof socket.unshift === "function") {
+          socket.unshift(receivedBuffer.subarray(expectedLength));
         }
         resolve(receivedBuffer.subarray(0, expectedLength));
       } catch (error) {
-        cleanup();
-        reject(error);
+        fail(error);
       }
     };
 
     socket.on("data", onData);
     socket.once("end", onEnd);
-    socket.write(request, (err) => {
-      if (err) {
-        cleanup();
-        reject(new ConnectorError("Failed to write SOCKS5 request.", err));
-      }
-    });
+    socket.once("close", onClose);
+    if (typeof socket.resume === "function") {
+      socket.resume();
+    }
+    if (!settled) {
+      socket.write(request, (err) => {
+        if (err) {
+          fail(new ConnectorError("Failed to write SOCKS5 request.", err));
+        }
+      });
+    }
   });
 }
 
@@ -156,7 +175,7 @@ function createConnectionRequest(destHost: string, destPort: number): Buffer {
   } else if (ipv6Bytes) {
     addrBuf = Buffer.concat([Buffer.from([SOCKS5_CONSTANTS.ATYP_IPV6]), ipv6Bytes]);
   } else {
-    const domainBuf = Buffer.from(destHost, "ascii");
+    const domainBuf = Buffer.from(destHost, "utf8");
     if (domainBuf.length < 1 || domainBuf.length > 255) {
       throw new ConnectorError("SOCKS5 target domain must be between 1 and 255 bytes.");
     }
@@ -320,7 +339,7 @@ async function performConnectionRequest(
  * including authentication and establishing the final tunneled connection.
  */
 const Socks5ProxyConnector: Connector = {
-  async connect(options: ConnectionOptions): Promise<Socket> {
+  async connect(options: ConnectionOptions, signal?: AbortSignal): Promise<Socket> {
     if (!options.proxy) {
       throw new ConnectorError("Proxy configuration is required for Socks5ProxyConnector.");
     }
@@ -345,6 +364,7 @@ const Socks5ProxyConnector: Connector = {
         socket,
         operation: startOperation(),
         timeoutMs: options.timeout,
+        signal,
       });
     } catch (error) {
       destroySocketSafely(socket);

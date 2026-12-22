@@ -5,21 +5,28 @@
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { EMsg, EMsgMapToProtoName, type SteamProtos } from "@/common/steam-language";
-import { SteamProtoConstants } from "../constants";
-import { MessageParserError } from "../error";
-import type { ProtoManager as SteamProtoManager } from "../proto-manager";
-import type { NonProtoHeader, ParsedMessage } from "./types";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
+import { MessageParserError } from "@/steam-protocol/error";
+import { stripCMsgPrefix } from "@/steam-protocol/message-handler/handlers/common/util";
+import type { NonProtoHeader, ParsedMessage } from "@/steam-protocol/message-handler/types";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
 
 const gunzipAsync = promisify(gunzip);
 
 type PacketParseResult =
   { multiPayload: Buffer; message?: never } | { multiPayload?: never; message: ParsedMessage };
 
+interface MultiParseBudget {
+  count: number;
+  totalUnzippedBytes: number;
+}
+
 const STD_NON_PROTO_HEADER_LENGTH = 16;
 const EXT_NON_PROTO_HEADER_LENGTH = 32;
 const EXT_HEADER_MIN_SIZE = 36;
+const EXT_HEADER_VERSION = 2;
 const EXT_HEADER_CANARY = 0xef;
-const MAX_UNZIPPED_SIZE = 64 * 1024 * 1024; // 64 MiB zip-bomb protection
+const MAX_UNZIPPED_SIZE = 64 * 1024 * 1024; // 64 MiB cumulative zip-bomb protection
 const MAX_MULTI_DEPTH = 5;
 const MAX_MULTI_MESSAGES = 10_000;
 const DETACH_MIN_BACKING_SLAB = 16_384;
@@ -44,9 +51,9 @@ function detachIfOversizedSlab(view: Buffer): Buffer {
  * Parses raw binary data from Steam into structured, manageable message objects.
  */
 export class MessageParser {
-  private readonly protos: SteamProtoManager;
+  private readonly protos: ProtoManager;
 
-  constructor(protos: SteamProtoManager) {
+  constructor(protos: ProtoManager) {
     this.protos = protos;
   }
 
@@ -69,7 +76,10 @@ export class MessageParser {
   public parseSyncOrAsync(data: Buffer): ParsedMessage[] | Promise<ParsedMessage[]> {
     const packetResult = this.parsePacket(data);
     if (packetResult.multiPayload) {
-      return this.parseMulti(packetResult.multiPayload, 0, { count: 0 });
+      return this.parseMulti(packetResult.multiPayload, 0, {
+        count: 0,
+        totalUnzippedBytes: 0,
+      });
     }
     return [packetResult.message];
   }
@@ -87,9 +97,10 @@ export class MessageParser {
     let offset = 4;
 
     if (eMsg === EMsg.k_EMsgMulti) {
-      if (isProto) {
-        offset = this.skipProtoHeader(data, offset);
+      if (!isProto) {
+        throw new MessageParserError("Malformed k_EMsgMulti packet: expected protobuf header");
       }
+      offset = this.skipProtoHeader(data, offset);
       return { multiPayload: data.subarray(offset) };
     }
 
@@ -163,8 +174,13 @@ export class MessageParser {
 
     if (available >= EXT_NON_PROTO_HEADER_LENGTH) {
       const headerSize = buffer.readUInt8(offset);
+      const headerVersion = buffer.readUInt16LE(offset + 1);
       const headerCanary = buffer.readUInt8(offset + 19);
-      if (headerSize >= EXT_HEADER_MIN_SIZE && headerCanary === EXT_HEADER_CANARY) {
+      if (
+        headerSize >= EXT_HEADER_MIN_SIZE &&
+        headerVersion === EXT_HEADER_VERSION &&
+        headerCanary === EXT_HEADER_CANARY
+      ) {
         const bytesRead = headerSize - 4;
         if (available < bytesRead) {
           throw new MessageParserError(
@@ -175,7 +191,7 @@ export class MessageParser {
           bytesRead,
           header: {
             headerSize,
-            headerVersion: buffer.readUInt16LE(offset + 1),
+            headerVersion,
             targetJobId: buffer.readBigUInt64LE(offset + 3),
             sourceJobId: buffer.readBigUInt64LE(offset + 11),
             headerCanary,
@@ -213,7 +229,9 @@ export class MessageParser {
       return cached;
     }
 
-    let msg: string = EMsgMapToProtoName[eMsg as keyof typeof EMsgMapToProtoName];
+    let msg: string = Object.hasOwn(EMsgMapToProtoName, eMsg)
+      ? EMsgMapToProtoName[eMsg as keyof typeof EMsgMapToProtoName]
+      : "";
 
     if (!msg) {
       switch (eMsg) {
@@ -232,16 +250,13 @@ export class MessageParser {
     }
 
     if (msg) {
-      msg = msg.replace("CMsg", "");
+      msg = stripCMsgPrefix(msg);
       MSG_NAME_CACHE.set(eMsg, msg);
     }
 
     return msg;
   }
 
-  /**
-   * @private Normalizes certain EMsg values that are aliases for a single logical message type.
-   */
   private normalizeEMsg(eMsg: EMsg): EMsg {
     switch (eMsg) {
       case EMsg.k_EMsgClientGamesPlayedNoDataBlob:
@@ -252,7 +267,7 @@ export class MessageParser {
     }
   }
 
-  private async decodeMultiMessageBody(payload: Buffer): Promise<Buffer> {
+  private async decodeMultiMessageBody(payload: Buffer, budget: MultiParseBudget): Promise<Buffer> {
     const multiMessage: SteamProtos["CMsgMulti"] = this.protos.decode("CMsgMulti", payload);
 
     if (!multiMessage.message_body) {
@@ -266,40 +281,43 @@ export class MessageParser {
 
     const sizeUnzipped = multiMessage.size_unzipped;
     if (sizeUnzipped) {
-      if (!Number.isInteger(sizeUnzipped) || sizeUnzipped < 0 || sizeUnzipped > MAX_UNZIPPED_SIZE) {
+      const remainingBudget = MAX_UNZIPPED_SIZE - budget.totalUnzippedBytes;
+      if (!Number.isInteger(sizeUnzipped) || sizeUnzipped < 0 || sizeUnzipped > remainingBudget) {
         throw new MessageParserError(
           `Multi message unzipped size ${sizeUnzipped} exceeds maximum allowed size of ${MAX_UNZIPPED_SIZE} bytes`,
         );
       }
 
-      const unzipped = await gunzipAsync(rawBody, { maxOutputLength: MAX_UNZIPPED_SIZE });
+      let unzipped: Buffer;
+      try {
+        unzipped = await gunzipAsync(rawBody, { maxOutputLength: sizeUnzipped });
+      } catch (err) {
+        throw new MessageParserError("Failed to decompress CMsgMulti payload", err);
+      }
       if (unzipped.length !== sizeUnzipped) {
         throw new MessageParserError(
           `Multi message unzipped length mismatch: expected ${sizeUnzipped} bytes, got ${unzipped.length}`,
         );
       }
+      budget.totalUnzippedBytes += unzipped.length;
       return unzipped;
     }
 
     return rawBody;
   }
 
-  /**
-   * @private Parses the payload of a CMsgMulti message.
-   * @throws {MessageParserError} If the multi-message chunk is malformed.
-   */
   private async parseMulti(
     payload: Buffer,
     depth: number,
-    counter: { count: number },
+    budget: MultiParseBudget,
   ): Promise<ParsedMessage[]> {
-    if (depth > MAX_MULTI_DEPTH) {
+    if (depth >= MAX_MULTI_DEPTH) {
       throw new MessageParserError(
         `Multi message nesting exceeded maximum depth of ${MAX_MULTI_DEPTH}`,
       );
     }
 
-    const body = await this.decodeMultiMessageBody(payload);
+    const body = await this.decodeMultiMessageBody(payload, budget);
     const messages: ParsedMessage[] = [];
     let offset = 0;
 
@@ -320,22 +338,23 @@ export class MessageParser {
         );
       }
 
+      budget.count += 1;
+      if (budget.count > MAX_MULTI_MESSAGES) {
+        throw new MessageParserError(
+          `Multi message exceeded maximum sub-message count of ${MAX_MULTI_MESSAGES}`,
+        );
+      }
+
       const subPacket = body.subarray(offset, offset + subSize);
       offset += subSize;
       const packetResult = this.parsePacket(subPacket);
 
       if (packetResult.multiPayload) {
-        const subMessages = await this.parseMulti(packetResult.multiPayload, depth + 1, counter);
+        const subMessages = await this.parseMulti(packetResult.multiPayload, depth + 1, budget);
         for (const subMessage of subMessages) {
           messages.push(subMessage);
         }
       } else {
-        counter.count += 1;
-        if (counter.count > MAX_MULTI_MESSAGES) {
-          throw new MessageParserError(
-            `Multi message exceeded maximum sub-message count of ${MAX_MULTI_MESSAGES}`,
-          );
-        }
         messages.push(packetResult.message);
       }
     }

@@ -107,4 +107,13 @@ describe("steam-client/services/utils", () => {
     ).toBe("email_confirmation");
     expect(mapSteamGuardToString(999)).toBe("unknown");
   });
+
+  it("rejects leading-zero padded RSA modulus shorter than 1024 bits", async () => {
+    await expect(
+      encryptRsaPassword("pw", {
+        publickey_mod: `${"00".repeat(127)}03`,
+        publickey_exp: "010001",
+      } as never),
+    ).rejects.toThrow("Failed to encrypt data for Steam.");
+  });
 });

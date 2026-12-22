@@ -2,8 +2,10 @@
  * Bounded per-network-scope (direct or proxy) cache of ranked Steam CM servers with failure-quarantine tracking.
  */
 
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
+import { formatHostPort } from "@/connection/common/socket-operations";
 import type { ProxyConfiguration, SteamCMServer } from "@/connection/types";
+import { SteamClientError } from "@/steam-client/error";
 import type { PickRandomOptions } from "./types";
 
 const MAX_CACHED_SERVERS = 20;
@@ -15,6 +17,7 @@ const MAX_FAILURE_COOLDOWN_MS = 300_000;
 interface CachedScopeEntry {
   servers: SteamCMServer[];
   updatedAt: number;
+  cellId?: number;
 }
 
 interface HealthEntry {
@@ -22,12 +25,24 @@ interface HealthEntry {
   quarantinedUntil: number;
 }
 
-export const toScopeKey = (proxy?: ProxyConfiguration): string => {
+/**
+ * Builds an egress isolation key for CM caching and coordinator concurrency/outage buckets.
+ * Proxy credentials are SHA-256 hashed so rotating proxy sessions that share host/port/user
+ * and differ only by password stay isolated without holding plaintext secrets in memory.
+ */
+export const toProxyScopeKey = (proxy?: ProxyConfiguration): string => {
   if (!proxy) {
     return "direct";
   }
-  const userPart = proxy.username ? `${encodeURIComponent(proxy.username)}@` : "";
-  return `${proxy.protocol}://${userPart}${proxy.host}:${proxy.port}`;
+  const normalizedHost = proxy.host.toLowerCase();
+  const authority = formatHostPort(normalizedHost, proxy.port);
+  if (!proxy.username && !proxy.password) {
+    return `${proxy.protocol}://${authority}`;
+  }
+  const digest = createHash("sha256")
+    .update(`${proxy.username ?? ""}\0${proxy.password ?? ""}`)
+    .digest("hex");
+  return `${proxy.protocol}://cred:${digest}@${authority}`;
 };
 
 const toServerKey = (server: SteamCMServer): string => `${server.host}:${server.port}`;
@@ -46,7 +61,10 @@ export class CMServerCache {
   private readonly maxHealthEntries: number;
 
   constructor(maxScopes: number = DEFAULT_MAX_SCOPES) {
-    this.maxScopes = Math.max(1, maxScopes);
+    if (!Number.isInteger(maxScopes) || maxScopes < 1) {
+      throw new SteamClientError("maxScopes must be a positive integer", "validation");
+    }
+    this.maxScopes = maxScopes;
     this.maxHealthEntries = this.maxScopes * MAX_CACHED_SERVERS;
   }
 
@@ -54,6 +72,7 @@ export class CMServerCache {
     servers: readonly SteamCMServer[],
     proxy?: ProxyConfiguration,
     now: number = Date.now(),
+    cellId?: number,
   ): SteamCMServer[] {
     const deduped: SteamCMServer[] = [];
     const seen = new Set<string>();
@@ -78,7 +97,7 @@ export class CMServerCache {
       }
     }
 
-    const scopeKey = toScopeKey(proxy);
+    const scopeKey = toProxyScopeKey(proxy);
     if (deduped.length > 0) {
       if (this.scopes.has(scopeKey)) {
         this.scopes.delete(scopeKey);
@@ -88,22 +107,26 @@ export class CMServerCache {
           this.deleteScope(oldestKey);
         }
       }
-      this.scopes.set(scopeKey, { servers: deduped, updatedAt: now });
+      this.scopes.set(scopeKey, { servers: deduped, updatedAt: now, cellId });
     }
 
     return deduped.map((server) => ({ ...server }));
   }
 
   public getServers(proxy?: ProxyConfiguration): SteamCMServer[] {
-    const cached = this.touch(toScopeKey(proxy));
+    const cached = this.touch(toProxyScopeKey(proxy));
     if (!cached) {
       return [];
     }
     return cached.servers.map((server) => ({ ...server }));
   }
 
+  public getCellId(proxy?: ProxyConfiguration): number | undefined {
+    return this.scopes.get(toProxyScopeKey(proxy))?.cellId;
+  }
+
   public hasServers(proxy?: ProxyConfiguration): boolean {
-    const cached = this.scopes.get(toScopeKey(proxy));
+    const cached = this.scopes.get(toProxyScopeKey(proxy));
     return cached !== undefined && cached.servers.length > 0;
   }
 
@@ -112,7 +135,7 @@ export class CMServerCache {
     ttlMs: number,
     now: number = Date.now(),
   ): boolean {
-    const cached = this.scopes.get(toScopeKey(proxy));
+    const cached = this.scopes.get(toProxyScopeKey(proxy));
     if (!cached || cached.servers.length === 0) {
       return false;
     }
@@ -128,7 +151,7 @@ export class CMServerCache {
     proxy?: ProxyConfiguration,
     options?: PickRandomOptions,
   ): SteamCMServer | undefined {
-    const scopeKey = toScopeKey(proxy);
+    const scopeKey = toProxyScopeKey(proxy);
     const cached = this.touch(scopeKey);
     if (!cached || cached.servers.length === 0) {
       return undefined;
@@ -175,7 +198,7 @@ export class CMServerCache {
     baseCooldownMs: number = DEFAULT_FAILURE_COOLDOWN_MS,
     now: number = Date.now(),
   ): void {
-    const scopeKey = toScopeKey(proxy);
+    const scopeKey = toProxyScopeKey(proxy);
     const key = toHealthKey(scopeKey, server);
     const prev = this.health.get(key);
     const failures = (prev?.failures ?? 0) + 1;
@@ -193,7 +216,7 @@ export class CMServerCache {
   }
 
   public markSuccess(server: SteamCMServer, proxy?: ProxyConfiguration): void {
-    const scopeKey = toScopeKey(proxy);
+    const scopeKey = toProxyScopeKey(proxy);
     this.health.delete(toHealthKey(scopeKey, server));
   }
 
@@ -202,7 +225,7 @@ export class CMServerCache {
     proxy?: ProxyConfiguration,
     now: number = Date.now(),
   ): boolean {
-    const entry = this.health.get(toHealthKey(toScopeKey(proxy), server));
+    const entry = this.health.get(toHealthKey(toProxyScopeKey(proxy), server));
     return entry !== undefined && entry.quarantinedUntil > now;
   }
 
@@ -212,7 +235,7 @@ export class CMServerCache {
       this.health.clear();
       return;
     }
-    this.deleteScope(toScopeKey(proxy));
+    this.deleteScope(toProxyScopeKey(proxy));
   }
 
   private deleteScope(scopeKey: string): void {

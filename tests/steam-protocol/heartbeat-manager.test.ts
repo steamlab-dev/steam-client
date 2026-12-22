@@ -73,13 +73,22 @@ describe("HeartBeatManager", () => {
 
     // Inbound data resets the missed counter
     dataHandler?.();
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(30_000);
     expect(onTimeout).not.toHaveBeenCalled();
 
-    // Third consecutive missed tick triggers timeout and cleans up
+    // Fourth tick after 3 consecutive unanswered heartbeats triggers timeout and cleans up
     await vi.advanceTimersByTimeAsync(10_000);
     expect(onTimeout).toHaveBeenCalledOnce();
     expect(connection.off).toHaveBeenCalledWith("data", dataHandler);
+  });
+
+  it("rejects invalid missedThreshold values such as NaN or <= 0", () => {
+    expect(() => new HeartBeatManager(messenger as never, { missedThreshold: Number.NaN })).toThrow(
+      "missedThreshold must be a positive integer",
+    );
+    expect(() => new HeartBeatManager(messenger as never, { missedThreshold: 0 })).toThrow(
+      "missedThreshold must be a positive integer",
+    );
   });
 
   it("restarts interval when start is called again", async () => {

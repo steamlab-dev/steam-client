@@ -45,6 +45,7 @@ type SteamProtocolEResultErrorParams = {
   eresultCode: number;
   eMsg?: number;
   jobIdTarget?: string;
+  response?: Record<string, unknown>;
   cause?: unknown;
 };
 
@@ -54,12 +55,14 @@ export class SteamProtocolEResultError extends SteamProtocolError {
   public readonly protoName: string;
   public readonly eMsg?: number;
   public readonly jobIdTarget?: string;
+  public readonly response?: Record<string, unknown>;
 
   constructor({
     protoName,
     eresultCode,
     eMsg,
     jobIdTarget,
+    response,
     cause,
   }: SteamProtocolEResultErrorParams) {
     const eresultName = resolveEResultName(eresultCode);
@@ -69,6 +72,7 @@ export class SteamProtocolEResultError extends SteamProtocolError {
     this.protoName = protoName;
     this.eMsg = eMsg;
     this.jobIdTarget = jobIdTarget;
+    this.response = response;
   }
 }
 

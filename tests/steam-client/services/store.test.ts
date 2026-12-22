@@ -10,6 +10,7 @@ import { SteamProtocolEResultError } from "@/steam-protocol/error";
 describe("StoreService", () => {
   it("RegisterCDKey rejects empty activation_code and sends valid requests", async () => {
     const steamProtocol = {
+      isLoggedIn: vi.fn().mockReturnValue(true),
       sendServiceCallWithRes: vi.fn().mockResolvedValue({ purchase_result_details: 0 }),
     };
     const service = new StoreService(steamProtocol as never);
@@ -40,6 +41,7 @@ describe("StoreService", () => {
   it("RegisterCDKey wraps failures as SteamClientError with services subsystem", async () => {
     const cause = new Error("store unavailable");
     const steamProtocol = {
+      isLoggedIn: vi.fn().mockReturnValue(true),
       sendServiceCallWithRes: vi.fn().mockRejectedValueOnce(cause),
     };
     const service = new StoreService(steamProtocol as never);
@@ -59,6 +61,7 @@ describe("StoreService", () => {
   it("RegisterCDKey rethrows existing SteamClientError unchanged", async () => {
     const existing = new SteamClientError("already normalized", "services");
     const steamProtocol = {
+      isLoggedIn: vi.fn().mockReturnValue(true),
       sendServiceCallWithRes: vi.fn().mockRejectedValueOnce(existing),
     };
     const service = new StoreService(steamProtocol as never);
@@ -77,6 +80,7 @@ describe("StoreService", () => {
       eresultCode: 84,
     });
     const steamProtocol = {
+      isLoggedIn: vi.fn().mockReturnValue(true),
       sendServiceCallWithRes: vi.fn().mockRejectedValueOnce(eresultError),
     };
     const service = new StoreService(steamProtocol as never);

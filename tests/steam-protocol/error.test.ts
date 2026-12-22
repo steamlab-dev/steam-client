@@ -21,16 +21,19 @@ describe("steam-protocol error model", () => {
     expect(err.message).toContain("protocol failed");
   });
 
-  it("stores protoName and exact EResult metadata", () => {
+  it("stores protoName, exact EResult metadata, and optional response payload", () => {
+    const response = { purchase_result_details: 53, purchase_receipt_info: { packageid: 1 } };
     const err = new SteamProtocolEResultError({
       protoName: "CAuthentication_BeginAuthSessionViaQR_Response",
       eresultCode: EResult.InvalidPassword,
+      response,
     });
 
     expect(err.subsystem).toBe("eresult");
     expect(err.protoName).toBe("CAuthentication_BeginAuthSessionViaQR_Response");
     expect(err.eresultCode).toBe(EResult.InvalidPassword);
     expect(err.eresultName).toBe("InvalidPassword");
+    expect(err.response).toBe(response);
     expect(err.message).toContain("EResult.InvalidPassword=5");
   });
 

@@ -2,29 +2,23 @@
  * Decodes standard protobuf Steam packets and resolves any matching pending requests on `ProtoMessenger`.
  */
 
-import { EMsg, EMsgMapToProtoName, EResult } from "@/common/steam-language";
+import { EMsgMapToProtoName, EResult } from "@/common/steam-language";
 import { SteamProtocolEResultError, UnsupportedSteamMessageError } from "@/steam-protocol/error";
+import type {
+  DecodedProtoMessage,
+  MsgHandler,
+  ParsedMessage,
+  ProtoMessage,
+} from "@/steam-protocol/message-handler/types";
 import type { ProtoManager } from "@/steam-protocol/proto-manager";
 import type { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
-import type { DecodedProtoMessage, MsgHandler, ParsedMessage, ProtoMessage } from "../types";
 import {
   extractEResult,
   formatMessageSummary,
   isKeyOf,
   isRegularProtoMessage,
+  stripCMsgPrefix,
 } from "./common/util";
-
-const STRIPPED_PROTO_NAME_CACHE = new Map<string, string>();
-
-function stripCMsgPrefix(protoName: string): string {
-  const cached = STRIPPED_PROTO_NAME_CACHE.get(protoName);
-  if (cached !== undefined) {
-    return cached;
-  }
-  const stripped = protoName.startsWith("CMsg") ? protoName.slice(4) : protoName;
-  STRIPPED_PROTO_NAME_CACHE.set(protoName, stripped);
-  return stripped;
-}
 
 export class ProtoResponseHandler implements MsgHandler {
   private readonly protos: ProtoManager;
@@ -47,42 +41,69 @@ export class ProtoResponseHandler implements MsgHandler {
     }
 
     const protoName = EMsgMapToProtoName[message.eMsg];
+    const headerEResult = message.header.eresult;
+    const jobIdTarget = message.header.jobid_target;
+
+    let decodedBody: Record<string, unknown>;
+    try {
+      decodedBody = this.protos.decode(protoName, message.rawBody);
+    } catch (error) {
+      if (headerEResult !== undefined && headerEResult !== EResult.OK) {
+        this.protoMessenger.rejectRequest(
+          message.eMsg,
+          new SteamProtocolEResultError({
+            protoName,
+            eresultCode: headerEResult,
+            eMsg: message.eMsg,
+            jobIdTarget: jobIdTarget?.toString(),
+            cause: error,
+          }),
+          jobIdTarget,
+        );
+        return {
+          ...message,
+          msgName: stripCMsgPrefix(protoName),
+          body: {},
+        } as DecodedProtoMessage;
+      }
+
+      this.protoMessenger.rejectRequest(
+        message.eMsg,
+        error instanceof Error ? error : new Error(String(error)),
+        jobIdTarget,
+      );
+      throw error;
+    }
 
     const decodedMessage = {
       ...message,
       msgName: stripCMsgPrefix(protoName),
-      body: this.protos.decode(protoName, message.rawBody),
+      body: decodedBody,
     } as DecodedProtoMessage;
 
-    const bodyRecord = decodedMessage.body as Record<string, unknown>;
-    const rawEResult = extractEResult(bodyRecord, decodedMessage.header.eresult);
-    // Proto2 CMsgClientLogOnResponse.eresult defaults to EResult.Fail (2) when omitted on the wire.
-    const eresult =
-      message.eMsg === EMsg.k_EMsgClientLogOnResponse && rawEResult === undefined
-        ? EResult.Fail
-        : rawEResult;
+    const rawEResult = extractEResult(decodedBody, headerEResult);
+    const defaultEResult =
+      rawEResult === undefined && typeof this.protos.getExplicitFieldDefault === "function"
+        ? this.protos.getExplicitFieldDefault(protoName, "eresult")
+        : undefined;
+    const eresult = rawEResult ?? (typeof defaultEResult === "number" ? defaultEResult : undefined);
 
     if (eresult !== undefined && eresult !== EResult.OK) {
-      //  reject awaiting request
       this.protoMessenger.rejectRequest(
         message.eMsg,
         new SteamProtocolEResultError({
           protoName,
           eresultCode: eresult,
           eMsg: message.eMsg,
+          jobIdTarget: jobIdTarget?.toString(),
+          response: decodedBody,
         }),
-        message.header.jobid_target,
+        jobIdTarget,
       );
       return decodedMessage;
     }
 
-    // resolve awaiting request
-    this.protoMessenger.resolveRequest(
-      message.eMsg,
-      decodedMessage.body as Record<string, unknown>,
-      message.header.jobid_target,
-    );
-
+    this.protoMessenger.resolveRequest(message.eMsg, decodedBody, jobIdTarget);
     return decodedMessage;
   }
 }

@@ -5,8 +5,9 @@
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
 import { Connection, ConnectionError } from "@/connection";
 import type { ConnectionOptions } from "@/connection/types";
+import { SteamProtocolError } from "./error";
 import { HeartBeatManager } from "./heartbeat-manager";
-import { MessageHandlerFactory as MessageHandler } from "./message-handler";
+import { MessageHandlerFactory } from "./message-handler";
 import { ProtoManager } from "./proto-manager";
 import { MessengerFactory } from "./senders";
 import { SessionManager } from "./session-manager";
@@ -23,13 +24,11 @@ export function createSteamProtoContext(
   options: ConnectionOptions,
   instances?: SteamProtoContextImplementations,
 ): SteamProtoContext {
-  // These instances can be instantiated elsewhere, and passed here
   const connection = instances?.connection ?? Connection.create(options);
   const emitter = instances?.emitter ?? new TypedEventEmitter<SteamProtocolEvents>();
   const session = instances?.session ?? new SessionManager();
   const protos = instances?.protos ?? new ProtoManager("steam");
 
-  // Messengers - handle incoming and outgoing Steam Messages
   let protoMessenger = instances?.protoMessenger;
   let serviceCallMessenger = instances?.serviceCallMessenger;
   if (!protoMessenger || !serviceCallMessenger) {
@@ -42,7 +41,6 @@ export function createSteamProtoContext(
     serviceCallMessenger ??= defaultMessengers.serviceCallMessenger;
   }
 
-  // Connection heartbeat starts only after a successful logon response.
   const heartBeat =
     instances?.heartBeat ??
     new HeartBeatManager(protoMessenger, {
@@ -57,7 +55,7 @@ export function createSteamProtoContext(
 
   const messageHandler =
     instances?.messageHandler ??
-    MessageHandler({
+    MessageHandlerFactory({
       connection,
       emitter,
       protos,
@@ -65,6 +63,11 @@ export function createSteamProtoContext(
       serviceCallMessenger,
       session,
       heartBeat,
+      onLoggedOff: () => {
+        const loggedOffErr = new SteamProtocolError("Logged off by Steam", "protocol");
+        protoMessenger.cleanUp(loggedOffErr);
+        serviceCallMessenger.cleanUp(loggedOffErr);
+      },
     });
 
   return {
@@ -79,9 +82,3 @@ export function createSteamProtoContext(
     heartBeat,
   };
 }
-
-const ContextCreator = {
-  create: createSteamProtoContext,
-};
-
-export { ContextCreator };

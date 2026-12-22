@@ -5,13 +5,14 @@
 import { EMsg, EMsgMapToProtoName, EMsgMapToResponse } from "@/common/steam-language";
 import type { Connection } from "@/connection/connection";
 import { SteamProtoConstants } from "@/steam-protocol/constants";
-import type { ProtoManager as SteamProtoManager } from "@/steam-protocol/proto-manager";
-import { ProtoMessengerError } from "../error";
+import { ProtoMessengerError } from "@/steam-protocol/error";
+import type { ProtoManager } from "@/steam-protocol/proto-manager";
 import { JobIdGenerator } from "./common/job-id-generator";
 import type { ProtoHeaderBuilder } from "./common/proto-header-builder";
 import type { MessengerRequestOptions, ProtoRequestMessage, ProtoResponseMessage } from "./types";
 
 const PENDING_REQUEST_TIMEOUT_MS = 30_000;
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const MAX_PENDING_REQUESTS = 1_000;
 const CLEANUP_ERROR_MESSAGE = "Cancelled by ProtoMessenger";
 
@@ -27,13 +28,13 @@ type PendingProtoEntry = {
 export class ProtoMessenger {
   private readonly pendingByJobId = new Map<bigint, PendingProtoEntry>();
   private readonly pendingByEMsg = new Map<EMsg, PendingProtoEntry[]>();
-  private readonly protos: SteamProtoManager;
+  private readonly protos: ProtoManager;
   private readonly connection: Connection;
   private readonly headerBuilder: ProtoHeaderBuilder;
   private readonly jobIdGenerator: JobIdGenerator;
 
   constructor(
-    protos: SteamProtoManager,
+    protos: ProtoManager,
     connection: Connection,
     headerBuilder: ProtoHeaderBuilder,
     jobIdGenerator: JobIdGenerator = new JobIdGenerator(),
@@ -44,18 +45,25 @@ export class ProtoMessenger {
     this.jobIdGenerator = jobIdGenerator;
   }
 
-  sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
+  public async sendWithResponse<K extends EMsg, T extends EMsg | undefined = undefined>(
     req: ProtoRequestMessage<K, T>,
     options?: MessengerRequestOptions,
   ): Promise<ProtoResponseMessage<K, T>> {
+    if (options?.signal?.aborted) {
+      throw new ProtoMessengerError(`Request aborted for eMsg: ${req.eMsg}`, options.signal.reason);
+    }
+
     const eMsgRes = this.resolveResponseEMsg(req);
     const effectiveTimeout = options?.timeoutMs ?? PENDING_REQUEST_TIMEOUT_MS;
     if (
       typeof effectiveTimeout !== "number" ||
       !Number.isFinite(effectiveTimeout) ||
-      effectiveTimeout <= 0
+      effectiveTimeout <= 0 ||
+      effectiveTimeout > MAX_TIMER_DELAY_MS
     ) {
-      throw new ProtoMessengerError("timeoutMs must be a positive finite number");
+      throw new ProtoMessengerError(
+        `timeoutMs must be a positive finite number <= ${MAX_TIMER_DELAY_MS}`,
+      );
     }
     if (this.pendingByJobId.size >= MAX_PENDING_REQUESTS) {
       throw new ProtoMessengerError(`Maximum pending requests (${MAX_PENDING_REQUESTS}) exceeded`);
@@ -64,31 +72,30 @@ export class ProtoMessenger {
     const jobIdSource = this.nextJobId();
     const packet = this.encodeProtoPacket(req.eMsg, req.payload, jobIdSource);
 
-    if (options?.signal?.aborted) {
-      return Promise.reject(
-        new ProtoMessengerError(`Request aborted for eMsg: ${req.eMsg}`, options.signal.reason),
-      );
-    }
-
     // Steam echoes `jobid_target` on some proto responses and omits it on others.
     // Track each request by both its unique jobId and a FIFO queue per expected eMsgRes,
     // removing from both synchronously on settlement so concurrent calls never collide.
-    let entry!: PendingProtoEntry;
+    let registeredEntry: PendingProtoEntry | undefined;
     const resultPromise = new Promise<Record<string, unknown>>((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        if (!this.pendingByJobId.has(jobIdSource)) {
-          return;
-        }
-        this.removeEntry(entry);
-        reject(
-          new ProtoMessengerError(
-            `Timeout waiting for response for eMsg ${eMsgRes} (jobId ${jobIdSource}) after ${effectiveTimeout}ms`,
-          ),
-        );
-      }, effectiveTimeout);
-      timeout?.unref?.();
+      const entry: PendingProtoEntry = {
+        jobId: jobIdSource,
+        eMsgRes,
+        resolve,
+        reject,
+        timeout: setTimeout(() => {
+          if (!this.pendingByJobId.has(jobIdSource)) {
+            return;
+          }
+          this.removeEntry(entry);
+          reject(
+            new ProtoMessengerError(
+              `Timeout waiting for response for eMsg ${eMsgRes} (jobId ${jobIdSource}) after ${effectiveTimeout}ms`,
+            ),
+          );
+        }, effectiveTimeout),
+      };
+      entry.timeout?.unref?.();
 
-      let abortCleanup: (() => void) | undefined;
       if (options?.signal) {
         const signal = options.signal;
         const onAbort = () => {
@@ -99,19 +106,12 @@ export class ProtoMessenger {
           reject(new ProtoMessengerError(`Request aborted for eMsg: ${req.eMsg}`, signal.reason));
         };
         signal.addEventListener("abort", onAbort, { once: true });
-        abortCleanup = () => {
+        entry.abortCleanup = () => {
           signal.removeEventListener("abort", onAbort);
         };
       }
 
-      entry = {
-        jobId: jobIdSource,
-        eMsgRes,
-        resolve,
-        reject,
-        timeout,
-        abortCleanup,
-      };
+      registeredEntry = entry;
       this.pendingByJobId.set(jobIdSource, entry);
       const queue = this.pendingByEMsg.get(eMsgRes);
       if (queue) {
@@ -122,13 +122,13 @@ export class ProtoMessenger {
     });
 
     const failPending = (err: unknown) => {
-      if (!this.pendingByJobId.has(jobIdSource)) {
+      if (!this.pendingByJobId.has(jobIdSource) || !registeredEntry) {
         return;
       }
       const sendErr =
         err instanceof Error ? err : new ProtoMessengerError("Failed to send proto message", err);
-      this.removeEntry(entry);
-      entry.reject(sendErr);
+      this.removeEntry(registeredEntry);
+      registeredEntry.reject(sendErr);
     };
 
     try {
@@ -175,11 +175,11 @@ export class ProtoMessenger {
     return true;
   }
 
-  public cleanUp(): void {
+  public cleanUp(error?: Error): void {
     const entries = [...this.pendingByJobId.values()];
     this.pendingByJobId.clear();
     this.pendingByEMsg.clear();
-    const err = new ProtoMessengerError(CLEANUP_ERROR_MESSAGE);
+    const err = error ?? new ProtoMessengerError(CLEANUP_ERROR_MESSAGE);
     for (const entry of entries) {
       clearTimeout(entry.timeout);
       entry.abortCleanup?.();
@@ -256,14 +256,17 @@ export class ProtoMessenger {
   private resolveResponseEMsg<K extends EMsg, T extends EMsg | undefined>(
     req: ProtoRequestMessage<K, T>,
   ): EMsg {
-    const eMsgRes = req.eMsgRes ?? EMsgMapToResponse[req.eMsg as keyof typeof EMsgMapToResponse];
+    const eMsgRes =
+      req.eMsgRes ??
+      (Object.hasOwn(EMsgMapToResponse, req.eMsg)
+        ? EMsgMapToResponse[req.eMsg as keyof typeof EMsgMapToResponse]
+        : undefined);
     if (eMsgRes === undefined) {
       throw new ProtoMessengerError(`Missing response mapping for eMsg: ${req.eMsg}`);
     }
     return eMsgRes;
   }
 
-  // Resolve proto message name while applying special rules for certain eMsg types.
   private getProtoName(eMsg: EMsg): string {
     if (
       eMsg === EMsg.k_EMsgClientGamesPlayedWithDataBlob ||
@@ -272,7 +275,9 @@ export class ProtoMessenger {
       eMsg = EMsg.k_EMsgClientGamesPlayed;
     }
 
-    const protoName = EMsgMapToProtoName[eMsg as keyof typeof EMsgMapToProtoName];
+    const protoName = Object.hasOwn(EMsgMapToProtoName, eMsg)
+      ? EMsgMapToProtoName[eMsg as keyof typeof EMsgMapToProtoName]
+      : undefined;
 
     if (!protoName) {
       throw new ProtoMessengerError(`Missing proto mapping for eMsg: ${eMsg}`);

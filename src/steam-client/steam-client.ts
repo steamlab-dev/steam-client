@@ -10,7 +10,7 @@ import {
 } from "@/common/steam-language";
 import { ETokenRenewalType } from "@/common/steam-language/steam/enums";
 import { TypedEventEmitter } from "@/common/typed-event-emitter";
-import { isValidWebAccessToken, jwtToJson } from "@/common/utils";
+import { isValidRefreshToken, isValidWebAccessToken } from "@/common/utils";
 import type { ConnectionOptions, DisconnectMsg, SteamCMServer } from "@/connection/types";
 import type { CMServerDiscovery } from "@/steam-client/cm-discovery";
 import { defaultCMDiscovery } from "@/steam-client/cm-discovery";
@@ -18,13 +18,13 @@ import type { ConnectionCoordinator } from "@/steam-client/connection-coordinato
 import { defaultConnectionCoordinator } from "@/steam-client/connection-coordinator";
 import { SteamClientError } from "@/steam-client/error";
 import { classifyEResult, classifyFailure } from "@/steam-client/failure-classifier";
-import { GamesPlayedTracker } from "@/steam-client/games-played-tracker";
+import { GamesPlayedTracker, validateGameIds } from "@/steam-client/games-played-tracker";
 import {
   authenticateWithCredentials,
   authenticateWithQr,
   extractSteamIdFromRefreshToken,
 } from "@/steam-client/login-flow";
-import { ClientPlayingSessionState } from "@/steam-client/message-handlers/client-playing-session-state";
+import { isValidPersonaState } from "@/steam-client/persona-state";
 import {
   computeReconnectDelayMs,
   resolveReconnectConfig,
@@ -34,7 +34,6 @@ import {
 import { initiateServices } from "@/steam-client/services";
 import type { Services } from "@/steam-client/services/types";
 import { buildClientLogonPayload } from "@/steam-client/services/utils";
-import { SessionManager } from "@/steam-client/session-manager";
 import type {
   ClientState,
   CoordinatorPermit,
@@ -76,6 +75,19 @@ const DEFAULT_CONNECTION_TIMEOUT_MS = 15_000;
 
 type ResolvedSteamClientOptions = SteamClientOptions & { timeout: number };
 
+function sanitizeLogonOverrides(
+  overrides?: Partial<SteamProtos["CMsgClientLogon"]>,
+): Partial<SteamProtos["CMsgClientLogon"]> | undefined {
+  if (!overrides || typeof overrides !== "object") {
+    return undefined;
+  }
+  const cloned = { ...overrides };
+  delete cloned.password;
+  delete cloned.access_token;
+  delete cloned.login_key;
+  return cloned;
+}
+
 /**
  * High-level reusable Steam client managing transport, CM discovery, shared multi-client
  * outage coordination, authentication, unified logon, gameplay state, and automatic reconnect.
@@ -89,25 +101,28 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   private readonly protos: ProtoManager;
   private readonly steamProtocol: SteamProtocol;
   private readonly gamesPlayedTracker: GamesPlayedTracker;
-  private readonly session: SessionManager;
 
   private _state: ClientState = "disconnected";
+  private _playingBlocked = false;
+  private _playingStateKnown = false;
   private recentReauthentication = true;
   private loginLock = false;
+  private rotatingCM = false;
   private manualDisconnect = false;
   private hasAuthenticatedSession = false;
   private lastCellId?: number;
-  private lastDiscoveredCellId?: number;
   private savedReconnectSession?: SavedReconnectSession;
   private currentRefreshToken?: string;
   private cachedWebAccessToken?: string;
   private webAccessTokenInFlight?: Promise<string>;
   private sessionGeneration = 0;
+  private gameplaySeq = 0;
   private pendingGamesToRestore?: bigint[];
   private reconnectAbortController?: AbortController;
   private reconnectLoopPromise?: Promise<void>;
   private activeConnectController?: AbortController;
   private activeLoginController?: AbortController;
+  private readonly pendingMessageWaiters = new Set<(error: SteamClientError) => void>();
 
   /** Steam RPC service wrappers (e.g. `authentication`, `player`, `store`). */
   readonly services: Services;
@@ -137,7 +152,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
     this.services = initiateServices(this.steamProtocol);
     this.gamesPlayedTracker = new GamesPlayedTracker();
-    this.session = new SessionManager();
 
     this.addDefaultMsgHandlers();
   }
@@ -147,14 +161,9 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     return this._state;
   }
 
-  /** Whether the underlying transport is currently connected or connecting. */
+  /** Whether the underlying transport is currently connected and ready. */
   get isConnected(): boolean {
-    return (
-      this._state === "connected" ||
-      this._state === "loggingIn" ||
-      this._state === "loggedIn" ||
-      this.steamProtocol.hasActiveConnection()
-    );
+    return this.steamProtocol.isConnected();
   }
 
   /** Whether an authenticated Steam session is currently active. */
@@ -174,7 +183,15 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
   /** Whether gameplay is currently blocked by another logged-in client on this account. */
   get playingBlocked(): boolean {
-    return this.session.playingBlocked;
+    return this._playingBlocked;
+  }
+
+  /**
+   * Whether `playingBlocked` has been confirmed by a `ClientPlayingSessionState` notification
+   * from Steam during the current session (vs. still holding the initial default `false`).
+   */
+  get playingStateKnown(): boolean {
+    return this._playingStateKnown;
   }
 
   /** Currently configured or discovered Steam CM server (`undefined` until resolved). */
@@ -190,35 +207,50 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
    * @throws {SteamClientError} If CM discovery or the protocol connection fails.
    */
   async connect(signal?: AbortSignal): Promise<void> {
-    this.manualDisconnect = false;
-    this.cancelReconnectLoop();
-
-    if (this.steamProtocol.hasActiveConnection()) {
+    if (
+      this.loginLock ||
+      this.activeConnectController ||
+      this.steamProtocol.hasActiveConnection()
+    ) {
       throw new SteamClientError("There's an active connection", "session");
     }
 
-    this.setState("connecting", "connect requested");
+    if (signal?.aborted) {
+      throw new SteamClientError("Connection cancelled", "session", signal.reason);
+    }
+
+    this.manualDisconnect = false;
+    this.cancelReconnectLoop();
 
     const connectController = new AbortController();
     this.activeConnectController = connectController;
+    this.setState("connecting", "connect requested");
+
     const connectSignal = signal
       ? AbortSignal.any([signal, connectController.signal])
       : connectController.signal;
 
     try {
       await this.connectWithCoordinator({ signal: connectSignal });
-      if (connectController.signal.aborted) {
-        throw new SteamClientError(
-          "Connection cancelled",
-          "session",
-          connectController.signal.reason,
-        );
+      if (connectSignal.aborted) {
+        throw new SteamClientError("Connection cancelled", "session", connectSignal.reason);
       }
       this.setState("connected", "transport ready");
     } catch (err) {
-      this.bestEffortProtocolCleanup();
-      this.resetClientState();
-      this.setState("disconnected", err instanceof Error ? err.message : "connection failed");
+      if (this.activeConnectController === connectController) {
+        this.bestEffortProtocolCleanup();
+        this.resetClientState();
+        this.setState("disconnected", err instanceof Error ? err.message : "connection failed");
+      } else if (
+        this.activeConnectController === undefined &&
+        this._state === "disconnected" &&
+        !this.loginLock &&
+        !this.reconnectLoopPromise &&
+        this.steamProtocol.hasActiveConnection()
+      ) {
+        // Close a transport that finished opening after disconnect() cleared activeConnectController.
+        this.bestEffortProtocolCleanup();
+      }
       if (err instanceof SteamClientError) {
         throw err;
       }
@@ -259,6 +291,10 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       }
       throw new SteamClientError("Failed to disconnect", "client", err);
     } finally {
+      if (!this.options.steamCM) {
+        this.resolvedConnectionOptions.steamCM = { host: "", port: 0 };
+      }
+      this.rejectPendingMessageWaiters(disconnectErr);
       this.resetClientState();
       this.setState("disconnected", "manual disconnect");
     }
@@ -282,9 +318,19 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     if (this.isLoggedIn) {
       throw new SteamClientError("Already logged in", "session");
     }
+    if (this.activeConnectController || this._state === "connecting") {
+      throw new SteamClientError("Connection is still in progress", "session");
+    }
+    if (this._state === "reconnecting") {
+      throw new SteamClientError("Client is currently reconnecting", "session");
+    }
+    if (this._state !== "connected" || !this.steamProtocol.isConnected()) {
+      throw new SteamClientError("Not connected", "session");
+    }
+
+    this.validateLoginInputs(credentials, options);
 
     this.manualDisconnect = false;
-    this.cancelReconnectLoop();
     this.loginLock = true;
     const previousState = this._state;
     this.setState("loggingIn", "login started");
@@ -293,10 +339,13 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.activeLoginController = disconnectController;
     let disconnectedDuringLogin = false;
     const onDisconnectAbort = () => {
+      if (this.rotatingCM) {
+        return;
+      }
       disconnectedDuringLogin = true;
       disconnectController.abort(new SteamClientError("Disconnected while logging in", "session"));
     };
-    this.once("disconnected", onDisconnectAbort);
+    this.on("disconnected", onDisconnectAbort);
 
     const pollSignal = options?.signal
       ? AbortSignal.any([options.signal, disconnectController.signal])
@@ -305,7 +354,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     try {
       return await this.completeLoginFlow(credentials, pollSignal, options);
     } catch (err) {
-      if (this._state === "loggingIn") {
+      if ((this._state as ClientState) === "loggingIn") {
         const nextState =
           disconnectedDuringLogin ||
           disconnectController.signal.aborted ||
@@ -364,6 +413,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         }
         this.off(msgName, onMessage);
         this.off("disconnected", onDisconnected);
+        this.pendingMessageWaiters.delete(onManualDisconnect);
         options?.signal?.removeEventListener("abort", onAbort);
       };
 
@@ -393,6 +443,11 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         );
       };
 
+      const onManualDisconnect = (error: SteamClientError) => {
+        cleanup();
+        reject(error);
+      };
+
       const onAbort = () => {
         cleanup();
         reject(
@@ -420,6 +475,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       options?.signal?.addEventListener("abort", onAbort, { once: true });
       this.on(msgName, onMessage);
       this.once("disconnected", onDisconnected);
+      this.pendingMessageWaiters.add(onManualDisconnect);
     });
   }
 
@@ -430,6 +486,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
    */
   async setPlayingGames(gameId: GameId | GameId[], options?: PlayGamesOptions): Promise<string[]> {
     let previousSnapshot: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]> | undefined;
+    const seq = ++this.gameplaySeq;
     try {
       if (!this.steamProtocol.isLoggedIn()) {
         throw new SteamClientError("Not logged in", "session");
@@ -443,11 +500,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         return [];
       }
 
-      await this.ensurePlayingNotBlocked(options?.allowKick ?? false);
+      // Validate game IDs and 32-game cap BEFORE kicking another active Steam session.
+      const normalizedIds = validateGameIds(gameIds);
+
+      await this.ensurePlayingNotBlocked(options);
+
+      if (this.gameplaySeq !== seq) {
+        return this.playingGames;
+      }
+      if (!this.steamProtocol.isLoggedIn()) {
+        throw new SteamClientError("Not logged in", "session");
+      }
 
       const steamId = this.steamProtocol.getSession().steamId;
       const snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
-      const games_played = this.gamesPlayedTracker.replace(gameIds, steamId);
+      const games_played = this.gamesPlayedTracker.replace(normalizedIds, steamId);
       previousSnapshot = snapshot;
 
       this.sendGamesPlayed(games_played);
@@ -469,6 +536,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
    * updates Steam with the remaining list. When called without arguments, stops all tracked games.
    */
   stopPlaying(gameId?: GameId | GameId[]): string[] {
+    this.gameplaySeq += 1;
     const previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
     let untracked = false;
     try {
@@ -525,17 +593,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     }
 
     const generation = this.sessionGeneration;
+    const wantsRotation =
+      options?.renewalType !== undefined &&
+      options.renewalType !== ETokenRenewalType.k_ETokenRenewalType_None;
 
-    if (!options?.forceRefresh && this.webAccessTokenInFlight) {
+    if (!options?.forceRefresh && !wantsRotation && this.webAccessTokenInFlight) {
       return this.raceWithAbortSignal(this.webAccessTokenInFlight, options?.signal);
     }
 
     const fetchPromise = this.fetchWebAccessToken(
       generation,
-      options?.forceRefresh ? options.signal : undefined,
+      options?.forceRefresh || wantsRotation ? options?.signal : undefined,
+      options?.renewalType,
     );
 
-    if (!options?.forceRefresh) {
+    if (!options?.forceRefresh && !wantsRotation) {
       const trackedPromise = fetchPromise.finally(() => {
         if (this.webAccessTokenInFlight === trackedPromise) {
           this.webAccessTokenInFlight = undefined;
@@ -549,11 +621,23 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   }
 
   /**
-   * Updates the account's online persona state (e.g. `steamEnums.EPersonaState.Online`, `Invisible`, `Away`).
-   * Also updates the saved reconnect session so auto-reconnect restores the new persona state.
+   * Updates the account's online persona state (e.g. `EPersonaState.Online`, `Invisible`, `Away`).
+   * Also updates the saved reconnect session so auto-reconnect restores the new persona state,
+   * including when called while the client is currently `"reconnecting"`.
    */
   setPersonaState(personaState: number): void {
+    if (!isValidPersonaState(personaState)) {
+      throw new SteamClientError(
+        `Invalid personaState: ${String(personaState)}. Expected an EPersonaState integer (0-7).`,
+        "validation",
+      );
+    }
+
     if (!this.steamProtocol.isLoggedIn()) {
+      if (this._state === "reconnecting" && this.savedReconnectSession) {
+        this.savedReconnectSession.personaState = personaState;
+        return;
+      }
       throw new SteamClientError("Not logged in", "session");
     }
 
@@ -610,7 +694,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   /**
    * Registers custom Steam protocol message handlers. Handlers persist across reconnects.
    */
-  addMsgHandler(...msgHandler: MsgHandler[]) {
+  addMsgHandler(...msgHandler: MsgHandler[]): void {
     try {
       this.steamProtocol.addMessageHandler(...msgHandler);
     } catch (err) {
@@ -618,6 +702,58 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         throw err;
       }
       throw new SteamClientError("Failed to add message handler", "client", err);
+    }
+  }
+
+  /** Releases client connections, timers, and listeners for explicit resource management (`using`). */
+  [Symbol.dispose](): void {
+    this.disconnect();
+  }
+
+  private validateLoginInputs(credentials: LoginCredentials, options?: LoginOptions): void {
+    if (!credentials || typeof credentials !== "object") {
+      throw new SteamClientError("Login credentials must be an object", "validation");
+    }
+
+    if (
+      options?.personaState !== undefined &&
+      options.personaState !== null &&
+      !isValidPersonaState(options.personaState)
+    ) {
+      throw new SteamClientError(
+        `Invalid personaState: ${String(options.personaState)}. Expected an EPersonaState integer (0-7) or null.`,
+        "validation",
+      );
+    }
+
+    if ("refreshToken" in credentials) {
+      if (!credentials.refreshToken) {
+        throw new SteamClientError("refreshToken is required", "validation");
+      }
+      if (!isValidRefreshToken(credentials.refreshToken)) {
+        throw new SteamClientError("Invalid or expired refresh token", "validation");
+      }
+      extractSteamIdFromRefreshToken(credentials.refreshToken);
+      return;
+    }
+
+    if ("qr" in credentials) {
+      if (!credentials.qr || typeof credentials.qr.onChallenge !== "function") {
+        throw new SteamClientError("qr.onChallenge callback is required", "validation");
+      }
+      return;
+    }
+
+    const accountName =
+      typeof credentials.accountName === "string" ? credentials.accountName.trim() : "";
+    if (!accountName || typeof credentials.password !== "string" || !credentials.password) {
+      throw new SteamClientError("accountName and password are required", "validation");
+    }
+    if (options?.preferred2faMethod === "code" && typeof credentials.onGuardCode !== "function") {
+      throw new SteamClientError(
+        "onGuardCode callback is required when preferred2faMethod is 'code'",
+        "validation",
+      );
     }
   }
 
@@ -633,9 +769,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     let tokens: LoginResult["tokens"];
 
     if ("refreshToken" in credentials) {
-      if (!credentials.refreshToken) {
-        throw new SteamClientError("refreshToken is required", "validation");
-      }
       refreshToken = credentials.refreshToken;
       steamId = extractSteamIdFromRefreshToken(refreshToken);
       machineName = credentials.machineName;
@@ -657,14 +790,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       tokens = authSession.tokens;
     }
 
+    const safeOverrides = sanitizeLogonOverrides(options?.logonOverrides);
     const logonPayload: SteamProtos["CMsgClientLogon"] = {
+      ...(safeOverrides ?? {}),
       access_token: refreshToken,
       ...(machineName !== undefined ? { machine_name: machineName } : {}),
       ...(machineId !== undefined ? { machine_id: machineId } : {}),
-      ...(options?.logonOverrides ?? {}),
     };
 
-    const logon = await this.performLogonWithRotation(steamId, logonPayload, options, pollSignal);
+    const logon = await this.performLogonWithRotation(
+      steamId,
+      logonPayload,
+      options,
+      options?.signal,
+      pollSignal,
+    );
 
     this.hasAuthenticatedSession = true;
     this.sessionGeneration += 1;
@@ -679,7 +819,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         machineName,
         machineId,
         personaState: options?.personaState === undefined ? 1 : options.personaState,
-        logonOverrides: options?.logonOverrides,
+        logonOverrides: safeOverrides,
       };
     }
 
@@ -703,20 +843,30 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     let targetCM: SteamCMServer | undefined = this.options.steamCM;
 
     try {
+      if (opts?.signal?.aborted) {
+        throw new SteamClientError("Connection cancelled", "session", opts.signal.reason);
+      }
+
       if (!this.options.steamCM) {
-        const discoveredCellId = this.lastCellId ?? 0;
         targetCM = await this.cmDiscovery.resolve({
           proxy: this.options.proxy,
           timeout: this.options.timeout,
           cellId: this.lastCellId,
           exclude: opts?.excludeCM,
+          signal: opts?.signal,
         });
-        this.lastDiscoveredCellId = discoveredCellId;
+        if (opts?.signal?.aborted) {
+          throw new SteamClientError("Connection cancelled", "session", opts.signal.reason);
+        }
         this.resolvedConnectionOptions.steamCM = targetCM;
-        await this.steamProtocol.connect({ steamCM: targetCM });
+        await this.steamProtocol.connect({ steamCM: targetCM }, opts?.signal);
       } else {
         this.resolvedConnectionOptions.steamCM = this.options.steamCM;
-        await this.steamProtocol.connect();
+        await this.steamProtocol.connect(undefined, opts?.signal);
+      }
+
+      if (opts?.signal?.aborted) {
+        throw new SteamClientError("Connection cancelled", "session", opts.signal.reason);
       }
 
       if (targetCM && !this.options.steamCM) {
@@ -725,10 +875,11 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       permit.reportOutcome("connect", "success", targetCM);
       return targetCM;
     } catch (err) {
-      if (targetCM && !this.options.steamCM) {
+      const category = classifyFailure(err);
+      if (targetCM && !this.options.steamCM && category !== "cancelled") {
         this.cmDiscovery.markFailure(targetCM, this.options.proxy);
       }
-      permit.reportOutcome("connect", toCoordinatorOutcome(classifyFailure(err)), targetCM);
+      permit.reportOutcome("connect", toCoordinatorOutcome(category), targetCM);
       throw err;
     } finally {
       if (!opts?.existingPermit) {
@@ -741,11 +892,12 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     steamId: bigint,
     req: SteamProtos["CMsgClientLogon"],
     options?: LoginOptions,
-    signal?: AbortSignal,
+    userSignal?: AbortSignal,
+    pollSignal?: AbortSignal,
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
     const canRotateCM = !this.options.steamCM;
     const maxAttempts = canRotateCM ? MAX_CM_ROTATION_ATTEMPTS : 1;
-    const effectiveOptions = signal ? { ...options, signal } : options;
+    const effectiveOptions = pollSignal ? { ...options, signal: pollSignal } : options;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
@@ -755,19 +907,25 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         if (
           !canRotateCM ||
           category !== "cm_rotate" ||
-          signal?.aborted ||
+          userSignal?.aborted ||
+          this.manualDisconnect ||
           attempt + 1 >= maxAttempts
         ) {
           throw err;
         }
 
         const failedCM = this.resolvedConnectionOptions.steamCM;
-        this.bestEffortProtocolCleanup();
-        this.resetClientState();
-        await this.connectWithCoordinator({
-          signal,
-          excludeCM: failedCM,
-        });
+        this.rotatingCM = true;
+        try {
+          this.bestEffortProtocolCleanup();
+          this.resetClientState();
+          await this.connectWithCoordinator({
+            signal: userSignal,
+            excludeCM: failedCM,
+          });
+        } finally {
+          this.rotatingCM = false;
+        }
       }
     }
 
@@ -779,6 +937,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     req: SteamProtos["CMsgClientLogon"],
     options?: LoginOptions,
     existingPermit?: CoordinatorPermit,
+    resolvePersonaState?: () => number | null,
   ): Promise<SteamProtos["CMsgClientLogOnResponse"]> {
     const permit =
       existingPermit ??
@@ -806,6 +965,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
           protoName: "CMsgClientLogOnResponse",
           eresultCode: res.eresult ?? EResult.Fail,
           eMsg: EMsg.k_EMsgClientLogOnResponse,
+          response: res as Record<string, unknown>,
         });
       }
 
@@ -814,7 +974,10 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       }
       permit.reportOutcome("logon", "success", currentCM);
 
-      this.applyPostLogonEffects(res, options?.personaState);
+      this.applyPostLogonEffects(
+        res,
+        resolvePersonaState ? resolvePersonaState() : options?.personaState,
+      );
       return res;
     } catch (err) {
       const category = classifyFailure(err);
@@ -834,7 +997,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     res: SteamProtos["CMsgClientLogOnResponse"],
     requestedPersonaState?: number | null,
   ): void {
-    const previousCellId = this.lastDiscoveredCellId;
     if (typeof res.cell_id === "number") {
       this.lastCellId = res.cell_id;
     }
@@ -860,7 +1022,8 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     }
 
     if (!this.options.steamCM && (res.eresult === undefined || res.eresult === EResult.OK)) {
-      const shouldForceRefresh = typeof res.cell_id === "number" && res.cell_id !== previousCellId;
+      const cachedCellId = this.cmDiscovery.getCachedCellId?.(this.options.proxy);
+      const shouldForceRefresh = typeof res.cell_id === "number" && res.cell_id !== cachedCellId;
       void this.cmDiscovery
         .refresh({
           proxy: this.options.proxy,
@@ -868,18 +1031,13 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
           cellId: res.cell_id,
           force: shouldForceRefresh,
         })
-        .then(() => {
-          if (typeof res.cell_id === "number") {
-            this.lastDiscoveredCellId = res.cell_id;
-          }
-        })
         .catch(() => {
           // Best-effort refresh; never fail logon on transient directory errors.
         });
     }
   }
 
-  private addDefaultMsgHandlers() {
+  private addDefaultMsgHandlers(): void {
     const loggedOffHandler: MsgHandler = {
       canHandle: (message) => message.eMsg === EMsg.k_EMsgClientLoggedOff,
       handle: (message) => {
@@ -892,23 +1050,26 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         return undefined;
       },
     };
-    const playingSessionStateHandler = new ClientPlayingSessionState(
-      this.session,
-      this.gamesPlayedTracker,
-    );
-    const playingStateWrapper: MsgHandler = {
-      canHandle: (message) => playingSessionStateHandler.canHandle(message),
+    const playingSessionStateHandler: MsgHandler = {
+      canHandle: (message) => message.eMsg === EMsg.k_EMsgClientPlayingSessionState,
       handle: (message) => {
-        const res = playingSessionStateHandler.handle(message);
-        if (this.session.playingBlocked) {
+        if (!("body" in message) || !message.body || typeof message.body !== "object") {
+          return undefined;
+        }
+        const body = message.body as SteamProtos["CMsgClientPlayingSessionState"];
+        const playingBlocked = Boolean(body.playing_blocked);
+        this._playingBlocked = playingBlocked;
+        this._playingStateKnown = true;
+        if (playingBlocked) {
+          this.gamesPlayedTracker.clear();
           // Another PC/client explicitly claimed the playing session; do not fight it on reconnect.
           this.pendingGamesToRestore = undefined;
         }
-        return res;
+        return undefined;
       },
     };
 
-    this.addMsgHandler(playingStateWrapper, loggedOffHandler);
+    this.addMsgHandler(playingSessionStateHandler, loggedOffHandler);
   }
 
   private handleLoggedOffMessage(body: SteamProtos["CMsgClientLoggedOff"]): void {
@@ -925,29 +1086,44 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
             : "infra_failure",
         this.getActiveDiscoveredCM(),
       );
-      this.snapshotGamesForReconnect();
+      if (category !== "rate_limit") {
+        this.snapshotGamesForReconnect();
+      }
     }
 
     this.resetClientState();
-    this.emit("loggedOff", body);
 
-    if (category === "fatal") {
+    const isFatalOrRateLimit = category === "fatal" || category === "rate_limit";
+    if (isFatalOrRateLimit) {
       this.clearReconnectSession();
-      this.setIdleState(`loggedOff fatal (${body.eresult ?? "unknown"})`);
-      return;
-    }
-
-    if (this.canAutoReconnect() && !this.reconnectLoopPromise) {
-      // Tear down the stale logged-off transport cleanly so disconnect events don't double-trigger.
+      this.setIdleState(`loggedOff ${category} (${body.eresult ?? "unknown"})`);
+    } else if (this.canAutoReconnect() && !this.reconnectLoopPromise) {
+      // Tear down the stale logged-off transport cleanly before emitting so user listeners see accurate state.
       this.bestEffortProtocolCleanup();
-      this.startReconnectLoop(`loggedOff (${body.eresult ?? "transient"})`);
-      return;
+    } else {
+      this.setIdleState(`loggedOff (${body.eresult ?? "unknown"})`);
     }
 
-    this.setIdleState(`loggedOff (${body.eresult ?? "unknown"})`);
+    try {
+      this.emit("loggedOff", body);
+    } finally {
+      if (
+        !isFatalOrRateLimit &&
+        this.canAutoReconnect() &&
+        !this.manualDisconnect &&
+        !this.loginLock &&
+        !this.reconnectLoopPromise &&
+        this._state !== "loggingIn"
+      ) {
+        this.startReconnectLoop(`loggedOff (${body.eresult ?? "transient"})`);
+      }
+    }
   }
 
   private handleUnexpectedDisconnect(msg?: DisconnectMsg): void {
+    if (this.rotatingCM) {
+      return;
+    }
     const alreadyReconnecting = Boolean(this.reconnectLoopPromise);
     const shouldAutoRecover =
       !this.manualDisconnect && !alreadyReconnecting && !this.loginLock && this.canAutoReconnect();
@@ -994,28 +1170,11 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.pendingGamesToRestore = undefined;
   }
 
-  private hasExpiredSavedRefreshToken(): boolean {
-    const token = this.savedReconnectSession?.refreshToken;
-    if (!token) {
-      return false;
-    }
-
-    try {
-      const { payload } = jwtToJson(token);
-      if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
-        return false;
-      }
-      return payload.exp <= Math.floor(Date.now() / 1000);
-    } catch {
-      return false;
-    }
-  }
-
   private snapshotGamesForReconnect(): void {
     if (
       !this.reconnectConfig.enabled ||
       !this.reconnectConfig.restoreGamesPlayed ||
-      this.session.playingBlocked
+      this._playingBlocked
     ) {
       return;
     }
@@ -1036,14 +1195,18 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.reconnectAbortController = controller;
     this.setState("reconnecting", reason);
 
-    const loop = this.runReconnectLoop(controller.signal, reason).finally(() => {
-      if (this.reconnectAbortController === controller) {
-        this.reconnectAbortController = undefined;
-      }
-      if (this.reconnectLoopPromise === loop) {
-        this.reconnectLoopPromise = undefined;
-      }
-    });
+    const loop = this.runReconnectLoop(controller.signal, reason)
+      .catch(() => {
+        // Never allow listener errors in reconnect loop to become unhandled rejections.
+      })
+      .finally(() => {
+        if (this.reconnectAbortController === controller) {
+          this.reconnectAbortController = undefined;
+        }
+        if (this.reconnectLoopPromise === loop) {
+          this.reconnectLoopPromise = undefined;
+        }
+      });
     this.reconnectLoopPromise = loop;
   }
 
@@ -1052,7 +1215,8 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     let lastReason = initialReason;
 
     while (!signal.aborted && !this.manualDisconnect) {
-      if (!this.reconnectConfig.tokenProvider && this.hasExpiredSavedRefreshToken()) {
+      const savedToken = this.savedReconnectSession?.refreshToken;
+      if (!this.reconnectConfig.tokenProvider && savedToken && !isValidRefreshToken(savedToken)) {
         const err = new SteamClientError(
           "Saved refresh token has expired and cannot be used to reconnect",
           "validation",
@@ -1078,7 +1242,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         this.reconnectConfig.baseDelayMs,
         this.reconnectConfig.maxDelayMs,
       );
-      this.emit("reconnecting", { attempt, delayMs, reason: lastReason });
+      this.safeEmit("reconnecting", { attempt, delayMs, reason: lastReason });
       await sleepWithSignal(delayMs, signal);
 
       if (signal.aborted || this.manualDisconnect) {
@@ -1094,13 +1258,9 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         continue;
       }
 
+      let result: LoginResult;
       try {
-        const result = await this.executeReconnectAttempt(tokenOutcome.token, signal);
-        if (signal.aborted || this.manualDisconnect) {
-          return;
-        }
-        this.emit("reconnected", result);
-        return;
+        result = await this.executeReconnectAttempt(tokenOutcome.token, signal);
       } catch (err) {
         if (signal.aborted || this.manualDisconnect) {
           return;
@@ -1114,13 +1274,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
         if (
           category === "fatal" ||
+          category === "rate_limit" ||
           category === "cancelled" ||
           attempt >= this.reconnectConfig.maxAttempts
         ) {
           this.failReconnect(err, lastReason);
           return;
         }
+        continue;
       }
+
+      if (signal.aborted || this.manualDisconnect) {
+        return;
+      }
+      this.safeEmit("reconnected", result);
+      return;
     }
   }
 
@@ -1154,11 +1322,21 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       return { stop: true, reason: err.message };
     }
 
+    if (!isValidRefreshToken(token)) {
+      const err = new SteamClientError(
+        "Invalid or expired refresh token for reconnect",
+        "validation",
+      );
+      this.failReconnect(err, err.message);
+      return { stop: true, reason: err.message };
+    }
+
     return { token, stop: false, reason: "" };
   }
 
   private async executeReconnectAttempt(token: string, signal: AbortSignal): Promise<LoginResult> {
     const saved = this.savedReconnectSession;
+    const steamId = extractSteamIdFromRefreshToken(token);
     const permit = await this.coordinator.acquire({
       proxy: this.options.proxy,
       signal,
@@ -1168,24 +1346,23 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     try {
       await this.connectWithCoordinator({ signal, existingPermit: permit });
 
-      const steamId = extractSteamIdFromRefreshToken(token);
+      const resolveReconnectPersonaState = () =>
+        this.reconnectConfig.restorePersonaState
+          ? this.savedReconnectSession !== undefined
+            ? this.savedReconnectSession.personaState
+            : 1
+          : null;
       const logon = await this.performSingleLogon(
         steamId,
         {
+          ...(saved?.logonOverrides ?? {}),
           access_token: token,
           ...(saved?.machineName !== undefined ? { machine_name: saved.machineName } : {}),
           ...(saved?.machineId !== undefined ? { machine_id: saved.machineId } : {}),
-          ...(saved?.logonOverrides ?? {}),
         },
-        {
-          signal,
-          personaState: this.reconnectConfig.restorePersonaState
-            ? saved !== undefined
-              ? saved.personaState
-              : 1
-            : null,
-        },
+        { signal },
         permit,
+        resolveReconnectPersonaState,
       );
 
       this.hasAuthenticatedSession = true;
@@ -1193,7 +1370,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       this.currentRefreshToken = token;
       this.cachedWebAccessToken = undefined;
       this.savedReconnectSession = {
-        ...(saved ?? { personaState: 1 }),
+        ...(this.savedReconnectSession ?? saved ?? { personaState: 1 }),
         refreshToken: token,
       };
       this.setState("loggedIn", "reconnected");
@@ -1211,7 +1388,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
     if (
       !this.reconnectConfig.restoreGamesPlayed ||
-      this.session.playingBlocked ||
+      this._playingBlocked ||
       !gamesToRestore ||
       gamesToRestore.length === 0
     ) {
@@ -1227,8 +1404,13 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
   private failReconnect(err: unknown, reason: string): void {
     this.clearReconnectSession();
+    const waiterErr =
+      err instanceof SteamClientError
+        ? err
+        : new SteamClientError("Reconnect failed", "session", err);
+    this.rejectPendingMessageWaiters(waiterErr);
     this.setState("disconnected", reason);
-    this.emit("reconnectFailed", err);
+    this.safeEmit("reconnectFailed", err);
   }
 
   private cancelReconnectLoop(): void {
@@ -1263,20 +1445,33 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     }
   }
 
-  private async ensurePlayingNotBlocked(allowKick: boolean): Promise<void> {
-    if (!this.session.playingBlocked) {
+  private async ensurePlayingNotBlocked(options?: PlayGamesOptions): Promise<void> {
+    if (!this._playingBlocked) {
       return;
     }
 
-    if (!allowKick) {
+    if (!options?.allowKick) {
       throw new SteamClientError("Playing session is blocked by another client", "gameplay");
     }
 
-    const kickRes = await this.steamProtocol.sendWithResponse({
+    const requestOptions: MessengerRequestOptions = {};
+    if (options.kickTimeoutMs !== undefined) {
+      requestOptions.timeoutMs = options.kickTimeoutMs;
+    }
+    if (options.signal !== undefined) {
+      requestOptions.signal = options.signal;
+    }
+    const hasRequestOptions =
+      requestOptions.timeoutMs !== undefined || requestOptions.signal !== undefined;
+
+    const kickReq = {
       eMsg: EMsg.k_EMsgClientKickPlayingSession,
       eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
-      payload: { only_stop_game: false },
-    });
+      payload: { only_stop_game: options.onlyStopGame ?? false },
+    };
+    const kickRes = hasRequestOptions
+      ? await this.steamProtocol.sendWithResponse(kickReq, requestOptions)
+      : await this.steamProtocol.sendWithResponse(kickReq);
     if (kickRes?.playing_blocked) {
       throw new SteamClientError("Playing session is still blocked by another client", "gameplay");
     }
@@ -1296,11 +1491,19 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     });
   }
 
-  private async fetchWebAccessToken(generation: number, signal?: AbortSignal): Promise<string> {
+  private async fetchWebAccessToken(
+    generation: number,
+    signal?: AbortSignal,
+    renewalType: ETokenRenewalType = ETokenRenewalType.k_ETokenRenewalType_None,
+  ): Promise<string> {
     const refreshToken =
       this.currentRefreshToken ??
       this.savedReconnectSession?.refreshToken ??
       (this.reconnectConfig.tokenProvider ? await this.reconnectConfig.tokenProvider() : undefined);
+
+    if (this.sessionGeneration !== generation || !this.isLoggedIn) {
+      throw new SteamClientError("Session changed while resolving refresh token", "session");
+    }
 
     if (!refreshToken) {
       throw new SteamClientError(
@@ -1313,7 +1516,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       {
         refresh_token: refreshToken,
         steamid: this.steamId,
-        renewal_type: ETokenRenewalType.k_ETokenRenewalType_None,
+        renewal_type: renewalType,
       },
       signal ? { signal } : undefined,
     );
@@ -1328,9 +1531,34 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
     if (this.sessionGeneration === generation && this.isLoggedIn) {
       this.cachedWebAccessToken = token;
+      if (
+        response.refresh_token &&
+        this.isValidRotatedRefreshToken(response.refresh_token, refreshToken)
+      ) {
+        this.currentRefreshToken = response.refresh_token;
+        if (this.savedReconnectSession) {
+          this.savedReconnectSession.refreshToken = response.refresh_token;
+        }
+        this.safeEmit("refreshTokenRotated", { refreshToken: response.refresh_token });
+      }
     }
 
     return token;
+  }
+
+  private isValidRotatedRefreshToken(token: string, previousToken: string): boolean {
+    if (token === previousToken || token === this.currentRefreshToken) {
+      return false;
+    }
+    if (!isValidRefreshToken(token)) {
+      return false;
+    }
+    try {
+      const tokenSteamId = extractSteamIdFromRefreshToken(token);
+      return this.steamId === 0n || tokenSteamId === this.steamId;
+    } catch {
+      return false;
+    }
   }
 
   private raceWithAbortSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -1364,12 +1592,22 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     });
   }
 
-  private resetClientState() {
+  private rejectPendingMessageWaiters(error: SteamClientError): void {
+    const waiters = [...this.pendingMessageWaiters];
+    this.pendingMessageWaiters.clear();
+    for (const rejectWaiter of waiters) {
+      rejectWaiter(error);
+    }
+  }
+
+  private resetClientState(): void {
     this.sessionGeneration += 1;
+    this.gameplaySeq += 1;
     this.cachedWebAccessToken = undefined;
     this.webAccessTokenInFlight = undefined;
     this.gamesPlayedTracker.clear();
-    this.session.reset();
+    this._playingBlocked = false;
+    this._playingStateKnown = false;
     this.recentReauthentication = true;
   }
 
@@ -1379,11 +1617,17 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       return;
     }
     this._state = next;
-    this.emit("stateChange", { previous, current: next, ...(reason ? { reason } : {}) });
+    this.safeEmit("stateChange", { previous, current: next, ...(reason ? { reason } : {}) });
   }
 
-  /** Releases client connections, timers, and listeners for explicit resource management (`using`). */
-  [Symbol.dispose](): void {
-    this.disconnect();
+  private safeEmit<K extends keyof SteamClientEvents>(
+    event: K,
+    ...args: SteamClientEvents[K] extends (...params: infer P) => unknown ? P : never
+  ): void {
+    try {
+      this.emit(event, ...args);
+    } catch {
+      // Isolate user-land listener exceptions so lifecycle transitions and reconnects cannot crash or tear down sessions.
+    }
   }
 }

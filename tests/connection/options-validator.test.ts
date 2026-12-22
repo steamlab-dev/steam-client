@@ -1,9 +1,10 @@
 /**
- * Unit tests for `ConnectionOptionsValidator` host, port, proxy, and timeout validation rules.
+ * Unit tests for `validateConnectionOptions` host, port, proxy, and timeout validation rules.
  */
 
 import { describe, expect, it } from "vitest";
-import { ConnectionOptionsValidator } from "@/connection/options-validator";
+import { ConnectionError } from "@/connection/error";
+import { validateConnectionOptions } from "@/connection/options-validator";
 import type { ConnectionOptions, ProxyConfiguration, SteamCMServer } from "@/connection/types";
 
 const validSteamCM: SteamCMServer = {
@@ -23,15 +24,15 @@ const validOptions: ConnectionOptions = {
   proxy: undefined,
 };
 
-describe("ConnectionOptionsValidator", () => {
+describe("validateConnectionOptions", () => {
   describe("validate (happy paths)", () => {
     it("should not throw for valid options without proxy", () => {
-      expect(() => ConnectionOptionsValidator.validate(validOptions)).not.toThrow();
+      expect(() => validateConnectionOptions(validOptions)).not.toThrow();
     });
 
     it("should not throw for valid options with proxy", () => {
       const opts: ConnectionOptions = { ...validOptions, proxy: validProxy };
-      expect(() => ConnectionOptionsValidator.validate(opts)).not.toThrow();
+      expect(() => validateConnectionOptions(opts)).not.toThrow();
     });
 
     it("should allow valid IPv6 steamCM host", () => {
@@ -42,7 +43,7 @@ describe("ConnectionOptionsValidator", () => {
           port: 27017,
         },
       };
-      expect(() => ConnectionOptionsValidator.validate(opts)).not.toThrow();
+      expect(() => validateConnectionOptions(opts)).not.toThrow();
     });
 
     it("should allow HTTP-family proxy protocols (http and https)", () => {
@@ -55,157 +56,165 @@ describe("ConnectionOptionsValidator", () => {
         proxy: { ...validProxy, protocol: "https" },
       };
 
-      expect(() => ConnectionOptionsValidator.validate(httpOptions)).not.toThrow();
-      expect(() => ConnectionOptionsValidator.validate(httpsOptions)).not.toThrow();
+      expect(() => validateConnectionOptions(httpOptions)).not.toThrow();
+      expect(() => validateConnectionOptions(httpsOptions)).not.toThrow();
     });
 
-    it("should allow empty proxy username and password", () => {
+    it("should allow HTTP proxy with non-empty username and empty password", () => {
       const opts: ConnectionOptions = {
         ...validOptions,
-        proxy: { ...validProxy, username: "", password: "" },
+        proxy: { ...validProxy, protocol: "http", username: "user", password: "" },
       };
-      expect(() => ConnectionOptionsValidator.validate(opts)).not.toThrow();
+      expect(() => validateConnectionOptions(opts)).not.toThrow();
     });
   });
 
   describe("timeout validation", () => {
-    it("should throw if timeout below min", () => {
-      const opts = { ...validOptions, timeout: 500 };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/Timeout must be/);
-    });
+    it("should throw ConnectionError('validator') if timeout below min or above max", () => {
+      try {
+        validateConnectionOptions({ ...validOptions, timeout: 500 });
+        expect.unreachable();
+      } catch (err) {
+        expect(err).toBeInstanceOf(ConnectionError);
+        expect((err as ConnectionError).subsystem).toBe("validator");
+      }
 
-    it("should throw if timeout above max", () => {
-      const opts = { ...validOptions, timeout: 50000 };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/Timeout must be/);
+      expect(() => validateConnectionOptions({ ...validOptions, timeout: 50000 })).toThrow(
+        /Timeout must be/,
+      );
     });
   });
 
   describe("steamCM validation", () => {
-    it("should throw if host missing", () => {
-      const opts = { ...validOptions, steamCM: { host: "", port: 27017 } };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(
-        /SteamCM host and port are required/,
-      );
+    it("should throw if host missing or non-string", () => {
+      expect(() =>
+        validateConnectionOptions({ ...validOptions, steamCM: { host: "", port: 27017 } }),
+      ).toThrow(/SteamCM host and port are required/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: 12345 as unknown as string, port: 27017 },
+        }),
+      ).toThrow(/SteamCM host and port are required/);
     });
 
-    it("should throw if port missing", () => {
-      const opts = {
-        ...validOptions,
-        steamCM: { host: "steam.example.com", port: 0 },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(
-        /SteamCM host and port are required/,
-      );
+    it("should throw if port missing or out of range", () => {
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "steam.example.com", port: undefined as unknown as number },
+        }),
+      ).toThrow(/SteamCM host and port are required/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "steam.example.com", port: 0 },
+        }),
+      ).toThrow(/SteamCM port must be/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "steam.example.com", port: 70000 },
+        }),
+      ).toThrow(/SteamCM port must be/);
     });
 
-    it("should throw if port out of range", () => {
-      const opts = {
-        ...validOptions,
-        steamCM: { host: "steam.example.com", port: 70000 },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/SteamCM port must be/);
-    });
-
-    it("should throw if hostname too long", () => {
-      const longHost = "a".repeat(256);
-      const opts = {
-        ...validOptions,
-        steamCM: { host: longHost, port: 27017 },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/hostname too long/);
-    });
-
-    it("should throw if hostname has control characters", () => {
-      const badHost = "bad\u0001host";
-      const opts = { ...validOptions, steamCM: { host: badHost, port: 27017 } };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(
-        /contains control characters/,
-      );
-    });
-
-    it("should throw if hostname has invalid label (starts or ends with hyphen)", () => {
-      const opts1 = {
-        ...validOptions,
-        steamCM: { host: "-badlabel.example.com", port: 27017 },
-      };
-      const opts2 = {
-        ...validOptions,
-        steamCM: { host: "badlabel-.example.com", port: 27017 },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts1)).toThrow(
-        /must be a valid IP address or hostname/,
-      );
-      expect(() => ConnectionOptionsValidator.validate(opts2)).toThrow(
-        /must be a valid IP address or hostname/,
-      );
+    it("should throw if hostname too long, has control chars, or invalid label", () => {
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "a".repeat(256), port: 27017 },
+        }),
+      ).toThrow(/hostname too long/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "bad\u0001host", port: 27017 },
+        }),
+      ).toThrow(/contains control characters/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "-badlabel.example.com", port: 27017 },
+        }),
+      ).toThrow(/must be a valid IP address or hostname/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          steamCM: { host: "badlabel-.example.com", port: 27017 },
+        }),
+      ).toThrow(/must be a valid IP address or hostname/);
     });
   });
 
   describe("proxy validation", () => {
-    it("should throw if host missing", () => {
-      const opts = { ...validOptions, proxy: { ...validProxy, host: "" } };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(
-        /Proxy host and port are required/,
-      );
-    });
-
-    it("should throw if port missing", () => {
-      const opts = { ...validOptions, proxy: { ...validProxy, port: 0 } };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(
-        /Proxy host and port are required/,
-      );
-    });
-
-    it("should throw if port out of range", () => {
-      const opts = { ...validOptions, proxy: { ...validProxy, port: 70000 } };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/Proxy port must be/);
-    });
-
-    it("should throw if hostname too long", () => {
-      const longHost = "a".repeat(256);
-      const opts = {
-        ...validOptions,
-        proxy: { ...validProxy, host: longHost },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/hostname too long/);
-    });
-
-    it("should throw if hostname has control characters", () => {
-      const badHost = "bad\u0001host";
-      const opts = { ...validOptions, proxy: { ...validProxy, host: badHost } };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(
-        /contains control characters/,
-      );
-    });
-
-    it("should throw if username exceeds 255 bytes", () => {
-      const longUsername = "u".repeat(256);
-      const opts = {
-        ...validOptions,
-        proxy: { ...validProxy, username: longUsername },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/username exceeds/);
-    });
-
-    it("should throw if password exceeds 255 bytes", () => {
-      const longPassword = "p".repeat(256);
-      const opts = {
-        ...validOptions,
-        proxy: { ...validProxy, password: longPassword },
-      };
-      expect(() => ConnectionOptionsValidator.validate(opts)).toThrow(/password exceeds/);
-    });
-
-    it("validates optional idleTimeoutMs", () => {
+    it("should throw if host/port missing or out of range", () => {
       expect(() =>
-        ConnectionOptionsValidator.validate({ ...validOptions, idleTimeoutMs: 60_000 }),
+        validateConnectionOptions({ ...validOptions, proxy: { ...validProxy, host: "" } }),
+      ).toThrow(/Proxy host and port are required/);
+      expect(() =>
+        validateConnectionOptions({ ...validOptions, proxy: { ...validProxy, port: 0 } }),
+      ).toThrow(/Proxy port must be/);
+      expect(() =>
+        validateConnectionOptions({ ...validOptions, proxy: { ...validProxy, port: 70000 } }),
+      ).toThrow(/Proxy port must be/);
+    });
+
+    it("should throw if proxy host too long or has control characters", () => {
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          proxy: { ...validProxy, host: "a".repeat(256) },
+        }),
+      ).toThrow(/hostname too long/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          proxy: { ...validProxy, host: "bad\u0001host" },
+        }),
+      ).toThrow(/contains control characters/);
+    });
+
+    it("should validate proxy username and password upfront", () => {
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          proxy: { ...validProxy, username: "u".repeat(256), password: "p" },
+        }),
+      ).toThrow(/username exceeds/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          proxy: { ...validProxy, username: "u", password: "p".repeat(256) },
+        }),
+      ).toThrow(/password exceeds/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          proxy: { ...validProxy, username: "u", password: "" },
+        }),
+      ).toThrow(/non-empty password/);
+      expect(() =>
+        validateConnectionOptions({
+          ...validOptions,
+          proxy: { ...validProxy, protocol: "http", username: "a:b", password: "p" },
+        }),
+      ).toThrow(/cannot contain ':'/);
+    });
+
+    it("validates optional idleTimeoutMs including 32-bit upper bound", () => {
+      expect(() =>
+        validateConnectionOptions({ ...validOptions, idleTimeoutMs: 60_000 }),
       ).not.toThrow();
+      expect(() => validateConnectionOptions({ ...validOptions, idleTimeoutMs: 500 })).toThrow(
+        /idleTimeoutMs must be an integer between/,
+      );
+      expect(() => validateConnectionOptions({ ...validOptions, idleTimeoutMs: 1_500.5 })).toThrow(
+        /idleTimeoutMs must be an integer between/,
+      );
       expect(() =>
-        ConnectionOptionsValidator.validate({ ...validOptions, idleTimeoutMs: 500 }),
-      ).toThrow(/idleTimeoutMs must be an integer >= 1000ms/);
-      expect(() =>
-        ConnectionOptionsValidator.validate({ ...validOptions, idleTimeoutMs: 1_500.5 }),
-      ).toThrow(/idleTimeoutMs must be an integer >= 1000ms/);
+        validateConnectionOptions({ ...validOptions, idleTimeoutMs: 2_147_483_648 }),
+      ).toThrow(/idleTimeoutMs must be an integer between/);
     });
   });
 });

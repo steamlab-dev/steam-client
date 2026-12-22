@@ -4,7 +4,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMsg } from "@/common/steam-language";
+import { SteamProtoConstants } from "@/steam-protocol/constants";
 import { ProtoMessengerError } from "@/steam-protocol/error";
+import { JobIdGenerator } from "@/steam-protocol/senders/common/job-id-generator";
 import { ProtoMessenger } from "@/steam-protocol/senders/proto-messenger";
 
 describe("ProtoMessenger", () => {
@@ -164,21 +166,21 @@ describe("ProtoMessenger", () => {
     ).toThrow(/Missing proto mapping/);
   });
 
-  it("throws when response mapping is missing for sendWithResponse", () => {
+  it("rejects when response mapping is missing for sendWithResponse", async () => {
     const { messenger } = createMessenger();
 
-    expect(() =>
+    await expect(
       messenger.sendWithResponse({
         eMsg: 999999 as EMsg,
         payload: {} as never,
       }),
-    ).toThrow(ProtoMessengerError);
-    expect(() =>
+    ).rejects.toThrow(ProtoMessengerError);
+    await expect(
       messenger.sendWithResponse({
         eMsg: 999999 as EMsg,
         payload: {} as never,
       }),
-    ).toThrow(/Missing response mapping/);
+    ).rejects.toThrow(/Missing response mapping/);
   });
 
   it("correlates concurrent sendWithResponse calls by jobid_target", async () => {
@@ -263,12 +265,12 @@ describe("ProtoMessenger", () => {
     );
     await expect(p2).rejects.toThrow("err2");
 
-    expect(() =>
+    await expect(
       messenger.sendWithResponse(
         { eMsg: EMsg.k_EMsgClientLogon, payload: {} as never },
         { timeoutMs: 0 },
       ),
-    ).toThrow("timeoutMs must be a positive finite number");
+    ).rejects.toThrow("timeoutMs must be a positive finite number");
 
     const p3 = messenger.sendWithResponse({
       eMsg: EMsg.k_EMsgClientLogon,
@@ -311,5 +313,12 @@ describe("ProtoMessenger", () => {
     // Real response for p2 still resolves p2.
     expect(messenger.resolveRequest(EMsg.k_EMsgClientLogOnResponse, { req: 2 }, 2n)).toBe(true);
     await expect(p2).resolves.toEqual({ req: 2 });
+  });
+
+  it("wraps JobIdGenerator before JobNone", () => {
+    const gen = new JobIdGenerator();
+    expect(gen.next()).toBe(1n);
+    (gen as unknown as { lastJobId: bigint }).lastJobId = SteamProtoConstants.JobNone - 1n;
+    expect(gen.next()).toBe(1n);
   });
 });

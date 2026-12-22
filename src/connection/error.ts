@@ -15,21 +15,3 @@ export class ConnectionError extends GenericError {
     this.subsystem = subsystem;
   }
 }
-
-export class EventManagerError extends ConnectionError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
-    super(messageOrCause, "pipeline", cause);
-  }
-}
-
-export class ConnectionPipelineError extends ConnectionError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
-    super(messageOrCause, "pipeline", cause);
-  }
-}
-
-export class ConnectionStateError extends ConnectionError {
-  constructor(messageOrCause: string | unknown, cause?: unknown) {
-    super(messageOrCause, "pipeline", cause);
-  }
-}

@@ -111,6 +111,8 @@ describe("SteamClient secure CM integration (direct + proxies)", () => {
       client.once("messageError", onMessageError);
     });
 
+    promise.catch(() => {});
+
     return { promise, cancel };
   };
 

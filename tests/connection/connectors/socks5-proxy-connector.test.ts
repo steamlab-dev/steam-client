@@ -3,6 +3,7 @@
  */
 
 import { Socket } from "node:net";
+import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { ConnectorError } from "@/connection/connectors/error";
 import { Socks5ProxyConnector } from "@/connection/connectors/socks5-proxy-connector";
@@ -315,7 +316,6 @@ describe("Socks5ProxyConnector", () => {
   it("does not destroy socket again when it is already destroyed", async () => {
     mockSocket.destroyed = true;
     const connectPromise = Socks5ProxyConnector.connect(options);
-    mockSocket.emit("error", new Error("proxy down"));
 
     await expect(connectPromise).rejects.toThrow(getWrappedErrorPrefix(options));
     expect(mockSocket.destroy).not.toHaveBeenCalled();
@@ -376,5 +376,61 @@ describe("Socks5ProxyConnector", () => {
       options,
       "Socket ended before SOCKS5 response completed.",
     );
+  });
+
+  it("supports IPv6 destination requests and IPv6/domain SOCKS5 bind replies", async () => {
+    const ipv6Opts: ConnectionOptions = {
+      ...options,
+      steamCM: { host: "2001:db8::1", port: 27019 },
+    };
+    const ipv6Reply = Buffer.from([0x05, 0x00, 0x00, 0x04, ...new Array(16).fill(0), 0x00, 0x00]);
+    const ipv6Connect = Socks5ProxyConnector.connect(ipv6Opts);
+    await emitSocketSteps(dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE), dataStep(ipv6Reply));
+    await expect(ipv6Connect).resolves.toBe(mockSocket);
+
+    const domainReply = Buffer.from([
+      0x05, 0x00, 0x00, 0x03, 0x04, 0x74, 0x65, 0x73, 0x74, 0x00, 0x50,
+    ]);
+    const domainConnect = Socks5ProxyConnector.connect(options);
+    await emitSocketSteps(dataStep(SOCKS5_METHOD_NO_AUTH_RESPONSE), dataStep(domainReply));
+    await expect(domainConnect).resolves.toBe(mockSocket);
+  });
+
+  it("resumes a real Node stream after pause() across multi-step SOCKS5 auth handshake", async () => {
+    const stream = new PassThrough();
+    const replies = [
+      SOCKS5_METHOD_USER_PASS_RESPONSE,
+      SOCKS5_AUTH_SUCCESS_RESPONSE,
+      SOCKS5_CONNECT_SUCCESS_RESPONSE,
+    ];
+    let step = 0;
+
+    (
+      stream as unknown as { connect: (_port: number, _host: string, cb: () => void) => Socket }
+    ).connect = vi.fn((_port: number, _host: string, cb: () => void) => {
+      queueMicrotask(cb);
+      return stream as unknown as Socket;
+    });
+    vi.spyOn(stream, "write").mockImplementation((...args: unknown[]) => {
+      const cb = args.find((arg) => typeof arg === "function") as
+        | ((err?: Error) => void)
+        | undefined;
+      const reply = replies[step++];
+      cb?.();
+      if (reply) {
+        queueMicrotask(() => {
+          stream.push(reply);
+        });
+      }
+      return true;
+    });
+
+    vi.mocked(Socket).mockImplementationOnce(function () {
+      return stream as unknown as Socket;
+    });
+
+    await expect(Socks5ProxyConnector.connect(optionsWithAuth)).resolves.toBe(stream);
+    expect(step).toBe(3);
+    stream.destroy();
   });
 });

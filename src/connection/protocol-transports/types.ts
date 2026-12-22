@@ -3,8 +3,8 @@
  */
 
 import type { Socket } from "node:net";
-import type { ConnectionOptions } from "../types";
+import type { ConnectionOptions } from "@/connection/types";
 
 export type Transport = {
-  setupTransport(socket: Socket, options: ConnectionOptions): Promise<Socket>;
+  setupTransport(socket: Socket, options: ConnectionOptions, signal?: AbortSignal): Promise<Socket>;
 };

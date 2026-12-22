@@ -31,10 +31,17 @@ export class HeartBeatManager {
    * @param options Optional liveness monitoring callbacks bound to the active connection.
    */
   constructor(protoMessenger: ProtoMessenger, options?: HeartBeatOptions) {
+    if (
+      options?.missedThreshold !== undefined &&
+      (!Number.isInteger(options.missedThreshold) || options.missedThreshold < 1)
+    ) {
+      throw new HeartbeatError("missedThreshold must be a positive integer");
+    }
+
     this.protoMessenger = protoMessenger;
     this.connection = options?.connection;
     this.onTimeout = options?.onTimeout;
-    this.missedThreshold = Math.max(1, options?.missedThreshold ?? DEFAULT_MISSED_THRESHOLD);
+    this.missedThreshold = options?.missedThreshold ?? DEFAULT_MISSED_THRESHOLD;
     this.onInboundData = () => {
       this.missedHeartbeats = 0;
     };
@@ -67,14 +74,11 @@ export class HeartBeatManager {
     }
 
     this.interval = setInterval(() => {
-      if (this.connection && this.onTimeout) {
-        this.missedHeartbeats += 1;
-        if (this.missedHeartbeats >= this.missedThreshold) {
-          const timeoutCallback = this.onTimeout;
-          this.cleanUp();
-          timeoutCallback();
-          return;
-        }
+      if (this.connection && this.onTimeout && this.missedHeartbeats >= this.missedThreshold) {
+        const timeoutCallback = this.onTimeout;
+        this.cleanUp();
+        timeoutCallback();
+        return;
       }
 
       try {
@@ -84,6 +88,10 @@ export class HeartBeatManager {
         });
       } catch {
         // Ignore send errors on a closing/disconnected socket; disconnect handling cleans up.
+      }
+
+      if (this.connection && this.onTimeout) {
+        this.missedHeartbeats += 1;
       }
     }, delay * 1000);
     this.interval?.unref?.();

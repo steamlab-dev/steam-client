@@ -1,49 +1,61 @@
 /**
- * Guards async handshake and tunnel steps against hung sockets by racing them with socket error, close, and timeout events.
+ * Guards async handshake and tunnel steps against hung sockets by racing them with socket error, close, timeout, and abort events.
  */
 
 import type { Socket } from "node:net";
+import { ConnectionError } from "@/connection/error";
+
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 /**
- * Races a given asynchronous operation against socket events (error, close), and timeout
- * This utility ensures that an operation does not hang indefinitely and is properly cleaned up
- * in case of socket failures or timeouts.
- *
- * @param socket The socket to monitor for 'error' and 'close' events.
- * @param operation The asynchronous promise-based operation to execute.
- * @param timeoutMs The maximum time in milliseconds to wait for the operation to complete.
- * @returns A promise that resolves with the result of the operation or rejects if the socket
- * fails, the operation is rejected, or the timeout is exceeded.
- * @throws {Error} If the socket closes, an error occurs on the socket, or the operation times out.
+ * Races a given asynchronous operation against socket events (error, close), timeout, and optional AbortSignal.
  */
 export function socketRace<T>({
   socket,
   operation,
   timeoutMs,
+  signal,
 }: {
   socket: Socket;
   operation: Promise<T>;
   timeoutMs: number;
+  signal?: AbortSignal;
 }): Promise<T> {
+  const rejectEarly = (error: ConnectionError): Promise<T> => {
+    operation.catch(() => {});
+    return Promise.reject(error);
+  };
+
+  if (signal?.aborted) {
+    return rejectEarly(new ConnectionError("Socket operation aborted", "connector", signal.reason));
+  }
+  if (socket.destroyed) {
+    return rejectEarly(new ConnectionError("Socket is already destroyed", "connector"));
+  }
+  if (
+    typeof timeoutMs !== "number" ||
+    !Number.isFinite(timeoutMs) ||
+    timeoutMs <= 0 ||
+    timeoutMs > MAX_TIMER_DELAY_MS
+  ) {
+    return rejectEarly(
+      new ConnectionError(`Invalid socketRace timeoutMs: ${String(timeoutMs)}`, "validator"),
+    );
+  }
+
   return new Promise<T>((resolve, reject) => {
     let settled = false;
     let timeoutId: NodeJS.Timeout | null = null;
 
-    /**
-     * Removes all event listeners and clears the timeout to prevent memory leaks
-     * and ensure the race is concluded cleanly.
-     */
     function cleanup() {
       socket.off("error", onError);
       socket.off("close", onClose);
+      signal?.removeEventListener("abort", onAbort);
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
     }
 
-    /**
-     * Handles the 'error' event on the socket, rejecting the main promise if the race is not already settled.
-     */
     function onError(err: unknown) {
       if (!settled) {
         settled = true;
@@ -52,25 +64,36 @@ export function socketRace<T>({
       }
     }
 
-    /**
-     * Handles the 'close' event on the socket, rejecting the main promise if the race is not already settled.
-     */
     function onClose(hadError: boolean) {
       if (!settled) {
         settled = true;
         cleanup();
-        reject(new Error(hadError ? "Socket closed due to error" : "Socket closed by remote end"));
+        reject(
+          new ConnectionError(
+            hadError ? "Socket closed due to error" : "Socket closed by remote end",
+            "transport",
+          ),
+        );
+      }
+    }
+
+    function onAbort() {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(new ConnectionError("Socket operation aborted", "connector", signal?.reason));
       }
     }
 
     socket.on("error", onError);
     socket.on("close", onClose);
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     timeoutId = setTimeout(() => {
       if (!settled) {
         settled = true;
         cleanup();
-        reject(new Error(`Socket timed out after ${timeoutMs} ms`));
+        reject(new ConnectionError(`Socket timed out after ${timeoutMs} ms`, "transport"));
       }
     }, timeoutMs);
     timeoutId?.unref?.();
