@@ -696,7 +696,7 @@ describe("Steam-Client Live Integration Suite", () => {
 
   describe("8. Automatic Reconnect & Recovery (Live Network Drop)", () => {
     it(
-      "should automatically reconnect, preserve custom handlers, restore gameplay, and resume RPCs after a live socket drop",
+      "should automatically reconnect, preserve custom handlers, clear local games, and resume RPCs after a live socket drop",
       async () => {
         const client = trackClient(
           new SteamClient(
@@ -706,8 +706,6 @@ describe("Steam-Client Live Integration Suite", () => {
                 maxAttempts: 3,
                 baseDelayMs: 300,
                 maxDelayMs: 2_000,
-                restorePersonaState: true,
-                restoreGamesPlayed: true,
               },
             }),
           ),
@@ -748,9 +746,9 @@ describe("Steam-Client Live Integration Suite", () => {
           .catch(() => {});
 
         const allowKick = process.env.STEAM_ALLOW_KICK_PLAYING === "1";
-        const canTestGameRestore = !client.playingBlocked || allowKick;
-        if (canTestGameRestore) {
-          await client.setPlayingGames(SPACEWAR_APP_ID);
+        const canTestGameClear = !client.playingBlocked || allowKick;
+        if (canTestGameClear) {
+          await client.setPlayingGames(SPACEWAR_APP_ID, { allowKick });
           expect(client.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
         }
 
@@ -786,8 +784,8 @@ describe("Steam-Client Live Integration Suite", () => {
           expect(client.steamId).toBe(primarySteamId);
           expect(postReconnectHandlerHits).toBeGreaterThan(0);
 
-          if (canTestGameRestore) {
-            expect(client.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
+          if (canTestGameClear) {
+            expect(client.playingGames).toEqual([]);
           }
 
           // Verify the auto-reconnected session can execute authenticated RPCs.

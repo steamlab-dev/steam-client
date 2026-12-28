@@ -6,7 +6,7 @@ import { EResult } from "@/common/steam-language/EResult";
 import { ConnectionError } from "@/connection/error";
 import { SteamClientError } from "@/steam-client/error";
 import type { FailureCategory } from "@/steam-client/types";
-import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
+import { SteamProtocolEResultError } from "@/steam-protocol/error";
 
 /** Single-CM problems that warrant rotating to a different CM without treating Steam as down. */
 const CM_ROTATE_ERESULTS = new Set<number>([EResult.TryAnotherCM, EResult.Busy]);
@@ -80,8 +80,7 @@ function isAbortOrCancelError(error: Error): boolean {
   );
 }
 
-/** Classifies arbitrary connection, protocol, or service errors into a `FailureCategory`. */
-export function classifyFailure(error: unknown, seen = new Set<unknown>()): FailureCategory {
+function classifyFailureInner(error: unknown, seen: Set<unknown>): FailureCategory {
   const eresultCode = extractEResultCode(error);
   if (eresultCode !== undefined) {
     return classifyEResult(eresultCode);
@@ -103,15 +102,16 @@ export function classifyFailure(error: unknown, seen = new Set<unknown>()): Fail
 
   if (error instanceof Error && error.cause !== undefined && !seen.has(error)) {
     seen.add(error);
-    const causeCategory = classifyFailure(error.cause, seen);
+    const causeCategory = classifyFailureInner(error.cause, seen);
     if (causeCategory !== "infra") {
       return causeCategory;
     }
   }
 
-  if (error instanceof ConnectionError || error instanceof SteamProtocolError) {
-    return "infra";
-  }
-
   return "infra";
+}
+
+/** Classifies arbitrary connection, protocol, or service errors into a `FailureCategory`. */
+export function classifyFailure(error: unknown): FailureCategory {
+  return classifyFailureInner(error, new Set());
 }

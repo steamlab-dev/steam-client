@@ -1,6 +1,6 @@
 {
   "name": "@steamlab/steam-client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Steam client implementation in TypeScript for Node.js.",
   "type": "module",
   "main": "./dist/index.cjs",

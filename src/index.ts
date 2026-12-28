@@ -17,7 +17,7 @@ import {
   defaultConnectionCoordinator,
 } from "./steam-client/connection-coordinator";
 import { SteamClientError, type SteamClientSubsystem } from "./steam-client/error";
-import { classifyEResult } from "./steam-client/failure-classifier";
+import { classifyEResult, classifyFailure } from "./steam-client/failure-classifier";
 import { EPersonaState } from "./steam-client/persona-state";
 import { createMachineId, createMachineName } from "./steam-client/services/utils";
 import { SteamClient } from "./steam-client/steam-client";
@@ -116,6 +116,7 @@ export {
   ConnectionCoordinator,
   ConnectionError,
   classifyEResult,
+  classifyFailure,
   createMachineId,
   createMachineName,
   defaultCMDiscovery,

@@ -16,10 +16,10 @@ sequenceDiagram
         Client->>Client: Clear saved session and stop
         Client-->>App: state becomes "disconnected"
     else Temporary outage (socket drop, ServiceUnavailable, or TryAnotherCM)
-        Client->>Client: Save persona and games (unless blocked by another PC)
+        Client->>Client: Clear local gamesPlayed (app layer owns activity restore)
         Client-->>App: state becomes "reconnecting"
 
-        loop Until logged in, fatal error, or disconnect() called
+        loop Until logged in, fatal error, rate limit, maxAttempts (default 3), or disconnect() called
             Client->>Coord: Ask for permission and a healthy CM
             Coord-->>Client: Approved with healthy CM
             Client->>Steam: Reconnect fresh socket and log in with refresh token
@@ -30,9 +30,14 @@ sequenceDiagram
             else Login succeeds
                 Steam-->>Client: Logged in (EResult.OK)
                 Client->>Coord: Mark CM healthy
-                Client->>Steam: Restore persona state and games played
+                Client->>Steam: Re-apply session personaState (unless null)
                 Client-->>App: Emit "reconnected" (state: "loggedIn")
             end
+        end
+
+        opt Exited without login (maxAttempts exhausted, fatal error, or rate limit)
+            Client->>Client: Clear saved session
+            Client-->>App: Emit "reconnectFailed" (state: "disconnected")
         end
     end
 

@@ -73,16 +73,12 @@ export interface ReconnectingEvent {
 export interface ReconnectOptions {
   /** Whether automatic reconnect is active on unexpected disconnects or transient `loggedOff`. Defaults to `true`. */
   enabled?: boolean;
-  /** Maximum reconnect attempts before giving up and emitting `"reconnectFailed"`. Defaults to `10`. */
+  /** Maximum reconnect attempts before giving up and emitting `"reconnectFailed"`. Defaults to `3`. */
   maxAttempts?: number;
   /** Initial per-client jittered backoff before entering coordinator queue (ms). Defaults to `1000`. */
   baseDelayMs?: number;
-  /** Maximum per-client backoff delay (ms). Defaults to `30000`. */
+  /** Maximum per-client backoff delay (ms). Defaults to `10000`. */
   maxDelayMs?: number;
-  /** Whether to restore the last `personaState` after reconnecting. Defaults to `true`. */
-  restorePersonaState?: boolean;
-  /** Whether to restore tracked `gamesPlayed` after unexpected disconnects. Defaults to `true`. */
-  restoreGamesPlayed?: boolean;
   /** Optional provider called on reconnect to obtain a fresh refresh token. */
   tokenProvider?: () => Promise<string> | string;
 }
@@ -92,8 +88,6 @@ export interface ResolvedReconnectConfig {
   maxAttempts: number;
   baseDelayMs: number;
   maxDelayMs: number;
-  restorePersonaState: boolean;
-  restoreGamesPlayed: boolean;
   tokenProvider?: () => Promise<string> | string;
 }
 

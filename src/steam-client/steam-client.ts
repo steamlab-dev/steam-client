@@ -117,7 +117,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   private webAccessTokenInFlight?: Promise<string>;
   private sessionGeneration = 0;
   private gameplaySeq = 0;
-  private pendingGamesToRestore?: bigint[];
   private reconnectAbortController?: AbortController;
   private reconnectLoopPromise?: Promise<void>;
   private activeConnectController?: AbortController;
@@ -1047,8 +1046,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         this._playingStateKnown = true;
         if (playingBlocked) {
           this.gamesPlayedTracker.clear();
-          // Another PC/client explicitly claimed the playing session; do not fight it on reconnect.
-          this.pendingGamesToRestore = undefined;
         }
         return undefined;
       },
@@ -1071,9 +1068,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
             : "infra_failure",
         this.getActiveDiscoveredCM(),
       );
-      if (category !== "rate_limit") {
-        this.snapshotGamesForReconnect();
-      }
     }
 
     this.resetClientState();
@@ -1114,7 +1108,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       !this.manualDisconnect && !alreadyReconnecting && !this.loginLock && this.canAutoReconnect();
 
     if (!this.manualDisconnect && !alreadyReconnecting && !this.loginLock) {
-      this.snapshotGamesForReconnect();
       if (this.canAutoReconnect()) {
         const activeCM = this.getActiveDiscoveredCM();
         if (activeCM) {
@@ -1152,21 +1145,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     this.hasAuthenticatedSession = false;
     this.savedReconnectSession = undefined;
     this.currentRefreshToken = undefined;
-    this.pendingGamesToRestore = undefined;
-  }
-
-  private snapshotGamesForReconnect(): void {
-    if (
-      !this.reconnectConfig.enabled ||
-      !this.reconnectConfig.restoreGamesPlayed ||
-      this._playingBlocked
-    ) {
-      return;
-    }
-    const games = this.gamesPlayedTracker.getPlayingGameBigInts();
-    if (games.length > 0) {
-      this.pendingGamesToRestore = games;
-    }
   }
 
   private startReconnectLoop(reason: string): void {
@@ -1329,11 +1307,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       await this.connectWithCoordinator({ signal, existingPermit: permit });
 
       const resolveReconnectPersonaState = () =>
-        this.reconnectConfig.restorePersonaState
-          ? this.savedReconnectSession !== undefined
-            ? this.savedReconnectSession.personaState
-            : 1
-          : null;
+        this.savedReconnectSession !== undefined ? this.savedReconnectSession.personaState : 1;
       const logon = await this.performSingleLogon(
         steamId,
         {
@@ -1357,30 +1331,9 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       };
       this.setState("loggedIn", "reconnected");
 
-      await this.restorePendingGames();
       return { logon };
     } finally {
       permit.release();
-    }
-  }
-
-  private async restorePendingGames(): Promise<void> {
-    const gamesToRestore = this.pendingGamesToRestore;
-    this.pendingGamesToRestore = undefined;
-
-    if (
-      !this.reconnectConfig.restoreGamesPlayed ||
-      this._playingBlocked ||
-      !gamesToRestore ||
-      gamesToRestore.length === 0
-    ) {
-      return;
-    }
-
-    try {
-      await this.setPlayingGames(gamesToRestore, { allowKick: false });
-    } catch {
-      // Best-effort game restore; never tear down an established session on gameplay kick conflict.
     }
   }
 

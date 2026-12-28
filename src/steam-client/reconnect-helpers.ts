@@ -10,9 +10,9 @@ import type {
   ResolvedReconnectConfig,
 } from "@/steam-client/types";
 
-const DEFAULT_RECONNECT_MAX_ATTEMPTS = 10;
+const DEFAULT_RECONNECT_MAX_ATTEMPTS = 3;
 const DEFAULT_RECONNECT_BASE_DELAY_MS = 1_000;
-const DEFAULT_RECONNECT_MAX_DELAY_MS = 30_000;
+const DEFAULT_RECONNECT_MAX_DELAY_MS = 10_000;
 const MIN_RECONNECT_DELAY_FLOOR_MS = 50;
 
 /** Normalizes user-provided `reconnect` option (`boolean | ReconnectOptions`) into concrete defaults. */
@@ -25,8 +25,6 @@ export function resolveReconnectConfig(
       maxAttempts: 0,
       baseDelayMs: DEFAULT_RECONNECT_BASE_DELAY_MS,
       maxDelayMs: DEFAULT_RECONNECT_MAX_DELAY_MS,
-      restorePersonaState: false,
-      restoreGamesPlayed: false,
     };
   }
 
@@ -73,8 +71,6 @@ export function resolveReconnectConfig(
     maxAttempts,
     baseDelayMs,
     maxDelayMs,
-    restorePersonaState: opts.restorePersonaState ?? true,
-    restoreGamesPlayed: opts.restoreGamesPlayed ?? true,
     tokenProvider: opts.tokenProvider,
   };
 }

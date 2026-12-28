@@ -6,9 +6,9 @@ A lightweight TypeScript Steam client for Node.js. It handles WebSocket CM conne
 
 - Typed Steam protobuf definitions, enums, and service interfaces
 - Automatic WebSocket CM discovery with health-aware selection and TTL caching (or bring your own CM)
-- Built-in multi-client outage coordination & staggered reconnects (single-canary circuit breaking with zero wiring)
+- Built-in multi-client outage coordination & fast staggered reconnects (single-canary circuit breaking with zero wiring)
 - Unified `client.login()` for QR code, credential + Steam Guard, and refresh-token flows
-- Reusable `SteamClient` with explicit lifecycle state and automatic reconnect (restores `personaState` & `gamesPlayed`)
+- Reusable `SteamClient` with explicit lifecycle state and fast transient auto-reconnect (`maxAttempts: 3`, `maxDelayMs: 10_000`; re-applies the session's `personaState` from `login()` / `setPersonaState()`, unless `null`, and leaves gameplay/activity restoration to the application layer)
 - HTTP, HTTPS, and SOCKS5 proxy support
 - Direct typed events and `client.waitForMessage()` on `SteamClient`
 
@@ -102,13 +102,13 @@ if (isValidRefreshToken(refreshToken)) {
 
 Pass optional `SteamClientOptions` to `new SteamClient(options?, context?)`:
 
-| Option          | Type                          | Default  | Description                                                                           |
-| --------------- | ----------------------------- | -------- | ------------------------------------------------------------------------------------- |
-| `timeout`       | `number`                      | `15_000` | Connection and directory lookup timeout in milliseconds (`1000`–`45000`)              |
-| `idleTimeoutMs` | `number`                      | none     | Optional socket idle timeout in milliseconds (`>= 1000`)                              |
-| `steamCM`       | `SteamCMServer`               | auto     | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted         |
-| `proxy`         | `ProxyConfiguration`          | none     | HTTP, HTTPS, or SOCKS5 proxy configuration                                            |
-| `reconnect`     | `boolean \| ReconnectOptions` | `true`   | Auto-reconnect policy (enabled by default, restores `personaState` and `gamesPlayed`) |
+| Option          | Type                          | Default  | Description                                                                                  |
+| --------------- | ----------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `timeout`       | `number`                      | `15_000` | Connection and directory lookup timeout in milliseconds (`1000`–`45000`)                     |
+| `idleTimeoutMs` | `number`                      | none     | Optional socket idle timeout in milliseconds (`>= 1000`)                                     |
+| `steamCM`       | `SteamCMServer`               | auto     | Explicit `{ host, port }` CM server. Uses automatic CM discovery when omitted                |
+| `proxy`         | `ProxyConfiguration`          | none     | HTTP, HTTPS, or SOCKS5 proxy configuration                                                   |
+| `reconnect`     | `boolean \| ReconnectOptions` | `true`   | Fast transient auto-reconnect (`maxAttempts: 3`, `baseDelayMs: 1_000`, `maxDelayMs: 10_000`) |
 
 ```ts
 const client = new SteamClient({
@@ -180,7 +180,7 @@ The package exports typed error classes and helpers for handling Steam failures:
 - `SteamClientError` (`subsystem`: `"client" | "session" | "gameplay" | "validation" | "protocol" | "services"`)
 - `SteamProtocolEResultError` (`eresultCode`, `eresultName`, `protoName`, `response`)
 - `SteamProtocolError`, `SteamProtoError`, `MessageHandlerError`, `UnsupportedSteamMessageError`, `ConnectionError`
-- `EPersonaState`, `classifyEResult(code)`, `createMachineId()`, `createMachineName()`
+- `EPersonaState`, `classifyEResult(code)`, `classifyFailure(error)`, `createMachineId()`, `createMachineName()`
 - `isValidRefreshToken(token)`, `isValidWebAccessToken(token)`, `jwtToJson(token)`, `resolveEResultName(code)`
 
 ## Services
