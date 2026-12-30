@@ -76,6 +76,8 @@ import type {
 
 const MAX_CM_ROTATION_ATTEMPTS = 2;
 const DEFAULT_CONNECTION_TIMEOUT_MS = 15_000;
+/** Delay between clearing an active playing session and sending a custom non-Steam game title so Steam refreshes `game_extra_info`. */
+const CUSTOM_GAME_RESET_DELAY_MS = 500;
 
 type ResolvedSteamClientOptions = SteamClientOptions & { timeout: number };
 
@@ -489,31 +491,45 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
   /**
    * Atomically replaces the currently tracked Steam AppIDs and optional custom non-Steam game title
-   * (`options.customGame`) in a single protocol packet.
+   * (`options.customGame`). When setting `options.customGame` while already playing games or a
+   * custom title, resets the active session (`[]`) and waits 500ms so Steam refreshes `game_extra_info`.
    * Accepts a single `GameId` or `GameId[]`; passing an empty array without `customGame` stops all
    * games without checking `playingBlocked`.
    * When `playingBlocked` is true, rejects unless `options.allowKick` is `true`.
+   * `options.signal` cancels either the kick request or the 500ms custom-game reset wait.
    * Returns only the tracked numeric Steam AppIDs (read `client.customGame` for the custom title).
+   *
+   * @throws {SteamClientError} If `gameId` is invalid (including `NON_STEAM_GAME_ID`), cancelled,
+   * blocked, or the session disconnects/logs off during the reset wait.
    */
   async setPlayingGames(gameId: GameId | GameId[], options?: PlayGamesOptions): Promise<string[]> {
     let previousSnapshot: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]> | undefined;
-    const seq = ++this.gameplaySeq;
     try {
       if (!this.steamProtocol.isLoggedIn()) {
         throw new SteamClientError("Not logged in", "session");
       }
 
+      if (options?.signal?.aborted) {
+        throw new SteamClientError(
+          "Set playing games cancelled",
+          "gameplay",
+          options.signal.reason,
+        );
+      }
+
       const normalizedCustomGame = validateCustomGame(options?.customGame);
       const gameIds = Array.isArray(gameId) ? gameId : [gameId];
       if (gameIds.length === 0 && normalizedCustomGame === undefined) {
+        this.gameplaySeq += 1;
         previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
         this.gamesPlayedTracker.clear();
         this.sendGamesPlayed([]);
         return [];
       }
 
-      // Validate game IDs and combined 32-entry cap BEFORE kicking another active Steam session.
+      // Validate game IDs and combined 32-entry cap BEFORE bumping gameplaySeq or kicking another session.
       const normalizedIds = validateGameIds(gameIds, normalizedCustomGame !== undefined);
+      const seq = ++this.gameplaySeq;
 
       await this.ensurePlayingNotBlocked(options);
 
@@ -525,7 +541,31 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
       }
 
       const steamId = this.steamProtocol.getSession().steamId;
-      const snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
+      let snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
+
+      if (normalizedCustomGame !== undefined && snapshot.length > 0) {
+        if (options?.signal?.aborted) {
+          throw new SteamClientError(
+            "Set playing games cancelled",
+            "gameplay",
+            options.signal.reason,
+          );
+        }
+        this.sendGamesPlayed([]);
+        this.gamesPlayedTracker.clear();
+        await this.waitForCustomGameReset(options?.signal);
+        if (!this.steamProtocol.isLoggedIn()) {
+          throw new SteamClientError("Not logged in", "session");
+        }
+        if (this._playingBlocked) {
+          throw new SteamClientError("Playing session is blocked by another client", "gameplay");
+        }
+        if (this.gameplaySeq !== seq) {
+          return this.playingGames;
+        }
+        snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
+      }
+
       const games_played =
         normalizedCustomGame !== undefined
           ? this.gamesPlayedTracker.replace(normalizedIds, steamId, normalizedCustomGame)
@@ -553,7 +593,6 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
    * Returns only the remaining tracked numeric Steam AppIDs.
    */
   stopPlaying(gameId?: GameId | GameId[]): string[] {
-    this.gameplaySeq += 1;
     const previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
     let untracked = false;
     try {
@@ -569,6 +608,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         games_played = this.gamesPlayedTracker.untrack(gameId);
       }
       untracked = true;
+      this.gameplaySeq += 1;
 
       this.sendGamesPlayed(games_played);
 
@@ -1428,6 +1468,64 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
     if (kickRes?.playing_blocked) {
       throw new SteamClientError("Playing session is still blocked by another client", "gameplay");
     }
+  }
+
+  private waitForCustomGameReset(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      return Promise.reject(
+        new SteamClientError("Set playing games cancelled", "gameplay", signal.reason),
+      );
+    }
+
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        this.off("disconnected", onDisconnected);
+        this.off("loggedOff", onLoggedOff);
+        this.pendingMessageWaiters.delete(onManualDisconnect);
+      };
+
+      const fail = (error: SteamClientError) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        reject(error);
+      };
+
+      const onAbort = () => {
+        fail(new SteamClientError("Set playing games cancelled", "gameplay", signal?.reason));
+      };
+      const onDisconnected = (msg: DisconnectMsg) => {
+        fail(
+          new SteamClientError("Disconnected while resetting playing games", "session", msg.error),
+        );
+      };
+      const onLoggedOff = () => {
+        fail(new SteamClientError("Not logged in", "session"));
+      };
+      const onManualDisconnect = (error: SteamClientError) => {
+        fail(error);
+      };
+
+      const timer = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        resolve();
+      }, CUSTOM_GAME_RESET_DELAY_MS);
+      timer.unref?.();
+
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.once("disconnected", onDisconnected);
+      this.once("loggedOff", onLoggedOff);
+      this.pendingMessageWaiters.add(onManualDisconnect);
+    });
   }
 
   private sendGamesPlayed(

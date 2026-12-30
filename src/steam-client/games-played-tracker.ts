@@ -13,8 +13,11 @@ const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
 const MAX_GAMES_PLAYED = 32;
 const MAX_CUSTOM_GAME_LENGTH = 128;
 
-/** Steam's 64-bit `CGameID` for non-Steam shortcuts (`k_EGameIDTypeShortcut = 2`). */
-export const NON_STEAM_GAME_ID = 15190414816125648896n;
+/**
+ * Steam's 64-bit `CGameID` for non-Steam shortcuts:
+ * AppID (bits 0..23) = 0, AppType (bits 24..31) = 2 (`Shortcut`), ModID (bits 32..63) = `0xFFFFFFFF`.
+ */
+export const NON_STEAM_GAME_ID = (0xffff_ffffn << 32n) | (2n << 24n);
 
 /**
  * Validates and trims an optional custom non-Steam game title (`game_extra_info`).
@@ -95,10 +98,9 @@ export class GamesPlayedTracker {
     let nextCustomGameEntry: GamesPlayedEntry | undefined;
     if (normalizedCustomGame !== undefined) {
       nextCustomGameEntry =
-        this.customGameEntry?.game_extra_info === normalizedCustomGame &&
-        this.customGameEntry.owner_id === ownerId
+        this.customGameEntry?.game_extra_info === normalizedCustomGame
           ? this.customGameEntry
-          : this.createCustomGameEntry(normalizedCustomGame, ownerId);
+          : this.createCustomGameEntry(normalizedCustomGame);
     }
 
     this.games = next;
@@ -177,9 +179,9 @@ export class GamesPlayedTracker {
     };
   }
 
-  private createCustomGameEntry(game_extra_info: string, owner_id: number): GamesPlayedEntry {
+  private createCustomGameEntry(game_extra_info: string): GamesPlayedEntry {
     return {
-      ...this.createEntry(NON_STEAM_GAME_ID, owner_id),
+      game_id: NON_STEAM_GAME_ID,
       game_extra_info,
     };
   }
@@ -188,7 +190,9 @@ export class GamesPlayedTracker {
 function cloneEntry(entry: GamesPlayedEntry): GamesPlayedEntry {
   return {
     ...entry,
-    process_id_list: entry.process_id_list?.map((proc) => ({ ...proc })),
+    ...(entry.process_id_list
+      ? { process_id_list: entry.process_id_list.map((proc) => ({ ...proc })) }
+      : {}),
   };
 }
 
@@ -230,6 +234,13 @@ function parseGameId(gameId: GameId): bigint {
 
   if (normalized > MAX_UINT64) {
     throw new SteamClientError("gameId exceeds uint64 maximum", "validation");
+  }
+
+  if (normalized === NON_STEAM_GAME_ID) {
+    throw new SteamClientError(
+      "NON_STEAM_GAME_ID is reserved for customGame; use options.customGame instead",
+      "validation",
+    );
   }
 
   return normalized;

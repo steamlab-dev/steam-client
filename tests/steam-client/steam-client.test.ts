@@ -19,6 +19,7 @@ import {
   defaultConnectionCoordinator,
 } from "@/steam-client/connection-coordinator";
 import { SteamClientError } from "@/steam-client/error";
+import { NON_STEAM_GAME_ID } from "@/steam-client/games-played-tracker";
 import { computeReconnectDelayMs, resolveReconnectConfig } from "@/steam-client/reconnect-helpers";
 import { SteamClient } from "@/steam-client/steam-client";
 import { SteamProtocolEResultError, SteamProtocolError } from "@/steam-protocol/error";
@@ -2165,12 +2166,19 @@ describe("SteamClient", () => {
         eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
         payload: expect.objectContaining({
           games_played: [
-            expect.objectContaining({
-              game_id: 15190414816125648896n,
+            {
+              game_id: NON_STEAM_GAME_ID,
               game_extra_info: "AFK — DM on Discord",
-            }),
+            },
           ],
         }),
+      });
+      const lastCall = steamProtocol.send.mock.calls.at(-1)?.[0] as
+        | { payload: { games_played: Record<string, unknown>[] } }
+        | undefined;
+      expect(lastCall?.payload.games_played[0]).toStrictEqual({
+        game_id: NON_STEAM_GAME_ID,
+        game_extra_info: "AFK — DM on Discord",
       });
     });
 
@@ -2191,11 +2199,14 @@ describe("SteamClient", () => {
       };
       expect(sentPayload.eMsg).toBe(EMsg.k_EMsgClientGamesPlayedWithDataBlob);
       expect(sentPayload.payload.games_played.map((g) => g.game_id)).toEqual([
-        15190414816125648896n,
+        NON_STEAM_GAME_ID,
         730n,
         570n,
       ]);
-      expect(sentPayload.payload.games_played[0]?.game_extra_info).toBe("AFK — DM on Discord");
+      expect(sentPayload.payload.games_played[0]).toStrictEqual({
+        game_id: NON_STEAM_GAME_ID,
+        game_extra_info: "AFK — DM on Discord",
+      });
     });
 
     it("enforces the combined 32-entry cap and rejects invalid customGame before kicking", async () => {
@@ -2271,7 +2282,7 @@ describe("SteamClient", () => {
       const client = new SteamClient(options, { coordinator });
       await client.setPlayingGames([730], { customGame: "Initial" });
 
-      // Send failure during replacement
+      // Send failure during dirty-session reset (empty packet fails before clearing local state)
       steamProtocol.send.mockImplementationOnce(() => {
         throw new Error("socket write failed");
       });
@@ -2308,39 +2319,46 @@ describe("SteamClient", () => {
     });
 
     it("stopPlaying(appId) preserves customGame while stopPlaying() and setPlayingGames([appId]) clear it", async () => {
-      const client = new SteamClient(options, { coordinator });
-      await client.setPlayingGames([730, 570], { customGame: "AFK" });
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730, 570], { customGame: "AFK" });
 
-      steamProtocol.send.mockClear();
-      const afterPartialStop = client.stopPlaying(730);
-      expect(afterPartialStop).toEqual(["570"]);
-      expect(client.playingGames).toEqual(["570"]);
-      expect(client.customGame).toBe("AFK");
-      expect(steamProtocol.send).toHaveBeenCalledWith({
-        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
-        payload: expect.objectContaining({
-          games_played: [
-            expect.objectContaining({ game_id: 15190414816125648896n, game_extra_info: "AFK" }),
-            expect.objectContaining({ game_id: 570n }),
-          ],
-        }),
-      });
+        steamProtocol.send.mockClear();
+        const afterPartialStop = client.stopPlaying(730);
+        expect(afterPartialStop).toEqual(["570"]);
+        expect(client.playingGames).toEqual(["570"]);
+        expect(client.customGame).toBe("AFK");
+        expect(steamProtocol.send).toHaveBeenCalledWith({
+          eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+          payload: expect.objectContaining({
+            games_played: [
+              { game_id: NON_STEAM_GAME_ID, game_extra_info: "AFK" },
+              expect.objectContaining({ game_id: 570n }),
+            ],
+          }),
+        });
 
-      // setPlayingGames([730]) without customGame clears customGame
-      await client.setPlayingGames([730]);
-      expect(client.playingGames).toEqual(["730"]);
-      expect(client.customGame).toBeNull();
+        // setPlayingGames([730]) without customGame clears customGame
+        await client.setPlayingGames([730]);
+        expect(client.playingGames).toEqual(["730"]);
+        expect(client.customGame).toBeNull();
 
-      // stopPlaying() clears both Steam AppIDs and customGame
-      await client.setPlayingGames([730], { customGame: "AFK" });
-      steamProtocol.send.mockClear();
-      expect(client.stopPlaying()).toEqual([]);
-      expect(client.playingGames).toEqual([]);
-      expect(client.customGame).toBeNull();
-      expect(steamProtocol.send).toHaveBeenCalledWith({
-        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
-        payload: expect.objectContaining({ games_played: undefined }),
-      });
+        // stopPlaying() clears both Steam AppIDs and customGame
+        const pendingReset = client.setPlayingGames([730], { customGame: "AFK" });
+        await vi.advanceTimersByTimeAsync(500);
+        await pendingReset;
+        steamProtocol.send.mockClear();
+        expect(client.stopPlaying()).toEqual([]);
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+        expect(steamProtocol.send).toHaveBeenCalledWith({
+          eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+          payload: expect.objectContaining({ games_played: undefined }),
+        });
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("clears customGame on disconnect, loggedOff, and playingBlocked notification", async () => {
@@ -2360,6 +2378,254 @@ describe("SteamClient", () => {
       triggerPlayingBlocked(true);
       expect(client.customGame).toBeNull();
       expect(client.playingGames).toEqual([]);
+    });
+
+    it("skips the reset packet and delay when setting customGame on an idle session", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+
+        const result = await client.setPlayingGames([730], { customGame: "AFK" });
+
+        expect(result).toEqual(["730"]);
+        expect(client.customGame).toBe("AFK");
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+        expect(steamProtocol.send).toHaveBeenCalledWith({
+          eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+          payload: expect.objectContaining({
+            games_played: [
+              { game_id: NON_STEAM_GAME_ID, game_extra_info: "AFK" },
+              expect.objectContaining({ game_id: 730n }),
+            ],
+          }),
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("resets dirty sessions with an empty packet and waits 500ms before sending customGame", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        const promise = client.setPlayingGames([730], { customGame: "AFK" });
+        await Promise.resolve();
+
+        // Reset packet sent immediately and local tracker cleared to match Steam
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+        expect(steamProtocol.send).toHaveBeenNthCalledWith(1, {
+          eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+          payload: expect.objectContaining({ games_played: undefined }),
+        });
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+
+        await vi.advanceTimersByTimeAsync(499);
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(1);
+        await expect(promise).resolves.toEqual(["730"]);
+        expect(steamProtocol.send).toHaveBeenCalledTimes(2);
+        expect(steamProtocol.send).toHaveBeenNthCalledWith(2, {
+          eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+          payload: expect.objectContaining({
+            games_played: [
+              { game_id: NON_STEAM_GAME_ID, game_extra_info: "AFK" },
+              expect.objectContaining({ game_id: 730n }),
+            ],
+          }),
+        });
+        expect(client.playingGames).toEqual(["730"]);
+        expect(client.customGame).toBe("AFK");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("handles abort before and during the 500ms customGame reset wait truthfully", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        // Already-aborted signal rejects before sending any empty reset packet
+        const preAborted = new AbortController();
+        preAborted.abort(new Error("already cancelled"));
+        await expect(
+          client.setPlayingGames([730], { customGame: "AFK", signal: preAborted.signal }),
+        ).rejects.toThrow("Set playing games cancelled");
+        expect(steamProtocol.send).not.toHaveBeenCalled();
+        expect(client.playingGames).toEqual(["730"]);
+
+        // Aborting mid-delay cancels final send and leaves state empty to match Steam
+        const controller = new AbortController();
+        const promise = client.setPlayingGames([730], {
+          customGame: "AFK",
+          signal: controller.signal,
+        });
+        await Promise.resolve();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        const rejection = expect(promise).rejects.toThrow("Set playing games cancelled");
+        controller.abort(new Error("cancelled"));
+        await rejection;
+        await vi.advanceTimersByTimeAsync(500);
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("cancels stale customGame send if superseded during the 500ms reset wait", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        const firstPromise = client.setPlayingGames([730], { customGame: "Stale" });
+        await Promise.resolve();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        client.stopPlaying();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(2);
+
+        await vi.advanceTimersByTimeAsync(500);
+        await expect(firstPromise).resolves.toEqual([]);
+        expect(steamProtocol.send).toHaveBeenCalledTimes(2);
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("rolls back to empty state if the second send fails after the empty reset packet", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730], { customGame: "Initial" });
+        steamProtocol.send.mockClear();
+
+        // First send (empty reset) succeeds; second send (replacement) throws
+        steamProtocol.send.mockImplementationOnce(() => {});
+        steamProtocol.send.mockImplementationOnce(() => {
+          throw new Error("socket write failed");
+        });
+
+        const promise = client.setPlayingGames([570], { customGame: "Next" });
+        const rejection = expect(promise).rejects.toThrow("Failed to set playing games");
+        await vi.advanceTimersByTimeAsync(500);
+        await rejection;
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("rejects immediately on disconnect or loggedOff during the 500ms customGame reset wait", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+
+        // 1. disconnect() during the 500ms reset wait rejects immediately without waiting
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        const disconnectPromise = client.setPlayingGames([730], { customGame: "AfterDisconnect" });
+        await Promise.resolve();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        const disconnectRejection = expect(disconnectPromise).rejects.toMatchObject({
+          name: "SteamClientError",
+          subsystem: "session",
+        });
+        client.disconnect();
+        await disconnectRejection;
+        await vi.advanceTimersByTimeAsync(500);
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+
+        // 2. loggedOff during the 500ms reset wait rejects immediately without waiting
+        steamProtocol.isLoggedIn.mockReturnValue(true);
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        const loggedOffPromise = client.setPlayingGames([730], { customGame: "AfterLogoff" });
+        await Promise.resolve();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        const loggedOffRejection = expect(loggedOffPromise).rejects.toThrow("Not logged in");
+        steamProtocol.isLoggedIn.mockReturnValue(false);
+        triggerLoggedOff(EResult.LoggedInElsewhere);
+        await loggedOffRejection;
+        await vi.advanceTimersByTimeAsync(500);
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("rejects without sending if playingBlocked arrives during the 500ms customGame reset wait", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        const promise = client.setPlayingGames([730], { customGame: "BlockedMidWait" });
+        await Promise.resolve();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        triggerPlayingBlocked(true);
+
+        const rejection = expect(promise).rejects.toThrow(
+          "Playing session is blocked by another client",
+        );
+        await vi.advanceTimersByTimeAsync(500);
+        await rejection;
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+        expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("rejects NON_STEAM_GAME_ID in setPlayingGames/stopPlaying without cancelling an in-flight reset", async () => {
+      vi.useFakeTimers();
+      try {
+        const client = new SteamClient(options, { coordinator });
+        await client.setPlayingGames([730]);
+        steamProtocol.send.mockClear();
+
+        const inFlight = client.setPlayingGames([730], { customGame: "KeepMe" });
+        await Promise.resolve();
+        expect(steamProtocol.send).toHaveBeenCalledTimes(1);
+
+        await expect(client.setPlayingGames(NON_STEAM_GAME_ID)).rejects.toThrow(
+          "NON_STEAM_GAME_ID is reserved for customGame; use options.customGame instead",
+        );
+        expect(() => client.stopPlaying(NON_STEAM_GAME_ID)).toThrow(
+          "NON_STEAM_GAME_ID is reserved for customGame; use options.customGame instead",
+        );
+
+        await vi.advanceTimersByTimeAsync(500);
+        await expect(inFlight).resolves.toEqual(["730"]);
+        expect(client.customGame).toBe("KeepMe");
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

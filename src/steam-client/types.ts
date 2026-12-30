@@ -34,7 +34,7 @@ export interface PlayGamesOptions {
   onlyStopGame?: boolean;
   /** Timeout in milliseconds when waiting for Steam to acknowledge kicking another playing session. */
   kickTimeoutMs?: number;
-  /** Abort signal cancelling the kick-playing-session request while waiting for Steam's response. */
+  /** Abort signal cancelling the kick-playing-session request or custom-game session reset wait. */
   signal?: AbortSignal;
   /**
    * Optional custom non-Steam game title (`game_extra_info`) displayed on the profile/friends list.

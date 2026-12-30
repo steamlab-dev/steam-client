@@ -152,7 +152,11 @@ Properties / getters:
 
 ### Custom Non-Steam Game Title
 
-You can display a custom non-Steam game title (`game_extra_info`) standalone or alongside up to 31 Steam AppIDs (32 entries total). `client.playingGames` and the array returned by `setPlayingGames()` / `stopPlaying()` always contain only numeric Steam AppIDs; read `client.customGame` for the active custom title:
+You can display a custom non-Steam game title (`game_extra_info`) standalone or alongside up to 31 Steam AppIDs (32 entries total). `client.playingGames` and the array returned by `setPlayingGames()` / `stopPlaying()` always contain only numeric Steam AppIDs; read `client.customGame` for the active custom title.
+
+- When setting `customGame` while already playing games or another custom title, the client clears the active session (`[]`) and waits `500ms` before sending the new payload so Steam refreshes `game_extra_info`. Pass `options.signal` to cancel this wait (or the kick request).
+- `NON_STEAM_GAME_ID` (`(0xffff_ffffn << 32n) | (2n << 24n)`) is reserved for `options.customGame`; passing it directly as a `gameId` to `setPlayingGames()` or `stopPlaying()` throws a validation `SteamClientError`.
+- Custom non-Steam titles render on the Steam desktop and mobile friends lists, while Steam's web friends list may not display non-Steam shortcut titles identically.
 
 ```ts
 // Standalone custom game title

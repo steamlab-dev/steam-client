@@ -131,16 +131,19 @@ describe("GamesPlayedTracker", () => {
     it("supports standalone custom game titles and trims surrounding whitespace", () => {
       const tracker = new GamesPlayedTracker();
 
+      expect(NON_STEAM_GAME_ID).toBe((0xffff_ffffn << 32n) | (2n << 24n));
+      expect(NON_STEAM_GAME_ID).toBe(18446744069448138752n);
+
       const entries = tracker.replace([], STEAM_ID_64, "  AFK — DM on Discord  ");
       expect(tracker.getCustomGame()).toBe("AFK — DM on Discord");
       expect(tracker.getPlayingGameIds()).toEqual([]);
       expect(entries).toHaveLength(1);
-      expect(entries[0]).toMatchObject({
+      expect(entries[0]).toStrictEqual({
         game_id: NON_STEAM_GAME_ID,
         game_extra_info: "AFK — DM on Discord",
-        owner_id: Number(STEAM_ID_64 & 0xffff_ffffn),
       });
-      expect(entries[0]?.process_id_list).toHaveLength(1);
+      expect("owner_id" in (entries[0] ?? {})).toBe(false);
+      expect("process_id_list" in (entries[0] ?? {})).toBe(false);
     });
 
     it("places custom game first ahead of Steam AppIDs and excludes it from getPlayingGameIds", () => {
@@ -153,17 +156,28 @@ describe("GamesPlayedTracker", () => {
       expect(tracker.getCustomGame()).toBe("AFK — DM on Discord");
     });
 
-    it("reuses process_id_list for unchanged custom titles and assigns a new PID on change", () => {
+    it("omits owner_id and process_id_list on custom entries while retaining them on Steam AppIDs", () => {
       const tracker = new GamesPlayedTracker();
 
       const first = tracker.replace([730], STEAM_ID_64, "Custom One");
-      const firstPid = first[0]?.process_id_list?.[0]?.process_id;
+      expect(first[0]).toStrictEqual({
+        game_id: NON_STEAM_GAME_ID,
+        game_extra_info: "Custom One",
+      });
+      const steamPidList = first.find((entry) => entry.game_id === 730n)?.process_id_list;
+      expect(steamPidList).toHaveLength(1);
 
-      const same = tracker.replace([570], STEAM_ID_64, "Custom One");
-      expect(same[0]?.process_id_list?.[0]?.process_id).toBe(firstPid);
-
-      const changed = tracker.replace([570], STEAM_ID_64, "Custom Two");
-      expect(changed[0]?.process_id_list?.[0]?.process_id).not.toBe(firstPid);
+      const changed = tracker.replace([730], STEAM_ID_64, "Custom Two");
+      expect(changed[0]).toStrictEqual({
+        game_id: NON_STEAM_GAME_ID,
+        game_extra_info: "Custom Two",
+      });
+      expect(changed.find((entry) => entry.game_id === 730n)?.owner_id).toBe(
+        Number(STEAM_ID_64 & 0xffff_ffffn),
+      );
+      expect(changed.find((entry) => entry.game_id === 730n)?.process_id_list).toEqual(
+        steamPidList,
+      );
     });
 
     it("enforces the combined 32-entry cap with customGame atomically", () => {
@@ -249,6 +263,23 @@ describe("GamesPlayedTracker", () => {
       tracker.restore(appOnlySnapshot);
       expect(tracker.getCustomGame()).toBeNull();
       expect(tracker.getPlayingGameIds()).toEqual(["730"]);
+    });
+
+    it("rejects NON_STEAM_GAME_ID passed directly as a gameId without mutating state", () => {
+      const tracker = new GamesPlayedTracker();
+      tracker.replace([730], STEAM_ID_64, "AFK");
+
+      for (const id of [NON_STEAM_GAME_ID, NON_STEAM_GAME_ID.toString()]) {
+        expect(() => validateGameIds(id)).toThrow(
+          "NON_STEAM_GAME_ID is reserved for customGame; use options.customGame instead",
+        );
+        expect(() => tracker.replace([id], STEAM_ID_64)).toThrow(SteamClientError);
+        expect(() => tracker.untrack(id)).toThrow(SteamClientError);
+      }
+
+      // Existing state remains untouched
+      expect(tracker.getPlayingGameIds()).toEqual(["730"]);
+      expect(tracker.getCustomGame()).toBe("AFK");
     });
   });
 });
