@@ -11,18 +11,51 @@ type GamesPlayedEntry = NonNullable<SteamProtos["CMsgClientGamesPlayed"]["games_
 const MAX_UINT32 = 0xffff_ffffn;
 const MAX_UINT64 = 0xffff_ffff_ffff_ffffn;
 const MAX_GAMES_PLAYED = 32;
+const MAX_CUSTOM_GAME_LENGTH = 128;
+
+/** Steam's 64-bit `CGameID` for non-Steam shortcuts (`k_EGameIDTypeShortcut = 2`). */
+export const NON_STEAM_GAME_ID = 15190414816125648896n;
 
 /**
- * Validates, normalizes, and deduplicates an AppID/GameID list, enforcing the 32-game cap.
+ * Validates and trims an optional custom non-Steam game title (`game_extra_info`).
+ * Control characters are checked after trimming leading/trailing whitespace.
+ * @throws {SteamClientError} With subsystem `"validation"` if the value is invalid.
+ */
+export function validateCustomGame(customGame?: string | null): string | undefined {
+  if (customGame === undefined || customGame === null) {
+    return undefined;
+  }
+  if (typeof customGame !== "string") {
+    throw new SteamClientError("customGame must be a string", "validation");
+  }
+  const normalized = customGame.trim();
+  if (normalized.length === 0) {
+    throw new SteamClientError("customGame must be a non-empty string", "validation");
+  }
+  if (/\p{Cc}/u.test(normalized)) {
+    throw new SteamClientError("customGame must not contain control characters", "validation");
+  }
+  if (normalized.length > MAX_CUSTOM_GAME_LENGTH) {
+    throw new SteamClientError(
+      `customGame must not exceed ${MAX_CUSTOM_GAME_LENGTH} characters`,
+      "validation",
+    );
+  }
+  return normalized;
+}
+
+/**
+ * Validates, normalizes, and deduplicates an AppID/GameID list, enforcing the 32-game cap
+ * (including a slot for a custom non-Steam game when `hasCustomGame` is `true`).
  * @throws {SteamClientError} With subsystem `"validation"` if any ID is invalid or count exceeds 32.
  */
-export function validateGameIds(gameId: GameId | GameId[]): bigint[] {
+export function validateGameIds(gameId: GameId | GameId[], hasCustomGame = false): bigint[] {
   const gameIds = Array.isArray(gameId) ? gameId : [gameId];
   const deduped = new Set<bigint>();
   for (const id of gameIds) {
     deduped.add(parseGameId(id));
   }
-  if (deduped.size > MAX_GAMES_PLAYED) {
+  if (deduped.size + (hasCustomGame ? 1 : 0) > MAX_GAMES_PLAYED) {
     throw new SteamClientError(
       `Cannot play more than ${MAX_GAMES_PLAYED} games simultaneously`,
       "validation",
@@ -33,6 +66,7 @@ export function validateGameIds(gameId: GameId | GameId[]): bigint[] {
 
 export class GamesPlayedTracker {
   private games = new Map<string, GamesPlayedEntry>();
+  private customGameEntry: GamesPlayedEntry | undefined;
   private processIdCounter: number;
   private readonly steamProcessId: number;
 
@@ -41,8 +75,13 @@ export class GamesPlayedTracker {
     this.processIdCounter = this.steamProcessId;
   }
 
-  replace(gameId: GameId | GameId[], steamId: bigint): GamesPlayedEntry[] {
-    const normalizedIds = validateGameIds(gameId);
+  replace(
+    gameId: GameId | GameId[],
+    steamId: bigint,
+    customGame?: string | null,
+  ): GamesPlayedEntry[] {
+    const normalizedCustomGame = validateCustomGame(customGame);
+    const normalizedIds = validateGameIds(gameId, normalizedCustomGame !== undefined);
     const ownerId = steamId64ToSteamId32(steamId);
 
     // Validate and deduplicate the entire replacement set before mutating active state.
@@ -53,7 +92,17 @@ export class GamesPlayedTracker {
       next.set(key, this.games.get(key) ?? this.createEntry(normalized, ownerId));
     }
 
+    let nextCustomGameEntry: GamesPlayedEntry | undefined;
+    if (normalizedCustomGame !== undefined) {
+      nextCustomGameEntry =
+        this.customGameEntry?.game_extra_info === normalizedCustomGame &&
+        this.customGameEntry.owner_id === ownerId
+          ? this.customGameEntry
+          : this.createCustomGameEntry(normalizedCustomGame, ownerId);
+    }
+
     this.games = next;
+    this.customGameEntry = nextCustomGameEntry;
     return this.getCurrentlyPlayingGames();
   }
 
@@ -77,7 +126,11 @@ export class GamesPlayedTracker {
   }
 
   getCurrentlyPlayingGames(): GamesPlayedEntry[] {
-    return [...this.games.values()].map(cloneEntry);
+    const entries = [...this.games.values()].map(cloneEntry);
+    if (this.customGameEntry) {
+      return [cloneEntry(this.customGameEntry), ...entries];
+    }
+    return entries;
   }
 
   /** Returns the currently tracked AppIDs as strings without cloning full game entries. */
@@ -85,18 +138,28 @@ export class GamesPlayedTracker {
     return [...this.games.keys()];
   }
 
+  /** Returns the currently tracked custom non-Steam game title, or `null` if none is active. */
+  getCustomGame(): string | null {
+    return this.customGameEntry?.game_extra_info ?? null;
+  }
+
   clear(): void {
     this.games.clear();
+    this.customGameEntry = undefined;
   }
 
   restore(entries: GamesPlayedEntry[]): void {
     const next = new Map<string, GamesPlayedEntry>();
+    let nextCustomGameEntry: GamesPlayedEntry | undefined;
     for (const entry of entries) {
-      if (entry.game_id !== undefined) {
+      if (entry.game_id === NON_STEAM_GAME_ID && typeof entry.game_extra_info === "string") {
+        nextCustomGameEntry = cloneEntry(entry);
+      } else if (entry.game_id !== undefined) {
         next.set(entry.game_id.toString(), cloneEntry(entry));
       }
     }
     this.games = next;
+    this.customGameEntry = nextCustomGameEntry;
   }
 
   private createEntry(game_id: bigint, owner_id: number): GamesPlayedEntry {
@@ -111,6 +174,13 @@ export class GamesPlayedTracker {
           parent_is_steam: true,
         },
       ],
+    };
+  }
+
+  private createCustomGameEntry(game_extra_info: string, owner_id: number): GamesPlayedEntry {
+    return {
+      ...this.createEntry(NON_STEAM_GAME_ID, owner_id),
+      game_extra_info,
     };
   }
 }

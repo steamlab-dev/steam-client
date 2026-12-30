@@ -63,6 +63,7 @@ describe("SteamClient", () => {
   };
 
   let trackedGames: { game_id: bigint }[];
+  let trackedCustomGame: string | null;
 
   const steamProtocol = {
     connect: vi.fn(),
@@ -84,11 +85,16 @@ describe("SteamClient", () => {
       trackedGames = list.map((id) => ({ game_id: BigInt(id) }));
       return trackedGames;
     }),
-    untrack: vi.fn(() => [{ game_id: 730n }]),
+    untrack: vi.fn(() => {
+      trackedGames = [{ game_id: 730n }];
+      return trackedGames;
+    }),
     getCurrentlyPlayingGames: vi.fn(() => trackedGames),
     getPlayingGameIds: vi.fn(() => trackedGames.map((entry) => String(entry.game_id))),
+    getCustomGame: vi.fn(() => trackedCustomGame),
     clear: vi.fn(() => {
       trackedGames = [];
+      trackedCustomGame = null;
     }),
     restore: vi.fn(),
   };
@@ -146,6 +152,7 @@ describe("SteamClient", () => {
     vi.spyOn(defaultCMDiscovery, "markSuccess").mockImplementation(() => {});
     vi.spyOn(defaultCMDiscovery, "markFailure").mockImplementation(() => {});
     trackedGames = [];
+    trackedCustomGame = null;
     capturedProtocolHooks = undefined;
     steamProtocol.connect.mockReset().mockResolvedValue(undefined);
     steamProtocol.disconnect.mockReset().mockImplementation(() => {
@@ -2119,5 +2126,240 @@ describe("SteamClient", () => {
       vi.useRealTimers();
       vi.restoreAllMocks();
     }
+  });
+
+  describe("customGame support", () => {
+    const triggerLoggedOff = (eresult: EResult) => {
+      const registeredHandlers = steamProtocol.addMessageHandler.mock.calls.flat() as {
+        canHandle?: (msg: { eMsg: EMsg }) => boolean;
+        handle?: (msg: { eMsg: EMsg; body: { eresult: EResult } }) => unknown;
+      }[];
+      const loggedOffHandler = registeredHandlers.find(
+        (h) =>
+          typeof h?.canHandle === "function" && h.canHandle({ eMsg: EMsg.k_EMsgClientLoggedOff }),
+      );
+      loggedOffHandler?.handle?.({
+        eMsg: EMsg.k_EMsgClientLoggedOff,
+        body: { eresult },
+      });
+    };
+
+    beforeEach(async () => {
+      const { GamesPlayedTracker: ActualGamesPlayedTracker } = await vi.importActual<
+        typeof import("@/steam-client/games-played-tracker")
+      >("@/steam-client/games-played-tracker");
+      vi.mocked(GamesPlayedTracker).mockImplementation(function ActualTrackerMock() {
+        return new ActualGamesPlayedTracker() as never;
+      });
+    });
+
+    it("plays a standalone custom game without leaking the synthetic shortcut game_id", async () => {
+      const client = new SteamClient(options, { coordinator });
+
+      const result = await client.setPlayingGames([], { customGame: "  AFK — DM on Discord  " });
+
+      expect(result).toEqual([]);
+      expect(client.playingGames).toEqual([]);
+      expect(client.customGame).toBe("AFK — DM on Discord");
+      expect(steamProtocol.send).toHaveBeenCalledWith({
+        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+        payload: expect.objectContaining({
+          games_played: [
+            expect.objectContaining({
+              game_id: 15190414816125648896n,
+              game_extra_info: "AFK — DM on Discord",
+            }),
+          ],
+        }),
+      });
+    });
+
+    it("places customGame first alongside Steam AppIDs and returns only numeric AppIDs", async () => {
+      const client = new SteamClient(options, { coordinator });
+
+      const result = await client.setPlayingGames([730, 570], {
+        customGame: "AFK — DM on Discord",
+      });
+
+      expect(result).toEqual(["730", "570"]);
+      expect(client.playingGames).toEqual(["730", "570"]);
+      expect(client.customGame).toBe("AFK — DM on Discord");
+
+      const sentPayload = steamProtocol.send.mock.calls.at(-1)?.[0] as {
+        eMsg: EMsg;
+        payload: { games_played: { game_id: bigint; game_extra_info?: string }[] };
+      };
+      expect(sentPayload.eMsg).toBe(EMsg.k_EMsgClientGamesPlayedWithDataBlob);
+      expect(sentPayload.payload.games_played.map((g) => g.game_id)).toEqual([
+        15190414816125648896n,
+        730n,
+        570n,
+      ]);
+      expect(sentPayload.payload.games_played[0]?.game_extra_info).toBe("AFK — DM on Discord");
+    });
+
+    it("enforces the combined 32-entry cap and rejects invalid customGame before kicking", async () => {
+      const client = new SteamClient(options, { coordinator });
+      const thirtyOneIds = Array.from({ length: 31 }, (_, i) => i + 1);
+      const thirtyTwoIds = Array.from({ length: 32 }, (_, i) => i + 1);
+
+      const result = await client.setPlayingGames(thirtyOneIds, { customGame: "AFK" });
+      expect(result).toHaveLength(31);
+      expect(client.customGame).toBe("AFK");
+
+      triggerPlayingBlocked(true);
+      steamProtocol.sendWithResponse.mockClear();
+
+      await expect(
+        client.setPlayingGames(thirtyTwoIds, { customGame: "Overflow", allowKick: true }),
+      ).rejects.toMatchObject({
+        subsystem: "validation",
+        message: "Cannot play more than 32 games simultaneously",
+      });
+      expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+
+      for (const invalidTitle of ["", "   ", "AFK\x00", "AFK\nLine2", "x".repeat(129)]) {
+        await expect(
+          client.setPlayingGames([], { customGame: invalidTitle, allowKick: true }),
+        ).rejects.toMatchObject({ subsystem: "validation" });
+      }
+      expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+    });
+
+    it("enforces playingBlocked and allowKick for standalone customGame", async () => {
+      const client = new SteamClient(options, { coordinator });
+      triggerPlayingBlocked(true);
+
+      await expect(client.setPlayingGames([], { customGame: "AFK" })).rejects.toMatchObject({
+        message: "Playing session is blocked by another client",
+        subsystem: "gameplay",
+      });
+      expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+      expect(client.customGame).toBeNull();
+
+      steamProtocol.sendWithResponse.mockResolvedValueOnce({ playing_blocked: false });
+      const result = await client.setPlayingGames([], { customGame: "AFK", allowKick: true });
+
+      expect(steamProtocol.sendWithResponse).toHaveBeenCalledWith({
+        eMsg: EMsg.k_EMsgClientKickPlayingSession,
+        eMsgRes: EMsg.k_EMsgClientPlayingSessionState,
+        payload: { only_stop_game: false },
+      });
+      expect(result).toEqual([]);
+      expect(client.customGame).toBe("AFK");
+    });
+
+    it("clears both games and customGame with setPlayingGames([]) or customGame: null without kicking", async () => {
+      const client = new SteamClient(options, { coordinator });
+      await client.setPlayingGames([730], { customGame: "AFK" });
+
+      triggerPlayingBlocked(true);
+      steamProtocol.sendWithResponse.mockClear();
+
+      await expect(client.setPlayingGames([])).resolves.toEqual([]);
+      expect(client.playingGames).toEqual([]);
+      expect(client.customGame).toBeNull();
+      expect(steamProtocol.sendWithResponse).not.toHaveBeenCalled();
+
+      triggerPlayingBlocked(false);
+      await client.setPlayingGames([730], { customGame: "AFK" });
+      await expect(client.setPlayingGames([730], { customGame: null })).resolves.toEqual(["730"]);
+      expect(client.customGame).toBeNull();
+    });
+
+    it("atomically rolls back both playingGames and customGame on send or kick failure", async () => {
+      const client = new SteamClient(options, { coordinator });
+      await client.setPlayingGames([730], { customGame: "Initial" });
+
+      // Send failure during replacement
+      steamProtocol.send.mockImplementationOnce(() => {
+        throw new Error("socket write failed");
+      });
+      await expect(client.setPlayingGames([570], { customGame: "Next" })).rejects.toThrow(
+        "Failed to set playing games",
+      );
+      expect(client.playingGames).toEqual(["730"]);
+      expect(client.customGame).toBe("Initial");
+
+      // Send failure during setPlayingGames([]) clear
+      steamProtocol.send.mockImplementationOnce(() => {
+        throw new Error("socket write failed");
+      });
+      await expect(client.setPlayingGames([])).rejects.toThrow("Failed to set playing games");
+      expect(client.playingGames).toEqual(["730"]);
+      expect(client.customGame).toBe("Initial");
+
+      // Send failure during stopPlaying()
+      steamProtocol.send.mockImplementationOnce(() => {
+        throw new Error("socket write failed");
+      });
+      expect(() => client.stopPlaying()).toThrow("Failed to stop playing");
+      expect(client.playingGames).toEqual(["730"]);
+      expect(client.customGame).toBe("Initial");
+
+      // Kick failure during blocked session leaves state untouched
+      triggerPlayingBlocked(true);
+      steamProtocol.sendWithResponse.mockRejectedValueOnce(new Error("kick failed"));
+      await expect(
+        client.setPlayingGames([570], { customGame: "Blocked", allowKick: true }),
+      ).rejects.toThrow("Failed to set playing games");
+      expect(client.playingGames).toEqual([]);
+      expect(client.customGame).toBeNull();
+    });
+
+    it("stopPlaying(appId) preserves customGame while stopPlaying() and setPlayingGames([appId]) clear it", async () => {
+      const client = new SteamClient(options, { coordinator });
+      await client.setPlayingGames([730, 570], { customGame: "AFK" });
+
+      steamProtocol.send.mockClear();
+      const afterPartialStop = client.stopPlaying(730);
+      expect(afterPartialStop).toEqual(["570"]);
+      expect(client.playingGames).toEqual(["570"]);
+      expect(client.customGame).toBe("AFK");
+      expect(steamProtocol.send).toHaveBeenCalledWith({
+        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+        payload: expect.objectContaining({
+          games_played: [
+            expect.objectContaining({ game_id: 15190414816125648896n, game_extra_info: "AFK" }),
+            expect.objectContaining({ game_id: 570n }),
+          ],
+        }),
+      });
+
+      // setPlayingGames([730]) without customGame clears customGame
+      await client.setPlayingGames([730]);
+      expect(client.playingGames).toEqual(["730"]);
+      expect(client.customGame).toBeNull();
+
+      // stopPlaying() clears both Steam AppIDs and customGame
+      await client.setPlayingGames([730], { customGame: "AFK" });
+      steamProtocol.send.mockClear();
+      expect(client.stopPlaying()).toEqual([]);
+      expect(client.playingGames).toEqual([]);
+      expect(client.customGame).toBeNull();
+      expect(steamProtocol.send).toHaveBeenCalledWith({
+        eMsg: EMsg.k_EMsgClientGamesPlayedWithDataBlob,
+        payload: expect.objectContaining({ games_played: undefined }),
+      });
+    });
+
+    it("clears customGame on disconnect, loggedOff, and playingBlocked notification", async () => {
+      const client = new SteamClient(options, { coordinator });
+
+      await client.setPlayingGames([730], { customGame: "AFK" });
+      client.disconnect();
+      expect(client.customGame).toBeNull();
+      expect(client.playingGames).toEqual([]);
+
+      await client.setPlayingGames([730], { customGame: "AFK" });
+      triggerLoggedOff(EResult.LoggedInElsewhere);
+      expect(client.customGame).toBeNull();
+      expect(client.playingGames).toEqual([]);
+
+      await client.setPlayingGames([730], { customGame: "AFK" });
+      triggerPlayingBlocked(true);
+      expect(client.customGame).toBeNull();
+      expect(client.playingGames).toEqual([]);
+    });
   });
 });

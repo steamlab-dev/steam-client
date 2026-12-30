@@ -36,6 +36,12 @@ export interface PlayGamesOptions {
   kickTimeoutMs?: number;
   /** Abort signal cancelling the kick-playing-session request while waiting for Steam's response. */
   signal?: AbortSignal;
+  /**
+   * Optional custom non-Steam game title (`game_extra_info`) displayed on the profile/friends list.
+   * Placed first in `games_played` ahead of real Steam AppIDs and counts toward the 32-entry cap.
+   * Omit or pass `null` to clear any active custom game title.
+   */
+  customGame?: string | null;
 }
 
 export interface GetWebAccessTokenOptions {

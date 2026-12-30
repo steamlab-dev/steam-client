@@ -577,6 +577,62 @@ describe("Steam-Client Live Integration Suite", () => {
       },
       LIVE_OP_TIMEOUT_MS,
     );
+
+    it(
+      "should support standalone and combined customGame titles and clear cleanly",
+      async () => {
+        const allowKick = process.env.STEAM_ALLOW_KICK_PLAYING === "1";
+        if (primaryClient.playingBlocked && !allowKick) {
+          process.stdout.write(
+            "Skipping customGame live test because another Steam client is currently playing (set STEAM_ALLOW_KICK_PLAYING=1 to override).\n",
+          );
+          return;
+        }
+
+        const errorCountBefore = primaryMessageErrors.length;
+        try {
+          const standalone = await primaryClient.setPlayingGames([], {
+            customGame: "  steam-client live test  ",
+            allowKick,
+          });
+          expect(standalone).toEqual([]);
+          expect(primaryClient.playingGames).toEqual([]);
+          expect(primaryClient.customGame).toBe("steam-client live test");
+
+          const combined = await primaryClient.setPlayingGames([SPACEWAR_APP_ID, CS2_APP_ID], {
+            customGame: "steam-client live test",
+          });
+          expect(combined).toEqual([String(SPACEWAR_APP_ID), String(CS2_APP_ID)]);
+          expect(primaryClient.playingGames).toEqual([String(SPACEWAR_APP_ID), String(CS2_APP_ID)]);
+          expect(primaryClient.customGame).toBe("steam-client live test");
+
+          const afterPartialStop = primaryClient.stopPlaying(CS2_APP_ID);
+          expect(afterPartialStop).toEqual([String(SPACEWAR_APP_ID)]);
+          expect(primaryClient.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
+          expect(primaryClient.customGame).toBe("steam-client live test");
+
+          const afterClearingCustom = await primaryClient.setPlayingGames([SPACEWAR_APP_ID]);
+          expect(afterClearingCustom).toEqual([String(SPACEWAR_APP_ID)]);
+          expect(primaryClient.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
+          expect(primaryClient.customGame).toBeNull();
+
+          await primaryClient.setPlayingGames([SPACEWAR_APP_ID], {
+            customGame: "steam-client live test",
+          });
+          expect(primaryClient.stopPlaying()).toEqual([]);
+          expect(primaryClient.playingGames).toEqual([]);
+          expect(primaryClient.customGame).toBeNull();
+
+          expect(primaryMessageErrors.length).toBe(errorCountBefore);
+          expect(primaryClient.isLoggedIn).toBe(true);
+        } finally {
+          if (primaryClient.playingGames.length > 0 || primaryClient.customGame !== null) {
+            primaryClient.stopPlaying();
+          }
+        }
+      },
+      LIVE_OP_TIMEOUT_MS,
+    );
   });
 
   describe("6. Custom Message Handlers & waitForMessage", () => {
@@ -671,6 +727,7 @@ describe("Steam-Client Live Integration Suite", () => {
         expect(client.isLoggedIn).toBe(false);
         expect(client.steamId).toBe(0n);
         expect(client.playingGames).toEqual([]);
+        expect(client.customGame).toBeNull();
         expect(unexpectedDisconnectCount).toBe(0);
 
         // Reuse the exact same SteamClient instance with personaState: 0 (Offline/Invisible)
@@ -748,8 +805,12 @@ describe("Steam-Client Live Integration Suite", () => {
         const allowKick = process.env.STEAM_ALLOW_KICK_PLAYING === "1";
         const canTestGameClear = !client.playingBlocked || allowKick;
         if (canTestGameClear) {
-          await client.setPlayingGames(SPACEWAR_APP_ID, { allowKick });
+          await client.setPlayingGames(SPACEWAR_APP_ID, {
+            customGame: "steam-client reconnect test",
+            allowKick,
+          });
           expect(client.playingGames).toEqual([String(SPACEWAR_APP_ID)]);
+          expect(client.customGame).toBe("steam-client reconnect test");
         }
 
         const reconnectedPromise = new Promise<LoginResult>((resolve, reject) => {
@@ -786,14 +847,15 @@ describe("Steam-Client Live Integration Suite", () => {
 
           if (canTestGameClear) {
             expect(client.playingGames).toEqual([]);
+            expect(client.customGame).toBeNull();
           }
 
           // Verify the auto-reconnected session can execute authenticated RPCs.
           const games = await client.services.player.GetOwnedGames({ include_appinfo: false });
           expect(typeof games).toBe("object");
         } finally {
-          if (client.playingGames.length > 0) {
-            client.stopPlaying(SPACEWAR_APP_ID);
+          if (client.playingGames.length > 0 || client.customGame !== null) {
+            client.stopPlaying();
           }
           client.disconnect();
         }

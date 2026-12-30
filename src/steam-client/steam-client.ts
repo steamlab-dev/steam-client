@@ -18,7 +18,11 @@ import type { ConnectionCoordinator } from "@/steam-client/connection-coordinato
 import { defaultConnectionCoordinator } from "@/steam-client/connection-coordinator";
 import { SteamClientError } from "@/steam-client/error";
 import { classifyEResult, classifyFailure } from "@/steam-client/failure-classifier";
-import { GamesPlayedTracker, validateGameIds } from "@/steam-client/games-played-tracker";
+import {
+  GamesPlayedTracker,
+  validateCustomGame,
+  validateGameIds,
+} from "@/steam-client/games-played-tracker";
 import {
   authenticateWithCredentials,
   authenticateWithQr,
@@ -178,6 +182,11 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   /** Currently tracked AppIDs being played as strings. */
   get playingGames(): string[] {
     return this.gamesPlayedTracker.getPlayingGameIds();
+  }
+
+  /** Currently tracked custom non-Steam game title, or `null` if none is active. */
+  get customGame(): string | null {
+    return this.gamesPlayedTracker.getCustomGame();
   }
 
   /** Whether gameplay is currently blocked by another logged-in client on this account. */
@@ -479,9 +488,12 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   }
 
   /**
-   * Atomically replaces the currently tracked Steam AppIDs in a single protocol packet.
-   * Accepts a single `GameId` or `GameId[]`; passing an empty array stops all games without checking `playingBlocked`.
+   * Atomically replaces the currently tracked Steam AppIDs and optional custom non-Steam game title
+   * (`options.customGame`) in a single protocol packet.
+   * Accepts a single `GameId` or `GameId[]`; passing an empty array without `customGame` stops all
+   * games without checking `playingBlocked`.
    * When `playingBlocked` is true, rejects unless `options.allowKick` is `true`.
+   * Returns only the tracked numeric Steam AppIDs (read `client.customGame` for the custom title).
    */
   async setPlayingGames(gameId: GameId | GameId[], options?: PlayGamesOptions): Promise<string[]> {
     let previousSnapshot: ReturnType<GamesPlayedTracker["getCurrentlyPlayingGames"]> | undefined;
@@ -491,16 +503,17 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
         throw new SteamClientError("Not logged in", "session");
       }
 
+      const normalizedCustomGame = validateCustomGame(options?.customGame);
       const gameIds = Array.isArray(gameId) ? gameId : [gameId];
-      if (gameIds.length === 0) {
+      if (gameIds.length === 0 && normalizedCustomGame === undefined) {
         previousSnapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
         this.gamesPlayedTracker.clear();
         this.sendGamesPlayed([]);
         return [];
       }
 
-      // Validate game IDs and 32-game cap BEFORE kicking another active Steam session.
-      const normalizedIds = validateGameIds(gameIds);
+      // Validate game IDs and combined 32-entry cap BEFORE kicking another active Steam session.
+      const normalizedIds = validateGameIds(gameIds, normalizedCustomGame !== undefined);
 
       await this.ensurePlayingNotBlocked(options);
 
@@ -513,12 +526,15 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
       const steamId = this.steamProtocol.getSession().steamId;
       const snapshot = this.gamesPlayedTracker.getCurrentlyPlayingGames();
-      const games_played = this.gamesPlayedTracker.replace(normalizedIds, steamId);
+      const games_played =
+        normalizedCustomGame !== undefined
+          ? this.gamesPlayedTracker.replace(normalizedIds, steamId, normalizedCustomGame)
+          : this.gamesPlayedTracker.replace(normalizedIds, steamId);
       previousSnapshot = snapshot;
 
       this.sendGamesPlayed(games_played);
 
-      return games_played.map((game) => String(game.game_id));
+      return this.playingGames;
     } catch (err) {
       if (previousSnapshot !== undefined) {
         this.gamesPlayedTracker.restore(previousSnapshot);
@@ -531,8 +547,10 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
   }
 
   /**
-   * Stops playing one or more tracked Steam AppIDs (ignoring IDs not currently playing) and
-   * updates Steam with the remaining list. When called without arguments, stops all tracked games.
+   * Stops playing one or more tracked Steam AppIDs (ignoring IDs not currently playing), preserving
+   * any active `customGame`, and updates Steam with the remaining list.
+   * When called without arguments, clears both tracked Steam AppIDs and any active `customGame`.
+   * Returns only the remaining tracked numeric Steam AppIDs.
    */
   stopPlaying(gameId?: GameId | GameId[]): string[] {
     this.gameplaySeq += 1;
@@ -554,7 +572,7 @@ export class SteamClient extends TypedEventEmitter<SteamClientEvents> {
 
       this.sendGamesPlayed(games_played);
 
-      return games_played.map((game) => String(game.game_id));
+      return this.playingGames;
     } catch (err) {
       if (untracked) {
         this.gamesPlayedTracker.restore(previousSnapshot);

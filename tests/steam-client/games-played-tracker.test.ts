@@ -3,7 +3,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { GamesPlayedTracker } from "@/steam-client/games-played-tracker";
+import { SteamClientError } from "@/steam-client/error";
+import {
+  GamesPlayedTracker,
+  NON_STEAM_GAME_ID,
+  validateCustomGame,
+  validateGameIds,
+} from "@/steam-client/games-played-tracker";
 
 const STEAM_ID_64 = 76561197960265729n;
 
@@ -119,5 +125,130 @@ describe("GamesPlayedTracker", () => {
     // Empty array clears all tracked games
     expect(tracker.replace([], STEAM_ID_64)).toEqual([]);
     expect(trackedIds(tracker)).toEqual([]);
+  });
+
+  describe("customGame", () => {
+    it("supports standalone custom game titles and trims surrounding whitespace", () => {
+      const tracker = new GamesPlayedTracker();
+
+      const entries = tracker.replace([], STEAM_ID_64, "  AFK — DM on Discord  ");
+      expect(tracker.getCustomGame()).toBe("AFK — DM on Discord");
+      expect(tracker.getPlayingGameIds()).toEqual([]);
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({
+        game_id: NON_STEAM_GAME_ID,
+        game_extra_info: "AFK — DM on Discord",
+        owner_id: Number(STEAM_ID_64 & 0xffff_ffffn),
+      });
+      expect(entries[0]?.process_id_list).toHaveLength(1);
+    });
+
+    it("places custom game first ahead of Steam AppIDs and excludes it from getPlayingGameIds", () => {
+      const tracker = new GamesPlayedTracker();
+
+      const entries = tracker.replace([730, 570], STEAM_ID_64, "AFK — DM on Discord");
+      expect(entries.map((entry) => entry.game_id)).toEqual([NON_STEAM_GAME_ID, 730n, 570n]);
+      expect(entries[0]?.game_extra_info).toBe("AFK — DM on Discord");
+      expect(tracker.getPlayingGameIds()).toEqual(["730", "570"]);
+      expect(tracker.getCustomGame()).toBe("AFK — DM on Discord");
+    });
+
+    it("reuses process_id_list for unchanged custom titles and assigns a new PID on change", () => {
+      const tracker = new GamesPlayedTracker();
+
+      const first = tracker.replace([730], STEAM_ID_64, "Custom One");
+      const firstPid = first[0]?.process_id_list?.[0]?.process_id;
+
+      const same = tracker.replace([570], STEAM_ID_64, "Custom One");
+      expect(same[0]?.process_id_list?.[0]?.process_id).toBe(firstPid);
+
+      const changed = tracker.replace([570], STEAM_ID_64, "Custom Two");
+      expect(changed[0]?.process_id_list?.[0]?.process_id).not.toBe(firstPid);
+    });
+
+    it("enforces the combined 32-entry cap with customGame atomically", () => {
+      const tracker = new GamesPlayedTracker();
+      const thirtyOneIds = Array.from({ length: 31 }, (_, i) => i + 1);
+      const thirtyTwoIds = Array.from({ length: 32 }, (_, i) => i + 1);
+
+      const entries = tracker.replace(thirtyOneIds, STEAM_ID_64, "Custom");
+      expect(entries).toHaveLength(32);
+      expect(tracker.getPlayingGameIds()).toHaveLength(31);
+      expect(tracker.getCustomGame()).toBe("Custom");
+
+      expect(() => validateGameIds(thirtyTwoIds, true)).toThrow(SteamClientError);
+      try {
+        tracker.replace(thirtyTwoIds, STEAM_ID_64, "Overflow");
+        throw new Error("Expected replace to throw");
+      } catch (err) {
+        expect(err).toBeInstanceOf(SteamClientError);
+        expect(err).toMatchObject({
+          subsystem: "validation",
+          message: "Cannot play more than 32 games simultaneously",
+        });
+      }
+
+      // Existing state remains untouched after validation error
+      expect(tracker.getPlayingGameIds()).toHaveLength(31);
+      expect(tracker.getCustomGame()).toBe("Custom");
+    });
+
+    it("validates customGame titles and checks control chars after trimming", () => {
+      expect(validateCustomGame(undefined)).toBeUndefined();
+      expect(validateCustomGame(null)).toBeUndefined();
+      expect(validateCustomGame("\t AFK \n")).toBe("AFK");
+
+      const maxTitle = "a".repeat(128);
+      expect(validateCustomGame(maxTitle)).toBe(maxTitle);
+
+      const invalidCases = [
+        { input: "", message: "customGame must be a non-empty string" },
+        { input: "   ", message: "customGame must be a non-empty string" },
+        { input: "\t\n", message: "customGame must be a non-empty string" },
+        { input: "AFK\x00", message: "customGame must not contain control characters" },
+        { input: "AFK\nLine2", message: "customGame must not contain control characters" },
+        { input: "AFK\tTab", message: "customGame must not contain control characters" },
+        { input: "\x1b[31mRed", message: "customGame must not contain control characters" },
+        { input: "a".repeat(129), message: "customGame must not exceed 128 characters" },
+        { input: 123 as never, message: "customGame must be a string" },
+      ];
+
+      for (const { input, message } of invalidCases) {
+        expect(() => validateCustomGame(input)).toThrow(message);
+        try {
+          validateCustomGame(input);
+        } catch (err) {
+          expect(err).toBeInstanceOf(SteamClientError);
+          expect(err).toMatchObject({ subsystem: "validation" });
+        }
+      }
+    });
+
+    it("preserves customGame on untrack and atomically clears/restores snapshots", () => {
+      const tracker = new GamesPlayedTracker();
+      const snapshot = tracker.replace([730, 570], STEAM_ID_64, "AFK");
+
+      const afterUntrack = tracker.untrack(730);
+      expect(afterUntrack.map((entry) => entry.game_id)).toEqual([NON_STEAM_GAME_ID, 570n]);
+      expect(tracker.getCustomGame()).toBe("AFK");
+      expect(tracker.getPlayingGameIds()).toEqual(["570"]);
+
+      tracker.clear();
+      expect(tracker.getCustomGame()).toBeNull();
+      expect(tracker.getPlayingGameIds()).toEqual([]);
+
+      tracker.restore(snapshot);
+      expect(tracker.getCustomGame()).toBe("AFK");
+      expect(tracker.getPlayingGameIds()).toEqual(["730", "570"]);
+      expect(tracker.getCurrentlyPlayingGames()[0]?.game_id).toBe(NON_STEAM_GAME_ID);
+
+      // Restoring an AppID-only snapshot clears customGame
+      const appOnlySnapshot = tracker.replace([730], STEAM_ID_64, null);
+      expect(tracker.getCustomGame()).toBeNull();
+      tracker.replace([730], STEAM_ID_64, "Restored Out");
+      tracker.restore(appOnlySnapshot);
+      expect(tracker.getCustomGame()).toBeNull();
+      expect(tracker.getPlayingGameIds()).toEqual(["730"]);
+    });
   });
 });

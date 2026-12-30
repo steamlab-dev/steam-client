@@ -130,25 +130,49 @@ You can also pass an optional second `context` argument (`{ protos, cmDiscovery,
 Properties / getters:
 
 - `client.state` (`"disconnected" | "connecting" | "connected" | "loggingIn" | "loggedIn" | "reconnecting"`)
-- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.currentCM`, `client.playingGames`, `client.playingBlocked`, `client.playingStateKnown`
+- `client.isConnected`, `client.isLoggedIn`, `client.steamId`, `client.currentCM`, `client.playingGames`, `client.customGame`, `client.playingBlocked`, `client.playingStateKnown`
 
-| Method                                              | Description                                                                                                                                           |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`                                                                    |
-| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, settles pending `waitForMessage()` calls, and resets local client state                                          |
-| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam                                                                                 |
-| `client.setPersonaState(personaState)`              | Updates online persona state (`EPersonaState.*`) and reconnect state (also works while `"reconnecting"`)                                              |
-| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter                                                                      |
-| `client.setPlayingGames(gameId, options?)`          | Atomically replaces currently played AppIDs (`GameId` or `GameId[]`; `[]` stops all; supports `allowKick`, `onlyStopGame`, `kickTimeoutMs`, `signal`) |
-| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (or all games when omitted)                                                                                           |
-| `client.getWebAccessToken(options?)`                | Lazily returns a cached or freshly generated Steam web `access_token` (supports `renewalType` for token rotation)                                     |
-| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                                                                                                  |
-| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response                                                                               |
-| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                                                                                      |
-| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response                                                                               |
-| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                                                                                  |
+| Method                                              | Description                                                                                                                                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client.connect(signal?)`                           | Resolves a CM (if needed), opens the WebSocket connection, and sends `ClientHello`                                                                                           |
+| `client.disconnect()`                               | Disconnects, cancels auto-reconnect, settles pending `waitForMessage()` calls, and resets local client state                                                                 |
+| `client.login(credentials, options?)`               | Authenticates (refresh token, QR, or credentials) and logs onto Steam                                                                                                        |
+| `client.setPersonaState(personaState)`              | Updates online persona state (`EPersonaState.*`) and reconnect state (also works while `"reconnecting"`)                                                                     |
+| `client.waitForMessage(name, options?)`             | Waits for the next matching incoming Steam message with timeout / abort / filter                                                                                             |
+| `client.setPlayingGames(gameId, options?)`          | Atomically replaces currently played AppIDs and optional `customGame` (`[]` without `customGame` stops all; supports `allowKick`, `onlyStopGame`, `kickTimeoutMs`, `signal`) |
+| `client.stopPlaying(gameId?)`                       | Stops reporting specific AppIDs (preserving `customGame`), or clears all games and `customGame` when omitted                                                                 |
+| `client.getWebAccessToken(options?)`                | Lazily returns a cached or freshly generated Steam web `access_token` (supports `renewalType` for token rotation)                                                            |
+| `client.send(req)`                                  | Sends a typed fire-and-forget Steam protobuf message                                                                                                                         |
+| `client.sendWithResponse(req, options?)`            | Sends a typed Steam protobuf request and awaits its correlated response                                                                                                      |
+| `client.sendServiceCall(req)`                       | Sends a typed fire-and-forget Steam unified service notification                                                                                                             |
+| `client.sendServiceCallWithResponse(req, options?)` | Sends a typed Steam unified service RPC request and awaits its response                                                                                                      |
+| `client.addMsgHandler(...handlers)`                 | Attaches custom protocol `MsgHandler`s (preserved across reconnects)                                                                                                         |
 
 `SteamClient` also implements `[Symbol.dispose]()` so it works with TypeScript `using` declarations.
+
+### Custom Non-Steam Game Title
+
+You can display a custom non-Steam game title (`game_extra_info`) standalone or alongside up to 31 Steam AppIDs (32 entries total). `client.playingGames` and the array returned by `setPlayingGames()` / `stopPlaying()` always contain only numeric Steam AppIDs; read `client.customGame` for the active custom title:
+
+```ts
+// Standalone custom game title
+await client.setPlayingGames([], { customGame: "AFK — DM on Discord" });
+console.log(client.customGame); // "AFK — DM on Discord"
+console.log(client.playingGames); // []
+
+// Display a custom title on the profile while playing real AppIDs
+await client.setPlayingGames([730, 570], { customGame: "AFK — DM on Discord" });
+console.log(client.playingGames); // ["730", "570"]
+
+// Stop only AppID 730 (keeps the custom title active)
+client.stopPlaying(730);
+
+// Clear the custom title while keeping AppID 730
+await client.setPlayingGames([730]); // or { customGame: null }
+
+// Stop everything (both Steam AppIDs and custom title)
+client.stopPlaying();
+```
 
 ## Sending Custom Protocol Messages & Service Calls
 
